@@ -20,11 +20,18 @@ async function assertEmailsAdmin(context: any, mode: "read" | "write" = "write")
 
 // ---------- Sample data for previews ----------
 
+function getBaseSiteUrl(): string {
+  const env = process.env.PUBLIC_SITE_URL || process.env.SITE_URL;
+  if (env) return env.replace(/\/$/, "");
+  return "https://elenormbd.shop";
+}
+
 function sampleFor(key: TemplateKey): any {
+  const siteUrl = getBaseSiteUrl();
   const base = {
     order_number: "EL-000123",
     customer_name: "Test Customer",
-    track_url: "https://elenorm.lovable.app/track-order?number=EL-000123",
+    track_url: `${siteUrl}/track-order?number=EL-000123`,
   };
   switch (key) {
     case "order_confirmation":
@@ -52,8 +59,8 @@ function sampleFor(key: TemplateKey): any {
       return {
         subject: "New arrivals · Autumn essentials",
         body_html:
-          '<p>A fresh cut, quietly refined. Explore the new drop.</p><p><a href="https://elenorm.lovable.app/shop">Shop now →</a></p>',
-        unsubscribe_url: "https://elenorm.lovable.app/unsubscribe?token=SAMPLE",
+          `<p>A fresh cut, quietly refined. Explore the new drop.</p><p><a href="${siteUrl}/shop">Shop now →</a></p>`,
+        unsubscribe_url: `${siteUrl}/unsubscribe?token=SAMPLE`,
       };
     default:
       return base;
@@ -237,7 +244,7 @@ export const previewBroadcast = createServerFn({ method: "POST" })
     const r = await renderTemplate("newsletter", {
       subject: data.subject,
       body_html: data.body_html,
-      unsubscribe_url: "https://elenorm.lovable.app/unsubscribe?token=SAMPLE",
+      unsubscribe_url: `${getBaseSiteUrl()}/unsubscribe?token=SAMPLE`,
     });
     return r;
   });
@@ -260,12 +267,14 @@ export const sendBroadcast = createServerFn({ method: "POST" })
     const { renderTemplate, sendEmail, makeUnsubscribeToken } = await import("./email.server");
 
     // Determine origin for unsubscribe links
-    let origin = "https://elenorm.lovable.app";
+    let origin = getBaseSiteUrl();
     try {
       const { getRequest } = await import("@tanstack/react-start/server");
       const req = getRequest();
-      const url = new URL(req.url);
-      origin = `${url.protocol}//${url.host}`;
+      if (req?.url) {
+        const url = new URL(req.url);
+        origin = `${url.protocol}//${url.host}`;
+      }
     } catch {}
 
     let recipients: string[] = [];

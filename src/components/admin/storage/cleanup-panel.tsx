@@ -683,7 +683,7 @@ function SchedulerTab() {
   'elenorm-storage-cleanup',
   '${cronSchedule}',
   $$ select net.http_post(
-    url:='https://elenorm.lovable.app/api/public/hooks/storage-cleanup',
+    url:='${typeof window !== "undefined" ? window.location.origin : "https://<your-domain>"}/api/public/hooks/storage-cleanup',
     headers:='{"Content-Type":"application/json","x-cron-secret":"<CRON_SECRET>"}'::jsonb,
     body:='{"mode":"${draft.scheduler_mode}","include_duplicates":${draft.include_duplicates}}'::jsonb
   ); $$

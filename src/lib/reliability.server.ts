@@ -31,7 +31,8 @@ function classifyLatency(status: CheckStatus, ms: number, degradedMs = 1500, dow
 function baseUrl(): string {
   const env = process.env.PUBLIC_SITE_URL || process.env.SITE_URL;
   if (env) return env.replace(/\/$/, "");
-  return "https://elenorm.lovable.app";
+  const port = process.env.PORT || "3000";
+  return `http://localhost:${port}`;
 }
 
 async function httpProbe(url: string, opts: { method?: string; timeoutMs?: number } = {}) {

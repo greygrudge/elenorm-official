@@ -4,6 +4,7 @@
 //     componentTagger (dev-only), VITE_* env injection, @ path alias, React/TanStack dedupe,
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import path from "node:path";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
 import { lucideIconSplit } from "./vite/lucide-icon-split";
@@ -15,6 +16,22 @@ import { lucideIconSplit } from "./vite/lucide-icon-split";
 // default. See docs/DEPLOY.md.
 const nitroPreset = process.env.NITRO_PRESET;
 
+// Wrap mcpPlugin to ensure Windows backslash vs forward slash path compatibility during build
+function crossPlatformMcpPlugin() {
+  const plugin = mcpPlugin();
+  const origConfigResolved = plugin.configResolved;
+  plugin.configResolved = function (config: any) {
+    const origRoot = config.root;
+    config.root = path.resolve(config.root);
+    try {
+      return (origConfigResolved as any)?.call(this, config);
+    } finally {
+      config.root = origRoot;
+    }
+  };
+  return plugin;
+}
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -25,7 +42,7 @@ export default defineConfig({
   vite: {
     // lucideIconSplit runs before Vite's own transforms so per-icon deep
     // imports reach Rollup and icons land in the chunks that use them.
-    plugins: [lucideIconSplit(), mcpPlugin()],
+    plugins: [lucideIconSplit(), crossPlatformMcpPlugin()],
   },
 });
 

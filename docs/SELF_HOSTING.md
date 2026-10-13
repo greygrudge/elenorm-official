@@ -106,18 +106,91 @@ Or use the Storage UI drag-and-drop.
 
 ---
 
-## 6. Auth users
+## 6. Auth users & Redirect URLs
 
+### Auth URLs
+In **your Supabase dashboard → Authentication → URL Configuration**:
+- **Site URL**: `https://your-domain.com` (or `http://localhost:3000` for local dev)
+- **Redirect URLs**: Add:
+  - `https://your-domain.com/**`
+  - `http://localhost:3000/**`
+  - Any staging/preview domains (e.g. `https://your-project.vercel.app/**`)
+
+### Users migration
 Supabase's `auth.users` cannot be dumped through the public API (it lives in the `auth` schema, service-role-only). Two options:
 
-- **Manual export**: In the *current* Lovable Cloud Supabase dashboard, Authentication → Users → Export. Then in your new project, import the CSV through Authentication → Users → Add user (bulk).
+- **Manual export**: In the current Lovable Cloud Supabase dashboard, Authentication → Users → Export. Then in your new project, import the CSV through Authentication → Users → Add user (bulk).
 - **Password reset flow**: Simpler for small user counts. Create the accounts fresh; users click "Forgot password" and get a reset link.
 
 Roles are stored in `user_roles` (public schema) and were included in the SQL dump above — so once an admin's `auth.users.id` matches on the new project, their admin role is intact. If IDs change, re-grant via `/admin/admins` after signing in.
 
 ---
 
-## 7. Set env vars
+## 7. Scheduled Jobs (pg_cron & pg_net)
+
+ELENORM uses scheduled background jobs for email reminders, stock notifications, and health monitoring.
+In **your Supabase dashboard → SQL Editor**, run this query to set your domain and `CRON_SECRET` for all background tasks:
+
+```sql
+-- Replace with your production domain and CRON_SECRET:
+DO $$
+DECLARE
+  site_url text := 'https://your-domain.com';
+  cron_secret text := 'your-secure-random-cron-secret';
+BEGIN
+  -- Unschedule legacy project jobs if present
+  PERFORM cron.unschedule('send-review-request-emails') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'send-review-request-emails');
+  PERFORM cron.unschedule('reliability-runner') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'reliability-runner');
+  PERFORM cron.unschedule('back-in-stock-notify') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'back-in-stock-notify');
+  PERFORM cron.unschedule('abandoned-cart-recovery') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'abandoned-cart-recovery');
+  PERFORM cron.unschedule('collection-schedule') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'collection-schedule');
+
+  -- Reschedule pointing to your domain
+  PERFORM cron.schedule(
+    'send-review-request-emails',
+    '0 4 * * *',
+    format('SELECT net.http_post(url := %L, headers := %L::jsonb, body := %L::jsonb);',
+      site_url || '/api/public/hooks/send-review-requests',
+      json_build_object('Content-Type', 'application/json', 'x-cron-secret', cron_secret)::text,
+      '{}'
+    )
+  );
+
+  PERFORM cron.schedule(
+    'reliability-runner',
+    '*/10 * * * *',
+    format('SELECT net.http_post(url := %L, headers := %L::jsonb, body := %L::jsonb);',
+      site_url || '/api/public/reliability/run',
+      json_build_object('Content-Type', 'application/json', 'x-cron-secret', cron_secret)::text,
+      '{}'
+    )
+  );
+
+  PERFORM cron.schedule(
+    'back-in-stock-notify',
+    '*/15 * * * *',
+    format('SELECT net.http_post(url := %L, headers := %L::jsonb, body := %L::jsonb);',
+      site_url || '/api/public/hooks/back-in-stock',
+      json_build_object('Content-Type', 'application/json', 'x-cron-secret', cron_secret)::text,
+      '{}'
+    )
+  );
+
+  PERFORM cron.schedule(
+    'abandoned-cart-recovery',
+    '30 * * * *',
+    format('SELECT net.http_post(url := %L, headers := %L::jsonb, body := %L::jsonb);',
+      site_url || '/api/public/hooks/abandoned-carts',
+      json_build_object('Content-Type', 'application/json', 'x-cron-secret', cron_secret)::text,
+      '{}'
+    )
+  );
+END $$;
+```
+
+---
+
+## 8. Set env vars
 
 Copy `.env.example` → `.env` and fill in **your** Supabase values:
 
@@ -132,7 +205,7 @@ See `docs/ENV.md` for what each variable does.
 
 ---
 
-## 8. Deploy
+## 9. Deploy
 
 Pick your target from `docs/DEPLOY.md`. Fastest options:
 
@@ -157,7 +230,7 @@ wrangler deploy
 
 ---
 
-## Verifying the switch
+## 10. Verifying the switch
 
 1. Load the deployed URL.
 2. Sign in with an admin account.

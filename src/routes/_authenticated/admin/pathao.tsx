@@ -285,7 +285,9 @@ function PathaoSettingsPage() {
               <span className="mt-1 block text-xs text-muted-foreground">
                 Endpoint URL:{" "}
                 <code className="text-foreground">
-                  https://elenorm.lovable.app/api/public/webhooks/pathao
+                  {typeof window !== "undefined"
+                    ? `${window.location.origin}/api/public/webhooks/pathao`
+                    : "https://<your-domain>/api/public/webhooks/pathao"}
                 </code>
               </span>
             </label>

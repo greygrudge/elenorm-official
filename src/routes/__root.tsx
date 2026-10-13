@@ -318,7 +318,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://assets.elenormbd.shop", crossOrigin: "anonymous" },
       { rel: "dns-prefetch", href: "https://assets.elenormbd.shop" },
-      { rel: "dns-prefetch", href: "https://npflsuqxwdklqmafggpf.supabase.co" },
+      ...(import.meta.env.VITE_SUPABASE_URL
+        ? [{ rel: "dns-prefetch", href: import.meta.env.VITE_SUPABASE_URL }]
+        : []),
       {
         rel: "manifest",
         href: loaderData?.pwa?.manifest_url ?? "/manifest.webmanifest",

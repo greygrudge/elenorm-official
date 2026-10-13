@@ -580,14 +580,15 @@ function MigrateTab() {
         </header>
         <pre className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed">
           {`# Paste into your hosting provider's env (Vercel / Netlify / Fly / Docker / etc.)
-VITE_SUPABASE_URL=https://exqlfjhfziivfdsurapc.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_1S_VNXtxBRzSE3pFIItzRw_txYyGvhf
-SUPABASE_URL=https://exqlfjhfziivfdsurapc.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_1S_VNXtxBRzSE3pFIItzRw_txYyGvhf
-SUPABASE_SERVICE_ROLE_KEY=<paste the ROTATED service_role key — not the one leaked in chat>
+VITE_SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+VITE_SUPABASE_PROJECT_ID=YOUR-PROJECT-REF
+SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...
 # Optional (only if using AI Studio):
 LOVABLE_API_KEY=<or GEMINI_API_KEY / OPENAI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY>
-# Optional (Pathao / push / email — copy from current Cloud project):
+# Optional (Pathao / push / email — copy from your provider accounts):
 PATHAO_CLIENT_ID=...
 PATHAO_CLIENT_SECRET=...
 VAPID_PUBLIC_KEY=...
