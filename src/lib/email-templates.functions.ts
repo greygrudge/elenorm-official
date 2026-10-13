@@ -23,7 +23,7 @@ async function assertEmailsAdmin(context: any, mode: "read" | "write" = "write")
 function getBaseSiteUrl(): string {
   const env = process.env.PUBLIC_SITE_URL || process.env.SITE_URL;
   if (env) return env.replace(/\/$/, "");
-  return "https://elenormbd.shop";
+  return "http://localhost:3000";
 }
 
 function sampleFor(key: TemplateKey): any {
@@ -266,16 +266,8 @@ export const sendBroadcast = createServerFn({ method: "POST" })
 
     const { renderTemplate, sendEmail, makeUnsubscribeToken } = await import("./email.server");
 
-    // Determine origin for unsubscribe links
-    let origin = getBaseSiteUrl();
-    try {
-      const { getRequest } = await import("@tanstack/react-start/server");
-      const req = getRequest();
-      if (req?.url) {
-        const url = new URL(req.url);
-        origin = `${url.protocol}//${url.host}`;
-      }
-    } catch {}
+    // Determine canonical origin for unsubscribe links (never resolve from untrusted headers)
+    const origin = getBaseSiteUrl();
 
     let recipients: string[] = [];
     if (data.test_only) {

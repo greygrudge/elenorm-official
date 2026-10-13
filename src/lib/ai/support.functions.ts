@@ -345,10 +345,6 @@ export const draftSupportReply = createServerFn({ method: "POST" })
       .limit(30);
     if (error) throw new Error(error.message);
 
-    const { getApiKey } = await import("@/lib/api-keys.server");
-    const key = await getApiKey("LOVABLE_API_KEY");
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
-
     const transcript = (msgs ?? [])
       .map(
         (m: any) =>
@@ -358,39 +354,21 @@ export const draftSupportReply = createServerFn({ method: "POST" })
 
     const system = `You are drafting a short reply from ELENORM's customer support team (Bangladesh premium menswear, Cash on Delivery). Warm, professional, concise (2-4 sentences). Never invent order details, tracking numbers, or refund promises. If the customer's question needs verification (order status, refund, custom design), acknowledge and say support will confirm shortly. Sign-off with "— ELENORM team".${data.guidance ? `\n\nOperator guidance: ${data.guidance}` : ""}`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "Lovable-API-Key": key,
-        "X-Lovable-AIG-SDK": "lovable-orchestrator",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: system },
-          {
-            role: "user",
-            content: `Conversation so far:\n\n${transcript}\n\nWrite the next reply from support.`,
-          },
-        ],
-        temperature: 0.5,
-        max_tokens: 300,
-      }),
+    const { orchestrate } = await import("@/lib/ai/orchestrator.server");
+    const result = await orchestrate({
+      feature: "support.reply",
+      messages: [
+        { role: "system", content: system },
+        {
+          role: "user",
+          content: `Conversation so far:\n\n${transcript}\n\nWrite the next reply from support.`,
+        },
+      ],
+      temperature: 0.5,
+      maxTokens: 300,
+      userId,
     });
-    const raw = await res.text();
-    let json: any = {};
-    try {
-      json = raw ? JSON.parse(raw) : {};
-    } catch {
-      /* ignore */
-    }
-    if (!res.ok) {
-      const msg = json?.error?.message ?? raw ?? `AI ${res.status}`;
-      throw new Error(String(msg));
-    }
-    const draft: string = json?.choices?.[0]?.message?.content ?? "";
-    return { draft };
+    return { draft: result.text };
   });
 
 // Admin: send a real reply to the customer. The message is persisted as an

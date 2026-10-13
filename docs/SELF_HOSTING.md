@@ -132,11 +132,11 @@ ELENORM uses scheduled background jobs for email reminders, stock notifications,
 In **your Supabase dashboard → SQL Editor**, run this query to set your domain and `CRON_SECRET` for all background tasks:
 
 ```sql
--- Replace with your production domain and CRON_SECRET:
+-- Replace <YOUR_CANONICAL_URL> and <YOUR_CRON_SECRET> with your values:
 DO $$
 DECLARE
-  site_url text := 'https://your-domain.com';
-  cron_secret text := 'your-secure-random-cron-secret';
+  site_url text := '<YOUR_CANONICAL_URL>'; -- e.g. https://elenormbd.com (no trailing slash)
+  cron_secret text := '<YOUR_CRON_SECRET>'; -- must match CRON_SECRET in your hosting provider
 BEGIN
   -- Unschedule legacy project jobs if present
   PERFORM cron.unschedule('send-review-request-emails') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'send-review-request-emails');

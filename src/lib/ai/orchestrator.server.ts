@@ -121,6 +121,7 @@ async function runWith(
  */
 const FEATURE_FLAG_MAP: Array<[prefix: string, flagKey: string]> = [
   ["support.chat", "support_chat"],
+  ["support.", "support_chat"],
   ["search.semantic", "semantic_search"],
   ["product.image_analysis", "ai_image_analysis"],
   ["product.from_images", "ai_from_images"],
