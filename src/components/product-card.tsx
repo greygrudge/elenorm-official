@@ -1,0 +1,214 @@
+/**
+ * One product tile in product grids — image, name, price, quick-view button.
+ *
+ * UI component. Import it from anywhere with:
+ *   import { ... } from "@/components/product-card";
+ */
+import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense, useState } from "react";
+import { Heart, Star } from "lucide-react";
+import { toast } from "sonner";
+import { formatBDT } from "@/lib/format";
+import { getProductBySlug, type ProductListItem } from "@/lib/products.functions";
+import { useWishlist } from "@/lib/wishlist";
+import { useTransientFlag } from "@/hooks/use-motion";
+import { ProductImage } from "@/components/product-image";
+import { useSitePreset } from "@/lib/site-preset";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
+import { trackSelectItem, trackAddToWishlist } from "@/lib/analytics/track";
+
+const QuickViewModal = lazy(() =>
+  import("@/components/quick-view-modal").then((m) => ({ default: m.QuickViewModal })),
+);
+
+export function ProductCard({
+  product,
+  priority = false,
+  listName = "Product grid",
+}: {
+  product: ProductListItem;
+  priority?: boolean;
+  /** Measurement: which list this tile was rendered in (GA4 item_list_name). */
+  listName?: string;
+}) {
+  const measureLine = () => ({
+    productId: product.id,
+    name: product.name,
+    price: product.price_bdt,
+    qty: 1,
+  });
+  const queryClient = useQueryClient();
+  const fetchProduct = useServerFn(getProductBySlug);
+  const { has, toggle } = useWishlist();
+  const preset = useSitePreset();
+  const modern = preset === "modern";
+  // Both gates must be on: `quick_view` is the storefront-wide switch for the
+  // variant/options preview, `quick_buy_modal` is the buy-from-card entry point.
+  // Read each flag into its own const — `&&` between two hook calls would skip
+  // the second call whenever the first is off, breaking React's hook order.
+  const quickBuyFlag = useFeatureFlag("quick_buy_modal").enabled;
+  const quickViewFlag = useFeatureFlag("quick_view").enabled;
+  const quickBuyEnabled = quickBuyFlag && quickViewFlag;
+  const wishlistEnabled = useFeatureFlag("wishlist").enabled;
+  // Visual acknowledgement for the heart; the toast carries the announcement.
+  const [wishPulse, flashWish] = useTransientFlag(500);
+  const saleBadgesEnabled = useFeatureFlag("sale_badges").enabled;
+  // Catalog & Grid settings (Admin → Settings) drive the "New" badge window
+  // and whether rating stars appear on tiles.
+  const catalog = useQuery(settingsQueryOptions).data?.catalog ?? DEFAULT_SETTINGS.catalog;
+  const newBadgeDays = Number(catalog.new_badge_days ?? 0);
+  const isNew =
+    newBadgeDays > 0 &&
+    Date.now() - new Date(product.created_at).getTime() < newBadgeDays * 86_400_000;
+  const showStars = catalog.show_review_stars !== false;
+  const [quick, setQuick] = useState(false);
+  const [prefetched, setPrefetched] = useState(false);
+  const wished = has(product.id);
+
+  function handleBuyNow(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    // Unified flow: open the variant/options popup. Purchase always goes through the cart.
+    if (quickBuyEnabled) {
+      setQuick(true);
+    } else {
+      // Fallback when quick buy is disabled — navigate to PDP.
+      window.location.assign(`/product/${product.slug}`);
+    }
+  }
+
+  function handleWish(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    toggle(product.id);
+    // Only the "saved" direction is a funnel signal.
+    if (!wished) trackAddToWishlist(measureLine());
+    flashWish();
+    toast.success(wished ? "Removed from wishlist" : "Saved to wishlist");
+  }
+
+
+  // Warm the product-detail query on hover so the click is instant.
+  // Pointer-fine only: avoids burning mobile data on hover-style events
+  // synthesised by touch scrolling.
+  function prefetch() {
+    if (!modern || prefetched) return;
+    if (typeof window !== "undefined" && !window.matchMedia?.("(pointer: fine)").matches) return;
+    setPrefetched(true);
+    queryClient.prefetchQuery({
+      queryKey: ["product", product.slug],
+      queryFn: () => fetchProduct({ data: { slug: product.slug } }),
+      staleTime: 60_000,
+    });
+  }
+
+  return (
+    <>
+      <div
+        className="group flex h-full flex-col"
+        onPointerEnter={prefetch}
+        onFocus={prefetch}
+      >
+        <Link
+          to="/product/$slug"
+          params={{ slug: product.slug }}
+          // Warm the route module + loader on hover/focus intent on every preset;
+          // the query prefetch above only warms data, not the route chunk.
+          preload="intent"
+          className="flex flex-1 flex-col"
+          onClick={() => trackSelectItem(listName, measureLine())}
+        >
+          {/* Media surface is driven by the appearance layer: aspect ratio, fit,
+              background, corner radius and hover zoom all come from the active
+              preset / Appearance-tab overrides. */}
+          <div className="relative overflow-hidden">
+            <ProductImage
+              src={product.image}
+              alt={product.name}
+              appearance
+              priority={modern && priority}
+            />
+            {saleBadgesEnabled && product.sale_active && product.discount_percent !== null ? (
+              <span
+                className="absolute left-2 top-2 bg-foreground/95 px-1.5 py-0.5 text-[10px] font-medium tabular-nums tracking-wide text-background sm:left-3 sm:top-3 sm:px-2 sm:py-1"
+                aria-label={`${product.discount_percent} percent off`}
+              >
+                −{product.discount_percent}%
+              </span>
+            ) : isNew ? (
+              <span className="absolute left-2 top-2 bg-background/95 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground shadow-sm sm:left-3 sm:top-3 sm:px-2 sm:py-1">
+                New
+              </span>
+            ) : null}
+            {wishlistEnabled && (
+              <button
+                type="button"
+                onClick={handleWish}
+                aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+                aria-pressed={wished}
+                className="absolute right-2 top-2 grid h-11 w-11 place-items-center bg-background/90 shadow-sm backdrop-blur-sm transition-all hover:bg-background hover:scale-105 focus-visible:bg-background active:scale-95 md:h-9 md:w-9 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+              >
+                <Heart
+                  size={16}
+                  aria-hidden="true"
+                  className={`${wished ? "fill-foreground text-foreground" : ""} ${wishPulse ? "motion-pop" : ""}`.trim()}
+                />
+              </button>
+            )}
+          </div>
+          <div className="mt-3 flex flex-1 flex-col sm:mt-4">
+            <h3
+              className="min-h-[2.5rem] overflow-hidden text-[13px] font-medium leading-snug sm:text-sm"
+              title={product.name}
+              style={{
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+              }}
+            >
+              {product.name}
+            </h3>
+            <div className="mt-1.5 flex min-h-[1.75rem] items-center justify-between gap-2">
+              <div className="flex items-baseline gap-1.5">
+                <p className="text-sm font-semibold tabular-nums sm:text-[15px]">
+                  {formatBDT(product.price_bdt)}
+                </p>
+                {product.sale_active && product.compare_at_price_bdt ? (
+                  <p className="text-xs tabular-nums text-muted-foreground line-through">
+                    {formatBDT(product.compare_at_price_bdt)}
+                  </p>
+                ) : null}
+              </div>
+              {showStars && product.rating_count > 0 ? (
+                <div
+                  className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-foreground/80"
+                  aria-label={`Rated ${product.rating_avg} out of 5 from ${product.rating_count} reviews`}
+                >
+                  <Star size={12} className="fill-foreground text-foreground" aria-hidden="true" />
+                  <span className="font-medium">{product.rating_avg.toFixed(1)}</span>
+                  <span className="text-muted-foreground">({product.rating_count})</span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </Link>
+        <button
+          type="button"
+          onClick={handleBuyNow}
+          className="motion-press motion-focus-ring mt-3 w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-all duration-200 hover:opacity-85 active:scale-[0.98] sm:mt-4 sm:text-xs"
+        >
+          Buy Now
+        </button>
+      </div>
+      {/* QuickView mounts on demand; the modal itself renders nothing when closed. */}
+      {quick && (
+        <Suspense fallback={null}>
+          <QuickViewModal product={product} open={quick} onClose={() => setQuick(false)} />
+        </Suspense>
+      )}
+    </>
+  );
+}

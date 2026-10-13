@@ -1,0 +1,20 @@
+# ELENORM
+
+> Premium minimalist men's apparel from Bangladesh. Cash on Delivery nationwide.
+
+ELENORM designs and sells premium minimalist men's t-shirts and apparel. Shop online with Cash on Delivery across Bangladesh; inside Dhaka and outside Dhaka delivery available.
+
+## Pages
+
+- [Home](/): Featured collection and brand introduction.
+- [Shop](/shop): Full product catalog with filters for category, size, price, and sort.
+- [About](/about): The ELENORM brand story and philosophy.
+- [Contact](/contact): Customer care, delivery info, and store contact details.
+- [Shipping & Returns](/shipping): Delivery times, areas, fees, and return policy.
+- [Size Guide](/shop): Measurements for all sizes (also shown on each product page).
+- [Track Order](/track-order): Look up an order by ID and contact.
+
+## Optional
+
+- [Privacy Policy](/privacy)
+- [Terms & Conditions](/terms)

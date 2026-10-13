@@ -1,0 +1,826 @@
+/**
+ * Wrapper layout for every admin page: sidebar nav, top bar, mobile drawer.
+ *
+ * UI component. Import it from anywhere with:
+ *   import { ... } from "@/components/admin-shell";
+ */
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import {
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+  LogOut,
+  Settings,
+  Users,
+  KeyRound,
+  ExternalLink,
+  Ticket,
+  CreditCard,
+  UserRound,
+  Star,
+  Mail,
+  Send,
+  Undo2,
+  Truck,
+  Bell,
+  Menu,
+  X,
+  ShieldCheck,
+  Award,
+  Layers,
+  Sparkles,
+  Wand2,
+  
+  History,
+  DatabaseBackup,
+  Flag,
+  AlertTriangle,
+  
+  SearchCode,
+  MessagesSquare,
+  Zap,
+  HardDrive,
+  Activity,
+  Command,
+  ShoppingCart,
+} from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { AdminCapsProvider, useAdminCaps, roleLabel } from "@/hooks/use-admin-caps";
+import { useFeatureFlags } from "@/hooks/use-feature-flag";
+import { AdminNotificationBell } from "@/components/admin-notification-bell";
+import { AdminVersionPill } from "@/components/admin/admin-version-pill";
+import {
+  AdminCommandPalette,
+  pushRecent,
+  type PaletteEntry,
+} from "@/components/admin-command-palette";
+import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
+import { AdminPwaHead } from "@/components/admin/admin-pwa-head";
+import { clearAdminSession } from "@/lib/admin-session";
+import { useAdminSessionPolicy } from "@/hooks/use-admin-session-policy";
+
+
+type AdminPath =
+  | "/admin"
+  | "/admin/products"
+  | "/admin/orders"
+  | "/admin/customers"
+  | "/admin/reviews"
+  | "/admin/promo-codes"
+  | "/admin/payment-methods"
+  | "/admin/settings"
+  | "/admin/trust-badges"
+  | "/admin/homepage"
+  | "/admin/pages"
+  | "/admin/admins"
+  | "/admin/newsletter"
+  | "/admin/waitlist"
+  | "/admin/abandoned-carts"
+  | "/admin/returns"
+  | "/admin/pathao"
+  | "/admin/steadfast"
+  | "/admin/notifications"
+  | "/admin/broadcasts"
+  | "/admin/emails"
+  | "/admin/account"
+  | "/admin/ai/assistant"
+  | "/admin/ai/history"
+  | "/admin/ai/settings"
+  | "/admin/backups"
+  | "/admin/features"
+  | "/admin/storage"
+  | "/admin/errors"
+  | "/admin/semantic-search"
+  | "/admin/support"
+  | "/admin/api-keys"
+  | "/admin/search"
+  | "/admin/rules"
+  | "/admin/pwa"
+  | "/admin/platform"
+  | "/admin/pixel-events"
+  | "/admin/security"
+  | "/admin/system/changelog";
+
+
+type NavItem = {
+  to: AdminPath;
+  label: string;
+  icon: typeof LayoutDashboard;
+  area: string; // capability area — hidden if user has no read access
+  adminOnly?: boolean; // only visible to admin role
+  flag?: string; // feature flag key — hidden when the flag is off
+  exact?: boolean;
+};
+
+type NavGroup = { label: string; items: NavItem[] };
+
+const groups: NavGroup[] = [
+  {
+    label: "Overview",
+    items: [
+      { to: "/admin", label: "Dashboard", icon: LayoutDashboard, area: "dashboard", exact: true },
+    ],
+  },
+  {
+    label: "Catalog",
+    items: [
+      { to: "/admin/products", label: "Products", icon: Package, area: "products" },
+      { to: "/admin/homepage", label: "Homepage", icon: LayoutDashboard, area: "settings" },
+      { to: "/admin/pages", label: "Pages (CMS)", icon: LayoutDashboard, area: "homepage" },
+    ],
+  },
+
+  {
+    label: "Sales",
+    items: [
+      { to: "/admin/orders", label: "Orders", icon: ShoppingBag, area: "orders" },
+      { to: "/admin/returns", label: "Returns", icon: Undo2, area: "returns" },
+      { to: "/admin/pathao", label: "Pathao", icon: Truck, area: "pathao", flag: "admin_pathao_dispatch" },
+      { to: "/admin/steadfast", label: "Steadfast", icon: Truck, area: "pathao", flag: "steadfast_courier" },
+    ],
+  },
+  {
+    label: "Customers",
+    items: [
+      { to: "/admin/customers", label: "Customers", icon: UserRound, area: "customers" },
+      { to: "/admin/reviews", label: "Reviews", icon: Star, area: "reviews", flag: "admin_reviews_moderation" },
+    ],
+  },
+  {
+    label: "Marketing",
+    items: [
+      { to: "/admin/promo-codes", label: "Promo Codes", icon: Ticket, area: "promos", flag: "promo_codes" },
+      { to: "/admin/newsletter", label: "Newsletter", icon: Mail, area: "newsletter", flag: "newsletter" },
+      {
+        to: "/admin/waitlist",
+        label: "Restock Waitlist",
+        icon: Bell,
+        area: "newsletter",
+        flag: "back_in_stock_notify",
+      },
+      {
+        to: "/admin/abandoned-carts",
+        label: "Abandoned Carts",
+        icon: ShoppingCart,
+        area: "newsletter",
+        flag: "abandoned_cart_email",
+      },
+      { to: "/admin/emails", label: "Emails", icon: Send, area: "emails" },
+      { to: "/admin/notifications", label: "Notifications", icon: Bell, area: "notifications" },
+      {
+        to: "/admin/broadcasts",
+        label: "Broadcasts",
+        icon: Bell,
+        area: "notifications",
+        flag: "admin_notifications_broadcast",
+      },
+    ],
+  },
+  {
+    label: "AI Studio",
+    items: [
+      { to: "/admin/ai/assistant", label: "Product Assistant", icon: Wand2, area: "products" },
+      { to: "/admin/ai/history", label: "AI History", icon: History, area: "settings" },
+      {
+        to: "/admin/semantic-search",
+        label: "Semantic Search",
+        icon: SearchCode,
+        area: "settings",
+        flag: "semantic_search",
+      },
+      { to: "/admin/support", label: "Support Chat", icon: MessagesSquare, area: "customers", flag: "support_chat" },
+      { to: "/admin/ai/settings", label: "AI Settings", icon: Sparkles, area: "settings" },
+    ],
+  },
+  {
+    label: "Automation",
+    items: [
+      { to: "/admin/rules", label: "Custom Rules", icon: Zap, area: "products", flag: "automation_rules" },
+      { to: "/admin/search", label: "Search Engine", icon: SearchCode, area: "settings" },
+      {
+        to: "/admin/pixel-events",
+        label: "Pixel Events",
+        icon: Activity,
+        area: "settings",
+        adminOnly: true,
+      },
+
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      {
+        to: "/admin/system/changelog",
+        label: "Version Log",
+        icon: History,
+        area: "dashboard",
+      },
+      { to: "/admin/settings", label: "Site Settings", icon: Settings, area: "settings" },
+      { to: "/admin/pwa", label: "PWA", icon: Settings, area: "settings" },
+      { to: "/admin/trust-badges", label: "Trust Badges", icon: Award, area: "settings" },
+      {
+        to: "/admin/payment-methods",
+        label: "Payment Methods",
+        icon: CreditCard,
+        area: "payment_methods",
+      },
+
+      { to: "/admin/admins", label: "Staff", icon: Users, area: "roles", adminOnly: true },
+      {
+        to: "/admin/features",
+        label: "Feature Flags",
+        icon: Flag,
+        area: "settings",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/errors",
+        label: "Errors",
+        icon: AlertTriangle,
+        area: "settings",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/api-keys",
+        label: "API Keys",
+        icon: KeyRound,
+        // Admins and the owner role both hold api_keys access; the capability
+        // map is authoritative so no adminOnly flag here.
+        area: "api_keys",
+      },
+      {
+        to: "/admin/backups",
+        label: "Backup Center",
+        icon: DatabaseBackup,
+        area: "settings",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/storage",
+        label: "Storage",
+        icon: HardDrive,
+        area: "settings",
+        adminOnly: true,
+      },
+
+      {
+        to: "/admin/platform",
+        label: "Platform",
+        icon: Activity,
+        area: "settings",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/security",
+        label: "Security",
+        icon: ShieldCheck,
+        area: "settings",
+        adminOnly: true,
+        flag: "admin_security_dashboard",
+      },
+
+      { to: "/admin/account", label: "Account", icon: KeyRound, area: "dashboard" },
+    ],
+  },
+];
+
+function currentPageTitle(pathname: string): string {
+  for (const g of groups) {
+    for (const n of g.items) {
+      const hit = n.exact ? pathname === n.to : pathname.startsWith(n.to);
+      if (hit) return n.label;
+    }
+  }
+  return "Admin";
+}
+
+const PINNED_KEY = "admin_pinned_nav";
+
+/** Pinned (favourite) admin destinations, persisted per browser. */
+function usePinnedNav() {
+  const [pinned, setPinned] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(PINNED_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setPinned(parsed.filter((v) => typeof v === "string"));
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const toggle = (to: string) => {
+    setPinned((prev) => {
+      const next = prev.includes(to) ? prev.filter((p) => p !== to) : [...prev, to].slice(0, 8);
+      try {
+        localStorage.setItem(PINNED_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+  return { pinned, toggle };
+}
+
+function NavList({
+  pathname,
+  onNavigate,
+  collapsed = false,
+}: {
+  pathname: string;
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
+  const caps = useAdminCaps();
+  const flagsQ = useFeatureFlags();
+  const navigate = useNavigate();
+  const { pinned, toggle } = usePinnedNav();
+  const offFlags = new Set(
+    (flagsQ.data ?? []).filter((f) => !f.enabled || f.archived).map((f) => f.key),
+  );
+  const [filter, setFilter] = useState("");
+  const q = filter.trim().toLowerCase();
+
+  const isVisible = (n: NavItem, groupLabel: string, applyFilter: boolean) => {
+    if (n.adminOnly && !caps.isAdmin) return false;
+    if (n.flag && offFlags.has(n.flag)) return false;
+    if (!caps.loading && (caps.can[n.area] ?? "") === "") return false;
+    if (
+      applyFilter &&
+      q &&
+      !n.label.toLowerCase().includes(q) &&
+      !groupLabel.toLowerCase().includes(q)
+    )
+      return false;
+    return true;
+  };
+
+  // Flattened, permission-filtered list — powers both pinned group and Enter-to-jump.
+  const flat = useMemo(() => {
+    const out: Array<NavItem & { group: string }> = [];
+    for (const g of groups) for (const n of g.items) out.push({ ...n, group: g.label });
+    return out;
+  }, []);
+
+  const matches = flat.filter((n) => isVisible(n, n.group, true));
+  const pinnedItems = q
+    ? []
+    : pinned
+        .map((to) => flat.find((n) => n.to === to))
+        .filter((n): n is NavItem & { group: string } => !!n && isVisible(n, n.group, false));
+
+  function renderItem(n: NavItem, groupKey: string) {
+    const Icon = n.icon;
+    const active = n.exact ? pathname === n.to : pathname.startsWith(n.to);
+    const isPinned = pinned.includes(n.to);
+    return (
+      <div key={`${groupKey}-${n.to}`} className="group relative flex items-stretch">
+        <Link
+          to={n.to}
+          onClick={onNavigate}
+          title={collapsed ? n.label : undefined}
+          className={`relative flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-xs uppercase tracking-[0.14em] transition-colors ${
+            active
+              ? "bg-foreground text-background"
+              : "text-foreground/80 hover:bg-neutral-100 hover:text-foreground"
+          } ${collapsed ? "justify-center px-2" : ""}`}
+        >
+          {active && !collapsed && (
+            <span className="absolute left-0 top-0 h-full w-0.5 bg-background" aria-hidden />
+          )}
+          <Icon size={15} className="shrink-0" />
+          {!collapsed && <span className="truncate">{n.label}</span>}
+        </Link>
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={() => toggle(n.to)}
+            aria-label={isPinned ? `Unpin ${n.label}` : `Pin ${n.label}`}
+            title={isPinned ? "Unpin" : "Pin to top"}
+            className={`grid w-8 shrink-0 place-items-center transition-opacity ${
+              active ? "text-background" : "text-muted-foreground hover:text-foreground"
+            } ${isPinned ? "opacity-100" : "opacity-0 focus:opacity-100 group-hover:opacity-100"}`}
+          >
+            <Star size={12} className={isPinned ? "fill-current" : ""} />
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {!collapsed && (
+        <div className="border-b border-border px-3 pb-2 pt-3">
+          <input
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && matches.length > 0) {
+                e.preventDefault();
+                setFilter("");
+                onNavigate?.();
+                navigate({ to: matches[0].to });
+              }
+              if (e.key === "Escape") setFilter("");
+            }}
+            placeholder="Filter menu…"
+            aria-label="Filter admin menu"
+            className="w-full border border-border bg-white px-2 py-1.5 text-[11px] tracking-[0.05em] placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
+          />
+        </div>
+      )}
+      <nav className="flex-1 overflow-y-auto py-3">
+        {pinnedItems.length > 0 && (
+          <div className="mb-4">
+            {!collapsed && (
+              <p className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                Pinned
+              </p>
+            )}
+            {pinnedItems.map((n) => renderItem(n, "pinned"))}
+          </div>
+        )}
+        {groups.map((g) => {
+          const visible = g.items.filter((n) => isVisible(n, g.label, true));
+          if (!visible.length) return null;
+          return (
+            <div key={g.label} className="mb-4">
+              {!collapsed && (
+                <p className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                  {g.label}
+                </p>
+              )}
+              {visible.map((n) => renderItem(n, g.label))}
+            </div>
+          );
+        })}
+        {!collapsed && q && (
+          <p className="px-4 py-2 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+            {matches.length === 0
+              ? `No menu match for “${filter}”`
+              : `${matches.length} match${matches.length === 1 ? "" : "es"} — press Enter to open`}
+          </p>
+        )}
+      </nav>
+    </div>
+  );
+}
+
+
+
+function RoleBadge() {
+  const { role, loading } = useAdminCaps();
+  if (loading || !role) return null;
+  return (
+    <div className="flex items-center gap-1.5 border border-border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]">
+      <ShieldCheck size={11} />
+      {roleLabel(role)}
+    </div>
+  );
+}
+
+/** Shared sign-out used by the desktop shell and the mobile nav drawer. */
+async function performAdminSignOut(qc: ReturnType<typeof useQueryClient>) {
+  await qc.cancelQueries();
+  qc.clear();
+  try {
+    await supabase.auth.signOut({ scope: "local" });
+  } catch {
+    /* ignore */
+  }
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith("sb-") || k.includes("supabase"))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* ignore */
+  }
+  // Drop the admin "Remember me" / trusted-device policy too.
+  clearAdminSession();
+  // Installed admin PWA (scope /admin) must stay inside its own scope.
+  window.location.assign(
+    typeof window !== "undefined" && window.location.pathname.startsWith("/admin")
+      ? "/admin/login"
+      : "/auth",
+  );
+}
+
+/**
+ * The admin slide-out navigation drawer, reusable outside AdminShell (used by
+ * the Mobile Admin Experience v2 shell so it shares one navigation pattern).
+ */
+export function AdminMobileNavDrawer({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const qc = useQueryClient();
+  if (!open) return null;
+  return (
+    <>
+      <div className="fixed inset-0 z-[60] bg-black/40" onClick={onClose} aria-hidden />
+      <aside className="animate-in slide-in-from-left fixed inset-y-0 left-0 z-[61] flex w-72 max-w-[85vw] flex-col border-r border-border bg-white shadow-2xl duration-200">
+        <div className="flex items-center justify-between border-b border-border px-4 py-4">
+          <Link to="/" className="text-sm font-semibold tracking-[0.25em]" onClick={onClose}>
+            ELENORM
+          </Link>
+          <button
+            aria-label="Close menu"
+            className="text-muted-foreground hover:text-foreground"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <NavList pathname={pathname} onNavigate={onClose} />
+        <div className="border-t border-border p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <RoleBadge />
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+            >
+              <ExternalLink size={11} /> Site
+            </a>
+          </div>
+          <AdminVersionPill className="mb-2 w-full justify-center" />
+          <button
+            onClick={() => void performAdminSignOut(qc)}
+            className="flex w-full items-center gap-2 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+          >
+            <LogOut size={13} /> Sign out
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function ReadOnlyBanner() {
+
+  const { role, loading } = useAdminCaps();
+  if (loading || role !== "viewer") return null;
+  return (
+    <div className="border-b border-border bg-neutral-100 px-4 py-2 text-center text-[11px] uppercase tracking-[0.16em] text-muted-foreground md:px-8">
+      View-only role — editing is disabled
+    </div>
+  );
+}
+
+function AdminShellInner({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const caps = useAdminCaps();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const title = currentPageTitle(pathname);
+
+  const paletteEntries = useMemo<PaletteEntry[]>(() => {
+    const out: PaletteEntry[] = [];
+    for (const g of groups) {
+      for (const n of g.items) {
+        out.push({ to: n.to, label: n.label, group: g.label, area: n.area, adminOnly: n.adminOnly });
+      }
+    }
+    return out;
+  }, []);
+
+  // hydrate collapsed pref
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem("admin_sidebar_collapsed");
+      if (v === "1") setDesktopCollapsed(true);
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem("admin_sidebar_collapsed", desktopCollapsed ? "1" : "0");
+    } catch {}
+  }, [desktopCollapsed]);
+
+  // close drawer + track recent on route change
+  useEffect(() => {
+    setDrawerOpen(false);
+    if (pathname.startsWith("/admin")) pushRecent(pathname);
+  }, [pathname]);
+
+  // Cmd/Ctrl+K opens palette
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // redirect non-staff away
+  useEffect(() => {
+    if (!caps.loading && !caps.isStaff) {
+      navigate({ to: "/", replace: true });
+    }
+  }, [caps.loading, caps.isStaff, navigate]);
+
+  async function signOut() {
+    await performAdminSignOut(qc);
+  }
+
+
+  // Admin portal session policy (Remember me / idle + absolute expiry).
+  useAdminSessionPolicy();
+
+  const sidebarWidth = desktopCollapsed ? "md:w-16" : "md:w-60";
+
+
+  return (
+    <div className="admin-panel flex min-h-screen bg-background text-foreground">
+      <AdminPwaHead />
+
+      {/* Desktop sidebar */}
+      <aside
+        className={`hidden ${sidebarWidth} flex-shrink-0 border-r border-border bg-white transition-[width] duration-200 md:flex md:flex-col`}
+      >
+        <div className="flex items-center justify-between border-b border-border px-4 py-4">
+          {!desktopCollapsed ? (
+            <Link to="/" className="text-sm font-semibold tracking-[0.25em]">
+              ELENORM
+            </Link>
+          ) : (
+            <Link to="/" className="mx-auto text-[10px] font-semibold tracking-[0.2em]">
+              EL
+            </Link>
+          )}
+          <div className="hidden items-center gap-1 md:flex">
+            {!desktopCollapsed && caps.isStaff && <AdminNotificationBell />}
+            <button
+              onClick={() => setDesktopCollapsed((v) => !v)}
+              aria-label={desktopCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!desktopCollapsed}
+
+              className="text-muted-foreground hover:text-foreground"
+              title={desktopCollapsed ? "Expand" : "Collapse"}
+            >
+              <Menu size={16} />
+            </button>
+          </div>
+        </div>
+        <NavList pathname={pathname} collapsed={desktopCollapsed} />
+        <div className="border-t border-border p-3">
+          {!desktopCollapsed && (
+            <div className="mb-2 flex items-center justify-between">
+              <RoleBadge />
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+              >
+                <ExternalLink size={11} /> Site
+              </a>
+            </div>
+          )}
+          {caps.isStaff && !desktopCollapsed && (
+            <AdminVersionPill className="mb-2 w-full justify-center" />
+          )}
+          <button
+            onClick={signOut}
+            title="Sign out"
+            className={`flex w-full items-center gap-2 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 ${
+              desktopCollapsed ? "justify-center" : ""
+            }`}
+          >
+            <LogOut size={13} />
+            {!desktopCollapsed && "Sign out"}
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/40 md:hidden"
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden
+          />
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-white shadow-2xl md:hidden animate-in slide-in-from-left duration-200">
+            <div className="flex items-center justify-between border-b border-border px-4 py-4">
+              <Link
+                to="/"
+                className="text-sm font-semibold tracking-[0.25em]"
+                onClick={() => setDrawerOpen(false)}
+              >
+                ELENORM
+              </Link>
+              <button
+                aria-label="Close menu"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => setDrawerOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <NavList pathname={pathname} onNavigate={() => setDrawerOpen(false)} />
+            <div className="border-t border-border p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <RoleBadge />
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                >
+                  <ExternalLink size={11} /> Site
+                </a>
+              </div>
+              {caps.isStaff && <AdminVersionPill className="mb-2 w-full justify-center" />}
+              <button
+                onClick={signOut}
+                className="flex w-full items-center gap-2 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+              >
+                <LogOut size={13} /> Sign out
+              </button>
+            </div>
+          </aside>
+        </>
+      )}
+
+      <div className="flex flex-1 flex-col overflow-x-hidden">
+        {/* Mobile header */}
+        <header className="sticky top-0 z-30 relative flex h-14 items-center justify-between border-b border-border bg-white px-3 md:hidden">
+          <button
+            aria-label="Open menu"
+            onClick={() => setDrawerOpen(true)}
+            className="grid h-10 w-10 shrink-0 place-items-center hover:bg-neutral-100"
+          >
+            <Menu size={20} />
+          </button>
+          <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-w-[55%] truncate text-center text-xs font-semibold uppercase tracking-[0.2em]">
+            {title}
+          </p>
+          <div className="flex shrink-0 items-center gap-1">
+            
+            {caps.isStaff && <AdminNotificationBell />}
+            <RoleBadge />
+          </div>
+
+
+        </header>
+
+        {/* Desktop topbar — breadcrumbs + palette trigger */}
+        <div className="sticky top-0 z-20 hidden h-12 items-center justify-between border-b border-border bg-white/95 px-8 backdrop-blur md:flex">
+          <AdminBreadcrumbs pathname={pathname} />
+          <div className="flex items-center gap-2">
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="inline-flex items-center gap-2 border border-border bg-neutral-50 px-3 py-1.5 text-[11px] uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+            aria-label="Open command palette (Cmd/Ctrl+K)"
+          >
+            <Command size={12} />
+            Quick jump
+            <span className="ml-1 flex items-center gap-0.5">
+              <kbd className="border border-border bg-white px-1 py-0.5 text-[9px]">⌘</kbd>
+              <kbd className="border border-border bg-white px-1 py-0.5 text-[9px]">K</kbd>
+            </span>
+          </button>
+          </div>
+        </div>
+
+        <ReadOnlyBanner />
+
+        <main className="min-w-0 flex-1 animate-fade-in overflow-x-hidden p-4 md:p-8">
+          {children}
+        </main>
+      </div>
+
+      <AdminCommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        entries={paletteEntries}
+      />
+    </div>
+  );
+}
+
+export function AdminShell({ children }: { children: ReactNode }) {
+  return (
+    <AdminCapsProvider>
+      <AdminShellInner>{children}</AdminShellInner>
+    </AdminCapsProvider>
+  );
+}

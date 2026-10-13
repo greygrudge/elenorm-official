@@ -1,0 +1,1 @@
+UPDATE public.feature_flags SET enabled=false WHERE key='cms_home_v2_enabled';

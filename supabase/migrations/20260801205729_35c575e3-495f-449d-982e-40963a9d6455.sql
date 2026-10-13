@@ -1,0 +1,1 @@
+update site_settings set value = jsonb_set(coalesce(value,'{}'::jsonb), '{meta_pixel_id}', '"4037804583143036"'::jsonb) where key='analytics';

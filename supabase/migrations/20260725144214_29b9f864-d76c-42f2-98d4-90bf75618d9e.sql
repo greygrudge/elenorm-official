@@ -1,0 +1,2 @@
+ALTER TABLE public.cms_pages ADD COLUMN IF NOT EXISTS is_global_section boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS cms_pages_is_global_section_idx ON public.cms_pages(is_global_section) WHERE is_global_section = true;

@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_config ADD COLUMN IF NOT EXISTS feature_routes jsonb NOT NULL DEFAULT '{}'::jsonb;

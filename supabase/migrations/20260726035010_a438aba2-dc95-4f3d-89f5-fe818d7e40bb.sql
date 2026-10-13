@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS notification_settings_read ON public.notification_settings;

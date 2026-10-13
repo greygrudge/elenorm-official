@@ -1,0 +1,4 @@
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS courier TEXT,
+  ADD COLUMN IF NOT EXISTS courier_data JSONB NOT NULL DEFAULT '{}'::jsonb;

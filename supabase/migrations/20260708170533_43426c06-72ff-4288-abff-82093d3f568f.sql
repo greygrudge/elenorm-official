@@ -1,0 +1,1 @@
+update public.site_settings set value = jsonb_set(value, '{from_address}', '"noreply@mail.elenormbd.shop"'::jsonb) where key='emails';

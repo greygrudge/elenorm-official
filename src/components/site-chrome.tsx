@@ -1,0 +1,847 @@
+/**
+ * Header and Footer components wrapped around every storefront page (logo, nav, cart icon, links).
+ *
+ * UI component. Import it from anywhere with:
+ *   import { ... } from "@/components/site-chrome";
+ */
+import { Link } from "@tanstack/react-router";
+import {
+  ShoppingBag,
+  Menu,
+  X,
+  Facebook,
+  Instagram,
+  Youtube,
+  Heart,
+  Search,
+  MessageCircle,
+  HelpCircle,
+  ChevronRight,
+  User,
+  Shield,
+  LogIn,
+  LogOut,
+  UserCog,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useCart } from "@/lib/cart";
+import { useWishlist } from "@/lib/wishlist";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
+import { NewsletterForm } from "@/components/newsletter-form";
+import { AnnouncementBar } from "@/components/announcement-bar";
+import { CampaignBanner } from "@/components/campaign-banner";
+import { openCookiePreferences } from "@/components/cookie-consent";
+import { TrustBadges } from "@/components/trust-badges";
+import { supabase } from "@/integrations/supabase/client";
+import { checkMyCapabilities } from "@/lib/authz.functions";
+import { submitStaffAccessRequest, getMyStaffAccessRequest } from "@/lib/staff-access.functions";
+import { GlobalSearchTrigger } from "@/components/global-search";
+import { CustomerNotificationBell } from "@/components/customer-notification-bell";
+
+import { toast } from "sonner";
+
+
+
+function useSettings() {
+  return useQuery(settingsQueryOptions).data ?? DEFAULT_SETTINGS;
+}
+
+// Watches auth session and exposes both userId and staff-role flag.
+function useAuthSession(): { userId: string | null; isStaff: boolean } {
+  const [userId, setUserId] = useState<string | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) setUserId(data.session?.user?.id ?? null);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      setUserId(session?.user?.id ?? null);
+    });
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+  const fetchCaps = useServerFn(checkMyCapabilities);
+  const q = useQuery({
+    queryKey: ["header-staff-check", userId],
+    queryFn: () => fetchCaps(),
+    enabled: !!userId,
+    staleTime: 60_000,
+    retry: false,
+  });
+  return { userId, isStaff: !!q.data?.isStaff };
+}
+
+function whatsappHref(raw: string): string | null {
+  const v = (raw || "").trim();
+  if (!v) return null;
+  if (/^https?:\/\//i.test(v)) return v;
+  const digits = v.replace(/[^\d]/g, "");
+  if (digits.length < 7) return null;
+  return `https://wa.me/${digits}`;
+}
+
+export function Header() {
+  const { count } = useCart();
+  const { count: wishCount } = useWishlist();
+  const wishlistEnabled = useFeatureFlag("wishlist").enabled;
+  const { userId, isStaff } = useAuthSession();
+  const signedIn = !!userId;
+
+  const [open, setOpen] = useState(false);
+  // `closing` keeps the drawer mounted for the length of its exit animation.
+  // Without it the panel vanishes instantly on close, which reads as a glitch
+  // next to its animated entrance.
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  function closeMenu() {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+      closeTimer.current = null;
+    }, 180);
+  }
+  function openMenu() {
+    if (closeTimer.current) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setClosing(false);
+    setOpen(true);
+  }
+  useEffect(
+    () => () => {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+
+  const [staffModalOpen, setStaffModalOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Move focus into the dialog so screen-reader and keyboard users land
+    // inside it, and keep Tab cycling within it while it is open.
+    const opener = document.activeElement as HTMLElement | null;
+    const focusables = () =>
+      Array.from(
+        drawerRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((el) => el.offsetParent !== null);
+    const raf = window.requestAnimationFrame(() => {
+      (focusables()[0] ?? drawerRef.current)?.focus?.();
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeMenu();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey && (active === first || !drawerRef.current?.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKey);
+      // Return focus where the user left it (falls back to the menu button).
+      (menuButtonRef.current ?? opener)?.focus?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+
+
+  const s = useSettings();
+  const wa = whatsappHref(s.socials.whatsapp);
+
+  const navLinks = [
+    { to: "/", label: "Home" },
+    { to: "/shop", label: "Shop" },
+    { to: "/about", label: "About" },
+    { to: "/contact", label: "Contact" },
+  ] as const;
+
+  async function handleSignOut() {
+    setOpen(false);
+    try {
+      // scope: 'local' avoids a hard failure if the server-side token is
+      // already invalid/expired — we still clear the local session.
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // ignore — we force-clear below
+    }
+    try {
+      // Belt-and-braces: nuke any lingering supabase auth keys.
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("sb-") || k.includes("supabase"))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* ignore */
+    }
+    toast.success("Signed out");
+    // Hard redirect guarantees every in-memory cache / loader is reset.
+    window.location.assign("/");
+  }
+
+  return (
+    <>
+      <AnnouncementBar announcement={s.announcement} />
+      <CampaignBanner />
+      <header
+        className={`sticky top-0 z-50 bg-background transition-shadow duration-200 ${scrolled ? "border-b border-border shadow-[0_1px_0_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
+      >
+        {/*
+          True 3-column header on all sizes.
+          Left: menu (mobile) / nav (desktop). Center: perfectly centered wordmark.
+          Right: action cluster (search, bell, account, cart) with even 20-24px gaps.
+        */}
+        <div className="mx-auto grid h-[68px] w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6">
+          {/* Left: mobile menu / desktop nav */}
+          <div className="flex items-center justify-start gap-3">
+            <button
+              ref={menuButtonRef}
+              aria-label="Open menu"
+              aria-expanded={open}
+              aria-haspopup="dialog"
+              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center hover:bg-muted transition-colors"
+              onClick={openMenu}
+            >
+              <Menu size={22} aria-hidden="true" />
+            </button>
+
+            <nav className="hidden items-center gap-7 md:flex">
+              {navLinks.map((l) => (
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  className="text-xs uppercase tracking-[0.15em] text-foreground/80 hover:text-foreground"
+                  activeProps={{ className: "text-xs uppercase tracking-[0.15em] text-foreground" }}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {/* Center: wordmark (perfectly centered) */}
+          <Link
+            to="/"
+            className="justify-self-center text-lg font-semibold tracking-[0.25em] whitespace-nowrap"
+          >
+            {s.brand.logo_text || s.brand.name}
+          </Link>
+
+          {/* Right: action cluster with even 20-24px spacing */}
+          <div className="flex items-center justify-end gap-0 -mr-2">
+            <GlobalSearchTrigger
+              className="hidden md:inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground"
+              iconOnly
+            />
+            {signedIn && <CustomerNotificationBell />}
+            <Link
+              to="/account"
+              className="inline-flex h-11 w-10 items-center justify-center"
+              aria-label="Account"
+            >
+              <User size={20} aria-hidden="true" />
+            </Link>
+            <Link
+              to="/cart"
+              className="relative inline-flex h-11 w-10 items-center justify-center"
+              aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? "" : "s"}` : "Cart"}
+            >
+              <ShoppingBag size={20} aria-hidden="true" />
+              {count > 0 && (
+                // Keyed on the count so every change remounts the badge and
+                // replays the bump — otherwise the entrance animation only
+                // ever runs for the first item added.
+                <span
+                  key={count}
+                  aria-hidden="true"
+                  className="motion-bump pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-medium leading-none text-background"
+                >
+                  {count}
+                </span>
+              )}
+            </Link>
+          </div>
+        </div>
+      </header>
+
+
+      {/* Slide-in drawer */}
+      {open && (
+        <>
+          <button
+            aria-label="Close menu"
+            tabIndex={-1}
+            className={`fixed inset-0 z-[60] rounded-none bg-black/50 ${closing ? "animate-out fade-out duration-150" : "animate-in fade-in duration-200"}`}
+            onClick={closeMenu}
+          />
+          <aside
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            tabIndex={-1}
+            className={`fixed left-0 top-0 z-[61] flex h-full w-[74%] max-w-[280px] flex-col bg-background shadow-2xl outline-none ${closing ? "animate-out slide-out-to-left duration-150" : "animate-in slide-in-from-left duration-200"}`}
+          >
+            <div className="flex h-14 items-center justify-between border-b border-border px-4">
+              <span className="text-[13px] font-semibold tracking-[0.22em]">
+                {s.brand.logo_text || s.brand.name}
+              </span>
+              <button
+                aria-label="Close menu"
+                onClick={closeMenu}
+                className="motion-press -mr-2 inline-flex h-11 w-11 items-center justify-center hover:bg-muted"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto px-1 py-3">
+              <DrawerGroup label="Browse">
+                {navLinks.map((l) => (
+                  <DrawerLink key={l.to} to={l.to} onClose={() => closeMenu()}>
+                    {l.label}
+                  </DrawerLink>
+                ))}
+                <DrawerLink to="/search" onClose={() => closeMenu()} icon={<Search size={14} />}>
+                  Search
+                </DrawerLink>
+                {wishlistEnabled && (
+                  <DrawerLink
+                    to="/wishlist"
+                    onClose={() => closeMenu()}
+                    icon={<Heart size={14} />}
+                    badge={wishCount > 0 ? wishCount : undefined}
+                  >
+                    Wishlist
+                  </DrawerLink>
+                )}
+              </DrawerGroup>
+
+
+
+
+
+              <DrawerGroup label="Account" icon={<User size={11} />}>
+                {signedIn ? (
+                  <>
+                    <DrawerLink
+                      to="/account"
+                      onClose={() => closeMenu()}
+                      icon={<UserCog size={14} />}
+                    >
+                      My account
+                    </DrawerLink>
+                    <DrawerLink to="/track-order" onClose={() => closeMenu()}>
+                      Track order
+                    </DrawerLink>
+                    <DrawerLink to="/cart" onClose={() => closeMenu()}>
+                      Cart
+                    </DrawerLink>
+                    {!isStaff && (
+                      <DrawerAction
+                        icon={<Shield size={14} />}
+                        onClick={() => {
+                          closeMenu();
+                          setStaffModalOpen(true);
+                        }}
+                      >
+                        Request staff access
+                      </DrawerAction>
+                    )}
+                    {isStaff && (
+                      <DrawerLink
+                        to="/admin"
+                        onClose={() => closeMenu()}
+                        icon={<Shield size={14} />}
+                      >
+                        Admin panel
+                      </DrawerLink>
+                    )}
+                    <DrawerAction icon={<LogOut size={14} />} onClick={handleSignOut}>
+                      Sign out
+                    </DrawerAction>
+                  </>
+                ) : (
+                  <>
+                    <DrawerLink
+                      to="/auth"
+                      onClose={() => closeMenu()}
+                      icon={<LogIn size={14} />}
+                    >
+                      Sign in
+                    </DrawerLink>
+                    <DrawerLink to="/track-order" onClose={() => closeMenu()}>
+                      Track order
+                    </DrawerLink>
+                    <DrawerLink to="/cart" onClose={() => closeMenu()}>
+                      Cart
+                    </DrawerLink>
+                  </>
+                )}
+              </DrawerGroup>
+
+              <DrawerGroup label="Help" icon={<HelpCircle size={11} />}>
+                <DrawerLink to="/shipping" onClose={() => closeMenu()}>
+                  Shipping &amp; returns
+                </DrawerLink>
+                <DrawerLink to="/contact" onClose={() => closeMenu()}>
+                  Contact
+                </DrawerLink>
+                <DrawerLink to="/privacy" onClose={() => closeMenu()}>
+                  Privacy
+                </DrawerLink>
+                <DrawerLink to="/terms" onClose={() => closeMenu()}>
+                  Terms
+                </DrawerLink>
+              </DrawerGroup>
+
+              <DrawerGroup label="Connect">
+                <div className="flex flex-wrap gap-2 px-3 py-1.5">
+                  {s.socials.facebook && (
+                    <SocialIcon href={s.socials.facebook} label="Facebook">
+                      <Facebook size={14} />
+                    </SocialIcon>
+                  )}
+                  {s.socials.instagram && (
+                    <SocialIcon href={s.socials.instagram} label="Instagram">
+                      <Instagram size={14} />
+                    </SocialIcon>
+                  )}
+                  {s.socials.youtube && (
+                    <SocialIcon href={s.socials.youtube} label="YouTube">
+                      <Youtube size={14} />
+                    </SocialIcon>
+                  )}
+                  {wa && (
+                    <SocialIcon href={wa} label="WhatsApp">
+                      <MessageCircle size={14} />
+                    </SocialIcon>
+                  )}
+                </div>
+              </DrawerGroup>
+            </nav>
+          </aside>
+        </>
+      )}
+
+      {staffModalOpen && <RequestStaffAccessModal onClose={() => setStaffModalOpen(false)} />}
+    </>
+  );
+}
+
+function DrawerGroup({
+  label,
+  icon,
+  children,
+}: {
+  label: string;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mb-2">
+      <p className="flex items-center gap-1.5 px-3 pb-1 pt-3 text-[9px] uppercase tracking-[0.25em] text-muted-foreground">
+        {icon}
+        {label}
+      </p>
+      <div className="flex flex-col">{children}</div>
+    </div>
+  );
+}
+
+function DrawerLink({
+  to,
+  onClose,
+  children,
+  icon,
+  badge,
+}: {
+  to: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  icon?: React.ReactNode;
+  badge?: number;
+}) {
+  return (
+    <Link
+      to={to}
+      onClick={onClose}
+      className="group flex items-center justify-between gap-2 px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] hover:bg-muted"
+    >
+      <span className="flex items-center gap-2.5">
+        {icon && <span className="text-muted-foreground">{icon}</span>}
+        <span>{children}</span>
+      </span>
+      <span className="flex items-center gap-1.5">
+        {badge !== undefined && (
+          <span className="flex h-4 min-w-4 items-center justify-center bg-foreground px-1 text-[9px] font-medium text-background">
+            {badge}
+          </span>
+        )}
+        <ChevronRight
+          size={12}
+          className="text-muted-foreground/60 transition-transform group-hover:translate-x-0.5"
+        />
+      </span>
+    </Link>
+  );
+}
+
+function DrawerAction({
+  onClick,
+  children,
+  icon,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[12px] uppercase tracking-[0.14em] hover:bg-muted"
+    >
+      <span className="flex items-center gap-2.5">
+        {icon && <span className="text-muted-foreground">{icon}</span>}
+        <span>{children}</span>
+      </span>
+      <ChevronRight
+        size={12}
+        className="text-muted-foreground/60 transition-transform group-hover:translate-x-0.5"
+      />
+    </button>
+  );
+}
+
+function RequestStaffAccessModal({ onClose }: { onClose: () => void }) {
+  const submit = useServerFn(submitStaffAccessRequest);
+  const getMine = useServerFn(getMyStaffAccessRequest);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const existing = useQuery({
+    queryKey: ["my-staff-access-request"],
+    queryFn: () => getMine(),
+    staleTime: 0,
+  });
+
+  const pending = existing.data?.status === "pending";
+
+  async function send() {
+    setBusy(true);
+    try {
+      await submit({ data: { note: note.trim() } });
+      toast.success("Request sent — an admin will review it.");
+      onClose();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't send request");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md border border-border bg-background"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em]">Request staff access</p>
+          <button aria-label="Close" onClick={onClose} className="p-1 hover:bg-muted">
+            <X size={16} />
+          </button>
+        </div>
+        <div className="p-4 space-y-3">
+          <p className="text-xs text-muted-foreground">
+            Submitting this doesn't grant any access. An admin will review your request and, if
+            approved, assign a role to your account.
+          </p>
+          {existing.isLoading ? (
+            <p className="text-xs text-muted-foreground">Checking existing requests…</p>
+          ) : pending ? (
+            <div className="border border-border bg-muted p-3 text-xs">
+              You already have a pending request. Please wait for an admin to review it.
+            </div>
+          ) : (
+            <>
+              <label className="block">
+                <span className="mb-1 block text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  Why do you need access? (optional)
+                </span>
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={4}
+                  maxLength={1000}
+                  placeholder="E.g. I help manage orders / I'm on the fulfillment team."
+                  className="w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                />
+              </label>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  onClick={onClose}
+                  className="border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+                >
+                  Cancel
+                </button>
+                <button onClick={send} disabled={busy} className="btn-elenorm disabled:opacity-50">
+                  {busy ? "Sending…" : "Send request"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SocialIcon({
+  href,
+  label,
+  children,
+}: {
+  href: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      className="grid h-9 w-9 place-items-center border border-border hover:bg-foreground hover:text-background transition-colors"
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * `deferred_footer` ON: the footer mounts only once the browser is idle or the
+ * reader scrolls near the bottom, keeping it out of the critical render path
+ * (better LCP, no layout thrash from badge/newsletter queries on first paint).
+ * A same-height placeholder reserves space so nothing shifts (no CLS).
+ * OFF: the footer renders inline exactly as before.
+ */
+export function Footer() {
+  const deferred = useFeatureFlag("deferred_footer").enabled;
+  const [ready, setReady] = useState(!deferred);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!deferred || ready) return;
+    let cancelled = false;
+    const reveal = () => {
+      if (!cancelled) setReady(true);
+    };
+
+    // Whichever happens first: the browser goes idle, or the sentinel scrolls
+    // into view. The timeout guarantees the footer always arrives.
+    const idle =
+      typeof (window as any).requestIdleCallback === "function"
+        ? (window as any).requestIdleCallback(reveal, { timeout: 2500 })
+        : window.setTimeout(reveal, 1500);
+
+    let observer: IntersectionObserver | null = null;
+    if (sentinelRef.current && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) reveal();
+        },
+        { rootMargin: "400px" },
+      );
+      observer.observe(sentinelRef.current);
+    }
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      if (typeof (window as any).cancelIdleCallback === "function") {
+        (window as any).cancelIdleCallback(idle);
+      } else {
+        clearTimeout(idle as number);
+      }
+    };
+  }, [deferred, ready]);
+
+  if (!ready) {
+    return (
+      <div
+        ref={sentinelRef}
+        aria-hidden
+        // Height is matched to the rendered footer (measured: ~617px mobile,
+        // ~415px from md up) so hydrating the real footer causes no layout
+        // shift. Keeping these in sync is what holds CLS at 0 on short pages.
+        className="mt-24 h-[617px] border-t border-border bg-background md:h-[415px]"
+      />
+    );
+  }
+
+
+  return <FooterContent />;
+}
+
+function FooterContent() {
+  const s = useSettings();
+  const newsletterEnabled = useFeatureFlag("newsletter").enabled;
+  const wa = whatsappHref(s.socials.whatsapp);
+  const year = new Date().getFullYear();
+  return (
+    <footer className="mt-24 border-t border-border bg-background">
+      <TrustBadges location="footer" className="border-t-0 border-b border-border" />
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2">
+
+        <div>
+          <p className="text-base font-semibold tracking-[0.25em]">
+            {s.brand.logo_text || s.brand.name}
+          </p>
+          {s.footer.about && (
+            <p className="mt-4 max-w-xs text-sm text-muted-foreground">{s.footer.about}</p>
+          )}
+          <div className="mt-5 flex gap-3 text-foreground/80">
+            {s.socials.facebook && (
+              <a
+                href={s.socials.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="hover:text-foreground"
+              >
+                <Facebook size={18} />
+              </a>
+            )}
+            {s.socials.instagram && (
+              <a
+                href={s.socials.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="hover:text-foreground"
+              >
+                <Instagram size={18} />
+              </a>
+            )}
+            {s.socials.youtube && (
+              <a
+                href={s.socials.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+                className="hover:text-foreground"
+              >
+                <Youtube size={18} />
+              </a>
+            )}
+            {wa && (
+              <a
+                href={wa}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                className="hover:text-foreground"
+              >
+                <MessageCircle size={18} />
+              </a>
+            )}
+          </div>
+          {newsletterEnabled && (
+            <div className="mt-6">
+              <p className="text-[11px] uppercase tracking-[0.2em]">Newsletter</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                New drops, restocks, and quiet updates.
+              </p>
+              <div className="mt-3">
+                <NewsletterForm source="footer" />
+              </div>
+            </div>
+          )}
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-[0.15em]">Legal</p>
+          <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+            <li>
+              <Link to="/shipping" className="hover:text-foreground">
+                Shipping &amp; Returns
+              </Link>
+            </li>
+            <li>
+              <Link to="/privacy" className="hover:text-foreground">
+                Privacy
+              </Link>
+            </li>
+            <li>
+              <Link to="/terms" className="hover:text-foreground">
+                Terms
+              </Link>
+            </li>
+            <li>
+              <Link to="/contact" className="hover:text-foreground">
+                Contact
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+
+      </div>
+      <div className="border-t border-border">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
+          <span>
+            © {year} {s.footer.copyright.replace(/^©\s*/, "").replace(/^\d{4}\s*/, "")}
+          </span>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={openCookiePreferences}
+              className="uppercase tracking-[0.15em] hover:text-foreground"
+            >
+              Cookie Preferences
+            </button>
+            <span>{s.footer.tagline}</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

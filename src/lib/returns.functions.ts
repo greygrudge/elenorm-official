@@ -1,0 +1,257 @@
+/**
+ * Server functions for the return-request flow.
+ *
+ * Server function module.
+ */
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+
+async function assertAdmin(supabase: any, userId: string, mode: "read" | "write" = "write") {
+  const { data, error } = await supabase.rpc("has_area_access", {
+    _user_id: userId,
+    _area: "returns",
+    _mode: mode,
+  });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Forbidden");
+}
+
+async function getReturnWindowHours(supabaseAdmin: any): Promise<number> {
+  try {
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "returns")
+      .maybeSingle();
+    const raw = (data?.value as any)?.window_hours;
+    const n = typeof raw === "number" ? raw : parseInt(String(raw ?? ""), 10);
+    if (Number.isFinite(n) && n >= 0) return n;
+  } catch {
+    /* fall through to default */
+  }
+  return 24;
+}
+
+const submitSchema = z.object({
+  order_id: z.string().uuid(),
+  type: z.enum(["return", "exchange", "refund"]),
+  reason: z.string().trim().min(10).max(2000),
+  customer_contact: z.string().trim().min(5).max(120), // email or phone from the order
+});
+
+export const submitReturnRequest = createServerFn({ method: "POST" })
+  .validator((data: unknown) => submitSchema.parse(data))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order, error: oErr } = await supabaseAdmin
+      .from("orders")
+      .select("id, status, created_at, email, phone")
+      .eq("id", data.order_id)
+      .maybeSingle();
+    if (oErr) throw new Error(oErr.message);
+    if (!order) throw new Error("Order not found");
+    // Ownership check: caller must supply the email or phone on the order.
+    const { orderContactMatches } = await import("./order-contact.server");
+    if (!orderContactMatches(data.customer_contact, order.email, order.phone)) {
+      throw new Error("Order details don't match. Use the same email or phone as on your order.");
+    }
+    if (order.status !== "delivered") {
+      throw new Error("Only delivered orders can request a return/exchange/refund.");
+    }
+    // Return window (hours) — configurable from Site Settings → Returns
+    const windowHours = await getReturnWindowHours(supabaseAdmin);
+    const ageHours = (Date.now() - new Date(order.created_at).getTime()) / (1000 * 60 * 60);
+    if (ageHours > windowHours) {
+      throw new Error(`Return window has closed (${windowHours} hours).`);
+    }
+    // Custom-designed items and products marked non-returnable are final-sale
+    const { data: items, error: iErr } = await supabaseAdmin
+      .from("order_items")
+      .select("custom_design_url, custom_design_file_path, product_id, products(returnable)")
+      .eq("order_id", data.order_id);
+    if (iErr) throw new Error(iErr.message);
+    const hasCustom = (items ?? []).some(
+      (r: any) => r.custom_design_url || r.custom_design_file_path,
+    );
+    if (hasCustom) {
+      throw new Error("Custom-designed items are final sale and cannot be returned or exchanged.");
+    }
+    const hasNonReturnable = (items ?? []).some(
+      (r: any) => r.products && r.products.returnable === false,
+    );
+    if (hasNonReturnable) {
+      throw new Error("This order contains final-sale items that cannot be returned.");
+    }
+    // Rate limit per order — at most 3 open requests
+    const { count } = await supabaseAdmin
+      .from("return_requests")
+      .select("*", { count: "exact", head: true })
+      .eq("order_id", data.order_id);
+    if ((count ?? 0) >= 3) {
+      throw new Error("You've already submitted the maximum number of requests for this order.");
+    }
+    const { data: created, error } = await supabaseAdmin
+      .from("return_requests")
+      .insert({
+        order_id: data.order_id,
+        type: data.type,
+        reason: data.reason,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: created.id };
+  });
+
+export const getReturnEligibility = createServerFn({ method: "GET" })
+  .validator((data: { order_id: string }) => data)
+  .handler(async ({ data }): Promise<{ eligible: boolean; reason: string | null }> => {
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("return-eligibility", 30, 600);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order } = await supabaseAdmin
+      .from("orders")
+      .select("status, created_at")
+      .eq("id", data.order_id)
+      .maybeSingle();
+    if (!order) return { eligible: false, reason: "Order not found." };
+    if (order.status !== "delivered") {
+      return { eligible: false, reason: "Returns open once the order is delivered." };
+    }
+    const windowHours = await getReturnWindowHours(supabaseAdmin);
+    const ageHours = (Date.now() - new Date(order.created_at).getTime()) / (1000 * 60 * 60);
+    if (ageHours > windowHours) {
+      return {
+        eligible: false,
+        reason: `The ${windowHours}-hour return window has closed for this order.`,
+      };
+    }
+    const { data: items } = await supabaseAdmin
+      .from("order_items")
+      .select("custom_design_url, custom_design_file_path, products(returnable)")
+      .eq("order_id", data.order_id);
+    const hasCustom = (items ?? []).some(
+      (r: any) => r.custom_design_url || r.custom_design_file_path,
+    );
+    if (hasCustom) {
+      return {
+        eligible: false,
+        reason: "Custom-designed items are final sale — no returns or exchanges.",
+      };
+    }
+    const hasNonReturnable = (items ?? []).some(
+      (r: any) => r.products && r.products.returnable === false,
+    );
+    if (hasNonReturnable) {
+      return {
+        eligible: false,
+        reason: "This order contains final-sale items and cannot be returned.",
+      };
+    }
+    return { eligible: true, reason: null };
+  });
+
+// Public: read the configured returns window (hours) so the client form
+// can show the exact number instead of hardcoded copy.
+export const getReturnsWindowHours = createServerFn({ method: "GET" }).handler(
+  async (): Promise<{ hours: number }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return { hours: await getReturnWindowHours(supabaseAdmin) };
+  },
+);
+
+// Public listing scoped to a single order UUID.
+// admin_note is intentionally excluded — it may contain internal staff remarks
+// that should never be surfaced by a leaked order link.
+export const listOrderReturnRequests = createServerFn({ method: "GET" })
+  .validator((data: { order_id: string }) => data)
+  .handler(async ({ data }) => {
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("return-list", 30, 600);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("return_requests")
+      .select("id, type, reason, status, created_at")
+      .eq("order_id", data.order_id)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+export const adminListReturns = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId, "read");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("return_requests")
+      .select(
+        "id, type, reason, status, admin_note, created_at, order_id, orders(order_number, customer_name, email, phone, total_bdt)",
+      )
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const adminUpdateReturn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        status: z.enum(["pending", "approved", "rejected", "completed"]).optional(),
+        admin_note: z.string().trim().max(2000).nullable().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: any = {};
+    if (data.status !== undefined) patch.status = data.status;
+    if (data.admin_note !== undefined) patch.admin_note = data.admin_note;
+    if (Object.keys(patch).length === 0) return { ok: true };
+    const { data: before } = await supabaseAdmin
+      .from("return_requests")
+      .select("status, order_id")
+      .eq("id", data.id)
+      .maybeSingle();
+    const { error } = await supabaseAdmin.from("return_requests").update(patch).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    if (
+      before &&
+      data.status &&
+      before.status !== data.status &&
+      ["approved", "rejected", "completed"].includes(data.status)
+    ) {
+      try {
+        const { data: ord } = await supabaseAdmin
+          .from("orders")
+          .select("order_number, customer_name, email")
+          .eq("id", before.order_id)
+          .maybeSingle();
+        if (ord?.email) {
+          const { sendEmail, tplReturnStatus } = await import("./email.server");
+          const t = await tplReturnStatus({
+            order_number: ord.order_number,
+            customer_name: ord.customer_name,
+            status: data.status as any,
+            admin_note: data.admin_note ?? null,
+          });
+          await sendEmail({
+            to: ord.email,
+            subject: t.subject,
+            html: t.html,
+            event: "return_update",
+            order_id: before.order_id,
+            triggered_by: "admin_return_update",
+          });
+        }
+      } catch (e) {
+        console.warn("[return] status email skipped:", (e as Error).message);
+      }
+    }
+    return { ok: true };
+  });

@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_config ADD COLUMN IF NOT EXISTS lovable_monthly_cap integer NOT NULL DEFAULT 500;

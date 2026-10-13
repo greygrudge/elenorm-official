@@ -1,0 +1,1 @@
+REVOKE SELECT (customer_email) ON public.reviews FROM anon, authenticated;

@@ -1,0 +1,1054 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+/* Fonts: Poppins (classic default), Inter + Fraunces (available for soft theme).
+   Weight variants trimmed to the ones actually used at render time to cut
+   critical-path font bytes (~40% fewer font requests -> faster LCP/FCP). */
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/fraunces/400.css";
+@import "@fontsource/fraunces/500.css";
+
+/* Metric-compatible fallback faces. The browser paints text in these
+   size-adjusted system fonts before the web font arrives, then swaps
+   with (near-)zero layout shift — the fix for CLS-from-font-swap. */
+@font-face {
+  font-family: "Poppins Fallback";
+  src: local("Arial");
+  ascent-override: 92%;
+  descent-override: 30%;
+  line-gap-override: 8%;
+  size-adjust: 112%;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  ascent-override: 90%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+  size-adjust: 107%;
+}
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Times New Roman");
+  ascent-override: 95%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+  size-adjust: 108%;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Appearance-aware: an active preset/override supplies --ap-radius-ui-*;
+     with none set, the historical baseline values below apply unchanged. */
+  --radius-sm: var(--ap-radius-ui-sm, 6px);
+  --radius-md: var(--ap-radius-ui-md, 10px);
+  --radius-lg: var(--ap-radius-ui-lg, 14px);
+  --radius-xl: var(--ap-radius-ui-xl, 20px);
+  --radius-2xl: var(--ap-radius-ui-2xl, 28px);
+
+  --font-sans: "Poppins", "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Poppins", "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f4f4f4;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a3a3a3;
+  --color-neutral-500: #737373;
+  --color-neutral-600: #525252;
+  --color-neutral-700: #404040;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #171717;
+
+  --shadow-soft-sm: 0 1px 2px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-soft-md: 0 4px 12px -4px rgba(0, 0, 0, 0.10), 0 2px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-soft-lg: 0 14px 40px -12px rgba(0, 0, 0, 0.15), 0 6px 14px -6px rgba(0, 0, 0, 0.06);
+}
+
+/* CLASSIC (default): original black & white, Poppins, 0px radius. Round pill buttons kept. */
+:root {
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f4;
+  --secondary-foreground: #000000;
+  --muted: #f4f4f4;
+  --muted-foreground: #525252;
+  --accent: #e5e5e5;
+  --accent-foreground: #000000;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #000000;
+  --radius: 0px;
+}
+
+/* SOFT theme override — activated via <html data-theme="soft">. */
+[data-theme="soft"] {
+  --background: #faf8f4;
+  --foreground: #2a2620;
+  --card: #ffffff;
+  --card-foreground: #2a2620;
+  --popover: #ffffff;
+  --popover-foreground: #2a2620;
+  --primary: #2a2620;
+  --primary-foreground: #faf8f4;
+  --secondary: #f3efe8;
+  --secondary-foreground: #2a2620;
+  --muted: #f3efe8;
+  --muted-foreground: #6b6455;
+  --accent: #e8e2d5;
+  --accent-foreground: #2a2620;
+  --destructive: #8a3a2a;
+  --destructive-foreground: #faf8f4;
+  --border: #e5decf;
+  --input: #e5decf;
+  --ring: #6b6455;
+  --radius: 12px;
+}
+[data-theme="soft"] body,
+[data-theme="soft"] {
+  font-family: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme="soft"] h1,
+[data-theme="soft"] h2,
+[data-theme="soft"] h3 {
+  font-family: "Fraunces", "Fraunces Fallback", ui-serif, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+/* ===========================================================================
+   APPEARANCE TOKEN CONTRACT (Phase 1 — additive, zero visual change)
+   ---------------------------------------------------------------------------
+   A single, scalable contract every future appearance preset fills in. All
+   tokens are namespaced `--ap-*` so they can never collide with the existing
+   shadcn/Tailwind variables above, and each one DEFAULTS to the value the
+   current design already renders. Nothing changes visually until a component
+   opts in to a token.
+
+   Layers:
+     1. primitives  — radius / spacing / shadow / motion scales
+     2. typography  — family + weight + tracking roles
+     3. components  — surface-level tokens (card, button, input, badge, ...)
+
+   A preset only needs to override the tokens it cares about; everything else
+   inherits the classic baseline, so presets stay small and duplication-free.
+   =========================================================================== */
+:root {
+  /* --- radius scale ------------------------------------------------------ */
+  --ap-radius-none: 0px;
+  --ap-radius-xs: var(--radius);
+  --ap-radius-sm: var(--radius);
+  --ap-radius-md: var(--radius);
+  --ap-radius-lg: var(--radius);
+  --ap-radius-xl: var(--radius);
+  --ap-radius-pill: 999px;
+
+  /* --- spacing scale (4px base) ------------------------------------------ */
+  --ap-space-unit: 4px;
+  --ap-space-1: calc(var(--ap-space-unit) * 1);
+  --ap-space-2: calc(var(--ap-space-unit) * 2);
+  --ap-space-3: calc(var(--ap-space-unit) * 3);
+  --ap-space-4: calc(var(--ap-space-unit) * 4);
+  --ap-space-6: calc(var(--ap-space-unit) * 6);
+  --ap-space-8: calc(var(--ap-space-unit) * 8);
+  --ap-space-12: calc(var(--ap-space-unit) * 12);
+  --ap-space-16: calc(var(--ap-space-unit) * 16);
+  --ap-section-y: 4rem;
+  --ap-container-max: 80rem;
+
+  /* --- elevation / shadows ----------------------------------------------- */
+  --ap-shadow-none: none;
+  --ap-shadow-xs: none;
+  --ap-shadow-sm: var(--shadow-soft-sm);
+  --ap-shadow-md: var(--shadow-soft-md);
+  --ap-shadow-lg: var(--shadow-soft-lg);
+  --ap-shadow-overlay: var(--shadow-soft-lg);
+
+  /* --- borders ------------------------------------------------------------ */
+  --ap-border-width: 1px;
+  --ap-border-color: var(--border);
+  --ap-border-strong: var(--foreground);
+  --ap-divider-color: var(--border);
+
+  /* --- typography roles --------------------------------------------------- */
+  --ap-font-display: var(--font-display);
+  --ap-font-body: var(--font-body);
+  --ap-font-ui: var(--font-sans);
+  --ap-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ap-display-weight: 500;
+  --ap-display-tracking: -0.005em;
+  --ap-display-transform: none;
+  --ap-body-weight: 400;
+  --ap-body-tracking: 0em;
+  --ap-body-leading: 1.55;
+  --ap-eyebrow-tracking: 0.2em;
+  --ap-eyebrow-transform: uppercase;
+
+  /* --- motion -------------------------------------------------------------- */
+  --ap-duration-fast: 150ms;
+  --ap-duration-base: 200ms;
+  --ap-duration-slow: 400ms;
+  --ap-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ap-hover-lift: 0px;
+  --ap-image-zoom: 1.04;
+
+  /* --- component surfaces --------------------------------------------------- */
+  --ap-card-radius: var(--ap-radius-md);
+  --ap-card-bg: var(--card);
+  --ap-card-border: var(--ap-border-color);
+  /* Baseline matches Tailwind's `shadow` so binding Card to this token is a no-op
+     until a preset/override says otherwise. */
+  --ap-card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --ap-card-padding: var(--ap-space-4);
+
+  --ap-button-radius: var(--ap-radius-pill);
+  --ap-button-height: 2.75rem;
+  --ap-button-padding-x: var(--ap-space-6);
+  /* `inherit` keeps the classic baseline byte-identical: buttons inherit font
+     metrics from preflight, so only presets/overrides change them. */
+  --ap-button-weight: inherit;
+  --ap-button-tracking: inherit;
+  --ap-button-transform: none;
+  --ap-button-shadow: var(--ap-shadow-none);
+
+  --ap-input-radius: var(--ap-radius-sm);
+  --ap-input-height: 2.75rem;
+  --ap-input-bg: var(--background);
+  --ap-input-border: var(--ap-border-color);
+  --ap-input-shadow: var(--ap-shadow-none);
+
+  --ap-badge-radius: var(--ap-radius-none);
+  --ap-badge-tracking: normal;
+
+  --ap-modal-radius: var(--ap-radius-md);
+  --ap-modal-shadow: var(--ap-shadow-overlay);
+  /* Matches the historical `bg-black/80` overlay. */
+  --ap-overlay-bg: rgb(0 0 0 / 0.8);
+
+  --ap-table-header-bg: transparent;
+  --ap-table-row-hover: color-mix(in oklab, var(--muted) 50%, transparent);
+
+  --ap-product-card-radius: var(--ap-radius-none);
+  --ap-product-media-ratio: 4 / 5;
+  --ap-product-media-fit: contain;
+  --ap-product-media-pad: 0.5rem;
+  --ap-product-media-bg: var(--color-neutral-50);
+}
+
+/* Soft preset fills in only what differs from the classic baseline. */
+[data-theme="soft"] {
+  --ap-radius-xs: 6px;
+  --ap-radius-sm: 8px;
+  --ap-radius-md: 12px;
+  --ap-radius-lg: 16px;
+  --ap-radius-xl: 22px;
+
+  --ap-shadow-xs: var(--shadow-soft-sm);
+  --ap-card-shadow: var(--shadow-soft-sm);
+
+  --ap-display-weight: 400;
+  --ap-display-tracking: -0.015em;
+
+  --ap-badge-radius: var(--ap-radius-xs);
+  --ap-product-card-radius: var(--ap-radius-md);
+  --ap-hover-lift: -2px;
+}
+
+/* Respect reduced-motion at the token level so every preset inherits it. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ap-duration-fast: 0ms;
+    --ap-duration-base: 0ms;
+    --ap-duration-slow: 0ms;
+    --ap-hover-lift: 0px;
+    --ap-image-zoom: 1;
+  }
+}
+
+/* Expose the scales as Tailwind utilities (rounded-ap-md, shadow-ap-lg, ...).
+   Additive only — no existing utility is redefined. */
+@theme inline {
+  --radius-ap-none: var(--ap-radius-none);
+  --radius-ap-xs: var(--ap-radius-xs);
+  --radius-ap-sm: var(--ap-radius-sm);
+  --radius-ap-md: var(--ap-radius-md);
+  --radius-ap-lg: var(--ap-radius-lg);
+  --radius-ap-xl: var(--ap-radius-xl);
+  --radius-ap-pill: var(--ap-radius-pill);
+  --radius-ap-card: var(--ap-card-radius);
+  --radius-ap-button: var(--ap-button-radius);
+  --radius-ap-input: var(--ap-input-radius);
+
+  --shadow-ap-xs: var(--ap-shadow-xs);
+  --shadow-ap-sm: var(--ap-shadow-sm);
+  --shadow-ap-md: var(--ap-shadow-md);
+  --shadow-ap-lg: var(--ap-shadow-lg);
+  --shadow-ap-card: var(--ap-card-shadow);
+
+  --font-ap-display: var(--ap-font-display);
+  --font-ap-body: var(--ap-font-body);
+  --font-ap-ui: var(--ap-font-ui);
+}
+
+.dark {
+  --background: #ffffff;
+  --foreground: #000000;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    /* Bound to the appearance token layer; the token defaults to var(--font-sans),
+       so the classic baseline is byte-identical while presets/overrides can retheme. */
+    font-family: var(--ap-font-ui);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Prevents rubber-band from pulling the whole page when a modal/sheet scrolls */
+    overscroll-behavior-y: none;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--ap-font-body);
+    font-weight: var(--ap-body-weight);
+    letter-spacing: var(--ap-body-tracking);
+    /* Kill the default blue/gray flash on tap for interactive elements */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Snappier taps on touch devices without breaking scroll */
+  a, button, [role="button"], summary, label, input[type="checkbox"], input[type="radio"] {
+    touch-action: manipulation;
+  }
+  /* iOS zooms native inputs when font-size < 16px. Enforce ≥16px on touch. */
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+  h1, h2, h3 {
+    font-family: var(--ap-font-display);
+    font-weight: var(--ap-display-weight);
+    letter-spacing: var(--ap-display-tracking);
+    text-transform: var(--ap-display-transform);
+  }
+  h4, h5, h6 {
+    font-family: var(--ap-font-ui);
+    font-weight: 500;
+  }
+  button,
+  [type="button"],
+  [type="submit"],
+  [type="reset"] {
+    border-radius: var(--ap-button-radius);
+    /* Typography knobs default to `inherit`/`none`, so this is a no-op on the
+       classic baseline and only bites when a preset/override sets them. */
+    font-weight: var(--ap-button-weight);
+    letter-spacing: var(--ap-button-tracking);
+    text-transform: var(--ap-button-transform);
+  }
+  /* Accessible focus ring — respects locked design tokens, visible across themes */
+  :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  /* Suppress focus ring for mouse users; keep it for keyboard */
+  :where(a, button, [role="button"]):focus:not(:focus-visible) {
+    outline: none;
+  }
+  /* Images shouldn't cause layout shift and default to smooth decoding */
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  /* Anchor targets clear the sticky header */
+  :where([id]) {
+    scroll-margin-top: 5rem;
+  }
+  /* Desktop refinements ---------------------------------------------------- */
+  /* Refined native scrollbar — subtle, on-brand, out of the way. */
+  @media (pointer: fine) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-neutral-300) transparent;
+    }
+    *::-webkit-scrollbar { width: 10px; height: 10px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb {
+      background: var(--color-neutral-300);
+      border: 2px solid var(--color-background);
+      border-radius: 999px;
+    }
+    *::-webkit-scrollbar-thumb:hover { background: var(--color-neutral-500); }
+  }
+  /* Cleaner text selection using brand tokens */
+  ::selection {
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+  /* Smoother interactive transitions on desktop only */
+  @media (hover: hover) and (pointer: fine) {
+    a, button, [role="button"] {
+      transition: color 160ms ease, background-color 160ms ease,
+                  border-color 160ms ease, opacity 160ms ease,
+                  transform 160ms ease, box-shadow 160ms ease;
+    }
+  }
+  /* Honor OS-level motion preference globally */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Skip-to-content link — hidden until focused via keyboard */
+.skip-to-content {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  background: var(--color-foreground);
+  color: var(--color-background);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: translateY(-150%);
+  transition: transform 200ms ease;
+}
+.skip-to-content:focus-visible {
+  transform: translateY(0);
+}
+
+@utility rounded-soft { border-radius: 10px; }
+@utility rounded-soft-lg { border-radius: 16px; }
+@utility rounded-soft-xl { border-radius: 24px; }
+@utility shadow-soft { box-shadow: var(--shadow-soft-md); }
+@utility shadow-soft-lg { box-shadow: var(--shadow-soft-lg); }
+
+/* --- appearance-layer utilities (Phase 11) --------------------------------
+   Opt-in classes that read the `--ap-*` layer, so presets and the Appearance
+   tab's overrides reach real surfaces (sections, product media, motion). Every
+   default equals the historical hard-coded value, so adding a class is a no-op
+   until a preset/override changes the token. */
+@utility ap-section-y { padding-block: var(--ap-section-y); }
+@utility ap-container {
+  width: 100%;
+  max-width: var(--ap-container-max);
+  margin-inline: auto;
+}
+@utility ap-motion {
+  transition-duration: var(--ap-duration-base);
+  transition-timing-function: var(--ap-ease);
+}
+@utility ap-hover-lift {
+  transition: transform var(--ap-duration-base) var(--ap-ease);
+  &:hover {
+    transform: translateY(var(--ap-hover-lift));
+  }
+}
+@utility ap-product-media {
+  aspect-ratio: var(--ap-product-media-ratio);
+  background-color: var(--ap-product-media-bg);
+  border-radius: var(--ap-product-card-radius);
+}
+@utility ap-product-media-img {
+  object-fit: var(--ap-product-media-fit);
+  transition: transform var(--ap-duration-slow) var(--ap-ease);
+  .group:hover & {
+    transform: scale(var(--ap-image-zoom));
+  }
+}
+
+
+@utility tracking-wider-2 {
+  letter-spacing: 0.1em;
+}
+
+/* Round pill buttons — kept across both themes per user preference. */
+@utility btn-elenorm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 0.9rem 1.9rem;
+  background: var(--color-foreground);
+  color: var(--color-background);
+  border: 1px solid var(--color-foreground);
+  border-radius: 999px;
+  transition: transform 200ms ease, opacity 200ms ease, box-shadow 200ms ease, background 200ms ease;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft-sm);
+}
+@utility btn-elenorm-hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft-md);
+}
+@utility btn-elenorm-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 0.9rem 1.9rem;
+  background: transparent;
+  color: var(--color-foreground);
+  border: 1px solid var(--color-foreground);
+  border-radius: 999px;
+  transition: transform 200ms ease, opacity 200ms ease, background 200ms ease, color 200ms ease;
+  cursor: pointer;
+}
+
+@utility card-lift {
+  transition: transform 240ms ease, box-shadow 240ms ease;
+}
+@utility card-lift-hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-soft-md);
+}
+
+/* Admin panel: drop pill radius on buttons — the storefront pill look feels off in a data-dense admin UI. */
+.admin-panel .btn-elenorm,
+.admin-panel .btn-elenorm-outline,
+.admin-panel button.rounded-full,
+.admin-panel .rounded-full {
+  border-radius: 0 !important;
+}
+
+/* Announcement bar — GPU-accelerated marquee */
+@keyframes elenorm-marquee {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+.elenorm-marquee-track {
+  display: inline-flex;
+  will-change: transform;
+  animation-name: elenorm-marquee;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .elenorm-marquee-track { animation: none !important; transform: none !important; }
+}
+
+/* Shared admin form input class used by the Collections v2 editor. */
+.input {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  border-radius: 0.375rem;
+}
+.input:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+
+
+
+
+.admin-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+.admin-input:focus { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+@utility skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--foreground) 8%, transparent) 50%,
+      transparent 100%
+    );
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+}
+@keyframes skeleton-shimmer {
+  100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after { animation: none; }
+}
+
+/* CXP: horizontal product rail item widths (peek-offset friendly).
+   Overriden by inline CSS vars: --rail-cards-{mobile,tablet,desktop}. */
+.rail-item {
+  --rail-gap: 0.75rem;
+  flex: 0 0 auto;
+  width: calc((100% - (var(--rail-cards-mobile, 2.15) - 1) * var(--rail-gap)) / var(--rail-cards-mobile, 2.15));
+}
+@media (min-width: 768px) {
+  .rail-item {
+    --rail-gap: 1.25rem;
+    width: calc((100% - (var(--rail-cards-tablet, 3) - 1) * var(--rail-gap)) / var(--rail-cards-tablet, 3));
+  }
+}
+@media (min-width: 1024px) {
+  .rail-item {
+    width: calc((100% - (var(--rail-cards-desktop, 4) - 1) * var(--rail-gap)) / var(--rail-cards-desktop, 4));
+  }
+}
+.rail-scroller {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-padding-left: 1rem;
+}
+.rail-scroller::-webkit-scrollbar { display: none; }
+
+/* ---------------------------------------------------------------- scrolling */
+/*
+ * Premium list scrolling for long admin lists (Orders, Products) on both
+ * touch and pointer devices: native iOS momentum, no scroll chaining into the
+ * page/browser pull-to-refresh, and smooth programmatic jumps (filter resets,
+ * "back to top").
+ */
+@utility scroll-smooth-list {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+}
+
+/* Page-level container variant: keeps momentum + contained overscroll without
+   forcing its own scroll box. */
+@utility scroll-momentum {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+/* Ultra-thin monochrome scrollbar for scroll boxes inside the admin. Hidden
+   entirely on touch devices, where the native overlay bar already fades out. */
+@utility scrollbar-sleek {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-foreground) 15%, transparent) transparent;
+
+  &::-webkit-scrollbar { width: 4px; height: 4px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--color-foreground) 15%, transparent);
+    border: 0;
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--color-foreground) 30%, transparent);
+  }
+  @media (pointer: coarse) {
+    scrollbar-width: none;
+    &::-webkit-scrollbar { width: 0; height: 0; }
+  }
+}
+
+/* Promote list rows to their own compositor layer so long scrolls stay at
+   60fps instead of repainting card shadows/borders each frame. */
+@utility list-row-gpu {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
+
+/* CXP: Ken Burns slow zoom for hero slider. */
+@keyframes ken-burns {
+  0%   { transform: scale(1) translate(0, 0); }
+  100% { transform: scale(1.12) translate(-1%, -1.5%); }
+}
+.animate-ken-burns {
+  animation: ken-burns 12s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns { animation: none; }
+}
+
+/* Quick View Modal — premium open/close choreography.
+   Spring-like easing mimics iOS sheets; content staggers in. */
+@keyframes modal-backdrop-in {
+  0%   { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes modal-backdrop-out {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes modal-sheet-in {
+  0%   { opacity: 0; transform: translateY(28px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes modal-sheet-out {
+  0%   { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(28px) scale(0.98); }
+}
+@keyframes modal-card-in {
+  0%   { opacity: 0; transform: translateY(18px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes modal-card-out {
+  0%   { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(18px) scale(0.96); }
+}
+@keyframes modal-content-in {
+  0%   { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.animate-modal-backdrop-in {
+  animation: modal-backdrop-in 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-modal-backdrop-out {
+  animation: modal-backdrop-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.animate-modal-sheet-in {
+  animation: modal-sheet-in 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-modal-sheet-out {
+  animation: modal-sheet-out 320ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.animate-modal-card-in {
+  animation: modal-card-in 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-modal-card-out {
+  animation: modal-card-out 300ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.animate-modal-content-in {
+  animation: modal-content-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--modal-content-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-modal-backdrop-in,
+  .animate-modal-backdrop-out,
+  .animate-modal-sheet-in,
+  .animate-modal-sheet-out,
+  .animate-modal-card-in,
+  .animate-modal-card-out,
+  .animate-modal-content-in {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Motion foundation (Phase 1) — shared primitives for storefront + admin.
+   Mirrors src/lib/motion.ts. Additive: opt-in classes only, no existing
+   selector is redefined.
+   ========================================================================== */
+:root {
+  --mo-instant: 90ms;
+  --mo-fast: 160ms;
+  --mo-base: 240ms;
+  --mo-slow: 360ms;
+  --mo-slower: 480ms;
+
+  --mo-ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+  --mo-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --mo-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --mo-ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+/* Reveal fallback: if JS never runs (or fails), content must still be visible. */
+.motion-reveal { opacity: 1; }
+
+/* Tactile press feedback for buttons, cards and tappable rows.
+   Uses transform only, so it composites on the GPU and never reflows. */
+/* iOS Safari zooms the viewport whenever a focused form control renders below
+   16px. Storefront pages therefore lift every text control to 16px at phone
+   widths. Scoped away from the admin panel (body:has(.admin-panel)) so the
+   dense admin tables keep their compact typography. */
+@media (max-width: 640px) {
+  body:not(:has(.admin-panel)) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  body:not(:has(.admin-panel)) select,
+  body:not(:has(.admin-panel)) textarea {
+    font-size: 1rem;
+  }
+}
+
+/* Touch ergonomics: on phone-width viewports every interactive control this
+   class touches grows to the 44px minimum recommended hit height, while the
+   compact desktop density stays untouched. */
+@utility tap-target {
+  @media (max-width: 640px) {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Same, for controls that are already flex/grid containers and must not have
+   their display mode overridden. */
+@utility tap-target-h {
+  @media (max-width: 640px) {
+    min-height: 2.75rem;
+  }
+}
+
+@utility motion-press {
+  transition: transform var(--mo-instant) var(--mo-ease-std);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Same feedback tuned for large surfaces where 0.97 reads as a jump. */
+@utility motion-press-subtle {
+  transition: transform var(--mo-instant) var(--mo-ease-std);
+  &:active {
+    transform: scale(0.99);
+  }
+}
+
+/* Crossfade used when one element replaces another in the same slot
+   (e.g. the active product-gallery image). Keyed remount triggers it. */
+@keyframes mo-swap-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@utility motion-swap {
+  animation: mo-swap-in var(--mo-base) var(--mo-ease-out) both;
+}
+
+/* Consistent, high-contrast keyboard focus across both surfaces. */
+@utility motion-focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: inherit;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Admin surface motion (Phase 5)
+   CSS-only entrances so admin tables/panels animate without adding
+   a JS observer per row. Never affects layout: opacity + transform.
+   --------------------------------------------------------------- */
+@keyframes mo-rise-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Panel / card entrance for admin workspaces. */
+@utility motion-rise {
+  animation: mo-rise-in var(--mo-base) var(--mo-ease-out) both;
+}
+
+/* Row entrance. Set `--mo-i` (0-based row index) inline for a stagger;
+   the delay is capped at 180ms so long tables never feel sluggish. */
+@utility motion-row {
+  animation: mo-rise-in var(--mo-fast) var(--mo-ease-out) both;
+  animation-delay: min(calc(var(--mo-i, 0) * 22ms), 180ms);
+}
+
+/* Hoverable admin table row: background settles instead of snapping. */
+@utility motion-row-hover {
+  transition: background-color var(--mo-fast) var(--mo-ease-std);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-rise,
+  .motion-row { animation: none; }
+}
+
+/* ---------------------------------------------------------------
+   Commerce feedback motion (Phase 7B)
+   Short, single-shot confirmations for cart/wishlist actions.
+   Transform + opacity only; never affects layout.
+   --------------------------------------------------------------- */
+@keyframes mo-bump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+/* Cart badge count change. Re-triggered by keying on the count value. */
+@utility motion-bump {
+  animation: mo-bump var(--mo-base) var(--mo-ease-spring) both;
+}
+
+@keyframes mo-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.86); }
+  60% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+
+/* Wishlist heart / icon confirmation pop. */
+@utility motion-pop {
+  animation: mo-pop var(--mo-slow) var(--mo-ease-spring) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-bump,
+  .motion-pop { animation: none; }
+}
+
+/*
+ * Skip style/layout/paint work for off-screen product tiles. The intrinsic
+ * size keeps the scrollbar honest before a tile is first rendered, so the
+ * page height and scroll position stay stable. Tuned to the real tile height
+ * (media + name + price); `auto` lets the browser remember the measured size
+ * after the tile has been rendered once.
+ */
+@utility cv-card {
+  content-visibility: auto;
+  /* Measured tile heights per breakpoint: 2-col phone, 2-col tablet, 3-col
+     desktop. Close estimates keep the pre-render scroll height honest. */
+  contain-intrinsic-size: auto var(--cv-card-h, 304px);
+}
+
+@media (min-width: 768px) {
+  .cv-card { --cv-card-h: 364px; }
+}
+@media (min-width: 1280px) {
+  .cv-card { --cv-card-h: 450px; }
+}
+
+/* ---------------------------------------------------------------
+   Overlay + form feedback motion (Phase 15)
+   Modals, sheets and drawers share one entrance/exit language, and
+   invalid fields announce themselves with a single short nudge.
+   Transform/opacity only — never affects layout.
+   --------------------------------------------------------------- */
+@utility motion-overlay {
+  animation-duration: var(--mo-base);
+  animation-timing-function: var(--mo-ease-out);
+}
+
+/* Sheets/drawers travel further, so they get the spring + longer curve. */
+@utility motion-panel {
+  animation-duration: var(--mo-slow);
+  animation-timing-function: var(--mo-ease-spring);
+}
+
+@keyframes mo-nudge {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 0, 0); }
+  50% { transform: translate3d(3px, 0, 0); }
+  80% { transform: translate3d(-2px, 0, 0); }
+}
+
+/* One-shot nudge when a field flips to aria-invalid. */
+@utility motion-nudge {
+  animation: mo-nudge var(--mo-base) var(--mo-ease-std) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-nudge { animation: none; }
+  .motion-overlay,
+  .motion-panel { animation-duration: 1ms; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mo-instant: 0ms;
+    --mo-fast: 0ms;
+    --mo-base: 0ms;
+    --mo-slow: 0ms;
+    --mo-slower: 0ms;
+  }
+  .motion-press:active,
+  .motion-press-subtle:active { transform: none; }
+  .motion-swap { animation: none; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
+}
+
+/* Hide the Lovable "Edit" badge on published deployments. */
+#lovable-badge {
+  display: none !important;
+}
+
+/* ------------------------------------------------------- button theme bridge */
+/*
+ * Unlayered rules (they beat every @layer, including Tailwind utilities) that
+ * make EVERY button — shared `<Button>` and hand-rolled `<button>` alike —
+ * follow the Appearance tokens the admin edits in Settings → Appearance.
+ *
+ * Historically solid admin/storefront buttons were written as
+ * `bg-foreground text-background`, which pins them to the raw ink colour and
+ * ignores a custom primary/accent. Here they are re-pointed at the primary
+ * pair, so changing the colour in Admin instantly restyles the whole app.
+ * Non-interactive elements keep `bg-foreground` untouched.
+ */
+:where(button, [type="button"], [type="submit"], [type="reset"], [role="button"]).bg-foreground {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+  box-shadow: var(--ap-button-shadow);
+}
+:where(button, [type="button"], [type="submit"], [type="reset"], [role="button"]).bg-foreground
+  :where(.text-background) {
+  color: var(--color-primary-foreground);
+}
+
+/* Disabled + busy affordances for buttons that forgot to declare them. */
+:where(button, [type="button"], [type="submit"], [type="reset"], [role="button"]):disabled,
+:where(button, [role="button"])[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:where(button, [role="button"])[aria-busy="true"] {
+  cursor: progress;
+}

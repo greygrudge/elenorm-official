@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.has_area_access(uuid, text, text) TO authenticated, anon;

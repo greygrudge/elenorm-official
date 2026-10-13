@@ -1,0 +1,51 @@
+/**
+ * Detects if the current hostname is the admin portal (admin.*) vs the storefront.
+ *
+ * Shared TypeScript module.
+ */
+// Hostname-aware routing helpers for the dedicated admin portal.
+// `admin.elenormbd.shop` (and any subdomain starting with `admin.`) behaves as
+// a stand-alone administration portal: no storefront chrome, admin-only auth,
+// automatic redirect of non-admin routes to /admin.
+//
+// SSR-safe: reads window.location.hostname on the client and returns false on
+// the server. Use `useIsAdminHost()` from React code.
+
+import { useEffect, useState } from "react";
+
+export function isAdminHostname(hostname: string | null | undefined): boolean {
+  if (!hostname) return false;
+  const h = hostname.toLowerCase();
+  return h === "admin.elenormbd.shop" || h.startsWith("admin.");
+}
+
+export function currentIsAdminHost(): boolean {
+  if (typeof window === "undefined") return false;
+  return isAdminHostname(window.location.hostname);
+}
+
+/**
+ * Paths that MUST render on the admin host without being redirected to
+ * /admin. Everything else on the admin host is bounced to /admin.
+ */
+export function isAdminHostAllowedPath(pathname: string): boolean {
+  if (!pathname) return false;
+  if (pathname === "/auth" || pathname.startsWith("/auth/")) return true;
+  if (pathname === "/forgot-password") return true;
+  if (pathname === "/reset-password") return true;
+  if (pathname.startsWith("/admin")) return true;
+  // Backend / integration endpoints are host-agnostic and must keep working.
+  if (pathname.startsWith("/api/")) return true;
+  if (pathname.startsWith("/.mcp")) return true;
+  if (pathname.startsWith("/.well-known")) return true;
+  if (pathname.startsWith("/.lovable")) return true;
+  return false;
+}
+
+export function useIsAdminHost(): boolean {
+  const [is, setIs] = useState<boolean>(false);
+  useEffect(() => {
+    setIs(currentIsAdminHost());
+  }, []);
+  return is;
+}

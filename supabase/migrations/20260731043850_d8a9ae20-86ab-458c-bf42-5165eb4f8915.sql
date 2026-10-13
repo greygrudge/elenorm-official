@@ -1,0 +1,2 @@
+UPDATE public.feature_flags SET coming_soon = false, updated_at = now() WHERE key IN ('pdp_image_zoom','pdp_specs_table','cart_upsell','exit_intent_popup','welcome_discount');
+UPDATE public.feature_flags SET description = 'Shows a first-order discount code (set config.code to a real promo code) in the storefront offer panel. Validated against promo_codes before display.', config = jsonb_build_object('code','','headline','','subline','') WHERE key = 'welcome_discount' AND (config = '{}'::jsonb OR config IS NULL);

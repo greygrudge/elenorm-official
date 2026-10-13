@@ -1,0 +1,16 @@
+node_modules
+.output
+.vite
+dist
+.git
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vscode
+.idea
+coverage
+tmp
+/tmp
+.lovable

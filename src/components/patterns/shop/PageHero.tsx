@@ -1,0 +1,182 @@
+/**
+ * Centered hero block used at the top of many customer pages —
+ * eyebrow tag, big headline, optional subheading, and up to two CTAs.
+ *
+ * Purely presentational; consumers still control colors/spacing via the
+ * design tokens and can wrap it in <section>/<div> with borders as they wish.
+ */
+import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+
+/** Internal paths use client-side routing; anything else falls back to a plain anchor. */
+function HeroCta({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className: string;
+  children: ReactNode;
+}) {
+  if (/^\/(?!\/)/.test(href)) {
+    return (
+      <Link to={href} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  );
+}
+
+export type PageHeroProps = {
+  eyebrow?: ReactNode;
+  heading: ReactNode;
+  subheading?: ReactNode;
+  primary?: { label: string; href: string } | null;
+  secondary?: { label: string; href: string } | null;
+  imageUrl?: string | null;
+  imageAlt?: string;
+  className?: string;
+  animate?: boolean;
+};
+
+export function PageHero({
+  eyebrow,
+  heading,
+  subheading,
+  primary,
+  secondary,
+  imageUrl,
+  imageAlt = "",
+  className,
+  animate = true,
+}: PageHeroProps) {
+  const anim = (delayMs: number) =>
+    animate
+      ? {
+          className: "animate-fade-in",
+          style: { animationDelay: `${delayMs}ms`, animationFillMode: "both" as const },
+        }
+      : { className: "", style: undefined };
+
+  if (imageUrl) {
+    return (
+      <div
+        className={`relative isolate overflow-hidden ${className ?? ""}`}
+        style={{ aspectRatio: "16 / 9", minHeight: "clamp(320px, 50vh, 640px)" }}
+      >
+        <img
+          src={imageUrl}
+          alt={imageAlt}
+          width={1920}
+          height={1080}
+          fetchPriority="high"
+          decoding="async"
+          loading="eager"
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 -z-10 bg-black/40" aria-hidden="true" />
+        <div className="mx-auto flex w-full max-w-4xl flex-col items-center px-4 py-24 text-center text-white sm:px-6 md:py-36">
+          {eyebrow && (
+            <p
+              {...anim(0)}
+              className={`text-xs uppercase tracking-[0.3em] text-white/80 ${anim(0).className}`}
+            >
+              {eyebrow}
+            </p>
+          )}
+          <h1
+            {...anim(80)}
+            className={`mt-6 text-4xl font-medium leading-tight md:text-6xl ${anim(80).className}`}
+          >
+            {heading}
+          </h1>
+          {subheading && (
+            <p
+              {...anim(160)}
+              className={`mt-6 max-w-xl text-base text-white/85 ${anim(160).className}`}
+            >
+              {subheading}
+            </p>
+          )}
+          {(primary || secondary) && (
+            <div
+              {...anim(240)}
+              className={`mt-10 flex flex-wrap justify-center gap-4 ${anim(240).className}`}
+            >
+              {primary && (
+                <HeroCta
+                  href={primary.href}
+                  className="inline-flex items-center bg-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-black transition-opacity hover:opacity-85"
+                >
+                  {primary.label}
+                </HeroCta>
+              )}
+              {secondary && (
+                <HeroCta
+                  href={secondary.href}
+                  className="inline-flex items-center border border-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-70"
+                >
+                  {secondary.label}
+                </HeroCta>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`mx-auto flex w-full max-w-4xl flex-col items-center px-4 py-20 text-center sm:px-6 md:py-28 ${className ?? ""}`}
+    >
+      {eyebrow && (
+        <p
+          {...anim(0)}
+          className={`text-xs uppercase tracking-[0.3em] text-muted-foreground ${anim(0).className}`}
+        >
+          {eyebrow}
+        </p>
+      )}
+      <h1
+        {...anim(80)}
+        className={`mt-6 text-4xl font-medium leading-tight md:text-6xl ${anim(80).className}`}
+      >
+        {heading}
+      </h1>
+      {subheading && (
+        <p
+          {...anim(160)}
+          className={`mt-6 max-w-xl text-base text-muted-foreground ${anim(160).className}`}
+        >
+          {subheading}
+        </p>
+      )}
+      {(primary || secondary) && (
+        <div
+          {...anim(240)}
+          className={`mt-10 flex flex-wrap justify-center gap-4 ${anim(240).className}`}
+        >
+          {primary && (
+            <HeroCta href={primary.href} className="btn-elenorm transition-opacity hover:opacity-85">
+              {primary.label}
+            </HeroCta>
+          )}
+          {secondary && (
+            <HeroCta
+              href={secondary.href}
+              className="btn-elenorm-outline transition-opacity hover:opacity-70"
+            >
+              {secondary.label}
+            </HeroCta>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

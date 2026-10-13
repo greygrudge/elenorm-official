@@ -1,0 +1,19 @@
+# ELENORM on Cloudflare Workers.
+# TanStack Start's Nitro preset outputs a Worker-ready bundle in .output/.
+# 1. bun run build
+# 2. wrangler deploy
+# Public env vars are baked at build time; server secrets set with `wrangler secret put`.
+
+name = "elenorm"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+main = ".output/server/index.mjs"
+
+[assets]
+directory = ".output/public"
+
+# Set at deploy time:
+#   wrangler secret put SUPABASE_URL
+#   wrangler secret put SUPABASE_PUBLISHABLE_KEY
+#   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+#   ...etc (see .env.example)

@@ -1,0 +1,1 @@
+ALTER TABLE public.collection_events DROP CONSTRAINT IF EXISTS collection_events_collection_id_fkey;

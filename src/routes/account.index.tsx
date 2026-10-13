@@ -1,0 +1,1116 @@
+/**
+ * The signed-in customer's account page (/account). Shows saved details, order history, reviewable items, and username management.
+ *
+ * TanStack Router picks this file up automatically because it lives in
+ * src/routes/. The Route export defines URL, <head>, and component.
+ */
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { Header, Footer } from "@/components/site-chrome";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { supabase } from "@/integrations/supabase/client";
+import { getMyAccount, updateMyProfile } from "@/lib/account.functions";
+import { listReviewableItems, type ReviewableItem } from "@/lib/reviews.functions";
+import { checkUsernameAvailable, updateMyUsername } from "@/lib/username.functions";
+import { normalizeUsername, usernameFormatError } from "@/lib/username";
+import {
+  getLocalAccount,
+  setLocalAccount,
+  clearLocalAccount,
+  mergeIntoLocal,
+} from "@/lib/account-local";
+import { formatBDT } from "@/lib/format";
+import {
+  AtSign,
+  Bell,
+  ChevronRight,
+  Heart,
+  LogOut,
+  MapPin,
+  Package,
+  Save,
+  Star,
+  Truck,
+  User,
+} from "lucide-react";
+
+export const Route = createFileRoute("/account/")({
+  head: () => ({
+    meta: [{ title: "Your Account — ELENORM" }, { name: "robots", content: "noindex" }],
+  }),
+  component: AccountPage,
+});
+
+// ----------------------------------------------------------------------------
+// helpers
+// ----------------------------------------------------------------------------
+
+function statusLabel(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function statusTone(s: string): string {
+  switch ((s || "").toLowerCase()) {
+    case "delivered":
+      return "border-emerald-700 text-emerald-700 bg-emerald-50";
+    case "shipped":
+    case "out_for_delivery":
+    case "in_transit":
+      return "border-blue-700 text-blue-700 bg-blue-50";
+    case "confirmed":
+    case "processing":
+      return "border-amber-700 text-amber-700 bg-amber-50";
+    case "cancelled":
+    case "returned":
+    case "failed":
+      return "border-red-600 text-red-600 bg-red-50";
+    default:
+      return "border-border text-muted-foreground bg-muted";
+  }
+}
+
+function initialsFrom(name: string | null | undefined, email: string | null | undefined) {
+  const src = (name || email || "").trim();
+  if (!src) return "·";
+  const parts = src.split(/[\s.@_-]+/).filter(Boolean);
+  const chars = parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "");
+  return chars.join("") || src[0]?.toUpperCase() || "·";
+}
+
+// ----------------------------------------------------------------------------
+// gate
+// ----------------------------------------------------------------------------
+
+function AccountPage() {
+  const navigate = useNavigate();
+  const [checked, setChecked] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  // Admin flag: turning `account_dashboard` off hides the self-service account area.
+  const accountEnabled = useFeatureFlag("account_dashboard").enabled;
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSignedIn(!!data.session);
+      setChecked(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_ev, session) => {
+      setSignedIn(!!session);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  if (!accountEnabled) {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <Header />
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-24 text-center sm:px-6">
+          <h1 className="text-xl font-semibold">Account is temporarily unavailable</h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            We're doing some maintenance. Please check back shortly — you can still track an order
+            from the Track Order page.
+          </p>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!checked) {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <Header />
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-16 sm:px-6">
+          <div className="h-6 w-40 animate-pulse bg-border" />
+          <div className="mt-6 h-24 animate-pulse bg-muted" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!signedIn) {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <Header />
+        <main className="mx-auto w-full max-w-md flex-1 px-4 py-16 sm:px-6">
+          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Your Account</p>
+          <h1 className="mt-3 text-3xl font-medium">Sign in</h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Sign in to see all your past orders in one place and skip re-typing your delivery
+            details.
+          </p>
+          <Link to="/auth" search={{ next: "/account" }} className="btn-elenorm mt-6 inline-flex">
+            Sign in or create account
+          </Link>
+          <p className="mt-6 text-xs text-muted-foreground">
+            Guest checkout still works — you can also{" "}
+            <Link to="/track-order" className="underline">
+              track an order
+            </Link>{" "}
+            without signing in.
+          </p>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  return <AccountBody navigate={navigate} />;
+}
+
+// ----------------------------------------------------------------------------
+// body
+// ----------------------------------------------------------------------------
+
+type Tab = "overview" | "orders" | "details" | "reviews";
+
+function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useNavigate> }) {
+  const getAccount = useServerFn(getMyAccount);
+  const updateProfile = useServerFn(updateMyProfile);
+
+  const [data, setData] = useState<Awaited<ReturnType<typeof getMyAccount>> | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [form, setForm] = useState({
+    display_name: "",
+    phone: "",
+    address: "",
+    district: "",
+    area: "",
+    postal_code: "",
+  });
+
+  // Hydrate from localStorage instantly
+  useEffect(() => {
+    const local = getLocalAccount();
+    setForm((f) => ({
+      display_name: local.display_name ?? f.display_name,
+      phone: local.phone ?? f.phone,
+      address: local.address ?? f.address,
+      district: local.district ?? f.district,
+      area: local.area ?? f.area,
+      postal_code: local.postal_code ?? f.postal_code,
+    }));
+  }, []);
+
+  const loadRemote = () => {
+    setLoadError(null);
+    return getAccount()
+      .then((res) => {
+        setData(res);
+        const p: any = res.profile ?? {};
+        const merged = mergeIntoLocal({
+          display_name: p.display_name,
+          email: res.email,
+          phone: p.phone,
+          address: p.address,
+          district: p.district,
+          area: p.area,
+          postal_code: p.postal_code,
+          pathao_city_id: p.pathao_city_id,
+          pathao_city_name: p.pathao_city_name,
+          pathao_zone_id: p.pathao_zone_id,
+          pathao_zone_name: p.pathao_zone_name,
+          pathao_area_id: p.pathao_area_id,
+          pathao_area_name: p.pathao_area_name,
+        });
+        setForm((f) => ({
+          display_name: f.display_name || merged.display_name || "",
+          phone: f.phone || merged.phone || "",
+          address: f.address || merged.address || "",
+          district: f.district || merged.district || "",
+          area: f.area || merged.area || "",
+          postal_code: f.postal_code || merged.postal_code || "",
+        }));
+        if (res.attached > 0)
+          toast.success(
+            `${res.attached} past order${res.attached === 1 ? "" : "s"} linked to your account.`,
+          );
+      })
+      .catch((e) => {
+        const msg = e?.message ?? "Failed to load account";
+        setLoadError(msg);
+        toast.error(msg);
+      });
+  };
+  useEffect(() => {
+    loadRemote();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setLocalAccount(form);
+    toast.success("Saved to this browser");
+    try {
+      await updateProfile({ data: form });
+    } catch (e: any) {
+      toast.error(
+        e?.message
+          ? `Synced locally, but server save failed: ${e.message}`
+          : "Server sync failed — your details are still saved on this device.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSignOut() {
+    clearLocalAccount();
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      /* ignore */
+    }
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("sb-") || k.includes("supabase"))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* ignore */
+    }
+    toast.success("Signed out");
+    window.location.assign("/");
+  }
+
+  const orders = data?.orders ?? [];
+  const stats = useMemo(() => {
+    const total = orders.reduce((sum: number, o: any) => sum + (Number(o.total_bdt) || 0), 0);
+    const inTransit = orders.filter((o: any) =>
+      ["confirmed", "processing", "shipped", "out_for_delivery", "in_transit"].includes(
+        (o.status || "").toLowerCase(),
+      ),
+    ).length;
+    const delivered = orders.filter((o: any) => o.status === "delivered").length;
+    return { count: orders.length, total, inTransit, delivered };
+  }, [orders]);
+
+  const memberSince = data?.orders?.length
+    ? new Date(data.orders[data.orders.length - 1].created_at)
+    : null;
+
+  const email = data?.email ?? "";
+  const displayName = form.display_name || email.split("@")[0] || "Your account";
+  const initials = initialsFrom(form.display_name, email);
+  const hasAddress = !!form.address && !!(form.area || form.district);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <Header />
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        {/* ------- welcome header ------- */}
+        <section className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div
+              aria-hidden
+              className="flex h-14 w-14 shrink-0 items-center justify-center bg-foreground text-lg font-medium text-background sm:h-16 sm:w-16"
+            >
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                Welcome back
+              </p>
+              <h1 className="mt-1 truncate text-2xl font-medium sm:text-3xl">{displayName}</h1>
+              {email && (
+                <p className="mt-0.5 truncate text-xs text-muted-foreground sm:text-sm">
+                  {email}
+                  {memberSince && (
+                    <>
+                      <span className="mx-2 text-muted-foreground/60">·</span>
+                      Customer since{" "}
+                      {memberSince.toLocaleDateString(undefined, {
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/account/notifications"
+              className="inline-flex min-h-[44px] items-center gap-2 border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+            >
+              <Bell size={12} /> Inbox
+            </Link>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex min-h-[44px] items-center gap-2 border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+            >
+              <LogOut size={12} /> Sign out
+            </button>
+          </div>
+        </section>
+
+        {/* ------- stats ------- */}
+        <section className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          <StatCard
+            icon={<Package size={12} />}
+            label="Orders"
+            value={data ? String(stats.count) : "—"}
+            hint={stats.delivered ? `${stats.delivered} delivered` : "Lifetime"}
+          />
+          <StatCard
+            icon={<Truck size={12} />}
+            label="In transit"
+            value={data ? String(stats.inTransit) : "—"}
+            hint={stats.inTransit ? "Being delivered" : "Nothing on the way"}
+            emphasize={stats.inTransit > 0}
+          />
+          <StatCard
+            icon={<Star size={12} />}
+            label="Total spent"
+            value={data ? formatBDT(stats.total) : "—"}
+            hint="On this account"
+          />
+          <StatCard
+            icon={<Heart size={12} />}
+            label="Wishlist"
+            value="View"
+            hint="Saved on this device"
+            to="/wishlist"
+          />
+        </section>
+
+        {/* ------- tabs ------- */}
+        <nav
+          role="tablist"
+          aria-label="Account sections"
+          className="mt-8 flex gap-1 overflow-x-auto border-b border-border text-xs uppercase tracking-[0.15em]"
+        >
+          {(
+            [
+              { id: "overview", label: "Overview" },
+              { id: "orders", label: `Orders${stats.count ? ` (${stats.count})` : ""}` },
+              { id: "details", label: "Delivery details" },
+              { id: "reviews", label: "Reviews" },
+            ] as { id: Tab; label: string }[]
+          ).map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              type="button"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`min-h-[44px] whitespace-nowrap border-b-2 px-4 transition-colors ${
+                tab === t.id
+                  ? "border-foreground text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* ------- panels ------- */}
+        {tab === "overview" && (
+          <div className="mt-8 grid gap-8 lg:grid-cols-2">
+            <RecentOrdersCard
+              orders={orders.slice(0, 3)}
+              loading={data === null && !loadError}
+              onViewAll={() => setTab("orders")}
+            />
+            <SavedAddressCard
+              form={form}
+              hasAddress={hasAddress}
+              email={email}
+              onEdit={() => setTab("details")}
+            />
+          </div>
+        )}
+
+        {tab === "orders" && (
+          <div className="mt-8">
+            <OrdersPanel
+              orders={orders}
+              loading={data === null && !loadError}
+              loadError={loadError}
+              onRetry={loadRemote}
+            />
+          </div>
+        )}
+
+        {tab === "details" && (
+          <div className="mt-8 grid gap-10">
+            <section>
+              <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+                <User size={12} /> Delivery details
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                These auto-fill at checkout on this device and follow you across devices when
+                you're signed in.
+              </p>
+              <form onSubmit={handleSave} className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Full name">
+                  <input
+                    value={form.display_name}
+                    onChange={(e) => setForm({ ...form, display_name: e.target.value })}
+                    className={inputCls}
+                    maxLength={120}
+                    autoComplete="name"
+                  />
+                </Field>
+                <Field label="Phone">
+                  <input
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className={inputCls}
+                    maxLength={20}
+                    autoComplete="tel"
+                    inputMode="tel"
+                  />
+                </Field>
+                <Field label="Address" full>
+                  <input
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    className={inputCls}
+                    maxLength={500}
+                    autoComplete="street-address"
+                  />
+                </Field>
+                <Field label="Area">
+                  <input
+                    value={form.area}
+                    onChange={(e) => setForm({ ...form, area: e.target.value })}
+                    className={inputCls}
+                    maxLength={40}
+                    placeholder="dhaka / outside"
+                  />
+                </Field>
+                <Field label="District">
+                  <input
+                    value={form.district}
+                    onChange={(e) => setForm({ ...form, district: e.target.value })}
+                    className={inputCls}
+                    maxLength={80}
+                    autoComplete="address-level1"
+                  />
+                </Field>
+                <Field label="Postal code">
+                  <input
+                    value={form.postal_code}
+                    onChange={(e) => setForm({ ...form, postal_code: e.target.value })}
+                    className={inputCls}
+                    maxLength={20}
+                    autoComplete="postal-code"
+                    inputMode="numeric"
+                  />
+                </Field>
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="btn-elenorm inline-flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <Save size={14} /> {saving ? "Saving…" : "Save details"}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <UsernameSection
+              currentUsername={(data as any)?.profile?.username ?? null}
+              onSaved={(u) =>
+                setData((d: any) => (d ? { ...d, profile: { ...d.profile, username: u } } : d))
+              }
+            />
+
+            <section>
+              <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+                <Bell size={12} /> Notifications
+              </h2>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  to="/account/notifications"
+                  className="inline-flex min-h-[44px] items-center gap-2 border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+                >
+                  <Bell size={12} /> Inbox
+                </Link>
+                <Link
+                  to="/account/notifications/preferences"
+                  className="inline-flex min-h-[44px] items-center gap-2 border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+                >
+                  <Bell size={12} /> Preferences
+                </Link>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {tab === "reviews" && (
+          <div className="mt-8">
+            <ReviewableItemsSection />
+          </div>
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// pieces
+// ----------------------------------------------------------------------------
+
+function StatCard({
+  icon,
+  label,
+  value,
+  hint,
+  to,
+  emphasize,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  hint?: string;
+  to?: string;
+  emphasize?: boolean;
+}) {
+  const inner = (
+    <>
+      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+        {icon} {label}
+      </div>
+      <p
+        className={`mt-3 text-xl font-medium tabular-nums sm:text-2xl ${
+          emphasize ? "text-foreground" : ""
+        }`}
+      >
+        {value}
+      </p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+    </>
+  );
+  const cls =
+    "block border border-border bg-card p-4 transition-colors hover:bg-muted sm:p-5";
+  return to ? (
+    <Link to={to} className={cls}>
+      {inner}
+    </Link>
+  ) : (
+    <div className={cls}>{inner}</div>
+  );
+}
+
+function RecentOrdersCard({
+  orders,
+  loading,
+  onViewAll,
+}: {
+  orders: any[];
+  loading: boolean;
+  onViewAll: () => void;
+}) {
+  return (
+    <section className="border border-border bg-card p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+          <Package size={12} /> Recent orders
+        </h2>
+        {orders.length > 0 && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="inline-flex items-center gap-1 text-xs uppercase tracking-[0.15em] hover:underline"
+          >
+            View all <ChevronRight size={12} />
+          </button>
+        )}
+      </div>
+      {loading ? (
+        <div className="mt-4 space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-14 animate-pulse bg-muted" />
+          ))}
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="mt-4">
+          <p className="text-sm text-muted-foreground">No orders yet.</p>
+          <Link to="/shop" className="btn-elenorm mt-4 inline-flex">
+            Browse the shop
+          </Link>
+        </div>
+      ) : (
+        <ul className="mt-4 divide-y divide-border">
+          {orders.map((o) => (
+            <li key={o.id}>
+              <Link
+                to="/order/$id"
+                params={{ id: o.id }}
+                className="flex items-center justify-between gap-3 py-3 hover:bg-muted"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-xs">{o.order_number}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {new Date(o.created_at).toLocaleDateString()} · {formatBDT(o.total_bdt)}
+                  </p>
+                </div>
+                <span
+                  className={`inline-block border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] ${statusTone(
+                    o.status,
+                  )}`}
+                >
+                  {statusLabel(o.status)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function SavedAddressCard({
+  form,
+  hasAddress,
+  email,
+  onEdit,
+}: {
+  form: { display_name: string; phone: string; address: string; area: string; district: string; postal_code: string };
+  hasAddress: boolean;
+  email: string;
+  onEdit: () => void;
+}) {
+  return (
+    <section className="border border-border bg-card p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+          <MapPin size={12} /> Delivery details
+        </h2>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="text-xs uppercase tracking-[0.15em] hover:underline"
+        >
+          Edit
+        </button>
+      </div>
+      {hasAddress ? (
+        <address className="mt-4 not-italic text-sm leading-relaxed">
+          <p className="font-medium">{form.display_name || "—"}</p>
+          {form.phone && <p className="text-muted-foreground">{form.phone}</p>}
+          {email && <p className="text-muted-foreground">{email}</p>}
+          <p className="mt-2">{form.address}</p>
+          <p className="text-muted-foreground">
+            {[form.area, form.district, form.postal_code].filter(Boolean).join(", ")}
+          </p>
+        </address>
+      ) : (
+        <div className="mt-4">
+          <p className="text-sm text-muted-foreground">
+            You haven't saved a delivery address yet. Add one now to skip typing at checkout.
+          </p>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="btn-elenorm mt-4 inline-flex items-center gap-2"
+          >
+            <Save size={14} /> Add details
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function OrdersPanel({
+  orders,
+  loading,
+  loadError,
+  onRetry,
+}: {
+  orders: any[];
+  loading: boolean;
+  loadError: string | null;
+  onRetry: () => void;
+}) {
+  if (loadError) {
+    return (
+      <div className="border border-red-600 bg-red-50 p-4 text-sm text-red-800">
+        <p className="font-medium">Couldn't load your orders.</p>
+        <p className="mt-1 text-xs">{loadError}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-3 border border-red-700 px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-red-100"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+  if (loading) {
+    return (
+      <div className="space-y-2">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-16 animate-pulse bg-muted" />
+        ))}
+      </div>
+    );
+  }
+  if (orders.length === 0) {
+    return (
+      <div className="border border-border bg-card p-8 text-center">
+        <Package className="mx-auto text-muted-foreground" size={28} />
+        <p className="mt-3 text-sm font-medium">No orders yet</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Once you place an order, it'll appear here.
+        </p>
+        <Link to="/shop" className="btn-elenorm mt-5 inline-flex">
+          Browse the shop
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <>
+      {/* mobile cards */}
+      <ul className="grid gap-2 sm:hidden">
+        {orders.map((o) => (
+          <li key={o.id}>
+            <Link
+              to="/order/$id"
+              params={{ id: o.id }}
+              className="block border border-border bg-card p-4 hover:bg-muted"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs">{o.order_number}</span>
+                <span
+                  className={`inline-block border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] ${statusTone(
+                    o.status,
+                  )}`}
+                >
+                  {statusLabel(o.status)}
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                <span>{new Date(o.created_at).toLocaleDateString()}</span>
+                <span className="text-foreground">{formatBDT(o.total_bdt)}</span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {/* desktop table */}
+      <div className="hidden overflow-x-auto border border-border bg-card sm:block">
+        <table className="w-full text-sm">
+          <thead className="border-b border-border bg-muted text-left text-xs uppercase tracking-[0.1em] text-muted-foreground">
+            <tr>
+              <th className="p-3">Order</th>
+              <th className="p-3">Date</th>
+              <th className="p-3">Total</th>
+              <th className="p-3">Status</th>
+              <th className="p-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((o) => (
+              <tr key={o.id} className="border-b border-border last:border-0 hover:bg-muted">
+                <td className="p-3 font-mono text-xs">{o.order_number}</td>
+                <td className="p-3 text-xs text-muted-foreground">
+                  {new Date(o.created_at).toLocaleDateString()}
+                </td>
+                <td className="p-3 tabular-nums">{formatBDT(o.total_bdt)}</td>
+                <td className="p-3">
+                  <span
+                    className={`inline-block border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] ${statusTone(
+                      o.status,
+                    )}`}
+                  >
+                    {statusLabel(o.status)}
+                  </span>
+                </td>
+                <td className="p-3 text-right">
+                  <Link
+                    to="/order/$id"
+                    params={{ id: o.id }}
+                    className="inline-flex items-center gap-1 text-xs uppercase tracking-[0.15em] hover:underline"
+                  >
+                    View <ChevronRight size={12} />
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function ReviewableItemsSection() {
+  const load = useServerFn(listReviewableItems);
+  const [items, setItems] = useState<ReviewableItem[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    load()
+      .then((rows) => setItems(rows))
+      .catch((e) => setErr(e?.message ?? "Failed to load"));
+  }, [load]);
+
+  if (err) {
+    return (
+      <div className="border border-border bg-card p-6 text-sm text-muted-foreground">
+        Couldn't load review items. Try refreshing the page.
+      </div>
+    );
+  }
+  if (!items) {
+    return (
+      <div className="space-y-2">
+        {[0, 1].map((i) => (
+          <div key={i} className="h-20 animate-pulse bg-muted" />
+        ))}
+      </div>
+    );
+  }
+
+  const pending = items.filter((it) => !it.review_id);
+  const submitted = items.filter((it) => it.review_id);
+
+  if (pending.length === 0 && submitted.length === 0) {
+    return (
+      <div className="border border-border bg-card p-8 text-center">
+        <Star className="mx-auto text-muted-foreground" size={28} />
+        <p className="mt-3 text-sm font-medium">Nothing to review yet</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Once an order is delivered, you'll be able to review the items here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <section>
+      <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+        <Star size={12} /> Ready to review
+      </h2>
+      {pending.length > 0 ? (
+        <div className="mt-4 grid gap-3">
+          {pending.map((it) => (
+            <div
+              key={`${it.order_id}-${it.product_id}`}
+              className="flex items-center gap-4 border border-border bg-card p-3"
+            >
+              {it.image_url ? (
+                <img
+                  src={it.image_url}
+                  alt=""
+                  width={56}
+                  height={56}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-14 w-14 border border-border object-cover"
+                />
+              ) : (
+                <div className="h-14 w-14 border border-border bg-muted" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{it.product_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  Order <span className="font-mono">#{it.order_number}</span> · Delivered{" "}
+                  {new Date(it.delivered_at).toLocaleDateString()}
+                </p>
+              </div>
+              <Link
+                to="/product/$slug"
+                params={{ slug: it.product_slug }}
+                search={{ review: it.order_id }}
+                className="btn-elenorm shrink-0"
+              >
+                Write review
+              </Link>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          You've reviewed every delivered item — thank you.
+        </p>
+      )}
+
+      {submitted.length > 0 && (
+        <details className="mt-6 border border-border bg-card p-3">
+          <summary className="cursor-pointer text-xs uppercase tracking-[0.15em] text-muted-foreground">
+            Your submitted reviews ({submitted.length})
+          </summary>
+          <ul className="mt-3 divide-y divide-border text-sm">
+            {submitted.map((it) => (
+              <li key={it.review_id} className="flex items-center justify-between gap-3 py-2">
+                <span className="truncate">{it.product_name}</span>
+                <span className="flex items-center gap-2 text-xs">
+                  <span
+                    className={`border px-2 py-0.5 uppercase tracking-[0.1em] ${
+                      it.review_status === "approved"
+                        ? "border-emerald-700 text-emerald-700"
+                        : it.review_status === "rejected"
+                          ? "border-red-600 text-red-600"
+                          : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    {it.review_status}
+                  </span>
+                  {it.review_status === "pending" && (
+                    <Link
+                      to="/product/$slug"
+                      params={{ slug: it.product_slug }}
+                      search={{ review: it.order_id }}
+                      className="underline"
+                    >
+                      Edit
+                    </Link>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+const inputCls =
+  "mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none";
+
+function Field({
+  label,
+  children,
+  full,
+}: {
+  label: string;
+  children: React.ReactNode;
+  full?: boolean;
+}) {
+  return (
+    <label className={`block ${full ? "sm:col-span-2" : ""}`}>
+      <span className="text-xs uppercase tracking-[0.15em]">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function UsernameSection({
+  currentUsername,
+  onSaved,
+}: {
+  currentUsername: string | null;
+  onSaved: (u: string) => void;
+}) {
+  const check = useServerFn(checkUsernameAvailable);
+  const save = useServerFn(updateMyUsername);
+  const [value, setValue] = useState("");
+  const [state, setState] = useState<{ status: "idle" | "checking" | "ok" | "bad"; msg?: string }>({
+    status: "idle",
+  });
+  const [busy, setBusy] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setValue(currentUsername ?? "");
+  }, [currentUsername]);
+
+  useEffect(() => {
+    const u = normalizeUsername(value);
+    if (!u || u === currentUsername) {
+      setState({ status: "idle" });
+      return;
+    }
+    const fmt = usernameFormatError(u);
+    if (fmt) {
+      setState({ status: "bad", msg: fmt });
+      return;
+    }
+    setState({ status: "checking" });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      try {
+        const res = await check({ data: { username: u } });
+        setState({ status: res.available ? "ok" : "bad", msg: res.reason ?? undefined });
+      } catch (e) {
+        setState({ status: "bad", msg: e instanceof Error ? e.message : "Check failed" });
+      }
+    }, 350);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [value, currentUsername, check]);
+
+  async function handleSave() {
+    const u = normalizeUsername(value);
+    if (!u || u === currentUsername) return;
+    setBusy(true);
+    try {
+      const res = await save({ data: { username: u } });
+      toast.success("Username updated");
+      onSaved(res.username);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to update username");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const changed = normalizeUsername(value) !== (currentUsername ?? "");
+  const canSave = changed && state.status === "ok" && !busy;
+
+  return (
+    <section>
+      <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+        <AtSign size={12} /> Username
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        You can sign in with your username or your email address.
+      </p>
+      <div className="mt-4 grid gap-3 sm:max-w-md">
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">@</span>
+          <input
+            value={value}
+            onChange={(e) => setValue(e.target.value.toLowerCase())}
+            maxLength={30}
+            className={inputCls + " flex-1"}
+            placeholder="your.handle"
+            autoComplete="username"
+          />
+        </div>
+        {value && changed && (
+          <p
+            className={`text-xs ${state.status === "ok" ? "text-emerald-700" : state.status === "bad" ? "text-red-600" : "text-muted-foreground"}`}
+          >
+            {state.status === "checking"
+              ? "Checking…"
+              : state.status === "ok"
+                ? "✓ Available"
+                : state.status === "bad"
+                  ? (state.msg ?? "Unavailable")
+                  : ""}
+          </p>
+        )}
+        <div>
+          <button
+            type="button"
+            disabled={!canSave}
+            onClick={handleSave}
+            className="btn-elenorm disabled:opacity-40"
+          >
+            {busy ? "Saving…" : "Update username"}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

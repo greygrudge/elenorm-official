@@ -1,0 +1,460 @@
+/**
+ * The main shop page (/shop). Lists every active product with filters (size, price, color) and sorting. Uses TanStack Query to fetch and cache products.
+ *
+ * This is a route file. TanStack Router picks it up automatically
+ * because it lives in src/routes/. The Route export below defines
+ * the URL, the page's <head> tags, and the component to render.
+ */
+import { RouteErrorFallback, RouteNotFoundFallback } from "@/components/route-fallbacks";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { z } from "zod";
+import { Header, Footer } from "@/components/site-chrome";
+import { ProductCard } from "@/components/product-card";
+import { trackViewItemList } from "@/lib/analytics/track";
+import { Reveal, ShopPageSkeleton } from "@/components/motion";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { SlidersHorizontal } from "lucide-react";
+
+import { listProducts } from "@/lib/products.functions";
+import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
+import { seoFlagsOpts } from "@/lib/seo-flags";
+import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
+import { socialImageMeta } from "@/lib/seo/engine";
+
+const productsOpts = queryOptions({
+  queryKey: ["all-products"],
+  // Resilience: a database outage must render the empty-catalog state (HTTP 200)
+  // instead of failing SSR and surfacing a hosting error page.
+  queryFn: async () => {
+    try {
+      return await listProducts();
+    } catch (e) {
+      console.warn("[shop] products unavailable:", (e as Error)?.message);
+      return [] as Awaited<ReturnType<typeof listProducts>>;
+    }
+  },
+});
+
+const SORT_VALUES = ["featured", "price-asc", "price-desc", "newest"] as const;
+type SortKey = (typeof SORT_VALUES)[number];
+
+const searchSchema = z.object({
+  category: z.string().trim().min(1).max(80).optional(),
+  size: z.enum(["S", "M", "L", "XL", "XXL"]).optional(),
+  min: z.coerce.number().int().min(0).max(1000000).optional(),
+  max: z.coerce.number().int().min(0).max(1000000).optional(),
+  sort: z.enum(SORT_VALUES).optional(),
+  page: z.coerce.number().int().min(1).max(500).optional(),
+});
+
+type ShopSearch = z.infer<typeof searchSchema>;
+
+
+export const Route = createFileRoute("/shop")({
+  head: ({ loaderData }: { loaderData?: { jsonLd: boolean } }) => ({
+    meta: [
+      { title: "Shop — Men's Apparel | ELENORM" },
+      {
+        name: "description",
+        content:
+          "Browse the full ELENORM catalog of premium minimalist men's t-shirts and apparel. Cash on Delivery across Bangladesh.",
+      },
+      { property: "og:title", content: "Shop — ELENORM" },
+      {
+        property: "og:description",
+        content:
+          "Browse the full ELENORM catalog of premium minimalist men's t-shirts and apparel. Designed for quality and comfort, with Cash on Delivery across Bangladesh.",
+      },
+      { property: "og:url", content: "https://www.elenormbd.shop/shop" },
+      ...socialImageMeta(null, "Shop — ELENORM"),
+    ],
+    links: [{ rel: "canonical", href: "https://www.elenormbd.shop/shop" }],
+    scripts: loaderData?.jsonLd === false
+      ? []
+      : [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: "Shop — ELENORM",
+          description: "Full catalog of ELENORM premium minimalist men's apparel.",
+          url: "https://www.elenormbd.shop/shop",
+          isPartOf: { "@type": "WebSite", name: "ELENORM", url: "https://www.elenormbd.shop" },
+        }),
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Shop", path: "/shop" },
+      ]),
+    ],
+  }),
+  validateSearch: (s) => searchSchema.parse(s),
+  loader: async ({ context }): Promise<{ jsonLd: boolean }> => {
+    const [, seo] = await Promise.all([
+      context.queryClient.ensureQueryData(productsOpts),
+      context.queryClient
+        .ensureQueryData(seoFlagsOpts)
+        .catch(() => ({ structuredData: true }) as { structuredData: boolean }),
+    ]);
+    return { jsonLd: seo.structuredData !== false };
+  },
+  component: ShopPage,
+  pendingComponent: ShopPageSkeleton,
+  errorComponent: ({ error, reset }) => <RouteErrorFallback error={error} reset={reset} />,
+  notFoundComponent: () => <RouteNotFoundFallback />,
+});
+
+const ALL_SIZES = ["S", "M", "L", "XL", "XXL"] as const;
+
+function ShopPage() {
+  const { data: products } = useSuspenseQuery(productsOpts);
+  const { data: siteSettings } = useQuery(settingsQueryOptions);
+  // Storefront grid behaviour is admin-configurable (Settings → Catalog & Grid).
+  const catalog = siteSettings?.catalog ?? DEFAULT_SETTINGS.catalog;
+  const PAGE_SIZE = Math.min(96, Math.max(4, catalog.products_per_page || 24));
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/shop" });
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of products) if (p.category) set.add(p.category);
+    return Array.from(set).sort();
+  }, [products]);
+
+  const priceBounds = useMemo(() => {
+    if (products.length === 0) return { min: 0, max: 0 };
+    let min = Infinity,
+      max = 0;
+    for (const p of products) {
+      if (p.price_bdt < min) min = p.price_bdt;
+      if (p.price_bdt > max) max = p.price_bdt;
+    }
+    return { min: Math.floor(min), max: Math.ceil(max) };
+  }, [products]);
+
+  const filtered = useMemo(() => {
+    let list = products.slice();
+    if (catalog.hide_out_of_stock) list = list.filter((p) => p.sizes_in_stock.length > 0);
+    if (search.category) list = list.filter((p) => p.category === search.category);
+    if (search.size) list = list.filter((p) => p.sizes_in_stock.includes(search.size!));
+    if (typeof search.min === "number") list = list.filter((p) => p.price_bdt >= search.min!);
+    if (typeof search.max === "number") list = list.filter((p) => p.price_bdt <= search.max!);
+    const sort: SortKey = search.sort ?? (catalog.default_sort as SortKey) ?? "featured";
+    switch (sort) {
+      case "price-asc":
+        list.sort((a, b) => a.price_bdt - b.price_bdt);
+        break;
+      case "price-desc":
+        list.sort((a, b) => b.price_bdt - a.price_bdt);
+        break;
+      case "newest":
+        list.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+        break;
+      case "featured":
+      default:
+        list.sort((a, b) => Number(b.featured) - Number(a.featured));
+    }
+    return list;
+  }, [products, search, catalog.hide_out_of_stock, catalog.default_sort]);
+
+  // Measurement: one view_item_list per rendered page of results. Keyed by
+  // filters + page so a re-render (or Strict Mode double-effect) can't duplicate.
+  const listKey = JSON.stringify({ ...search, n: filtered.length });
+  const listSentRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (filtered.length === 0 || listSentRef.current === listKey) return;
+    listSentRef.current = listKey;
+    const page = search.page ?? 1;
+    const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    const clamped = Math.min(page, pageCount);
+    const visible = filtered.slice((clamped - 1) * PAGE_SIZE, clamped * PAGE_SIZE);
+    trackViewItemList(
+      "Shop",
+      visible.map((p) => ({ productId: p.id, name: p.name, price: p.price_bdt, qty: 1 })),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listKey]);
+
+  function update(patch: Partial<ShopSearch>) {
+    navigate({
+      search: (prev: ShopSearch) => {
+        const next = { ...prev, ...patch };
+        (Object.keys(next) as (keyof ShopSearch)[]).forEach((k) => {
+          const v = next[k];
+          if (v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) {
+            delete next[k];
+          }
+        });
+        return next;
+      },
+      replace: true,
+    });
+  }
+
+  // Mobile filters live in a bottom sheet so the product grid is the first
+  // thing a phone user sees instead of a full screen of filter controls.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const activeCount =
+    (search.category ? 1 : 0) +
+    (search.size ? 1 : 0) +
+    (typeof search.min === "number" ? 1 : 0) +
+    (typeof search.max === "number" ? 1 : 0);
+
+  const filterControls = (
+    <div className="space-y-8">
+          {categories.length > 0 && (
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                Category
+              </p>
+              <div className="mt-3 flex flex-col gap-1.5">
+                <FilterChip
+                  active={!search.category}
+                  onClick={() => update({ category: undefined })}
+                >
+                  All
+                </FilterChip>
+                {categories.map((c) => (
+                  <FilterChip
+                    key={c}
+                    active={search.category === c}
+                    onClick={() => update({ category: c })}
+                  >
+                    {c}
+                  </FilterChip>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              Size in stock
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <FilterChip active={!search.size} onClick={() => update({ size: undefined })}>
+                Any
+              </FilterChip>
+              {ALL_SIZES.map((s) => (
+                <FilterChip
+                  key={s}
+                  active={search.size === s}
+                  onClick={() => update({ size: s })}
+                >
+                  {s}
+                </FilterChip>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              Price (৳)
+            </p>
+            <div className="mt-3 flex items-center gap-2">
+              <input
+                type="number"
+                min={0}
+                aria-label="Minimum price in taka"
+                placeholder={priceBounds.min ? String(priceBounds.min) : "Min"}
+                value={search.min ?? ""}
+                onChange={(e) =>
+                  update({ min: e.target.value === "" ? undefined : Number(e.target.value) })
+                }
+                className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
+              />
+              <span className="text-xs text-muted-foreground">—</span>
+              <input
+                type="number"
+                min={0}
+                aria-label="Maximum price in taka"
+                placeholder={priceBounds.max ? String(priceBounds.max) : "Max"}
+                value={search.max ?? ""}
+                onChange={(e) =>
+                  update({ max: e.target.value === "" ? undefined : Number(e.target.value) })
+                }
+                className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {activeCount > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate({ search: {}, replace: true })}
+              className="w-full border border-border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+            >
+              Clear filters ({activeCount})
+            </button>
+          )}
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <Header />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-12 sm:px-6 md:py-16 animate-fade-in">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Catalog</p>
+            <h1 className="mt-3 text-3xl font-medium md:text-4xl">
+              {search.category ?? "Men's Apparel"}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {filtered.length} {filtered.length === 1 ? "product" : "products"}
+            </p>
+          </div>
+          <label className="flex items-center gap-3">
+            <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+              Sort
+            </span>
+            <select
+              value={search.sort ?? catalog.default_sort}
+              onChange={(e) => update({ sort: e.target.value as SortKey })}
+              className="tap-target-h border border-border bg-card px-3 py-1.5 text-sm focus:border-foreground focus:outline-none"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="newest">Newest</option>
+            </select>
+          </label>
+        </div>
+
+        {/* Mobile: filters collapse into a bottom sheet, keeping the grid above the fold. */}
+        <div className="mt-5 md:hidden">
+          <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                className="tap-target motion-press w-full justify-center gap-2 border border-border px-4 py-3 text-[11px] uppercase tracking-[0.2em] transition-colors hover:bg-muted"
+              >
+                <SlidersHorizontal size={14} strokeWidth={2} aria-hidden />
+                Filters{activeCount > 0 ? ` (${activeCount})` : ""}
+              </button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="max-h-[85svh] overflow-y-auto">
+              <SheetHeader>
+                <SheetTitle className="text-[11px] uppercase tracking-[0.2em]">
+                  Filters
+                </SheetTitle>
+              </SheetHeader>
+              <div className="px-4 pb-8">
+                {filterControls}
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className="tap-target motion-press mt-8 w-full justify-center border border-foreground bg-foreground px-4 py-3 text-[11px] uppercase tracking-[0.2em] text-background"
+                >
+                  View {filtered.length} {filtered.length === 1 ? "product" : "products"}
+                </button>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+
+        <div className="mt-6 grid gap-8 md:grid-cols-[220px_1fr]">
+          <aside className="hidden md:block">{filterControls}</aside>
+
+          <div>
+            {filtered.length === 0 ? (
+              <div className="mt-16 flex flex-col items-center gap-4 text-center">
+                <p className="text-sm text-muted-foreground">No products match your filters.</p>
+                {activeCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => navigate({ search: {}, replace: true })}
+                    className="border border-foreground px-5 py-2 text-[11px] uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background"
+                  >
+                    Clear all filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              (() => {
+                const page = search.page ?? 1;
+                const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+                const clamped = Math.min(page, pageCount);
+                const paged = filtered.slice((clamped - 1) * PAGE_SIZE, clamped * PAGE_SIZE);
+                return (
+                  <>
+                    <div className="grid grid-cols-2 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+                      {paged.map((p, i) => (
+                        // First row paints immediately (LCP); the rest reveal
+                        // as they scroll into view, staggered by position.
+                        <Reveal
+                          key={p.id}
+                          index={i % 6}
+                          disabled={i < 4}
+                          className={i < 4 ? "h-full" : "h-full cv-card"}
+                        >
+                          <ProductCard product={p} priority={i < 4} listName="Shop" />
+                        </Reveal>
+                      ))}
+                    </div>
+
+                    {pageCount > 1 && (
+                      <nav
+                        className="mt-12 flex items-center justify-between border-t border-border pt-6 text-xs uppercase tracking-[0.15em]"
+                        aria-label="Pagination"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => update({ page: clamped > 2 ? clamped - 1 : undefined })}
+                          disabled={clamped <= 1}
+                          className="border border-border px-4 py-2 hover:bg-muted disabled:opacity-40"
+                        >
+                          ← Prev
+                        </button>
+                        <span className="text-muted-foreground">
+                          Page {clamped} of {pageCount}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => update({ page: clamped + 1 })}
+                          disabled={clamped >= pageCount}
+                          className="border border-border px-4 py-2 hover:bg-muted disabled:opacity-40"
+                        >
+                          Next →
+                        </button>
+                      </nav>
+                    )}
+                  </>
+                );
+              })()
+            )}
+          </div>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`tap-target border px-3 py-1.5 text-left text-[11px] uppercase tracking-[0.15em] transition-colors ${
+        active
+          ? "border-foreground bg-foreground text-background"
+          : "border-border hover:bg-muted"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

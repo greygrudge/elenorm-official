@@ -1,0 +1,17 @@
+# ELENORM on Netlify.
+# Requires the @netlify/plugin-nextjs equivalent for Nitro; TanStack Start
+# emits a Nitro output that Netlify's Node runtime can serve.
+
+[build]
+  command = "bun run build"
+  publish = ".output/public"
+
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/server/:splat"
+  status = 200
+  force = false
+
+[functions]
+  directory = ".output/server"
+  node_bundler = "esbuild"

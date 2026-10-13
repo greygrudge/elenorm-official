@@ -1,0 +1,31 @@
+User-agent: *
+Allow: /
+
+# Non-indexable areas
+Disallow: /admin
+Disallow: /admin/
+Disallow: /_authenticated
+Disallow: /_authenticated/
+Disallow: /checkout
+Disallow: /cart
+Disallow: /account
+Disallow: /account/
+Disallow: /track-order
+Disallow: /wishlist
+Disallow: /search
+Disallow: /auth
+Disallow: /admin.login
+Disallow: /pixel-test
+Disallow: /order/
+Disallow: /order-confirmation
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /unsubscribe
+Disallow: /gate
+Disallow: /.lovable/
+Disallow: /.well-known/
+Disallow: /.mcp/
+Disallow: /api/
+
+Sitemap: https://www.elenormbd.shop/sitemap.xml
+

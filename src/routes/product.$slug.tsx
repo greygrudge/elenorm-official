@@ -1,0 +1,879 @@
+import { NotFoundMeta } from "@/components/not-found-meta";
+/**
+ * A single product page (/product/some-slug). Shows the image gallery, name, price, size picker, add-to-cart / buy-now buttons, description, reviews, and related products.
+ *
+ * This is a route file. TanStack Router picks it up automatically
+ * because it lives in src/routes/. The Route export below defines
+ * the URL, the page's <head> tags, and the component to render.
+ */
+import { RouteErrorFallback } from "@/components/route-fallbacks";
+import { createFileRoute, notFound, Link, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
+import { pushRecentlyViewed } from "@/lib/recently-viewed";
+import { toast } from "sonner";
+import { Check, Heart, Truck } from "lucide-react";
+import { useWishlist } from "@/lib/wishlist";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { trackViewItem } from "@/lib/analytics/track";
+import { ProductPageSkeleton } from "@/components/motion";
+import { useTransientFlag } from "@/hooks/use-motion";
+import { Header, Footer } from "@/components/site-chrome";
+import { getProductBySlug } from "@/lib/products.functions";
+import { listProductReviews, listRelatedProducts } from "@/lib/reviews.functions";
+import { settingsQueryOptions } from "@/lib/settings";
+import { formatBDT } from "@/lib/format";
+import { useCart } from "@/lib/cart";
+
+import { ProductImage } from "@/components/product-image";
+import { ProductZoom } from "@/components/product-zoom";
+import { BackInStockForm } from "@/components/back-in-stock-form";
+import { TrustBadges } from "@/components/trust-badges";
+import { useSitePreset } from "@/lib/site-preset";
+
+// StarRow is small and used above the fold — import directly.
+import { StarRow, ProductReviews as EagerProductReviews } from "@/components/product-reviews";
+import { SizeGuideModal as EagerSizeGuideModal } from "@/components/size-guide-modal";
+import { socialImageMeta } from "@/lib/seo/engine";
+import { seoFlagsOpts } from "@/lib/seo-flags";
+// Lazy chunks for the modern preset — reviews UI + review-form + size-guide
+// only download when the user reaches / opens them.
+const LazyProductReviews = lazy(() => import("@/components/product-reviews"));
+const LazySizeGuideModal = lazy(() => import("@/components/size-guide-modal"));
+
+const productOpts = (slug: string) =>
+  queryOptions({
+    queryKey: ["product", slug],
+    queryFn: () => getProductBySlug({ data: { slug } }),
+  });
+
+const reviewsOpts = (productId: string) =>
+  queryOptions({
+    queryKey: ["product-reviews", productId],
+    queryFn: () => listProductReviews({ data: { productId } }),
+    staleTime: 30_000,
+  });
+
+const relatedOpts = (excludeId: string) =>
+  queryOptions({
+    queryKey: ["related-products", excludeId],
+    queryFn: () => listRelatedProducts({ data: { excludeId, limit: 4 } }),
+    staleTime: 60_000,
+  });
+
+export const Route = createFileRoute("/product/$slug")({
+  validateSearch: (search: Record<string, unknown>): { review?: string } => {
+    const review = typeof search.review === "string" ? search.review : undefined;
+    return review ? { review } : {};
+  },
+  loader: async ({ context, params }) => {
+    const [data, seo] = await Promise.all([
+      context.queryClient.ensureQueryData(productOpts(params.slug)),
+      context.queryClient
+        .ensureQueryData(seoFlagsOpts)
+        .catch(() => ({ structuredData: true }) as { structuredData: boolean }),
+    ]);
+    if (!data) throw notFound();
+    return { ...data, __languageCodes: [] as string[], __jsonLd: seo.structuredData !== false };
+  },
+  head: ({ loaderData }) => ({
+    meta: loaderData
+      ? [
+          { title: `${loaderData.name} — ELENORM` },
+          {
+            name: "description",
+            content:
+              loaderData.description.slice(0, 160) ||
+              `${loaderData.name} — Premium minimalist t-shirt from ELENORM.`,
+          },
+          { property: "og:title", content: `${loaderData.name} — ELENORM` },
+          {
+            property: "og:description",
+            content:
+              loaderData.description.slice(0, 160) ||
+              `${loaderData.name} — a premium minimalist piece from ELENORM, designed for everyday comfort and quiet confidence. Cash on Delivery across Bangladesh.`,
+          },
+          { property: "og:type", content: "product" },
+          { property: "og:url", content: `https://www.elenormbd.shop/product/${loaderData.slug}` },
+          ...socialImageMeta(loaderData.image, loaderData.name),
+        ]
+      : [],
+    links: loaderData
+      ? [
+          { rel: "canonical", href: `https://www.elenormbd.shop/product/${loaderData.slug}` },
+          ...(loaderData.image
+            ? [{ rel: "preload", as: "image", href: loaderData.image }]
+            : []),
+          // SSR hreflang alternates (query-param locale scheme).
+          ...(loaderData.__languageCodes ?? []).map((code) => ({
+            rel: "alternate",
+            hreflang: code,
+            href:
+              code === "en"
+                ? `https://www.elenormbd.shop/product/${loaderData.slug}`
+                : `https://www.elenormbd.shop/product/${loaderData.slug}?lang=${code}`,
+          })),
+          ...((loaderData.__languageCodes ?? []).length
+            ? [
+                {
+                  rel: "alternate",
+                  hreflang: "x-default",
+                  href: `https://www.elenormbd.shop/product/${loaderData.slug}`,
+                },
+              ]
+            : []),
+        ]
+      : [],
+    scripts: loaderData && loaderData.__jsonLd !== false
+      ? [
+          {
+            type: "application/ld+json",
+            children: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Product",
+              inLanguage: "en",
+              name: loaderData.name,
+              description:
+                loaderData.description ||
+                `${loaderData.name} — Premium minimalist t-shirt from ELENORM.`,
+              image:
+                loaderData.images && loaderData.images.length > 0 ? loaderData.images : undefined,
+              sku: loaderData.slug,
+              brand: { "@type": "Brand", name: "ELENORM" },
+              offers: {
+                "@type": "Offer",
+                url: `https://www.elenormbd.shop/product/${loaderData.slug}`,
+                priceCurrency: "BDT",
+                price: loaderData.price_bdt,
+                availability: loaderData.variants?.some((v: any) => v.stock > 0)
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+              },
+            }),
+          },
+          {
+            type: "application/ld+json",
+            children: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                {
+                  "@type": "ListItem",
+                  position: 1,
+                  name: "Home",
+                  item: "https://www.elenormbd.shop/",
+                },
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: "Shop",
+                  item: "https://www.elenormbd.shop/shop",
+                },
+                {
+                  "@type": "ListItem",
+                  position: 3,
+                  name: loaderData.name,
+                  item: `https://www.elenormbd.shop/product/${loaderData.slug}`,
+                },
+              ],
+            }),
+          },
+        ]
+      : [],
+  }),
+  component: ProductPage,
+  pendingComponent: ProductPageSkeleton,
+  errorComponent: ({ error, reset }) => <RouteErrorFallback error={error} reset={reset} />,
+  notFoundComponent: () => (
+    <div className="flex min-h-screen flex-col bg-background">
+      <NotFoundMeta title="Product unavailable — ELENORM" />
+      <Header />
+      <main className="flex flex-1 items-center justify-center px-4 py-20 text-center">
+        <div>
+          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Not found</p>
+          <h1 className="mt-3 text-2xl font-medium">Product unavailable</h1>
+          <Link to="/shop" className="btn-elenorm mt-8">
+            Browse shop
+          </Link>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  ),
+});
+
+function ProductPage() {
+  const product = Route.useLoaderData();
+  const search = Route.useSearch();
+  const { data } = useSuspenseQuery(productOpts(product.slug));
+  const p = data!;
+  const navigate = useNavigate();
+  // Measurement: one view_item per product viewed (SPA-safe).
+  const viewedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (viewedRef.current === p.id) return;
+    viewedRef.current = p.id;
+    trackViewItem({ productId: p.id, name: p.name, price: p.price_bdt, qty: 1 });
+  }, [p.id, p.name, p.price_bdt]);
+  const { addItem } = useCart();
+  const [activeImg, setActiveImg] = useState(0);
+  const inStockVariants = p.variants.filter((v) => v.stock > 0);
+  const availableSizes = Array.from(new Set(inStockVariants.map((v) => v.size)));
+  const availableColors = Array.from(
+    new Set(inStockVariants.map((v) => v.color ?? "").filter((c) => c !== "")),
+  );
+  const hasColorAxis = availableColors.length > 0;
+  const [selectedSize, setSelectedSize] = useState<string | null>(availableSizes[0] ?? null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(availableColors[0] ?? null);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [designUrl, setDesignUrl] = useState("");
+  const [designPath, setDesignPath] = useState<string | null>(null);
+  const [designName, setDesignName] = useState<string | null>(null);
+  const [uploadingDesign, setUploadingDesign] = useState(false);
+  const [note, setNote] = useState("");
+  const wishlist = useWishlist();
+  const isWished = wishlist.has(p.id);
+  // One-shot confirmation states: the toast is the accessible announcement,
+  // these drive the in-place visual acknowledgement on the buttons.
+  const [justAdded, flashAdded] = useTransientFlag(1800);
+  const [wishPulse, flashWish] = useTransientFlag(500);
+
+  useEffect(() => {
+    if (p?.id) pushRecentlyViewed(p.id);
+  }, [p?.id]);
+
+  const variant =
+    p.variants.find(
+      (v) =>
+        v.size === selectedSize &&
+        (hasColorAxis ? (v.color ?? "") === (selectedColor ?? "") : true),
+    ) ?? null;
+
+  const reviewsQ = useQuery(reviewsOpts(p.id));
+  const relatedQ = useQuery(relatedOpts(p.id));
+  const settingsQ = useQuery(settingsQueryOptions);
+  const preset = useSitePreset();
+  const modern = preset === "modern";
+  const ReviewsCmp = modern ? LazyProductReviews : EagerProductReviews;
+  const SizeGuideCmp = modern ? LazySizeGuideModal : EagerSizeGuideModal;
+  // Every flag is read into its own const before being combined. Using `&&`
+  // directly between two hook calls short-circuits the second call when the
+  // first flag is off, which changes the hook order between renders.
+  // `product_reviews` is the single source of truth for showing reviews on the
+  // PDP. The legacy `reviews` flag is archived, so reading it here would keep
+  // the section permanently hidden.
+  const productReviewsFlag = useFeatureFlag("product_reviews").enabled;
+  const reviewsEnabled = productReviewsFlag;
+  const pdpSizeGuideFlag = useFeatureFlag("pdp_size_guide").enabled;
+  const sizeGuideFlag = useFeatureFlag("size_guide").enabled;
+  const sizeGuideEnabled = pdpSizeGuideFlag && sizeGuideFlag;
+  const stickyCtaEnabled = useFeatureFlag("sticky_add_to_cart").enabled;
+  const lowStockEnabled = useFeatureFlag("low_stock_indicator").enabled;
+  const specialNotesEnabled = useFeatureFlag("special_request_notes").enabled;
+  const pdpRecommendationsFlag = useFeatureFlag("pdp_recommendations").enabled;
+  const relatedProductsFlag = useFeatureFlag("related_products").enabled;
+  const recommendationsEnabled = pdpRecommendationsFlag && relatedProductsFlag;
+  const imageZoomEnabled = useFeatureFlag("pdp_image_zoom").enabled;
+  const specsTableEnabled = useFeatureFlag("pdp_specs_table").enabled;
+
+
+
+
+
+  // `custom_design_upload` is the storefront kill-switch for artwork uploads.
+  // With it OFF the product stays purchasable but the upload block disappears
+  // and the "design required" gate is lifted (the server also rejects uploads).
+  const customDesignEnabled = useFeatureFlag("custom_design_upload").enabled;
+  const requiresDesign = p.allows_custom_design && customDesignEnabled;
+  const hasDesign = !!(designUrl.trim() || designPath);
+
+  /**
+   * Specification rows built from real catalogue columns only — a field that is
+   * empty in the database is simply not rendered (no "N/A" filler).
+   */
+  const specs = useMemo(() => {
+    const rows: { label: string; value: string }[] = [];
+    if (p.category) rows.push({ label: "Category", value: p.category });
+    if (p.sku) rows.push({ label: "SKU", value: p.sku });
+    const allSizes = Array.from(new Set(p.variants.map((v) => v.size))).filter(Boolean);
+    if (allSizes.length) rows.push({ label: "Sizes", value: allSizes.join(" · ") });
+    const allColors = Array.from(new Set(p.variants.map((v) => v.color))).filter(Boolean);
+    if (allColors.length) rows.push({ label: "Colours", value: allColors.join(" · ") });
+    if (p.weight_g) rows.push({ label: "Weight", value: `${p.weight_g} g` });
+    if (p.allows_custom_design && customDesignEnabled) {
+      rows.push({ label: "Customisation", value: "Custom artwork supported" });
+    }
+    rows.push({
+      label: "Returns",
+      value: p.returnable ? "48-hour returns on damaged or defective items" : "Final sale",
+    });
+    if (p.backorder) rows.push({ label: "Availability", value: "Backorder accepted" });
+    return rows;
+  }, [p, customDesignEnabled]);
+
+  async function handleDesignFile(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File too large (max 5MB).");
+      return;
+    }
+    if (!/^(application\/pdf|image\/(png|jpeg|webp))$/.test(file.type)) {
+      toast.error("Only PDF, PNG, JPG, or WebP.");
+      return;
+    }
+    setUploadingDesign(true);
+    try {
+      const { uploadCustomDesign } = await import("@/lib/custom-designs.functions");
+      const buf = await file.arrayBuffer();
+      // btoa in chunks to avoid call-stack limits on larger files
+      let binary = "";
+      const bytes = new Uint8Array(buf);
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+      }
+      const dataBase64 = btoa(binary);
+      const { path } = await uploadCustomDesign({
+        data: {
+          productSlug: p.slug,
+          filename: file.name,
+          contentType: file.type as
+            | "image/jpeg"
+            | "image/png"
+            | "image/webp"
+            | "image/gif"
+            | "application/pdf",
+          dataBase64,
+        },
+      });
+      setDesignPath(path);
+      setDesignName(file.name);
+      toast.success("Design uploaded");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setUploadingDesign(false);
+    }
+  }
+
+  function buildCartItem() {
+    if (!variant) return null;
+    if (requiresDesign && !hasDesign) return null;
+    return {
+      productId: p.id,
+      variantId: variant.id,
+      slug: p.slug,
+      name: p.name,
+      size: variant.size,
+      color: variant.color || undefined,
+      price: p.price_bdt,
+      qty: 1,
+      image: p.image ?? undefined,
+      maxStock: variant.stock,
+      customDesignUrl: designUrl.trim() || null,
+      customDesignFilePath: designPath,
+      note: note.trim() || null,
+    };
+  }
+
+  // Only reveal the sticky mobile bar once the primary Add-to-Cart is scrolled off-screen.
+  const primaryCtaRef = useRef<HTMLDivElement | null>(null);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  useEffect(() => {
+    const el = primaryCtaRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { threshold: 0 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+
+  function handleAdd() {
+    if (!variant)
+      return toast.error(hasColorAxis ? "Please select size and color." : "Please select a size.");
+    if (variant.stock < 1) return toast.error("Out of stock.");
+    if (requiresDesign && !hasDesign)
+      return toast.error("Please attach your design (link or file).");
+    const item = buildCartItem();
+    if (!item) return;
+    addItem(item);
+    flashAdded();
+    toast.success("Added to cart");
+    if (requiresDesign) {
+      setDesignUrl("");
+      setDesignPath(null);
+      setDesignName(null);
+    }
+    setNote("");
+  }
+
+  function handleBuyNow() {
+    if (!variant)
+      return toast.error(hasColorAxis ? "Please select size and color." : "Please select a size.");
+    if (variant.stock < 1) return toast.error("Out of stock.");
+    if (requiresDesign && !hasDesign)
+      return toast.error("Please attach your design (link or file).");
+    const item = buildCartItem();
+    if (!item) return;
+    addItem(item);
+    navigate({ to: "/checkout" });
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <Header />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 md:py-16 animate-fade-in">
+        <div className="grid gap-10 md:grid-cols-2">
+          {/* Gallery */}
+          <div>
+            <div
+              className="relative motion-focus-ring"
+              role="group"
+              aria-roledescription="carousel"
+              aria-label={`${p.name} images`}
+              tabIndex={p.images.length > 1 ? 0 : -1}
+              onKeyDown={(e) => {
+                if (p.images.length < 2) return;
+                if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setActiveImg((i) => (i + 1) % p.images.length);
+                } else if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setActiveImg((i) => (i - 1 + p.images.length) % p.images.length);
+                }
+              }}
+            >
+              {/* Keyed so switching images crossfades instead of hard-cutting. */}
+              <div key={p.images[activeImg] ?? activeImg} className="motion-swap">
+                {imageZoomEnabled ? (
+                  <ProductZoom
+                    src={p.images[activeImg]}
+                    alt={p.name}
+                    images={p.images}
+                    index={activeImg}
+                    onIndexChange={setActiveImg}
+                  >
+                    <ProductImage
+                      src={p.images[activeImg]}
+                      alt={p.name}
+                      ratio="4/5"
+                      fit="contain"
+                      priority
+                    />
+                  </ProductZoom>
+                ) : (
+                  <ProductImage
+                    src={p.images[activeImg]}
+                    alt={p.name}
+                    ratio="4/5"
+                    fit="contain"
+                    priority
+                  />
+                )}
+              </div>
+              {p.sale_active && p.discount_percent !== null && (
+                <span className="absolute left-4 top-4 bg-foreground px-3 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-background">
+                  −{p.discount_percent}% Off
+                </span>
+              )}
+            </div>
+            {p.images.length > 1 && (
+              <div className="mt-3 grid grid-cols-5 gap-3">
+                {p.images.map((src, i) => (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setActiveImg(i)}
+                    onPointerEnter={() => setActiveImg(i)}
+                    aria-current={i === activeImg}
+                    className={`motion-press motion-focus-ring border transition-opacity ${
+                      i === activeImg ? "border-foreground" : "border-border opacity-70 hover:opacity-100"
+                    }`}
+                    aria-label={`View image ${i + 1} of ${p.images.length}`}
+                  >
+                    <ProductImage src={src} alt="" ratio="1/1" fit="contain" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+
+          {/* Info */}
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">ELENORM</p>
+            <h1 className="mt-3 text-2xl font-medium md:text-3xl">{p.name}</h1>
+
+            {reviewsQ.data && reviewsQ.data.count > 0 && (
+              <a
+                href="#reviews"
+                className="mt-3 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <StarRow rating={Math.round(reviewsQ.data.average)} />
+                <span>
+                  {reviewsQ.data.average.toFixed(1)} · {reviewsQ.data.count} review
+                  {reviewsQ.data.count === 1 ? "" : "s"}
+                </span>
+              </a>
+            )}
+
+            <div className="mt-4 flex items-baseline gap-3">
+              <p className="text-xl">{formatBDT(p.price_bdt)}</p>
+              {p.sale_active && p.compare_at_price_bdt && (
+                <>
+                  <p className="text-base text-muted-foreground line-through">
+                    {formatBDT(p.compare_at_price_bdt)}
+                  </p>
+                  <span className="text-xs font-medium uppercase tracking-[0.15em] text-foreground">
+                    Save ৳{(p.compare_at_price_bdt - p.price_bdt).toLocaleString("en-BD")}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="mt-4 inline-flex items-center gap-2 border border-border bg-muted px-3 py-1.5 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+              <Truck size={13} aria-hidden="true" />
+              <span>Delivery in 4–5 days · Dhaka</span>
+            </div>
+
+            <div className="mt-8">
+              <div className="flex items-center justify-between">
+                <p className="text-xs uppercase tracking-[0.15em]">Size</p>
+                {sizeGuideEnabled && (
+                  <button
+                    onClick={() => setSizeGuideOpen(true)}
+                    className="text-xs uppercase tracking-[0.15em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                  >
+                    Size guide
+                  </button>
+                )}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {availableSizes.map((sz) => {
+                  // A size is available if ANY variant with this size (matching color if selected) has stock
+                  const anyStock = p.variants.some(
+                    (v) =>
+                      v.size === sz &&
+                      v.stock > 0 &&
+                      (hasColorAxis && selectedColor
+                        ? (v.color ?? "") === selectedColor || true
+                        : true),
+                  );
+                  const disabled = !anyStock;
+                  const active = sz === selectedSize;
+                  return (
+                    <button
+                      key={sz}
+                      disabled={disabled}
+                      onClick={() => setSelectedSize(sz)}
+                      className={`min-w-12 border px-4 py-2 text-sm uppercase tracking-[0.1em] transition-opacity
+                        ${active ? "border-foreground bg-foreground text-background" : "border-border"}
+                        ${disabled ? "opacity-30 line-through cursor-not-allowed" : ""}`}
+                    >
+                      {sz}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {hasColorAxis && (
+                <div className="mt-6">
+                  <p className="text-xs uppercase tracking-[0.15em]">
+                    Color
+                    {selectedColor ? (
+                      <span className="ml-2 normal-case tracking-normal text-muted-foreground">
+                        · {selectedColor}
+                      </span>
+                    ) : null}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {availableColors.map((c) => {
+                      const anyStock = p.variants.some(
+                        (v) =>
+                          (v.color ?? "") === c &&
+                          v.stock > 0 &&
+                          (selectedSize ? v.size === selectedSize : true),
+                      );
+                      const disabled = !anyStock;
+                      const active = c === selectedColor;
+                      return (
+                        <button
+                          key={c}
+                          disabled={disabled}
+                          onClick={() => setSelectedColor(c)}
+                          className={`border px-4 py-2 text-sm transition-opacity
+                            ${active ? "border-foreground bg-foreground text-background" : "border-border"}
+                            ${disabled ? "opacity-30 line-through cursor-not-allowed" : ""}`}
+                        >
+                          {c}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {variant && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {variant.stock > 0
+                    ? variant.stock <= 5 && lowStockEnabled
+                      ? `Only ${variant.stock} left in stock`
+                      : `${variant.stock} in stock`
+                    : "Out of stock"}
+                </p>
+              )}
+
+              {/* Restock waitlist — shown when the chosen option (or the whole
+                  product) is sold out. Server re-checks the flag + stock. */}
+              {(!variant || variant.stock < 1) && (
+                <BackInStockForm
+                  productId={p.id}
+                  variantId={variant?.id ?? null}
+                  variantLabel={
+                    variant
+                      ? [variant.size, variant.color].filter(Boolean).join(" · ")
+                      : null
+                  }
+                />
+              )}
+            </div>
+
+
+            {requiresDesign && (
+              <div className="mt-8 border border-border bg-muted p-4">
+                <p className="text-xs uppercase tracking-[0.15em]">Your custom design</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Attach a design link or upload a file (PDF, PNG, JPG, WebP · max 5MB). Required
+                  for this product.
+                </p>
+                <label className="mt-3 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+                  Design link
+                </label>
+                <input
+                  type="url"
+                  value={designUrl}
+                  onChange={(e) => setDesignUrl(e.target.value)}
+                  placeholder="https://…"
+                  className="mt-1 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                />
+                <div className="mt-3 flex items-center gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 border border-border bg-card px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted">
+                    <input
+                      type="file"
+                      accept="application/pdf,image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={(e) => handleDesignFile(e.target.files)}
+                    />
+                    {uploadingDesign ? "Uploading…" : designPath ? "Replace file" : "Upload file"}
+                  </label>
+                  {designName && (
+                    <span className="truncate text-xs text-muted-foreground" title={designName}>
+                      {designName}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {specialNotesEnabled && (
+              <div className="mt-8">
+                <label
+                  htmlFor="product-note"
+                  className="text-xs uppercase tracking-[0.15em]"
+                >
+                  Special requests <span className="text-muted-foreground">(optional)</span>
+                </label>
+                <textarea
+                  id="product-note"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value.slice(0, 500))}
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Anything we should know about this item?"
+                  className="mt-2 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">{note.length}/500</p>
+              </div>
+            )}
+
+
+            <div ref={primaryCtaRef} className="mt-8 flex flex-wrap items-stretch gap-3">
+              <button
+                onClick={handleAdd}
+                disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+                className="motion-press motion-focus-ring flex-1 min-w-[10rem] border border-foreground bg-background px-6 py-3 text-xs font-medium uppercase tracking-[0.2em] text-foreground transition-opacity hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <span className="inline-flex items-center justify-center gap-2">
+                  {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
+                  {justAdded ? "Added" : "Add to Cart"}
+                </span>
+              </button>
+              <button
+                onClick={handleBuyNow}
+                disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+                className="motion-press motion-focus-ring flex-1 min-w-[10rem] btn-elenorm disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Buy Now
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  wishlist.toggle(p.id);
+                  flashWish();
+                  toast.success(isWished ? "Removed from wishlist" : "Added to wishlist");
+                }}
+                aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
+                aria-pressed={isWished}
+                title={isWished ? "Remove from wishlist" : "Add to wishlist"}
+                className={`motion-press motion-focus-ring inline-flex items-center justify-center border px-4 py-3 transition-colors ${
+                  isWished
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-background text-foreground hover:bg-muted"
+                }`}
+              >
+                <Heart
+                  size={18}
+                  fill={isWished ? "currentColor" : "none"}
+                  className={wishPulse ? "motion-pop" : undefined}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            {p.description && (
+              <div className="mt-10 border-t border-border pt-8">
+                <p className="text-xs uppercase tracking-[0.15em]">Description</p>
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                  {p.description}
+                </p>
+              </div>
+            )}
+
+            {specsTableEnabled && specs.length > 0 && (
+              <div className="mt-10 border-t border-border pt-8">
+                <p className="text-xs uppercase tracking-[0.15em]">Specifications</p>
+                <dl className="mt-4 border border-border text-sm">
+                  {specs.map((row, i) => (
+                    <div
+                      key={row.label}
+                      className={`flex gap-4 px-4 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
+                    >
+                      <dt className="w-32 shrink-0 text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                        {row.label}
+                      </dt>
+                      <dd className="min-w-0 flex-1 break-words">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+
+            <div className="mt-8 border-t border-border pt-6 text-xs text-muted-foreground">
+              <p>Cash on Delivery available · Multiple payment options at checkout</p>
+            </div>
+          </div>
+        </div>
+
+        <TrustBadges location="product" className="mt-16" />
+
+        {/* Recommendations — before reviews per updated PDP order */}
+        {recommendationsEnabled && relatedQ.data && relatedQ.data.length > 0 && (
+          <section className="mt-20 border-t border-border pt-12">
+            <div className="mb-8 flex items-end justify-between">
+              <h2 className="text-lg uppercase tracking-[0.2em]">You may also like</h2>
+              <Link
+                to="/shop"
+                className="text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+              >
+                Shop all
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+              {relatedQ.data.map((rp) => (
+                <Link
+                  key={rp.id}
+                  to="/product/$slug"
+                  params={{ slug: rp.slug }}
+                  className="group block"
+                >
+                  <ProductImage
+                    src={rp.image}
+                    alt={rp.name}
+                    ratio="4/5"
+                    fit="contain"
+                    imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+
+                  <p className="mt-3 text-sm">{rp.name}</p>
+                  <p className="text-sm text-muted-foreground">{formatBDT(rp.price_bdt)}</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Reviews — code-split under the modern preset */}
+        {reviewsEnabled && (
+          <Suspense
+            fallback={
+              <div className="mt-20 border-t border-border pt-12">
+                <p className="text-sm text-muted-foreground">Loading reviews…</p>
+              </div>
+            }
+          >
+            <ReviewsCmp productId={p.id} reviewOrderId={search.review} />
+          </Suspense>
+        )}
+      </main>
+
+      {/* Sticky mobile purchase bar — gated by `sticky_add_to_cart` flag */}
+      {stickyCtaEnabled && (
+      <div
+        aria-hidden={!showStickyBar}
+        className={`sticky bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-4 py-3 shadow-[0_-4px_16px_-8px_rgba(0,0,0,0.15)] md:hidden transition-all duration-200 ${showStickyBar ? "translate-y-0 opacity-100 pointer-events-auto" : "translate-y-full opacity-0 pointer-events-none"}`}
+      >
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{p.name}</p>
+            <p className="text-xs tabular-nums text-muted-foreground">
+              {formatBDT(p.price_bdt)}
+              {selectedSize ? ` · ${selectedSize}` : ""}
+              {selectedColor ? ` · ${selectedColor}` : ""}
+            </p>
+          </div>
+          <button
+            onClick={handleAdd}
+            disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+            className="motion-press motion-focus-ring shrink-0 border border-foreground bg-foreground px-5 py-3 text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+          >
+            <span className="inline-flex items-center justify-center gap-2">
+              {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
+              {justAdded ? "Added" : "Add to Cart"}
+            </span>
+
+          </button>
+        </div>
+      </div>
+      )}
+
+
+
+
+      {sizeGuideOpen && (
+        <Suspense fallback={null}>
+          <SizeGuideCmp
+            onClose={() => setSizeGuideOpen(false)}
+            title={settingsQ.data?.page_size_guide?.title ?? "Size Guide"}
+            body={settingsQ.data?.page_size_guide?.body ?? ""}
+          />
+        </Suspense>
+      )}
+
+      <Footer />
+    </div>
+  );
+}
