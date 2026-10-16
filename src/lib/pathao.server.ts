@@ -43,6 +43,9 @@ async function loadSettings(): Promise<{ base: string; s: PathaoSettings }> {
     .eq("key", "pathao")
     .maybeSingle();
   const s = (data?.value as PathaoSettings) ?? {};
+  const { getApiKey } = await import("./api-keys.server");
+  if (!s.client_id) s.client_id = (await getApiKey("PATHAO_CLIENT_ID")) || process.env.PATHAO_CLIENT_ID;
+  if (!s.client_secret) s.client_secret = (await getApiKey("PATHAO_CLIENT_SECRET")) || process.env.PATHAO_CLIENT_SECRET;
   const base = s.sandbox ? SANDBOX_BASE : PROD_BASE;
   return { base, s };
 }

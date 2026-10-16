@@ -62,6 +62,11 @@ export const KNOWN_API_KEYS = [
   // Shipping
   "STEADFAST_API_KEY",
   "STEADFAST_SECRET_KEY",
+  "PATHAO_CLIENT_ID",
+  "PATHAO_CLIENT_SECRET",
+
+  // Developer & Git integration
+  "GITHUB_TOKEN",
 
   // Search Console
   "GOOGLE_SEARCH_CONSOLE_API_KEY",
@@ -96,6 +101,7 @@ export const SEALED_API_KEYS: readonly string[] = [
   "R2_SECRET_ACCESS_KEY",
   "R2_ACCESS_KEY_ID",
   "VAPID_PRIVATE_KEY",
+  "PATHAO_CLIENT_SECRET",
   "CRON_SECRET",
   "UNSUBSCRIBE_HMAC_SECRET",
   "ADMIN_SUBDOMAIN_ACCESS_KEY",

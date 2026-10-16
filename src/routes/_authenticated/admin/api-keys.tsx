@@ -100,6 +100,11 @@ const DESCRIPTIONS: Record<string, string> = {
   // Shipping
   STEADFAST_API_KEY: "Steadfast Courier — API key. steadfast.com.bd › Merchant portal.",
   STEADFAST_SECRET_KEY: "Steadfast Courier — Secret key (paired with STEADFAST_API_KEY).",
+  PATHAO_CLIENT_ID: "Pathao Courier client ID. courier.pathao.com › Developer Settings.",
+  PATHAO_CLIENT_SECRET: "Pathao Courier client secret (paired with PATHAO_CLIENT_ID).",
+
+  // Developer & Git integration
+  GITHUB_TOKEN: "GitHub personal access token for repo sync, CI/CD, or automated releases.",
 
   // Search Console
   GOOGLE_SEARCH_CONSOLE_API_KEY:
