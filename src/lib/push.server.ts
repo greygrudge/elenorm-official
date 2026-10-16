@@ -29,6 +29,22 @@ type PushMessage = {
   order_number?: string;
 };
 
+export function normalizeVapidPrivateKey(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const clean = raw.trim();
+  if (clean.length === 43) return clean;
+  if (clean.length > 50) {
+    try {
+      const buf = Buffer.from(clean, "base64");
+      const idx = buf.indexOf(Buffer.from([0x04, 0x20]));
+      if (idx !== -1 && idx + 2 + 32 <= buf.length) {
+        return buf.subarray(idx + 2, idx + 2 + 32).toString("base64url");
+      }
+    } catch {}
+  }
+  return clean;
+}
+
 export async function sendPushToAllAdmins(msg: PushMessage): Promise<{
   sent: number;
   failed: number;
@@ -37,7 +53,7 @@ export async function sendPushToAllAdmins(msg: PushMessage): Promise<{
   const { isFlagOn } = await import("./feature-flags.server");
   if (!(await isFlagOn("push_notifications"))) return { sent: 0, failed: 0, skipped: 1 };
   const pub = await getApiKey("VAPID_PUBLIC_KEY");
-  const priv = await getApiKey("VAPID_PRIVATE_KEY");
+  const priv = normalizeVapidPrivateKey(await getApiKey("VAPID_PRIVATE_KEY"));
   const subject = (await getApiKey("VAPID_SUBJECT")) ?? "mailto:admin@elenorm.com";
   if (!pub || !priv) {
     console.warn("[push] VAPID keys missing — skipping");

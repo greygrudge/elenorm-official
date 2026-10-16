@@ -32,8 +32,9 @@ export async function sendPushToCustomer(args: {
 }): Promise<{ sent: number; failed: number; skipped: number }> {
   const { isFlagOn } = await import("./feature-flags.server");
   if (!(await isFlagOn("customer_push_notifications"))) return { sent: 0, failed: 0, skipped: 1 };
+  const { normalizeVapidPrivateKey } = await import("./push.server");
   const pub = await getApiKey("VAPID_PUBLIC_KEY");
-  const priv = await getApiKey("VAPID_PRIVATE_KEY");
+  const priv = normalizeVapidPrivateKey(await getApiKey("VAPID_PRIVATE_KEY"));
   const subject = (await getApiKey("VAPID_SUBJECT")) ?? "mailto:hello@elenormbd.shop";
   if (!pub || !priv) {
     console.warn("[customer-push] VAPID keys missing; cannot send");

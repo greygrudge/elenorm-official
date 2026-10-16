@@ -152,8 +152,9 @@ async function sendPushToUserIds(
   if (!subs || subs.length === 0) return { sent: 0, failed: 0 };
 
   const { getApiKey } = await import("./api-keys.server");
+  const { normalizeVapidPrivateKey } = await import("./push.server");
   const pub = await getApiKey("VAPID_PUBLIC_KEY");
-  const priv = await getApiKey("VAPID_PRIVATE_KEY");
+  const priv = normalizeVapidPrivateKey(await getApiKey("VAPID_PRIVATE_KEY"));
   const subject = (await getApiKey("VAPID_SUBJECT")) ?? "mailto:admin@elenorm.com";
   if (!pub || !priv) return { sent: 0, failed: subs.length };
 
