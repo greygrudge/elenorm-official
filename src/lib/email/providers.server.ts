@@ -101,7 +101,10 @@ const brevoAdapter: EmailAdapter = {
         8000,
         "brevo.healthCheck",
       );
-      if (!r.ok) return { ok: false, detail: `HTTP ${r.status}` };
+      if (!r.ok) {
+        const errJson = (await r.json().catch(() => ({}))) as any;
+        return { ok: false, detail: errJson?.message || `HTTP ${r.status}` };
+      }
       return { ok: true };
     } catch (e) {
       return { ok: false, detail: (e as Error).message };

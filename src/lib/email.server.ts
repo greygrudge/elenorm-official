@@ -1011,7 +1011,8 @@ export async function listBrevoSenders(): Promise<
       signal: AbortSignal.timeout(10000),
     });
     if (!r.ok) {
-      console.warn("[brevo] list senders failed", r.status);
+      const body = (await r.json().catch(() => ({}))) as any;
+      console.warn("[brevo] list senders failed", r.status, body?.message || "");
       return [];
     }
     const body = (await r.json().catch(() => ({}))) as any;
