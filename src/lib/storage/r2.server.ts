@@ -35,13 +35,17 @@ function normalizeEndpoint(raw: string, bucket: string): string {
 
 let cached: { client: S3Client; bucket: string; publicBase: string } | null = null;
 
+export function resetStorageClient() {
+  cached = null;
+}
+
 function getClient() {
   if (cached) return cached;
   const bucket = requireEnv("R2_BUCKET");
   const endpoint = normalizeEndpoint(requireEnv("R2_ENDPOINT"), bucket);
   const accessKeyId = requireEnv("R2_ACCESS_KEY_ID");
   const secretAccessKey = requireEnv("R2_SECRET_ACCESS_KEY");
-  const publicBase = (process.env.R2_PUBLIC_URL || "").replace(/\/+$/, "");
+  const publicBase = (process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop").replace(/\/+$/, "");
 
   const client = new S3Client({
     region: "auto",
@@ -61,15 +65,9 @@ export const r2Provider: StorageProvider = {
   id: "r2",
 
   getPublicUrl(key: string): string {
-    const { publicBase, bucket } = getClient();
+    const { publicBase } = getClient();
     const k = sanitizeKey(key).split("/").map(encodeURIComponent).join("/");
-    if (publicBase) return `${publicBase}/${k}`;
-    // Fallback: R2 s3 endpoint (not publicly accessible unless configured).
-    const { client } = getClient();
-    const ep = (client.config.endpoint as any)?.hostname
-      ? `https://${(client.config.endpoint as any).hostname}`
-      : "";
-    return `${ep}/${bucket}/${k}`;
+    return `${publicBase || "https://assets.elenormbd.shop"}/${k}`;
   },
 
   async put({ key, body, contentType, cacheControl = "public, max-age=31536000, immutable" }) {
@@ -251,13 +249,14 @@ export async function getStorage(): Promise<StorageProvider> {
       "R2_SECRET_ACCESS_KEY",
       "R2_PUBLIC_URL",
     ]) {
-      if (!process.env[n]) {
-        const v = await getApiKey(n);
-        if (v) process.env[n] = v;
-      }
+      const v = await getApiKey(n);
+      if (v) process.env[n] = v;
     }
     return r2Provider;
   }
+  console.warn(
+    "[STORAGE] Warning: Cloudflare R2 is NOT fully configured. Falling back to Supabase storage. Ensure R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY are configured.",
+  );
   const { supabaseStorageProvider } = await import("./supabase.server");
   return supabaseStorageProvider;
 }

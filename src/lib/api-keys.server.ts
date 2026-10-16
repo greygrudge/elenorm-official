@@ -122,6 +122,11 @@ const TTL_MS = 30_000;
 export function invalidateApiKeyCache(name?: string) {
   if (name) cache.delete(name);
   else cache.clear();
+  if (!name || name.startsWith("R2_")) {
+    import("./storage/r2.server")
+      .then((m) => m.resetStorageClient?.())
+      .catch(() => {});
+  }
 }
 
 export async function getApiKey(name: string): Promise<string | undefined> {

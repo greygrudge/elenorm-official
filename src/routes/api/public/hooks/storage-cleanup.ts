@@ -57,7 +57,7 @@ export const Route = createFileRoute("/api/public/hooks/storage-cleanup")({
             "review-images": "reviews/",
             "custom-designs": "custom-designs/",
           };
-          const r2PublicBase = (process.env.R2_PUBLIC_URL || "").replace(/\/+$/, "");
+          const r2PublicBase = (process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop").replace(/\/+$/, "");
 
           const results: any[] = [];
           for (const bucket of BUCKETS) {

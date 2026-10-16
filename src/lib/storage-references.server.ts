@@ -34,7 +34,7 @@ const URL_SOURCES: Array<{
 ];
 
 function publicBase(): string {
-  return (process.env.R2_PUBLIC_URL || "").replace(/\/+$/, "");
+  return (process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop").replace(/\/+$/, "");
 }
 
 /** Extract the bucket key from a stored value, whether it's a URL or a raw path. */
