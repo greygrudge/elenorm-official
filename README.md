@@ -1,4 +1,9 @@
-# ELENORM
+# ELENORM — Official Production
+
+[![Vercel Deployment](https://img.shields.io/badge/Vercel-Production%20Live-black?style=flat-square&logo=vercel)](https://elenorm.vercel.app)
+[![Database](https://img.shields.io/badge/Supabase-Connected-emerald?style=flat-square&logo=supabase)](https://supabase.com)
+[![Storage](https://img.shields.io/badge/Cloudflare_R2-Active-orange?style=flat-square&logo=cloudflare)](https://assets.elenormbd.shop)
+[![Version](https://img.shields.io/badge/Release-v2.0.6-blue?style=flat-square)](https://elenorm.vercel.app/admin/system/changelog)
 
 🏗️ ELENORM MASTER PRODUCTION BUILD PROMPT
 
