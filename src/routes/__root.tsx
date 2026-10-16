@@ -30,6 +30,7 @@ import { DeferredMount } from "../components/deferred-mount";
 import { MaintenanceBanner } from "../components/maintenance-banner";
 import { AnalyticsScripts } from "../components/analytics-scripts";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 import { ThemeApplier } from "../components/theme-applier";
 import { RouteProgress } from "../components/motion/route-progress";
@@ -410,6 +411,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body>
         {children}
         <VercelAnalytics />
+        <SpeedInsights />
         <Scripts />
       </body>
     </html>

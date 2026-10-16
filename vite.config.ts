@@ -32,6 +32,8 @@ function crossPlatformMcpPlugin() {
   return plugin;
 }
 
+import { visualizer } from "rollup-plugin-visualizer";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -42,7 +44,20 @@ export default defineConfig({
   vite: {
     // lucideIconSplit runs before Vite's own transforms so per-icon deep
     // imports reach Rollup and icons land in the chunks that use them.
-    plugins: [lucideIconSplit(), crossPlatformMcpPlugin()],
+    plugins: [
+      lucideIconSplit(),
+      crossPlatformMcpPlugin(),
+      ...(process.env.ANALYZE === "true"
+        ? [
+            visualizer({
+              filename: "dist/bundle-analysis.html",
+              open: false,
+              gzipSize: true,
+              brotliSize: true,
+            }),
+          ]
+        : []),
+    ],
   },
 });
 
