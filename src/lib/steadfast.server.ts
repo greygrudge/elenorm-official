@@ -12,9 +12,10 @@ import { fetchWithTimeout } from "./http.server";
 const BASE = "https://portal.packzy.com/api/v1";
 const STEADFAST_TIMEOUT_MS = 15_000;
 
-function headers() {
-  const apiKey = process.env.STEADFAST_API_KEY;
-  const secret = process.env.STEADFAST_SECRET_KEY;
+async function headers(): Promise<Record<string, string>> {
+  const { getApiKey } = await import("./api-keys.server");
+  const apiKey = (await getApiKey("STEADFAST_API_KEY")) || process.env.STEADFAST_API_KEY;
+  const secret = (await getApiKey("STEADFAST_SECRET_KEY")) || process.env.STEADFAST_SECRET_KEY;
   if (!apiKey || !secret) {
     throw new Error("Steadfast is not configured. Set STEADFAST_API_KEY and STEADFAST_SECRET_KEY.");
   }
@@ -23,7 +24,7 @@ function headers() {
     "Secret-Key": secret,
     "Content-Type": "application/json",
     Accept: "application/json",
-  } as Record<string, string>;
+  };
 }
 
 export type SteadfastCreateOrderInput = {
@@ -56,9 +57,10 @@ export type SteadfastCreateOrderResult = {
 export async function steadfastCreateOrder(
   input: SteadfastCreateOrderInput,
 ): Promise<SteadfastCreateOrderResult> {
+  const h = await headers();
   const res = await fetchWithTimeout(`${BASE}/create_order`, {
     method: "POST",
-    headers: headers(),
+    headers: h,
     body: JSON.stringify({
       invoice: input.invoice,
       recipient_name: input.recipient_name,
@@ -76,9 +78,10 @@ export async function steadfastCreateOrder(
 }
 
 export async function steadfastStatusByInvoice(invoice: string) {
+  const h = await headers();
   const res = await fetchWithTimeout(
     `${BASE}/status_by_invoice/${encodeURIComponent(invoice)}`,
-    { headers: headers() },
+    { headers: h },
     STEADFAST_TIMEOUT_MS,
     "steadfast.status_by_invoice",
   );
@@ -102,9 +105,10 @@ export async function steadfastStatusByInvoice(invoice: string) {
 }
 
 export async function steadfastStatusByConsignmentId(id: number) {
+  const h = await headers();
   const res = await fetchWithTimeout(
     `${BASE}/status_by_cid/${id}`,
-    { headers: headers() },
+    { headers: h },
     STEADFAST_TIMEOUT_MS,
     "steadfast.status_by_cid",
   );
@@ -114,9 +118,10 @@ export async function steadfastStatusByConsignmentId(id: number) {
 }
 
 export async function steadfastBalance() {
+  const h = await headers();
   const res = await fetchWithTimeout(
     `${BASE}/get_balance`,
-    { headers: headers() },
+    { headers: h },
     STEADFAST_TIMEOUT_MS,
     "steadfast.get_balance",
   );

@@ -192,19 +192,30 @@ export async function fetchGscSnapshot(
   const { getApiKey } = await import("@/lib/api-keys.server");
   const lovable = await getApiKey("LOVABLE_API_KEY");
   const gsc = (await getApiKey("GOOGLE_SEARCH_CONSOLE_API_KEY")) ?? process.env.GOOGLE_SEARCH_CONSOLE_API_KEY;
-  if (!lovable || !gsc) {
+  const isDirectOAuth = Boolean(gsc && (gsc.startsWith("ya29.") || gsc.startsWith("Bearer ")));
+  const isLovableGateway = Boolean(lovable && gsc);
+
+  if (!isDirectOAuth && !isLovableGateway) {
     return {
       configured: false,
       reason:
-        "Connect Google Search Console via workspace connectors (adds GOOGLE_SEARCH_CONSOLE_API_KEY automatically).",
+        "Connect Google Search Console via OAuth credentials or workspace connector.",
     };
   }
-  const base = "https://connector-gateway.lovable.dev/google_search_console";
-  const headers = {
-    Authorization: `Bearer ${lovable}`,
-    "X-Connection-Api-Key": gsc,
+
+  const base = isLovableGateway
+    ? "https://connector-gateway.lovable.dev/google_search_console"
+    : "https://www.googleapis.com";
+  const headers: Record<string, string> = {
     "Content-Type": "application/json",
-  } as const;
+  };
+  if (isLovableGateway) {
+    headers["Authorization"] = `Bearer ${lovable}`;
+    headers["X-Connection-Api-Key"] = gsc!;
+  } else {
+    headers["Authorization"] = `Bearer ${gsc!.replace(/^Bearer\s+/i, "")}`;
+  }
+
   try {
     const sitesRes = await fetch(`${base}/webmasters/v3/sites`, { headers });
     if (!sitesRes.ok) {

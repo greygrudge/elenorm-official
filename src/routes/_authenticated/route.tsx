@@ -32,14 +32,22 @@ export const Route = createFileRoute("/_authenticated")({
     }
 
 
-    // Admin portal (admin.*): only staff may pass. Non-staff signed-in
-    // customers are signed out and bounced to the customer storefront.
-    if (typeof window !== "undefined" && isAdminHostname(window.location.hostname)) {
+    // Admin portal gate: only staff may pass /admin/* routes or admin.* hostnames.
+    const onAdminHost = typeof window !== "undefined" && isAdminHostname(window.location.hostname);
+    if (isAdminPath || onAdminHost) {
       const { data: isStaff } = await supabase.rpc("is_staff", { _user_id: data.user.id });
       if (!isStaff) {
-        await supabase.auth.signOut();
-        window.location.replace("https://elenormbd.shop");
-        throw redirect({ to: "/auth" });
+        if (onAdminHost) {
+          await supabase.auth.signOut();
+          if (typeof window !== "undefined") {
+            window.location.replace("https://elenormbd.shop");
+            await new Promise(() => {});
+          }
+          throw redirect({ to: "/auth" });
+        }
+        // Signed-in non-staff customer on regular domain attempting to enter /admin/*:
+        // Bounce them back to customer storefront.
+        throw redirect({ to: "/" });
       }
     }
 

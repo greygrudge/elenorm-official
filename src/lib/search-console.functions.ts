@@ -9,7 +9,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const GATEWAY = "https://connector-gateway.lovable.dev/google_search_console";
+const LOVABLE_GATEWAY = "https://connector-gateway.lovable.dev/google_search_console";
+const GOOGLE_API_BASE = "https://www.googleapis.com";
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
   const { data } = await ctx.supabase.rpc("has_role" as any, {
@@ -23,29 +24,55 @@ async function creds() {
   const { getApiKey } = await import("@/lib/api-keys.server");
   const lovable = await getApiKey("LOVABLE_API_KEY");
   const conn = (await getApiKey("GOOGLE_SEARCH_CONSOLE_API_KEY")) ?? process.env.GOOGLE_SEARCH_CONSOLE_API_KEY;
-  return { lovable, conn, ok: Boolean(lovable && conn) };
+  const isDirectOAuth = Boolean(conn && (conn.startsWith("ya29.") || conn.startsWith("Bearer ")));
+  const isLovableGateway = Boolean(lovable && conn);
+  return {
+    lovable,
+    conn: conn ? conn.replace(/^Bearer\s+/i, "") : null,
+    isDirectOAuth,
+    isLovableGateway,
+    ok: isDirectOAuth || isLovableGateway,
+  };
 }
 
 async function gscFetch(path: string, init?: RequestInit) {
-  const { lovable, conn } = await creds();
-  const res = await fetch(`${GATEWAY}${path}`, {
-    ...init,
-    signal: init?.signal ?? AbortSignal.timeout(20000),
-    headers: {
-      Authorization: `Bearer ${lovable}`,
-      "X-Connection-Api-Key": conn!,
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
-  const text = await res.text();
-  let json: any = null;
-  try {
-    json = text ? JSON.parse(text) : null;
-  } catch {
-    /* leave as text */
+  const c = await creds();
+  if (!c.ok) {
+    return { ok: false, status: 400, body: "Google Search Console requires OAuth2 access or connector credentials" };
   }
-  return { ok: res.ok, status: res.status, body: json ?? text };
+
+  const headers: Record<string, string> = {
+    ...((init?.headers as Record<string, string>) ?? {}),
+  };
+  if (init?.body) headers["Content-Type"] = "application/json";
+
+  let url: string;
+  if (c.isLovableGateway) {
+    url = `${LOVABLE_GATEWAY}${path}`;
+    headers["Authorization"] = `Bearer ${c.lovable}`;
+    headers["X-Connection-Api-Key"] = c.conn!;
+  } else {
+    url = `${GOOGLE_API_BASE}${path}`;
+    headers["Authorization"] = `Bearer ${c.conn}`;
+  }
+
+  try {
+    const res = await fetch(url, {
+      ...init,
+      signal: init?.signal ?? AbortSignal.timeout(20000),
+      headers,
+    });
+    const text = await res.text();
+    let json: any = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      /* leave as text */
+    }
+    return { ok: res.ok, status: res.status, body: json ?? text };
+  } catch (e) {
+    return { ok: false, status: 500, body: (e as Error).message };
+  }
 }
 
 /** Connection + verified-site list. */
@@ -53,11 +80,15 @@ export const adminGetSearchConsoleStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context);
-    const { ok } = await creds();
-    if (!ok) return { connected: false as const, sites: [] as string[] };
+    const c = await creds();
+    if (!c.ok) return { connected: false as const, sites: [] as string[] };
     const r = await gscFetch("/webmasters/v3/sites");
     if (!r.ok) {
-      return { connected: false as const, sites: [], error: `Gateway ${r.status}` };
+      return {
+        connected: false as const,
+        sites: [],
+        error: typeof r.body === "string" ? r.body : `Gateway ${r.status}`,
+      };
     }
     const sites = Array.isArray(r.body?.siteEntry)
       ? (r.body.siteEntry as any[])

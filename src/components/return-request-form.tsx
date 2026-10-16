@@ -4,14 +4,16 @@
  * UI component. Import it from anywhere with:
  *   import { ... } from "@/components/return-request-form";
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { ImagePlus, X, Loader2 } from "lucide-react";
 import {
   submitReturnRequest,
   listOrderReturnRequests,
   getReturnEligibility,
   getReturnsWindowHours,
+  uploadReturnEvidence,
 } from "@/lib/returns.functions";
 
 function windowLabel(hours: number): string {
@@ -23,18 +25,36 @@ function windowLabel(hours: number): string {
   return `${hours} hour${hours === 1 ? "" : "s"}`;
 }
 
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = reader.result as string;
+      const base64 = res.split(",")[1];
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export function ReturnRequestForm({ orderId, eligible }: { orderId: string; eligible: boolean }) {
   const submit = useServerFn(submitReturnRequest);
   const list = useServerFn(listOrderReturnRequests);
   const eligibility = useServerFn(getReturnEligibility);
   const fetchWindow = useServerFn(getReturnsWindowHours);
+  const uploadEvidence = useServerFn(uploadReturnEvidence);
+
   const [type, setType] = useState<"return" | "exchange" | "refund">("return");
   const [reason, setReason] = useState("");
   const [contact, setContact] = useState("");
+  const [evidence, setEvidence] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [existing, setExisting] = useState<any[] | null>(null);
   const [gate, setGate] = useState<{ eligible: boolean; reason: string | null } | null>(null);
   const [windowHours, setWindowHours] = useState<number>(24);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   function refresh() {
     list({ data: { order_id: orderId } })
@@ -56,6 +76,49 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId, eligible]);
 
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    if (evidence.length + files.length > 5) {
+      toast.error("Maximum 5 photos allowed.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const newUrls: string[] = [];
+      for (const file of files) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+          toast.error(`${file.name}: only JPG, PNG, or WebP images are allowed.`);
+          continue;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          toast.error(`${file.name} exceeds 5MB limit.`);
+          continue;
+        }
+        const base64 = await fileToBase64(file);
+        const res = await uploadEvidence({
+          data: {
+            filename: file.name,
+            contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
+            dataBase64: base64,
+          },
+        });
+        newUrls.push(res.publicUrl);
+      }
+      setEvidence((prev) => [...prev, ...newUrls].slice(0, 5));
+      if (newUrls.length > 0) toast.success(`Uploaded ${newUrls.length} photo${newUrls.length > 1 ? "s" : ""}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Photo upload failed");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  function removePhoto(idx: number) {
+    setEvidence((prev) => prev.filter((_, i) => i !== idx));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (contact.trim().length < 3) {
@@ -69,10 +132,17 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
     setBusy(true);
     try {
       await submit({
-        data: { order_id: orderId, type, reason: reason.trim(), customer_contact: contact.trim() },
+        data: {
+          order_id: orderId,
+          type,
+          reason: reason.trim(),
+          customer_contact: contact.trim(),
+          evidence,
+        },
       });
       toast.success("Request submitted. We'll be in touch shortly.");
       setReason("");
+      setEvidence([]);
       refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Submission failed");
@@ -123,17 +193,34 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
         <div className="mt-4 space-y-2 border-t border-border pt-4">
           <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Your requests</p>
           {existing.map((r) => (
-            <div key={r.id} className="flex items-start justify-between gap-3 text-sm">
-              <div>
-                <p className="uppercase tracking-[0.1em] text-xs text-muted-foreground">{r.type}</p>
-                <p className="mt-0.5">{r.reason}</p>
-                {r.admin_note && (
-                  <p className="mt-1 text-xs text-muted-foreground">Note: {r.admin_note}</p>
-                )}
+            <div key={r.id} className="border border-border/60 p-3 text-sm space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="uppercase tracking-[0.1em] text-xs text-muted-foreground">{r.type}</p>
+                  <p className="mt-0.5">{r.reason}</p>
+                  {r.admin_note && (
+                    <p className="mt-1 text-xs text-muted-foreground">Note: {r.admin_note}</p>
+                  )}
+                </div>
+                <span className="whitespace-nowrap border border-border px-2 py-0.5 text-xs uppercase tracking-[0.1em]">
+                  {r.status}
+                </span>
               </div>
-              <span className="whitespace-nowrap border border-border px-2 py-0.5 text-xs uppercase tracking-[0.1em]">
-                {r.status}
-              </span>
+              {Array.isArray(r.evidence) && r.evidence.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1 border-t border-border/40">
+                  {r.evidence.map((url: string, i: number) => (
+                    <a
+                      key={i}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block h-12 w-12 border border-border bg-muted overflow-hidden hover:opacity-80 transition-opacity"
+                    >
+                      <img src={url} alt={`Evidence ${i + 1}`} className="h-full w-full object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -171,7 +258,57 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
           placeholder="Tell us what went wrong — item, size, and reason."
           className="w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
         />
-        <button type="submit" disabled={busy} className="btn-elenorm w-full disabled:opacity-50">
+
+        {/* Photo evidence upload section */}
+        <div className="space-y-2 border border-border p-3 bg-muted/20">
+          <div className="flex items-center justify-between">
+            <span className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
+              Photos of damaged/defective item ({evidence.length}/5)
+            </span>
+            {evidence.length < 5 && (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs uppercase tracking-[0.1em] hover:bg-muted transition-colors disabled:opacity-50"
+              >
+                {uploading ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <ImagePlus size={12} />
+                )}
+                <span>Add photos</span>
+              </button>
+            )}
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+          {evidence.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {evidence.map((url, i) => (
+                <div key={i} className="relative h-16 w-16 border border-border bg-card">
+                  <img src={url} alt={`Evidence ${i + 1}`} className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(i)}
+                    className="absolute -right-1.5 -top-1.5 bg-foreground text-background p-0.5 hover:opacity-80 transition-opacity"
+                    aria-label="Remove photo"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <button type="submit" disabled={busy || uploading} className="btn-elenorm w-full disabled:opacity-50">
           {busy ? "Submitting…" : "Submit Request"}
         </button>
       </form>

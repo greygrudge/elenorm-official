@@ -131,6 +131,7 @@ import { Route as ApiPublicReliabilityRunRouteImport } from './routes/api/public
 import { Route as ApiPublicReliabilityStatusRouteImport } from './routes/api/public/reliability.status'
 import { Route as ApiPublicSecurityDeviceSignalRouteImport } from './routes/api/public/security/device-signal'
 import { Route as ApiPublicWebhooksPathaoRouteImport } from './routes/api/public/webhooks/pathao'
+import { Route as ApiPublicWebhooksSteadfastRouteImport } from './routes/api/public/webhooks/steadfast'
 import { Route as AuthenticatedAdminOrdersIdIndexRouteImport } from './routes/_authenticated/admin/orders/$id.index'
 import { Route as AuthenticatedAdminOrdersIdInvoiceRouteImport } from './routes/_authenticated/admin/orders/$id.invoice'
 
@@ -815,6 +816,12 @@ const ApiPublicWebhooksPathaoRoute = ApiPublicWebhooksPathaoRouteImport.update({
   path: '/api/public/webhooks/pathao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhooksSteadfastRoute =
+  ApiPublicWebhooksSteadfastRouteImport.update({
+    id: '/api/public/webhooks/steadfast',
+    path: '/api/public/webhooks/steadfast',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAdminOrdersIdIndexRoute =
   AuthenticatedAdminOrdersIdIndexRouteImport.update({
     id: '/admin/orders/$id/',
@@ -948,6 +955,7 @@ export interface FileRoutesByFullPath {
   '/api/public/reliability/status': typeof ApiPublicReliabilityStatusRoute
   '/api/public/security/device-signal': typeof ApiPublicSecurityDeviceSignalRoute
   '/api/public/webhooks/pathao': typeof ApiPublicWebhooksPathaoRoute
+  '/api/public/webhooks/steadfast': typeof ApiPublicWebhooksSteadfastRoute
   '/admin/orders/': typeof AuthenticatedAdminOrdersIndexRoute
   '/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
   '/admin/orders/$id/invoice': typeof AuthenticatedAdminOrdersIdInvoiceRoute
@@ -1071,6 +1079,7 @@ export interface FileRoutesByTo {
   '/api/public/reliability/status': typeof ApiPublicReliabilityStatusRoute
   '/api/public/security/device-signal': typeof ApiPublicSecurityDeviceSignalRoute
   '/api/public/webhooks/pathao': typeof ApiPublicWebhooksPathaoRoute
+  '/api/public/webhooks/steadfast': typeof ApiPublicWebhooksSteadfastRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersIndexRoute
   '/admin/products': typeof AuthenticatedAdminProductsIndexRoute
   '/admin/orders/$id/invoice': typeof AuthenticatedAdminOrdersIdInvoiceRoute
@@ -1198,6 +1207,7 @@ export interface FileRoutesById {
   '/api/public/reliability/status': typeof ApiPublicReliabilityStatusRoute
   '/api/public/security/device-signal': typeof ApiPublicSecurityDeviceSignalRoute
   '/api/public/webhooks/pathao': typeof ApiPublicWebhooksPathaoRoute
+  '/api/public/webhooks/steadfast': typeof ApiPublicWebhooksSteadfastRoute
   '/_authenticated/admin/orders/': typeof AuthenticatedAdminOrdersIndexRoute
   '/_authenticated/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
   '/_authenticated/admin/orders/$id/invoice': typeof AuthenticatedAdminOrdersIdInvoiceRoute
@@ -1325,6 +1335,7 @@ export interface FileRouteTypes {
     | '/api/public/reliability/status'
     | '/api/public/security/device-signal'
     | '/api/public/webhooks/pathao'
+    | '/api/public/webhooks/steadfast'
     | '/admin/orders/'
     | '/admin/products/'
     | '/admin/orders/$id/invoice'
@@ -1448,6 +1459,7 @@ export interface FileRouteTypes {
     | '/api/public/reliability/status'
     | '/api/public/security/device-signal'
     | '/api/public/webhooks/pathao'
+    | '/api/public/webhooks/steadfast'
     | '/admin/orders'
     | '/admin/products'
     | '/admin/orders/$id/invoice'
@@ -1574,6 +1586,7 @@ export interface FileRouteTypes {
     | '/api/public/reliability/status'
     | '/api/public/security/device-signal'
     | '/api/public/webhooks/pathao'
+    | '/api/public/webhooks/steadfast'
     | '/_authenticated/admin/orders/'
     | '/_authenticated/admin/products/'
     | '/_authenticated/admin/orders/$id/invoice'
@@ -1636,6 +1649,7 @@ export interface RootRouteChildren {
   ApiPublicReliabilityStatusRoute: typeof ApiPublicReliabilityStatusRoute
   ApiPublicSecurityDeviceSignalRoute: typeof ApiPublicSecurityDeviceSignalRoute
   ApiPublicWebhooksPathaoRoute: typeof ApiPublicWebhooksPathaoRoute
+  ApiPublicWebhooksSteadfastRoute: typeof ApiPublicWebhooksSteadfastRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -2494,6 +2508,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksPathaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/webhooks/steadfast': {
+      id: '/api/public/webhooks/steadfast'
+      path: '/api/public/webhooks/steadfast'
+      fullPath: '/api/public/webhooks/steadfast'
+      preLoaderRoute: typeof ApiPublicWebhooksSteadfastRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/orders/$id/': {
       id: '/_authenticated/admin/orders/$id/'
       path: '/admin/orders/$id'
@@ -2775,6 +2796,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicReliabilityStatusRoute: ApiPublicReliabilityStatusRoute,
   ApiPublicSecurityDeviceSignalRoute: ApiPublicSecurityDeviceSignalRoute,
   ApiPublicWebhooksPathaoRoute: ApiPublicWebhooksPathaoRoute,
+  ApiPublicWebhooksSteadfastRoute: ApiPublicWebhooksSteadfastRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

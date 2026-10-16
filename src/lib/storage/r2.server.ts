@@ -33,19 +33,43 @@ function normalizeEndpoint(raw: string, bucket: string): string {
   return trimmed.endsWith(suffix) ? trimmed.slice(0, -suffix.length) : trimmed;
 }
 
-let cached: { client: S3Client; bucket: string; publicBase: string } | null = null;
+type CachedClient = {
+  client: S3Client;
+  bucket: string;
+  publicBase: string;
+  fingerprint: string;
+};
+
+let cached: CachedClient | null = null;
 
 export function resetStorageClient() {
   cached = null;
 }
 
-function getClient() {
-  if (cached) return cached;
+function computeFingerprint(
+  accountId: string,
+  accessKeyId: string,
+  secretAccessKey: string,
+  bucket: string,
+  endpoint: string,
+  publicBase: string,
+): string {
+  return `${accountId}:${accessKeyId}:${secretAccessKey}:${bucket}:${endpoint}:${publicBase}`;
+}
+
+function getClient(): { client: S3Client; bucket: string; publicBase: string } {
   const bucket = requireEnv("R2_BUCKET");
-  const endpoint = normalizeEndpoint(requireEnv("R2_ENDPOINT"), bucket);
+  const rawEndpoint = requireEnv("R2_ENDPOINT");
+  const endpoint = normalizeEndpoint(rawEndpoint, bucket);
   const accessKeyId = requireEnv("R2_ACCESS_KEY_ID");
   const secretAccessKey = requireEnv("R2_SECRET_ACCESS_KEY");
+  const accountId = process.env.R2_ACCOUNT_ID || "";
   const publicBase = (process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop").replace(/\/+$/, "");
+
+  const fingerprint = computeFingerprint(accountId, accessKeyId, secretAccessKey, bucket, endpoint, publicBase);
+  if (cached && cached.fingerprint === fingerprint) {
+    return cached;
+  }
 
   const client = new S3Client({
     region: "auto",
@@ -53,7 +77,7 @@ function getClient() {
     credentials: { accessKeyId, secretAccessKey },
     forcePathStyle: false,
   });
-  cached = { client, bucket, publicBase };
+  cached = { client, bucket, publicBase, fingerprint };
   return cached;
 }
 
@@ -243,6 +267,7 @@ export async function getStorage(): Promise<StorageProvider> {
     // works even when the credentials only live in the database.
     const { getApiKey } = await import("@/lib/api-keys.server");
     for (const n of [
+      "R2_ACCOUNT_ID",
       "R2_BUCKET",
       "R2_ENDPOINT",
       "R2_ACCESS_KEY_ID",
@@ -252,6 +277,8 @@ export async function getStorage(): Promise<StorageProvider> {
       const v = await getApiKey(n);
       if (v) process.env[n] = v;
     }
+    // Verify client freshness with the hydrated credentials (reuses client if fingerprint unchanged)
+    getClient();
     return r2Provider;
   }
   console.warn(

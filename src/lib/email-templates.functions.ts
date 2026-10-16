@@ -201,7 +201,7 @@ export const getResendDomains = createServerFn({ method: "GET" })
     const { getApiKey } = await import("./api-keys.server");
     const domains = await listResendDomains();
     return {
-      configured: !!(await getApiKey("LOVABLE_API_KEY")) && !!(await getApiKey("RESEND_API_KEY")),
+      configured: !!(await getApiKey("RESEND_API_KEY")),
       domains,
     };
   });

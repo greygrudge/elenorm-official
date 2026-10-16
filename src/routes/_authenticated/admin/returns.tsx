@@ -115,6 +115,27 @@ function ReturnsPage() {
                 </span>
               </div>
               <p className="mt-3 whitespace-pre-wrap text-sm">{r.reason}</p>
+              {Array.isArray(r.evidence) && r.evidence.length > 0 && (
+                <div className="mt-3">
+                  <p className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5">
+                    Customer Photo Proof ({r.evidence.length})
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {r.evidence.map((url: string, i: number) => (
+                      <a
+                        key={i}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group relative block h-16 w-16 border border-border bg-muted overflow-hidden hover:border-foreground transition-colors"
+                        title="Click to view full-size photo"
+                      >
+                        <img src={url} alt={`Evidence ${i + 1}`} className="h-full w-full object-cover group-hover:scale-105 transition-transform" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
               <textarea
                 value={noteDrafts[r.id] ?? ""}
                 onChange={(e) => setNoteDrafts((s) => ({ ...s, [r.id]: e.target.value }))}

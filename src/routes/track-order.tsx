@@ -111,7 +111,10 @@ function TrackOrderPage() {
 
   const result = mutation.data;
 
-  const orders = (myOrdersQ.data?.orders ?? []) as any[];
+  const orders = useMemo(
+    () => (myOrdersQ.data?.orders ?? []) as any[],
+    [myOrdersQ.data?.orders],
+  );
   const kpis = useMemo(() => {
     const total = orders.length;
     let inTransit = 0;

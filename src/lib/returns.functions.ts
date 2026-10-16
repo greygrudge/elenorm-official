@@ -33,11 +33,87 @@ async function getReturnWindowHours(supabaseAdmin: any): Promise<number> {
   return 24;
 }
 
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+function matchesDeclaredImageType(buf: Buffer, contentType: (typeof ALLOWED_IMAGE_TYPES)[number]): boolean {
+  const b = (i: number) => buf[i];
+  const startsWith = (sig: number[], offset = 0) =>
+    buf.byteLength >= offset + sig.length && sig.every((v, i) => b(offset + i) === v);
+  switch (contentType) {
+    case "image/jpeg":
+      return startsWith([0xff, 0xd8, 0xff]);
+    case "image/png":
+      return startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    case "image/webp":
+      return startsWith([0x52, 0x49, 0x46, 0x46]) && startsWith([0x57, 0x45, 0x42, 0x50], 8);
+    default:
+      return false;
+  }
+}
+
+const evidenceUrlSchema = z.string().trim().refine((url) => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return false;
+    const allowedHosts = ["assets.elenormbd.shop"];
+    if (process.env.R2_PUBLIC_URL) {
+      try {
+        allowedHosts.push(new URL(process.env.R2_PUBLIC_URL).hostname);
+      } catch {
+        /* ignore invalid url */
+      }
+    }
+    if (!allowedHosts.includes(parsed.hostname)) return false;
+    return parsed.pathname.includes("/returns/");
+  } catch {
+    return false;
+  }
+}, { message: "Invalid evidence URL. Must be an uploaded asset from ELENORM storage." });
+
+const uploadEvidenceSchema = z.object({
+  filename: z.string().min(1).max(200),
+  contentType: z.enum(ALLOWED_IMAGE_TYPES),
+  dataBase64: z.string().min(16).max(7_500_000), // Max ~5MB binary
+});
+
+export const uploadReturnEvidence = createServerFn({ method: "POST" })
+  .validator((d: unknown) => uploadEvidenceSchema.parse(d))
+  .handler(async ({ data }): Promise<{ path: string; publicUrl: string }> => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { checkRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
+    const ip = clientIpFromRequest(getRequest());
+    const shortOk = await checkRateLimit(`return_upload:short:${ip}`, 20, 600);
+    if (!shortOk) throw new Error("Too many uploads. Please try again shortly.");
+    const dayOk = await checkRateLimit(`return_upload:day:${ip}`, 100, 86_400);
+    if (!dayOk) throw new Error("Daily upload limit reached.");
+
+    const bytes = Buffer.from(data.dataBase64, "base64");
+    if (bytes.byteLength === 0) throw new Error("Empty file");
+    if (bytes.byteLength > 5 * 1024 * 1024) throw new Error("File too large (max 5MB)");
+
+    if (!matchesDeclaredImageType(bytes, data.contentType)) {
+      throw new Error("File contents don't match the image type. Upload a valid JPEG, PNG, or WebP.");
+    }
+
+    const { getStorage } = await import("./storage/r2.server");
+    const safeName = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100);
+    const key = `returns/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+    const storage = await getStorage();
+    const res = await storage.put({
+      key,
+      body: new Uint8Array(bytes),
+      contentType: data.contentType,
+      cacheControl: "private, max-age=86400",
+    });
+    return { path: key, publicUrl: res.publicUrl };
+  });
+
 const submitSchema = z.object({
   order_id: z.string().uuid(),
   type: z.enum(["return", "exchange", "refund"]),
   reason: z.string().trim().min(10).max(2000),
   customer_contact: z.string().trim().min(5).max(120), // email or phone from the order
+  evidence: z.array(evidenceUrlSchema).max(5).default([]),
 });
 
 export const submitReturnRequest = createServerFn({ method: "POST" })
@@ -97,6 +173,7 @@ export const submitReturnRequest = createServerFn({ method: "POST" })
         order_id: data.order_id,
         type: data.type,
         reason: data.reason,
+        evidence: data.evidence ?? [],
       })
       .select("id")
       .single();
@@ -172,7 +249,7 @@ export const listOrderReturnRequests = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("return_requests")
-      .select("id, type, reason, status, created_at")
+      .select("id, type, reason, status, evidence, created_at")
       .eq("order_id", data.order_id)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -187,7 +264,7 @@ export const adminListReturns = createServerFn({ method: "GET" })
     const { data, error } = await supabaseAdmin
       .from("return_requests")
       .select(
-        "id, type, reason, status, admin_note, created_at, order_id, orders(order_number, customer_name, email, phone, total_bdt)",
+        "id, type, reason, status, admin_note, evidence, created_at, order_id, orders(order_number, customer_name, email, phone, total_bdt)",
       )
       .order("created_at", { ascending: false })
       .limit(500);
