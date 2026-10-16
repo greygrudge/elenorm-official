@@ -67,14 +67,19 @@ export function useCustomerPush() {
         (await navigator.serviceWorker.getRegistration("/sw.js")) ??
         (await navigator.serviceWorker.register("/sw.js"));
       await navigator.serviceWorker.ready;
-      // Reuse existing subscription if present, else create one.
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey).buffer as ArrayBuffer,
-        });
+      // Clean up any stale subscription (e.g. from previous key pair) before subscribing
+      const existing = await reg.pushManager.getSubscription().catch(() => null);
+      if (existing) {
+        try {
+          await existing.unsubscribe();
+        } catch {
+          // ignore
+        }
       }
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey).buffer as ArrayBuffer,
+      });
       const raw = sub.toJSON() as any;
       if (!raw?.keys?.p256dh || !raw?.keys?.auth) {
         return { ok: false, error: "invalid_subscription" };

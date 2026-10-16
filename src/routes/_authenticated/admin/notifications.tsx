@@ -329,9 +329,9 @@ function NotificationsPage() {
     setSupported(ok);
     if (ok) {
       setPermission(Notification.permission);
-      navigator.serviceWorker.getRegistration().then(async (reg) => {
+      navigator.serviceWorker.ready.then(async (reg) => {
         if (!reg) return;
-        const sub = await reg.pushManager.getSubscription();
+        const sub = await reg.pushManager.getSubscription().catch(() => null);
         setSubscribed(!!sub);
         setCurrentEndpoint(sub?.endpoint ?? null);
       });
@@ -342,15 +342,47 @@ function NotificationsPage() {
     if (!keyData?.key) return toast.error("VAPID key not configured on server.");
     setBusy(true);
     try {
-      const reg = await navigator.serviceWorker.register("/sw.js");
       const perm = await Notification.requestPermission();
       setPermission(perm);
       if (perm !== "granted") throw new Error("Permission denied");
-      const sub = await reg.pushManager.subscribe({
+
+      if (!("serviceWorker" in navigator)) {
+        throw new Error("Service workers not supported on this browser.");
+      }
+
+      // Ensure admin service worker (or fallback root worker) is registered
+      let reg = await navigator.serviceWorker.getRegistration("/admin");
+      if (!reg) reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) {
+        reg = await navigator.serviceWorker.register("/admin-sw.js", { scope: "/admin" });
+      }
+
+      // CRITICAL: Must wait for the worker to be fully activated and ready before subscribing
+      const readyReg = await navigator.serviceWorker.ready;
+      const targetReg = reg || readyReg;
+
+      // Clean up any stale subscription (e.g. from a previous VAPID key pair or old origin registration)
+      // Browsers reject subscribe() with a "push service error" if a subscription under a different key already exists
+      const existing = await targetReg.pushManager.getSubscription().catch(() => null);
+      if (existing) {
+        try {
+          await existing.unsubscribe();
+        } catch (unsubErr) {
+          console.warn("[push] Could not unsubscribe existing push subscription:", unsubErr);
+        }
+      }
+
+      const keyBytes = urlBase64ToUint8Array(keyData.key);
+      const sub = await targetReg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(keyData.key),
+        applicationServerKey: keyBytes.buffer as ArrayBuffer,
       });
+
       const raw = sub.toJSON() as any;
+      if (!raw?.keys?.p256dh || !raw?.keys?.auth) {
+        throw new Error("Browser returned an invalid push subscription object.");
+      }
+
       await save({
         data: {
           endpoint: raw.endpoint,
@@ -364,7 +396,15 @@ function NotificationsPage() {
       toast.success("Notifications enabled on this device");
       qc.invalidateQueries({ queryKey: ["admin-push-subs"] });
     } catch (e: any) {
-      toast.error(e.message ?? "Failed to enable");
+      console.error("[admin-push] enable failed:", e);
+      const msg = e?.message ?? "Failed to enable";
+      if (msg.toLowerCase().includes("push service error")) {
+        toast.error("Push service error: If using Brave, enable 'Google services for push messaging' in brave://settings/privacy. On Edge/Chrome, check network/VPN access to push services.", {
+          duration: 8000,
+        });
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setBusy(false);
     }
@@ -373,7 +413,10 @@ function NotificationsPage() {
   async function disable() {
     setBusy(true);
     try {
-      const reg = await navigator.serviceWorker.getRegistration();
+      const reg =
+        (await navigator.serviceWorker.getRegistration("/admin")) ??
+        (await navigator.serviceWorker.getRegistration()) ??
+        (await navigator.serviceWorker.ready);
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
         await del({ data: { endpoint: sub.endpoint } });
