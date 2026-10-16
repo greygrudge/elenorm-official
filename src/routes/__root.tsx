@@ -34,6 +34,7 @@ import { ThemeApplier } from "../components/theme-applier";
 import { RouteProgress } from "../components/motion/route-progress";
 import { ConnectionBanner } from "../components/connection-banner";
 import { NotFoundMeta } from "../components/not-found-meta";
+import { Analytics } from "@vercel/analytics/react";
 
 // Non-critical UI: chat widget, PWA prompt, cookie banner, upload overlay, toaster.
 // Deferred to idle time so they don't compete with the first paint on mobile.
@@ -543,6 +544,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <Analytics />
       <ThemeApplier />
       <RouteProgress />
 
