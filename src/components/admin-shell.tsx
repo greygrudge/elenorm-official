@@ -44,7 +44,7 @@ import {
   Command,
   ShoppingCart,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { AdminCapsProvider, useAdminCaps, roleLabel } from "@/hooks/use-admin-caps";
@@ -345,6 +345,49 @@ function NavList({
   );
   const [filter, setFilter] = useState("");
   const q = filter.trim().toLowerCase();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const activeLinkRef = useRef<HTMLAnchorElement | null>(null);
+
+  // Auto-scroll the active route item into view when page loads or route changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      activeLinkRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [pathname]);
+
+  // Subtle keyboard shortcut: '/' focuses the menu search filter, 'Esc' clears and blurs
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Do not intercept if modifier keys are active
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === "/" && !collapsed) {
+        const target = e.target as HTMLElement | null;
+        const tagName = target?.tagName?.toLowerCase();
+        const isEditable =
+          target?.isContentEditable ||
+          tagName === "input" ||
+          tagName === "textarea" ||
+          tagName === "select";
+
+        if (!isEditable) {
+          e.preventDefault();
+          searchInputRef.current?.focus();
+          searchInputRef.current?.select();
+        }
+      } else if (e.key === "Escape") {
+        if (document.activeElement === searchInputRef.current) {
+          e.preventDefault();
+          setFilter("");
+          searchInputRef.current?.blur();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [collapsed]);
 
   const isVisible = (n: NavItem, groupLabel: string, applyFilter: boolean) => {
     if (n.adminOnly && !caps.isAdmin) return false;
@@ -382,6 +425,14 @@ function NavList({
       <div key={`${groupKey}-${n.to}`} className="group relative flex items-stretch">
         <Link
           to={n.to}
+          ref={
+            active
+              ? (el) => {
+                  if (el && groupKey !== "pinned") activeLinkRef.current = el;
+                  else if (el && !activeLinkRef.current) activeLinkRef.current = el;
+                }
+              : undefined
+          }
           onClick={onNavigate}
           title={collapsed ? n.label : undefined}
           className={`relative flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-xs uppercase tracking-[0.14em] transition-colors ${
@@ -416,26 +467,50 @@ function NavList({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {!collapsed && (
-        <div className="border-b border-border px-3 pb-2 pt-3">
-          <input
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && matches.length > 0) {
-                e.preventDefault();
-                setFilter("");
-                onNavigate?.();
-                navigate({ to: matches[0].to });
-              }
-              if (e.key === "Escape") setFilter("");
-            }}
-            placeholder="Filter menu…"
-            aria-label="Filter admin menu"
-            className="w-full border border-border bg-white px-2 py-1.5 text-[11px] tracking-[0.05em] placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
-          />
+        <div className="shrink-0 border-b border-border px-3 pb-2 pt-3">
+          <div className="relative">
+            <input
+              ref={searchInputRef}
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && matches.length > 0) {
+                  e.preventDefault();
+                  setFilter("");
+                  onNavigate?.();
+                  navigate({ to: matches[0].to });
+                }
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setFilter("");
+                  searchInputRef.current?.blur();
+                }
+              }}
+              placeholder="Filter menu… [/]"
+              aria-label="Filter admin menu (Press / to focus, Esc to clear)"
+              className="w-full border border-border bg-white px-2 py-1.5 pr-6 text-[11px] tracking-[0.05em] placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
+            />
+            {!filter ? (
+              <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 border border-border bg-neutral-50 px-1 py-0.5 text-[9px] font-mono text-muted-foreground">
+                /
+              </kbd>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter("");
+                  searchInputRef.current?.focus();
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Clear filter"
+              >
+                <X size={11} />
+              </button>
+            )}
+          </div>
         </div>
       )}
-      <nav className="flex-1 overflow-y-auto py-3">
+      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-3 scrollbar-sleek">
         {pinnedItems.length > 0 && (
           <div className="mb-4">
             {!collapsed && (
@@ -529,7 +604,7 @@ export function AdminMobileNavDrawer({
     <>
       <div className="fixed inset-0 z-[60] bg-black/40" onClick={onClose} aria-hidden />
       <aside className="animate-in slide-in-from-left fixed inset-y-0 left-0 z-[61] flex w-72 max-w-[85vw] flex-col border-r border-border bg-white shadow-2xl duration-200">
-        <div className="flex items-center justify-between border-b border-border px-4 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4">
           <Link to="/" className="text-sm font-semibold tracking-[0.25em]" onClick={onClose}>
             ELENORM
           </Link>
@@ -542,7 +617,7 @@ export function AdminMobileNavDrawer({
           </button>
         </div>
         <NavList pathname={pathname} onNavigate={onClose} />
-        <div className="border-t border-border p-3">
+        <div className="mt-auto shrink-0 border-t border-border bg-white p-3">
           <div className="mb-2 flex items-center justify-between">
             <RoleBadge />
             <a
@@ -653,9 +728,9 @@ function AdminShellInner({ children }: { children: ReactNode }) {
 
       {/* Desktop sidebar */}
       <aside
-        className={`hidden ${sidebarWidth} flex-shrink-0 border-r border-border bg-white transition-[width] duration-200 md:flex md:flex-col`}
+        className={`hidden ${sidebarWidth} shrink-0 border-r border-border bg-white transition-[width] duration-200 md:sticky md:top-0 md:h-screen md:flex md:flex-col z-30`}
       >
-        <div className="flex items-center justify-between border-b border-border px-4 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4">
           {!desktopCollapsed ? (
             <Link to="/" className="text-sm font-semibold tracking-[0.25em]">
               ELENORM
@@ -680,7 +755,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
           </div>
         </div>
         <NavList pathname={pathname} collapsed={desktopCollapsed} />
-        <div className="border-t border-border p-3">
+        <div className="mt-auto shrink-0 border-t border-border bg-white p-3">
           {!desktopCollapsed && (
             <div className="mb-2 flex items-center justify-between">
               <RoleBadge />
@@ -719,7 +794,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             aria-hidden
           />
           <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-white shadow-2xl md:hidden animate-in slide-in-from-left duration-200">
-            <div className="flex items-center justify-between border-b border-border px-4 py-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4">
               <Link
                 to="/"
                 className="text-sm font-semibold tracking-[0.25em]"
@@ -736,7 +811,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
               </button>
             </div>
             <NavList pathname={pathname} onNavigate={() => setDrawerOpen(false)} />
-            <div className="border-t border-border p-3">
+            <div className="mt-auto shrink-0 border-t border-border bg-white p-3">
               <div className="mb-2 flex items-center justify-between">
                 <RoleBadge />
                 <a
@@ -760,7 +835,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
         </>
       )}
 
-      <div className="flex flex-1 flex-col overflow-x-hidden">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col overflow-x-hidden">
         {/* Mobile header */}
         <header className="sticky top-0 z-30 relative flex h-14 items-center justify-between border-b border-border bg-white px-3 md:hidden">
           <button
@@ -783,7 +858,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
         </header>
 
         {/* Desktop topbar — breadcrumbs + palette trigger */}
-        <div className="sticky top-0 z-20 hidden h-12 items-center justify-between border-b border-border bg-white/95 px-8 backdrop-blur md:flex">
+        <div className="sticky top-0 z-20 hidden h-12 shrink-0 items-center justify-between border-b border-border bg-white/95 px-8 backdrop-blur md:flex">
           <AdminBreadcrumbs pathname={pathname} />
           <div className="flex items-center gap-2">
           <button
