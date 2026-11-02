@@ -37,7 +37,7 @@ export type CartFix = {
 
 type CartCtx = {
   items: CartItem[];
-  addItem: (item: CartItem) => void;
+  addItem: (item: CartItem, options?: { openDrawer?: boolean }) => void;
   updateQty: (index: number, qty: number) => void;
   removeItem: (index: number) => void;
   applyFixes: (fixes: CartFix[]) => void;
@@ -45,6 +45,10 @@ type CartCtx = {
   subtotal: number;
   count: number;
   hydrated: boolean;
+  isOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
+  toggleCart: () => void;
 };
 
 const Ctx = createContext<CartCtx | null>(null);
@@ -91,6 +95,11 @@ function sanitize(raw: unknown): CartItem[] {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const openCart = () => setIsOpen(true);
+  const closeCart = () => setIsOpen(false);
+  const toggleCart = () => setIsOpen((prev) => !prev);
 
   useEffect(() => {
     try {
@@ -111,7 +120,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items, hydrated]);
 
-  const addItem = (item: CartItem) => {
+  const addItem = (item: CartItem, options?: { openDrawer?: boolean }) => {
     // Measurement: one funnel event per add, regardless of which surface
     // (product page, quick view, cart restore) triggered it.
     trackAddToCart(item);
@@ -142,6 +151,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return [...prev, { ...item, qty: clamp(item.qty, item.maxStock) }];
     });
+
+    if (options?.openDrawer !== false) {
+      setIsOpen(true);
+    }
   };
 
   const updateQty = (index: number, qty: number) => {
@@ -190,7 +203,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ items, addItem, updateQty, removeItem, applyFixes, clear, subtotal, count, hydrated }}
+      value={{
+        items,
+        addItem,
+        updateQty,
+        removeItem,
+        applyFixes,
+        clear,
+        subtotal,
+        count,
+        hydrated,
+        isOpen,
+        openCart,
+        closeCart,
+        toggleCart,
+      }}
     >
       {children}
     </Ctx.Provider>

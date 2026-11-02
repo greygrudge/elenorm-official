@@ -42,6 +42,9 @@ import { NotFoundMeta } from "../components/not-found-meta";
 const SupportChatWidget = lazy(() =>
   import("../components/support-chat-widget").then((m) => ({ default: m.SupportChatWidget })),
 );
+const CartDrawer = lazy(() =>
+  import("../components/cart-drawer").then((m) => ({ default: m.CartDrawer })),
+);
 const PWAInstallPrompt = lazy(() =>
   import("../components/pwa-install-prompt").then((m) => ({ default: m.PWAInstallPrompt })),
 );
@@ -552,6 +555,11 @@ function RootComponent() {
 
       <CartProvider>
         {isStorefront && <AnalyticsScripts />}
+        {isStorefront && !isDocumentSurface && (
+          <Suspense fallback={null}>
+            <CartDrawer />
+          </Suspense>
+        )}
         <a href="#main-content" className="skip-to-content">
           Skip to content
         </a>

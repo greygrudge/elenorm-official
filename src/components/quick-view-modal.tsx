@@ -237,7 +237,7 @@ export function QuickViewModal({
     if (!item) return;
     setBusy("buy");
     try {
-      addItem(item);
+      addItem(item, { openDrawer: false });
       onClose();
       navigate({ to: "/checkout" });
     } finally {

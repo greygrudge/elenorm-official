@@ -325,6 +325,38 @@ function ShopPage() {
           </label>
         </div>
 
+        {/* Quick Size Filter Bar for High-Converting Apparel UX */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-border/70 pb-4">
+          <span className="mr-1 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            Size:
+          </span>
+          <button
+            type="button"
+            onClick={() => update({ size: undefined })}
+            className={`border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
+              !search.size
+                ? "border-foreground bg-foreground text-background"
+                : "border-border bg-background text-foreground hover:bg-muted"
+            }`}
+          >
+            All Sizes
+          </button>
+          {ALL_SIZES.map((sz) => (
+            <button
+              key={sz}
+              type="button"
+              onClick={() => update({ size: search.size === sz ? undefined : sz })}
+              className={`border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
+                search.size === sz
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-background text-foreground hover:bg-muted"
+              }`}
+            >
+              {sz}
+            </button>
+          ))}
+        </div>
+
         {/* Mobile: filters collapse into a bottom sheet, keeping the grid above the fold. */}
         <div className="mt-5 md:hidden">
           <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>

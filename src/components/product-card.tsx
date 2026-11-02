@@ -158,6 +158,25 @@ export function ProductCard({
                 />
               </button>
             )}
+            {/* Luxury Apparel Size Availability Bar */}
+            {product.sizes_in_stock && product.sizes_in_stock.length > 0 && (
+              <div className="absolute inset-x-0 bottom-0 border-t border-border bg-background/95 px-2 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-all duration-200 backdrop-blur-sm sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
+                <span className="mr-1 text-muted-foreground">Sizes:</span>
+                {["S", "M", "L", "XL", "XXL"].map((sz) => {
+                  const available = product.sizes_in_stock.includes(sz);
+                  return (
+                    <span
+                      key={sz}
+                      className={`mx-1 font-medium ${
+                        available ? "text-foreground" : "text-muted-foreground/35 line-through"
+                      }`}
+                    >
+                      {sz}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
           </div>
           <div className="mt-3 flex flex-1 flex-col sm:mt-4">
             <h3

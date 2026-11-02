@@ -87,7 +87,7 @@ function whatsappHref(raw: string): string | null {
 }
 
 export function Header() {
-  const { count } = useCart();
+  const { count, openCart } = useCart();
   const { count: wishCount } = useWishlist();
   const wishlistEnabled = useFeatureFlag("wishlist").enabled;
   const { userId, isStaff } = useAuthSession();
@@ -276,10 +276,11 @@ export function Header() {
             >
               <User size={20} aria-hidden="true" />
             </Link>
-            <Link
-              to="/cart"
-              className="relative inline-flex h-11 w-10 items-center justify-center"
-              aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? "" : "s"}` : "Cart"}
+            <button
+              type="button"
+              onClick={() => openCart()}
+              className="relative inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-80 focus:outline-none"
+              aria-label={count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"}
             >
               <ShoppingBag size={20} aria-hidden="true" />
               {count > 0 && (
@@ -289,12 +290,12 @@ export function Header() {
                 <span
                   key={count}
                   aria-hidden="true"
-                  className="motion-bump pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-medium leading-none text-background"
+                  className="motion-bump pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-none bg-foreground px-1 text-[10px] font-medium leading-none text-background"
                 >
                   {count}
                 </span>
               )}
-            </Link>
+            </button>
           </div>
         </div>
       </header>

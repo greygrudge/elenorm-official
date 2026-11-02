@@ -12,7 +12,7 @@ import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query"
 import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
 import { pushRecentlyViewed } from "@/lib/recently-viewed";
 import { toast } from "sonner";
-import { Check, Heart, Truck } from "lucide-react";
+import { Check, Heart, Truck, ShieldCheck, RotateCcw, Sparkles } from "lucide-react";
 import { useWishlist } from "@/lib/wishlist";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { trackViewItem } from "@/lib/analytics/track";
@@ -419,7 +419,7 @@ function ProductPage() {
       return toast.error("Please attach your design (link or file).");
     const item = buildCartItem();
     if (!item) return;
-    addItem(item);
+    addItem(item, { openDrawer: false });
     navigate({ to: "/checkout" });
   }
 
@@ -535,9 +535,15 @@ function ProductPage() {
               )}
             </div>
 
-            <div className="mt-4 inline-flex items-center gap-2 border border-border bg-muted px-3 py-1.5 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-              <Truck size={13} aria-hidden="true" />
-              <span>Delivery in 4–5 days · Dhaka</span>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 border border-border bg-muted/50 px-2.5 py-1 text-[11px] uppercase tracking-[0.12em] text-foreground">
+                <Truck size={13} className="text-foreground" aria-hidden="true" />
+                <span>24–48h Dhaka · 3–5d Nationwide</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 border border-border bg-muted/50 px-2.5 py-1 text-[11px] uppercase tracking-[0.12em] text-foreground">
+                <ShieldCheck size={13} className="text-foreground" aria-hidden="true" />
+                <span>Cash on Delivery</span>
+              </span>
             </div>
 
             <div className="mt-8">
@@ -772,8 +778,38 @@ function ProductPage() {
               </div>
             )}
 
-            <div className="mt-8 border-t border-border pt-6 text-xs text-muted-foreground">
-              <p>Cash on Delivery available · Multiple payment options at checkout</p>
+            {/* Apparel Craftsmanship & Buyer Guarantees */}
+            <div className="mt-8 border-t border-border pt-6">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex items-start gap-2.5 border border-border p-3">
+                  <Sparkles size={16} className="mt-0.5 shrink-0 text-foreground" />
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">Heavyweight Fabric</h4>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">100% Combed Compact Cotton (220+ GSM). Bio-washed for soft touch and zero shrinkage.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 border border-border p-3">
+                  <ShieldCheck size={16} className="mt-0.5 shrink-0 text-foreground" />
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">Open-Box Inspection</h4>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Check your parcel in front of the courier rider before paying Cash on Delivery.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 border border-border p-3">
+                  <Truck size={16} className="mt-0.5 shrink-0 text-foreground" />
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">Fast Nationwide Shipping</h4>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Inside Dhaka: 24–48 hours (৳70). Outside Dhaka: 3–5 days (৳130).</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 border border-border p-3">
+                  <RotateCcw size={16} className="mt-0.5 shrink-0 text-foreground" />
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">7-Day Easy Exchange</h4>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Hassle-free size or product exchange if the fit isn't completely perfect.</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
