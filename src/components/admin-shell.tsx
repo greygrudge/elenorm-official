@@ -670,6 +670,15 @@ function AdminShellInner({ children }: { children: ReactNode }) {
         out.push({ to: n.to, label: n.label, group: g.label, area: n.area, adminOnly: n.adminOnly });
       }
     }
+    // Operational direct-action shortcuts
+    out.push(
+      { to: "/admin/orders?status=pending", label: "Orders: Pending Dispatch", group: "Quick Jump", area: "orders" },
+      { to: "/admin/orders?status=confirmed", label: "Orders: Confirmed", group: "Quick Jump", area: "orders" },
+      { to: "/admin/orders?status=shipped", label: "Orders: Out for Delivery", group: "Quick Jump", area: "orders" },
+      { to: "/admin/products?status=low", label: "Products: Low Stock (≤10)", group: "Quick Jump", area: "products" },
+      { to: "/admin/products?status=out", label: "Products: Out of Stock", group: "Quick Jump", area: "products" },
+      { to: "/admin/returns?status=pending", label: "Returns: Pending Review", group: "Quick Jump", area: "returns" },
+    );
     return out;
   }, []);
 

@@ -4,19 +4,25 @@
  * Admin route file. Only staff can reach it (protected by the
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Plus, Printer, Truck, RefreshCw } from "lucide-react";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
 import { MobileAdminSwitch } from "@/components/admin/mobile/mobile-admin-switch";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
-import { adminListOrders, adminUpdateOrderStatus, adminDeleteOrder } from "@/lib/admin.functions";
+import {
+  adminListOrders,
+  adminUpdateOrderStatus,
+  adminBulkUpdateOrderStatus,
+  adminDeleteOrder,
+} from "@/lib/admin.functions";
 import { pathaoBulkDispatch } from "@/lib/pathao.functions";
+import { steadfastBulkDispatch } from "@/lib/steadfast.functions";
 import { formatBDT } from "@/lib/format";
 import { useMobileAdminActive } from "@/hooks/use-mobile-admin";
 import { MobileOrders } from "@/components/admin/mobile/mobile-orders";
@@ -57,6 +63,17 @@ function paymentMeta(s: string | null | undefined): PayMeta {
   }
 }
 
+const PRESET_CHIPS = [
+  { id: "all", label: "All Orders" },
+  { id: "pending", label: "Pending" },
+  { id: "confirmed", label: "Confirmed" },
+  { id: "shipped", label: "Out for Delivery" },
+  { id: "delivered", label: "Delivered" },
+  { id: "cancelled", label: "Cancelled" },
+  { id: "today", label: "Today" },
+  { id: "last7", label: "Last 7 Days" },
+  { id: "unassigned", label: "Unassigned Courier" },
+] as const;
 
 export const Route = createFileRoute("/_authenticated/admin/orders/")({
   head: () => ({
@@ -79,33 +96,45 @@ function OrdersRoute() {
 }
 
 function OrdersPage() {
-  // `admin_bulk_actions` hides every multi-select control; the server
-  // rejects bulk dispatch too, so the flag is authoritative.
+  const searchObj = useRouterState({
+    select: (s) => (s.location.search as Record<string, string | undefined>) ?? {},
+  });
   const bulkEnabled = useFeatureFlag("admin_bulk_actions").enabled;
-  // `admin_realtime_orders` opens a Postgres changes subscription so new or
-  // updated orders appear without a manual refresh. OFF = plain manual list.
   const realtimeEnabled = useFeatureFlag("admin_realtime_orders").enabled;
   const list = useServerFn(adminListOrders);
   const update = useServerFn(adminUpdateOrderStatus);
+  const bulkStatusUpdate = useServerFn(adminBulkUpdateOrderStatus);
   const del = useServerFn(adminDeleteOrder);
-  const bulk = useServerFn(pathaoBulkDispatch);
+  const pathaoBulk = useServerFn(pathaoBulkDispatch);
+  const steadfastBulk = useServerFn(steadfastBulkDispatch);
+
   const [orders, setOrders] = useState<any[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dispatching, setDispatching] = useState(false);
   const [live, setLive] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const initialStatus = searchObj.status || searchObj.preset || "all";
+  const [query, setQuery] = useState(searchObj.q ?? "");
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
+
+  useEffect(() => {
+    const s = searchObj.status || searchObj.preset;
+    if (s) setStatusFilter(s);
+  }, [searchObj.status, searchObj.preset]);
 
   function refresh() {
+    setRefreshing(true);
     list()
-      .then(setOrders)
-      .catch((e) => toast.error(e.message));
+      .then((res) => {
+        setOrders(res);
+      })
+      .catch((e) => toast.error(e.message))
+      .finally(() => setRefreshing(false));
   }
   useEffect(refresh, []);
 
-  // Live order feed. Coalesces bursts (a checkout writes the order plus its
-  // items) into one refetch so the list never thrashes during a sale.
+  // Live order feed. Coalesces bursts into one refetch so the list never thrashes.
   useEffect(() => {
     if (!realtimeEnabled) {
       setLive(false);
@@ -119,9 +148,7 @@ function OrdersPage() {
         timer = setTimeout(() => {
           list()
             .then(setOrders)
-            .catch(() => {
-              /* transient: the next event or a manual refresh recovers */
-            });
+            .catch(() => {});
         }, 800);
       })
       .subscribe((status: string) => setLive(status === "SUBSCRIBED"));
@@ -130,7 +157,6 @@ function OrdersPage() {
       supabase.removeChannel(channel);
     };
   }, [realtimeEnabled, list]);
-
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -141,14 +167,36 @@ function OrdersPage() {
     });
   }
 
-  async function handleBulkDispatch(idsToDispatch?: string[]) {
+  async function handleBulkStatus(status: (typeof STATUSES)[number]) {
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    if (!confirm(`Update status of ${ids.length} order(s) to "${status}"?`)) return;
+    setDispatching(true);
+    // Optimistic local update
+    setOrders((prev) =>
+      (prev ?? []).map((o) => (ids.includes(o.id) ? { ...o, status } : o)),
+    );
+    try {
+      const r = await bulkStatusUpdate({ data: { ids, status } });
+      toast.success(`Updated ${r.updated} order(s) to ${status}`);
+      setSelected(new Set());
+      refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Bulk status update failed");
+      refresh();
+    } finally {
+      setDispatching(false);
+    }
+  }
+
+  async function handlePathaoDispatch(idsToDispatch?: string[]) {
     const targetIds = idsToDispatch ?? Array.from(selected);
     if (!targetIds.length) return;
     if (!confirm(`Dispatch ${targetIds.length} order(s) to Pathao?`)) return;
     setDispatching(true);
     try {
-      const r: any = await bulk({ data: { order_ids: targetIds } });
-      toast.success(`Dispatched ${r.dispatched ?? 0}, skipped ${r.skipped ?? 0}`);
+      const r: any = await pathaoBulk({ data: { order_ids: targetIds } });
+      toast.success(`Pathao: dispatched ${r.dispatched ?? 0}, skipped ${r.skipped ?? 0}`);
       if (r.error) toast.warning(r.error);
       setSelected(new Set());
       refresh();
@@ -159,13 +207,62 @@ function OrdersPage() {
     }
   }
 
+  async function handleSteadfastDispatch(idsToDispatch?: string[]) {
+    const targetIds = idsToDispatch ?? Array.from(selected);
+    if (!targetIds.length) return;
+    if (!confirm(`Dispatch ${targetIds.length} order(s) to Steadfast?`)) return;
+    setDispatching(true);
+    try {
+      const r: any = await steadfastBulk({ data: { order_ids: targetIds } });
+      toast.success(`Steadfast: dispatched ${r.dispatched ?? 0}, skipped ${r.skipped ?? 0}`);
+      if (r.error) toast.warning(r.error);
+      setSelected(new Set());
+      refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Steadfast dispatch failed");
+    } finally {
+      setDispatching(false);
+    }
+  }
+
+  function handleBulkPrintInvoices() {
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    ids.slice(0, 10).forEach((id) => {
+      window.open(`/admin/orders/${id}/invoice?autoprint=1`, "_blank");
+    });
+    if (ids.length > 10) {
+      toast.info(`Sent first 10 of ${ids.length} invoices to print`);
+    } else {
+      toast.success(`Opening ${ids.length} invoice(s)`);
+    }
+  }
+
+  function handleBulkPrintSlips() {
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    ids.slice(0, 10).forEach((id) => {
+      window.open(`/admin/orders/${id}/invoice?kind=packing_slip&autoprint=1`, "_blank");
+    });
+    if (ids.length > 10) {
+      toast.info(`Sent first 10 of ${ids.length} packing slips to print`);
+    } else {
+      toast.success(`Opening ${ids.length} packing slip(s)`);
+    }
+  }
+
   async function setStatus(id: string, status: (typeof STATUSES)[number]) {
+    // Optimistic UI update
+    setOrders((prev) =>
+      (prev ?? []).map((o) => (o.id === id ? { ...o, status } : o)),
+    );
     try {
       await update({ data: { id, status } });
       toast.success("Order updated");
       refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Update failed");
+      refresh();
     }
   }
 
@@ -185,17 +282,33 @@ function OrdersPage() {
     }
   }
 
-  const filtered = (orders ?? []).filter((o) => {
-    if (statusFilter !== "all" && o.status !== statusFilter) return false;
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    return (
-      o.order_number?.toLowerCase().includes(q) ||
-      o.customer_name?.toLowerCase().includes(q) ||
-      o.phone?.toLowerCase().includes(q) ||
-      o.email?.toLowerCase().includes(q)
-    );
-  });
+  const filtered = useMemo(() => {
+    const now = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    return (orders ?? []).filter((o) => {
+      if (statusFilter !== "all") {
+        if (statusFilter === "today") {
+          const created = new Date(o.created_at).toDateString();
+          if (created !== new Date().toDateString()) return false;
+        } else if (statusFilter === "last7") {
+          const age = now - new Date(o.created_at).getTime();
+          if (age > 7 * dayMs) return false;
+        } else if (statusFilter === "unassigned") {
+          if (o.pathao_consignment_id || o.courier_data?.consignment_id) return false;
+        } else if (o.status !== statusFilter) {
+          return false;
+        }
+      }
+      if (!query.trim()) return true;
+      const q = query.toLowerCase();
+      return (
+        o.order_number?.toLowerCase().includes(q) ||
+        o.customer_name?.toLowerCase().includes(q) ||
+        o.phone?.toLowerCase().includes(q) ||
+        o.email?.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, statusFilter, query]);
 
   // Group by local day (Asia/Dhaka). Sections: Today, Yesterday, then YYYY-MM-DD older.
   const grouped = useMemo(() => groupByDay(filtered), [filtered]);
@@ -208,9 +321,13 @@ function OrdersPage() {
     });
   }
 
-  async function dispatchDay(ids: string[]) {
-    await handleBulkDispatch(ids);
-  }
+  const selectedOrders = useMemo(() => {
+    const set = new Set(selected);
+    return (orders ?? []).filter((o) => set.has(o.id));
+  }, [orders, selected]);
+
+  const readyPathaoCount = selectedOrders.filter((o) => !o.pathao_consignment_id).length;
+  const readySteadfastCount = selectedOrders.filter((o) => !o.courier_data?.consignment_id).length;
 
   return (
     <AdminShell>
@@ -220,6 +337,15 @@ function OrdersPage() {
           title="Orders"
           actions={
             <div className="flex items-center gap-2">
+              <button
+                onClick={refresh}
+                disabled={refreshing}
+                title="Refresh order feed"
+                className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
+                Refresh
+              </button>
               <MobileAdminSwitch />
               <Link to="/admin/orders/new" className="btn-elenorm">
                 <Plus size={14} className="mr-2" /> Manual Order
@@ -241,7 +367,28 @@ function OrdersPage() {
         )}
       </div>
 
-      <div className="sticky top-0 z-20 -mx-4 mt-6 flex flex-wrap gap-3 bg-background/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
+      {/* 1-Tap Preset Filter Chips */}
+      <div className="mt-6 flex flex-wrap gap-2 text-xs uppercase tracking-[0.12em]">
+        {PRESET_CHIPS.map((chip) => {
+          const active = statusFilter === chip.id;
+          return (
+            <button
+              key={chip.id}
+              onClick={() => setStatusFilter(chip.id)}
+              className={`border px-3 py-1.5 transition-colors ${
+                active
+                  ? "border-foreground bg-foreground text-background font-medium"
+                  : "border-border bg-white text-muted-foreground hover:border-foreground hover:text-foreground"
+              }`}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Sticky search & summary bar */}
+      <div className="sticky top-0 z-20 -mx-4 mt-4 flex flex-wrap gap-3 bg-background/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 border-b border-border">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -253,10 +400,9 @@ function OrdersPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="border border-border bg-white px-3 py-2 text-sm"
         >
-          <option value="all">All statuses</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
+          {PRESET_CHIPS.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
             </option>
           ))}
         </select>
@@ -267,29 +413,87 @@ function OrdersPage() {
         )}
       </div>
 
-
+      {/* Multi-Select Bulk Actions Bar */}
       {bulkEnabled && selected.size > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 border border-foreground bg-white p-3">
-          <span className="text-xs uppercase tracking-[0.15em]">{selected.size} selected</span>
-          <button
-            onClick={() => handleBulkDispatch()}
-            disabled={dispatching}
-            className="ml-auto bg-foreground px-4 py-2 text-xs uppercase tracking-[0.15em] text-background disabled:opacity-50"
-          >
-            {dispatching ? "Dispatching…" : "Dispatch to Pathao"}
-          </button>
-          <button
-            onClick={() => setSelected(new Set())}
-            className="text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
-          >
-            Clear
-          </button>
+        <div className="mt-4 flex flex-wrap items-center gap-2 border border-foreground bg-white p-3 shadow-sm animate-fade-in">
+          <span className="text-xs font-semibold uppercase tracking-[0.15em] mr-2">
+            {selected.size} selected
+          </span>
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            <select
+              onChange={(e) => {
+                if (e.target.value) {
+                  handleBulkStatus(e.target.value as any);
+                  e.target.value = "";
+                }
+              }}
+              disabled={dispatching}
+              className="border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] focus:border-foreground focus:outline-none"
+            >
+              <option value="">Bulk Status…</option>
+              <option value="confirmed">Mark Confirmed</option>
+              <option value="shipped">Mark Shipped</option>
+              <option value="delivered">Mark Delivered</option>
+              <option value="cancelled">Mark Cancelled</option>
+            </select>
+
+            <button
+              onClick={() => handleSteadfastDispatch()}
+              disabled={dispatching || readySteadfastCount === 0}
+              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50"
+            >
+              <Truck size={12} /> Steadfast ({readySteadfastCount})
+            </button>
+
+            <button
+              onClick={() => handlePathaoDispatch()}
+              disabled={dispatching || readyPathaoCount === 0}
+              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50"
+            >
+              <Truck size={12} /> Pathao ({readyPathaoCount})
+            </button>
+
+            <button
+              onClick={handleBulkPrintInvoices}
+              disabled={dispatching}
+              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
+            >
+              <Printer size={12} /> Invoices
+            </button>
+
+            <button
+              onClick={handleBulkPrintSlips}
+              disabled={dispatching}
+              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
+            >
+              <Printer size={12} /> Slips
+            </button>
+
+            <button
+              onClick={() => setSelected(new Set())}
+              className="px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground"
+            >
+              Clear
+            </button>
+          </div>
         </div>
       )}
 
       <div className="mt-6 space-y-6">
         {orders === null ? (
-          <p className="border border-border p-6 text-sm text-muted-foreground">Loading…</p>
+          <div className="border border-border p-4 bg-white">
+            <div className="divide-y divide-border" aria-busy="true">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="skeleton-shimmer flex items-center justify-between p-3">
+                  <div className="h-4 w-28 bg-neutral-200" />
+                  <div className="h-4 w-40 bg-neutral-200" />
+                  <div className="h-4 w-16 bg-neutral-100" />
+                  <div className="h-4 w-20 bg-neutral-200" />
+                  <div className="h-5 w-24 bg-neutral-200" />
+                </div>
+              ))}
+            </div>
+          </div>
         ) : filtered.length === 0 ? (
           <p className="border border-border p-6 text-sm text-muted-foreground">No orders found.</p>
         ) : (
@@ -301,9 +505,13 @@ function OrdersPage() {
               (s: number, o: any) => s + (o.total_bdt || 0),
               0,
             );
-            const readyIds = section.rows
+            const readyPathao = section.rows
               .filter((o: any) => !o.pathao_consignment_id)
               .map((o: any) => o.id);
+            const readySteadfast = section.rows
+              .filter((o: any) => !o.courier_data?.consignment_id)
+              .map((o: any) => o.id);
+
             return (
               <div key={section.key} className="border border-border">
                 <div className="flex flex-wrap items-center gap-3 border-b border-border bg-neutral-50 px-3 py-2">
@@ -323,20 +531,29 @@ function OrdersPage() {
                         {allSelected ? "All selected" : `Select all ${section.label.toLowerCase()}`}
                       </button>
                     )}
-                    {bulkEnabled && readyIds.length > 0 && (
+                    {bulkEnabled && readySteadfast.length > 0 && (
                       <button
-                        onClick={() => dispatchDay(readyIds)}
+                        onClick={() => handleSteadfastDispatch(readySteadfast)}
+                        disabled={dispatching}
+                        className="border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50"
+                      >
+                        Send {readySteadfast.length} to Steadfast
+                      </button>
+                    )}
+                    {bulkEnabled && readyPathao.length > 0 && (
+                      <button
+                        onClick={() => handlePathaoDispatch(readyPathao)}
                         disabled={dispatching}
                         className="bg-foreground px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-background disabled:opacity-50"
                       >
-                        Send {readyIds.length} to Pathao
+                        Send {readyPathao.length} to Pathao
                       </button>
                     )}
                   </div>
                 </div>
                 <div className="scroll-smooth-list scrollbar-sleek overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="border-b border-border text-left text-xs uppercase tracking-[0.1em] text-muted-foreground">
+                    <thead className="sticky top-0 z-10 border-b border-border bg-neutral-50 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground shadow-[0_1px_0_0_var(--border)]">
                       <tr>
                         <th className={`p-3 w-8 ${bulkEnabled ? "" : "hidden"}`}>
                           <input
@@ -380,18 +597,33 @@ function OrdersPage() {
                             />
                           </td>
                           <td className="p-3">
-                            <Link
-                              to="/admin/orders/$id"
-                              params={{ id: o.id }}
-                              className="font-medium hover:underline"
-                            >
-                              {o.order_number}
-                            </Link>
-                            {o.pathao_consignment_id && (
-                              <span className="ml-2 border border-border px-1 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-                                sent
-                              </span>
-                            )}
+                            <div className="flex flex-col gap-0.5">
+                              <Link
+                                to="/admin/orders/$id"
+                                params={{ id: o.id }}
+                                className="font-medium hover:underline"
+                              >
+                                {o.order_number}
+                              </Link>
+                              <div className="flex flex-wrap items-center gap-1">
+                                {o.courier === "steadfast" && o.courier_data?.consignment_id && (
+                                  <span
+                                    className="border border-border bg-white px-1 text-[9px] uppercase tracking-[0.1em] text-muted-foreground"
+                                    title={`Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
+                                  >
+                                    Steadfast #{o.courier_data.consignment_id}
+                                  </span>
+                                )}
+                                {o.pathao_consignment_id && (
+                                  <span
+                                    className="border border-border bg-white px-1 text-[9px] uppercase tracking-[0.1em] text-muted-foreground"
+                                    title={`Pathao: ${o.pathao_consignment_id}`}
+                                  >
+                                    Pathao #{o.pathao_consignment_id}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           </td>
                           <td className="p-3">
                             <p>{o.customer_name}</p>
@@ -465,8 +697,6 @@ function OrdersPage() {
                             >
                               Open
                             </Link>
-                            {/* One-click print: opens the document engine with
-                                the print dialog already firing. */}
                             <a
                               href={`/admin/orders/${o.id}/invoice?autoprint=1`}
                               target="_blank"

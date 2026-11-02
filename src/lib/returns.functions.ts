@@ -332,3 +332,28 @@ export const adminUpdateReturn = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+/** Bulk update status for multiple return requests. */
+export const adminBulkUpdateReturns = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        ids: z.array(z.string().uuid()).min(1).max(200),
+        status: z.enum(["pending", "approved", "rejected", "completed"]),
+        admin_note: z.string().trim().max(2000).nullable().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: any = { status: data.status };
+    if (data.admin_note !== undefined) patch.admin_note = data.admin_note;
+    const { error } = await supabaseAdmin
+      .from("return_requests")
+      .update(patch)
+      .in("id", data.ids);
+    if (error) throw new Error(error.message);
+    return { ok: true, updated: data.ids.length };
+  });

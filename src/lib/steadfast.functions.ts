@@ -121,3 +121,89 @@ export const steadfastGetBalance = createServerFn({ method: "GET" })
     const { steadfastBalance } = await import("./steadfast.server");
     return steadfastBalance();
   });
+
+/** Bulk dispatch selected orders to Steadfast Courier. */
+export const steadfastBulkDispatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        order_ids: z.array(z.string().uuid()).min(1).max(100),
+        note: z.string().max(500).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertCan(context, "write");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows } = await supabaseAdmin
+      .from("orders")
+      .select("id, order_number, customer_name, phone, address, district, total_bdt, payment_method, courier_data")
+      .in("id", data.order_ids);
+
+    const eligible = (rows ?? []).filter((o: any) => !o.courier_data?.consignment_id);
+    if (!eligible.length) {
+      return { ok: true, dispatched: 0, skipped: data.order_ids.length, results: [] };
+    }
+
+    const { steadfastCreateOrder } = await import("./steadfast.server");
+    const { logAdminActivity } = await import("./admin-log.server");
+
+    let dispatched = 0;
+    const errors: string[] = [];
+    const results: Array<{ order_id: string; consignment_id?: number; tracking_code?: string; error?: string }> = [];
+
+    for (const order of eligible) {
+      try {
+        const cod = order.payment_method === "cod" ? Number(order.total_bdt) : 0;
+        const address = [order.address, order.district].filter(Boolean).join(", ");
+        const result = await steadfastCreateOrder({
+          invoice: order.order_number,
+          recipient_name: order.customer_name ?? "Customer",
+          recipient_phone: (order.phone ?? "").replace(/\s+/g, ""),
+          recipient_address: address || "N/A",
+          cod_amount: cod,
+          note: data.note ?? "",
+        });
+
+        await supabaseAdmin
+          .from("orders")
+          .update({
+            courier: "steadfast",
+            courier_data: {
+              consignment_id: result.consignment.consignment_id,
+              tracking_code: result.consignment.tracking_code,
+              status: result.consignment.status,
+              created_at: result.consignment.created_at,
+            } as any,
+            status: "shipped",
+          } as any)
+          .eq("id", order.id);
+
+        dispatched++;
+        results.push({
+          order_id: order.id,
+          consignment_id: result.consignment.consignment_id,
+          tracking_code: result.consignment.tracking_code,
+        });
+      } catch (err: any) {
+        errors.push(`${order.order_number}: ${err.message}`);
+        results.push({ order_id: order.id, error: err.message });
+      }
+    }
+
+    await logAdminActivity({
+      user_id: context.userId,
+      action: "steadfast_bulk_ship",
+      entity: "order",
+      meta: { count: dispatched, total: eligible.length, errors },
+    }).catch(() => {});
+
+    return {
+      ok: true,
+      dispatched,
+      skipped: data.order_ids.length - dispatched,
+      error: errors.length ? errors.join("; ") : null,
+      results,
+    };
+  });

@@ -97,6 +97,18 @@ export function AdminCommandPalette({
 
   useEffect(() => setCursor(0), [q]);
 
+  function jumpTo(to: string) {
+    pushRecent(to);
+    if (to.includes("?")) {
+      const [path, queryString] = to.split("?");
+      const searchObj = Object.fromEntries(new URLSearchParams(queryString).entries());
+      navigate({ to: path as any, search: searchObj as any });
+    } else {
+      navigate({ to: to as any });
+    }
+    onClose();
+  }
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -112,9 +124,7 @@ export function AdminCommandPalette({
       if (e.key === "Enter") {
         const item = list[cursor];
         if (item) {
-          pushRecent(item.to);
-          navigate({ to: item.to as any });
-          onClose();
+          jumpTo(item.to);
         }
       }
     };
@@ -169,11 +179,7 @@ export function AdminCommandPalette({
                     </p>
                   )}
                   <button
-                    onClick={() => {
-                      pushRecent(entry.to);
-                      navigate({ to: entry.to as any });
-                      onClose();
-                    }}
+                    onClick={() => jumpTo(entry.to)}
                     onMouseEnter={() => setCursor(i)}
                     className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors ${
                       cursor === i ? "bg-foreground text-background" : "hover:bg-neutral-100"

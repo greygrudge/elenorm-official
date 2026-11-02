@@ -201,7 +201,7 @@ export const adminListProducts = createServerFn({ method: "GET" })
     const { data, error } = await supabaseAdmin
       .from("products")
       .select(
-        "id, slug, name, description, category, seo_title, seo_description, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, featured, active, allows_custom_design, returnable, product_images(url, storage_path, sort_order), product_variants(size, color, stock)",
+        "id, slug, name, description, category, seo_title, seo_description, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, featured, active, allows_custom_design, returnable, product_images(url, storage_path, sort_order), product_variants(id, size, color, stock)",
       )
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -445,6 +445,90 @@ export const adminBulkUpdateProducts = createServerFn({ method: "POST" })
     return { updated: rows?.length ?? 0 };
   });
 
+/** Quick inline stock adjustments without a full product form round-trip. */
+export const adminQuickUpdateProductStock = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        productId: z.string().uuid(),
+        variantId: z.string().uuid().optional(),
+        delta: z.number().int().optional(),
+        newStock: z.number().int().min(0).max(100000).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId, "products", "write");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    let q = supabaseAdmin
+      .from("product_variants")
+      .select("id, size, color, stock")
+      .eq("product_id", data.productId);
+    if (data.variantId) {
+      q = q.eq("id", data.variantId);
+    }
+    const { data: variants, error } = await q;
+    if (error) throw new Error(error.message);
+    if (!variants || variants.length === 0) throw new Error("No variants found for product");
+
+    const target = variants[0];
+    let updatedStock = target.stock;
+    if (data.newStock !== undefined) {
+      updatedStock = data.newStock;
+    } else if (data.delta !== undefined) {
+      updatedStock = Math.max(0, target.stock + data.delta);
+    }
+
+    const { error: updateErr } = await supabaseAdmin
+      .from("product_variants")
+      .update({ stock: updatedStock })
+      .eq("id", target.id);
+    if (updateErr) throw new Error(updateErr.message);
+
+    try {
+      await supabaseAdmin.from("stock_movements").insert({
+        product_id: data.productId,
+        variant_id: target.id,
+        delta: updatedStock - target.stock,
+        reason: "admin_quick_adjust",
+        created_by: context.userId,
+      });
+    } catch {
+      /* best-effort ledger write */
+    }
+
+    return { ok: true, variantId: target.id, newStock: updatedStock };
+  });
+
+/** Quick inline price toggle/edit without navigating away. */
+export const adminQuickUpdateProductPrice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        productId: z.string().uuid(),
+        price_bdt: z.number().min(0).max(10000000),
+        compare_at_price_bdt: z.number().min(0).max(10000000).nullable().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId, "products", "write");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: any = { price_bdt: data.price_bdt };
+    if (data.compare_at_price_bdt !== undefined) {
+      patch.compare_at_price_bdt = data.compare_at_price_bdt;
+    }
+    const { error } = await supabaseAdmin
+      .from("products")
+      .update(patch)
+      .eq("id", data.productId);
+    if (error) throw new Error(error.message);
+    return { ok: true, price_bdt: data.price_bdt };
+  });
+
 
 
 export const adminListOrders = createServerFn({ method: "GET" })
@@ -598,6 +682,58 @@ export const adminUpdateOrderStatus = createServerFn({ method: "POST" })
       }
     }
     return { ok: true };
+  });
+
+/** Multi-select bulk status updates for orders. */
+export const adminBulkUpdateOrderStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        ids: z.array(z.string().uuid()).min(1).max(200),
+        status: z.enum(["pending", "confirmed", "shipped", "delivered", "cancelled"]),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId, "orders", "write");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: rows, error: fetchErr } = await supabaseAdmin
+      .from("orders")
+      .select("id, status, order_number, customer_name, email, total_bdt")
+      .in("id", data.ids);
+
+    if (fetchErr) throw new Error(fetchErr.message);
+    if (!rows || rows.length === 0) return { ok: true, updated: 0 };
+
+    const { error: updateErr } = await supabaseAdmin
+      .from("orders")
+      .update({ status: data.status })
+      .in("id", data.ids);
+    if (updateErr) throw new Error(updateErr.message);
+
+    // Sync inventory stock for transitions
+    const { syncStockForStatusChange } = await import("./order-stock.server");
+    for (const r of rows) {
+      if (r.status !== data.status) {
+        try {
+          await syncStockForStatusChange(r.id, r.status, data.status, r.order_number);
+        } catch (e) {
+          console.warn("[order-stock] bulk sync error:", (e as Error).message);
+        }
+      }
+    }
+
+    const { logAdminActivity } = await import("./admin-log.server");
+    await logAdminActivity({
+      user_id: context.userId,
+      action: "orders.bulk_status_update",
+      entity: "orders",
+      meta: { count: rows.length, status: data.status },
+    }).catch(() => {});
+
+    return { ok: true, updated: rows.length };
   });
 
 export const adminUpdateOrder = createServerFn({ method: "POST" })

@@ -144,18 +144,26 @@ function DashboardPage() {
   const queueItems = ops
     ? [
         {
-          label: "Orders to confirm",
+          label: "Orders to confirm (Unfulfilled)",
           count: ops.queue.pendingOrders,
           to: "/admin/orders",
+          search: { status: "pending" },
           urgent: true,
         },
         {
           label: "Payments to verify",
           count: ops.queue.paymentsPending,
           to: "/admin/orders",
+          search: { status: "pending" },
           urgent: true,
         },
-        { label: "Returns waiting", count: ops.queue.returnsPending, to: "/admin/returns" },
+        {
+          label: "Returns waiting",
+          count: ops.queue.returnsPending,
+          to: "/admin/returns",
+          search: { status: "pending" },
+          urgent: true,
+        },
         { label: "Reviews to moderate", count: ops.queue.reviewsPending, to: "/admin/reviews" },
         {
           label: "Customers waiting for a human",
@@ -164,7 +172,12 @@ function DashboardPage() {
           urgent: true,
         },
         { label: "Open abandoned carts", count: ops.queue.openCarts, to: "/admin/abandoned-carts" },
-        { label: "Variants out of stock", count: ops.queue.outOfStock, to: "/admin/products" },
+        {
+          label: "Variants out of stock",
+          count: ops.queue.outOfStock,
+          to: "/admin/products",
+          search: { status: "out" },
+        },
       ]
     : [];
   const queueTotal = queueItems.reduce((s, q) => s + q.count, 0);
@@ -231,7 +244,7 @@ function DashboardPage() {
       </div>
 
       {/* 1 — Overall performance KPIs */}
-      <div className="mt-6 grid gap-4 md:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card
           label={`Revenue · ${days}d`}
           value={stats ? formatBDT(stats.windowRevenue) : "—"}
@@ -252,6 +265,37 @@ function DashboardPage() {
           sub={ops ? `${ops.unitsSold} units sold` : undefined}
         />
         <Card label="Products" value={stats?.products ?? "—"} to="/admin/products" />
+      </div>
+
+      {/* Operational Velocity & Direct-Action Metric Cards */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card
+          label="Unfulfilled Orders"
+          value={ops ? ops.queue.pendingOrders : "—"}
+          sub="Orders awaiting dispatch / processing"
+          to="/admin/orders"
+          search={{ status: "pending" }}
+        />
+        <Card
+          label="Low Stock Alerts"
+          value={stats ? (stats.lowStock?.length ?? 0) : "—"}
+          sub="Products with ≤ 5 units remaining"
+          to="/admin/products"
+          search={{ status: "low" }}
+        />
+        <Card
+          label="Courier Operations"
+          value={stats?.orders ? `${stats.orders} total` : "Live Feed"}
+          sub="Steadfast & Pathao parcel tracking"
+          to="/admin/steadfast"
+        />
+        <Card
+          label="Pending Returns"
+          value={ops ? ops.queue.returnsPending : "—"}
+          sub="Customer requests awaiting review"
+          to="/admin/returns"
+          search={{ status: "pending" }}
+        />
       </div>
 
       {/* 2 — Latest orders + best sellers */}
@@ -375,7 +419,8 @@ function DashboardPage() {
               .map((q) => (
                 <Link
                   key={q.label}
-                  to={q.to}
+                  to={q.to as any}
+                  search={(q as any).search}
                   className="border border-border p-4 transition-colors hover:border-foreground hover:bg-neutral-50"
                 >
                   <p className="text-2xl font-medium tabular-nums">{q.count}</p>
@@ -734,12 +779,14 @@ function Card({
   delta,
   sub,
   to,
+  search,
 }: {
   label: string;
   value: number | string;
   delta?: { text: string; positive: boolean } | null;
   sub?: string;
   to?: string;
+  search?: Record<string, string>;
 }) {
   const body = (
     <>
@@ -759,7 +806,7 @@ function Card({
     "group block border border-border bg-white p-6 transition-colors hover:bg-neutral-50";
   if (to) {
     return (
-      <Link to={to} className={cls}>
+      <Link to={to as any} search={search as any} className={cls}>
         {body}
       </Link>
     );

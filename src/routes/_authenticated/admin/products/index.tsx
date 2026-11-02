@@ -4,7 +4,7 @@
  * Admin route file. Only staff can reach it (protected by the
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,6 +18,8 @@ import {
   adminListProducts,
   adminDeleteProduct,
   adminBulkUpdateProducts,
+  adminQuickUpdateProductStock,
+  adminQuickUpdateProductPrice,
   exportProductsCsv,
 } from "@/lib/admin.functions";
 import { formatBDT } from "@/lib/format";
@@ -34,6 +36,8 @@ import {
   StarOff,
   ExternalLink,
   RefreshCw,
+  Check,
+  X,
 } from "lucide-react";
 
 
@@ -59,21 +63,99 @@ function ProductsRoute() {
   return active ? <MobileProducts config={config} /> : <ProductsPage />;
 }
 
+const PRODUCT_PRESET_CHIPS = [
+  { id: "all", label: "All Products" },
+  { id: "low", label: "Low Stock (≤10)" },
+  { id: "out", label: "Out of Stock (0)" },
+  { id: "active", label: "Active" },
+  { id: "hidden", label: "Hidden" },
+  { id: "featured", label: "Featured" },
+  { id: "sale", label: "On Sale" },
+] as const;
+
 function ProductsPage() {
+  const searchObj = useRouterState({
+    select: (s) => (s.location.search as Record<string, string | undefined>) ?? {},
+  });
   const list = useServerFn(adminListProducts);
   const del = useServerFn(adminDeleteProduct);
   const bulk = useServerFn(adminBulkUpdateProducts);
+  const quickStock = useServerFn(adminQuickUpdateProductStock);
+  const quickPrice = useServerFn(adminQuickUpdateProductPrice);
   const exportFn = useServerFn(exportProductsCsv);
+
   const [items, setItems] = useState<any[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<"all" | "active" | "hidden" | "low" | "out" | "featured" | "sale">("all");
+  const [query, setQuery] = useState(searchObj.q ?? "");
+  const [status, setStatus] = useState<
+    "all" | "active" | "hidden" | "low" | "out" | "featured" | "sale"
+  >((searchObj.status as any) || "all");
   const [category, setCategory] = useState("all");
   const [sortKey, setSortKey] = useState<
     "newest" | "price_asc" | "price_desc" | "stock_asc" | "name"
   >("newest");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [editingPriceVal, setEditingPriceVal] = useState<string>("");
+
+  useEffect(() => {
+    if (searchObj.status) {
+      setStatus(searchObj.status as any);
+    }
+  }, [searchObj.status]);
+
+  async function handleQuickStock(p: any, delta: number) {
+    const prevStock = p.totalStock;
+    const newStock = Math.max(0, prevStock + delta);
+    // Optimistic UI update
+    setItems((prev) =>
+      (prev ?? []).map((item) => (item.id === p.id ? { ...item, totalStock: newStock } : item)),
+    );
+    try {
+      await quickStock({ data: { productId: p.id, delta } });
+      toast.success(`${p.name} stock: ${newStock}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Stock update failed");
+      refresh();
+    }
+  }
+
+  async function handleToggleActive(p: any) {
+    const nextActive = !p.active;
+    // Optimistic UI update
+    setItems((prev) =>
+      (prev ?? []).map((item) => (item.id === p.id ? { ...item, active: nextActive } : item)),
+    );
+    try {
+      await bulk({ data: { ids: [p.id], patch: { active: nextActive } } });
+      toast.success(`${p.name} is now ${nextActive ? "Active" : "Hidden"}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Status update failed");
+      refresh();
+    }
+  }
+
+  async function handleCommitPrice(p: any) {
+    const num = Number(editingPriceVal);
+    if (!Number.isFinite(num) || num < 0) {
+      setEditingPriceId(null);
+      return;
+    }
+    // Optimistic update
+    setItems((prev) =>
+      (prev ?? []).map((item) => (item.id === p.id ? { ...item, price_bdt: num } : item)),
+    );
+    setEditingPriceId(null);
+    try {
+      await quickPrice({ data: { productId: p.id, price_bdt: num } });
+      toast.success(`${p.name} price: ${formatBDT(num)}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Price update failed");
+      refresh();
+    }
+  }
 
   function refresh() {
     list()
@@ -276,7 +358,27 @@ function ProductsPage() {
         <Kpi label="Inventory value" value={formatBDT(stats.value)} hint={`${stats.units} units`} />
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      {/* 1-Tap Preset Filter Chips */}
+      <div className="mt-4 flex flex-wrap gap-2 text-xs uppercase tracking-[0.12em]">
+        {PRODUCT_PRESET_CHIPS.map((chip) => {
+          const active = status === chip.id;
+          return (
+            <button
+              key={chip.id}
+              onClick={() => setStatus(chip.id as any)}
+              className={`border px-3 py-1.5 transition-colors ${
+                active
+                  ? "border-foreground bg-foreground text-background font-medium"
+                  : "border-border bg-white text-muted-foreground hover:border-foreground hover:text-foreground"
+              }`}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-3">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -440,14 +542,54 @@ function ProductsPage() {
                       </div>
                     </td>
                     <td className="p-3">
-                      <div>
-                        {formatBDT(p.price_bdt)}
-                        {p.compare_at_price_bdt && p.compare_at_price_bdt > p.price_bdt && (
-                          <span className="ml-2 text-xs text-muted-foreground line-through">
-                            {formatBDT(p.compare_at_price_bdt)}
-                          </span>
-                        )}
-                      </div>
+                      {editingPriceId === p.id ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            value={editingPriceVal}
+                            onChange={(e) => setEditingPriceVal(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleCommitPrice(p);
+                              if (e.key === "Escape") setEditingPriceId(null);
+                            }}
+                            autoFocus
+                            className="w-20 border border-foreground bg-white px-1.5 py-0.5 text-xs font-mono focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleCommitPrice(p)}
+                            className="h-5 w-5 border border-border bg-foreground text-background grid place-items-center hover:opacity-90"
+                            title="Save price"
+                          >
+                            <Check size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingPriceId(null)}
+                            className="h-5 w-5 border border-border bg-white text-muted-foreground grid place-items-center hover:text-foreground"
+                            title="Cancel"
+                          >
+                            <X size={11} />
+                          </button>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => {
+                            setEditingPriceId(p.id);
+                            setEditingPriceVal(String(p.price_bdt));
+                          }}
+                          className="group flex items-center gap-1.5 cursor-pointer hover:underline"
+                          title="Click to quick-edit price"
+                        >
+                          <span className="font-medium tabular-nums">{formatBDT(p.price_bdt)}</span>
+                          {p.compare_at_price_bdt && p.compare_at_price_bdt > p.price_bdt && (
+                            <span className="text-xs text-muted-foreground line-through">
+                              {formatBDT(p.compare_at_price_bdt)}
+                            </span>
+                          )}
+                          <Pencil size={10} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                      )}
                     </td>
                     <td className="p-3">
                       {p.saleStatus === "none" ? (
@@ -466,34 +608,60 @@ function ProductsPage() {
                       )}
                     </td>
                     <td className="p-3">
-                      <span
-                        className={
-                          p.totalStock === 0
-                            ? "text-muted-foreground"
-                            : p.totalStock <= 10
-                              ? ""
-                              : ""
-                        }
-                      >
-                        {p.totalStock}
-                      </span>
-                      {p.totalStock === 0 && (
-                        <span className="ml-2 text-xs uppercase tracking-[0.1em] text-muted-foreground">
-                          out
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          title="Decrease stock (-1)"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleQuickStock(p, -1);
+                          }}
+                          className="h-5 w-5 border border-border bg-white text-xs font-mono grid place-items-center hover:bg-neutral-100 disabled:opacity-30"
+                          disabled={p.totalStock <= 0}
+                        >
+                          -
+                        </button>
+                        <span className="min-w-6 text-center tabular-nums font-medium text-xs">
+                          {p.totalStock}
                         </span>
-                      )}
-                      {p.totalStock > 0 && p.totalStock <= 10 && (
-                        <span className="ml-2 text-xs uppercase tracking-[0.1em]">low</span>
-                      )}
+                        <button
+                          type="button"
+                          title="Increase stock (+1)"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleQuickStock(p, 1);
+                          }}
+                          className="h-5 w-5 border border-border bg-white text-xs font-mono grid place-items-center hover:bg-neutral-100"
+                        >
+                          +
+                        </button>
+                        {p.totalStock === 0 && (
+                          <span className="border border-border bg-white px-1 py-0.2 text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+                            out
+                          </span>
+                        )}
+                        {p.totalStock > 0 && p.totalStock <= 10 && (
+                          <span className="border border-foreground bg-foreground px-1 py-0.2 text-[9px] uppercase tracking-[0.1em] text-background">
+                            low
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="p-3">
-                      <span
-                        className={`inline-block border px-2 py-0.5 text-xs uppercase tracking-[0.1em] ${p.active ? "border-foreground" : "border-border text-muted-foreground"}`}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(p)}
+                        title={`Click to ${p.active ? "hide" : "activate"}`}
+                        className={`inline-block border px-2 py-0.5 text-xs uppercase tracking-[0.1em] transition-colors cursor-pointer ${
+                          p.active
+                            ? "border-foreground bg-white text-foreground hover:bg-neutral-100"
+                            : "border-border text-muted-foreground hover:text-foreground"
+                        }`}
                       >
                         {p.active ? "Active" : "Hidden"}
-                      </span>
+                      </button>
                       {p.featured && (
-                        <span className="ml-2 inline-block border border-foreground bg-foreground px-2 py-0.5 text-xs uppercase tracking-[0.1em] text-background">
+                        <span className="ml-1.5 inline-block border border-foreground bg-foreground px-2 py-0.5 text-xs uppercase tracking-[0.1em] text-background">
                           Featured
                         </span>
                       )}
