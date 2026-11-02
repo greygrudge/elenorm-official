@@ -600,7 +600,7 @@ export const getOrder = createServerFn({ method: "GET" })
     const { data: order, error } = await supabaseAdmin
       .from("orders")
       .select(
-        "id, order_number, customer_name, address, area, district, subtotal_bdt, delivery_fee_bdt, discount_bdt, total_bdt, status, payment_method, payment_status, created_at, pathao_city_name, pathao_zone_name, pathao_area_name, pathao_status, pathao_tracking_url, order_items(name_snapshot, size_snapshot, color_snapshot, sku_snapshot, image_snapshot, price_snapshot, qty, product_id, products(slug))",
+        "id, order_number, customer_name, address, area, district, subtotal_bdt, delivery_fee_bdt, discount_bdt, total_bdt, status, payment_method, payment_status, created_at, courier, courier_data, pathao_consignment_id, pathao_city_name, pathao_zone_name, pathao_area_name, pathao_status, pathao_tracking_url, order_items(name_snapshot, size_snapshot, color_snapshot, sku_snapshot, image_snapshot, price_snapshot, qty, product_id, custom_design_url, products(slug))",
       )
       .eq("id", data.id)
       .maybeSingle();
@@ -628,6 +628,9 @@ export const getOrder = createServerFn({ method: "GET" })
       payment_method: order.payment_method,
       payment_status: order.payment_status,
       created_at: order.created_at,
+      courier: (order as any).courier ?? null,
+      courier_data: (order as any).courier_data ?? null,
+      pathao_consignment_id: order.pathao_consignment_id,
       pathao_city_name: order.pathao_city_name,
       pathao_zone_name: order.pathao_zone_name,
       pathao_area_name: order.pathao_area_name,
