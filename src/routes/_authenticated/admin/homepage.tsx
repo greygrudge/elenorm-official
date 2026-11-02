@@ -18,7 +18,7 @@
  *  - Confirm dialog instead of native confirm()
  */
 import { createFileRoute } from "@tanstack/react-router";
-import { adminErrorComponent } from "@/components/patterns/admin/AdminRouteBoundary";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -119,6 +119,7 @@ export const Route = createFileRoute("/_authenticated/admin/homepage")({
   }),
   component: HomepageBlocksAdmin,
   errorComponent: adminErrorComponent("Homepage sections"),
+  notFoundComponent: AdminNotFound,
 });
 
 type BlockCategory = "products" | "media" | "conversion" | "content";

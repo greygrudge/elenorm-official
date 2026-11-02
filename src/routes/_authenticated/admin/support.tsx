@@ -99,6 +99,8 @@ export const Route = createFileRoute("/_authenticated/admin/support")({
     meta: [{ title: "Support Chat — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: SupportPage,
+  errorComponent: adminErrorComponent("support chat"),
+  notFoundComponent: AdminNotFound,
 });
 
 function SupportPage() {

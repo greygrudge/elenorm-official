@@ -36,6 +36,8 @@ export const Route = createFileRoute("/_authenticated/admin/api-keys")({
     meta: [{ title: "API Keys — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: ApiKeysPage,
+  errorComponent: adminErrorComponent("API keys"),
+  notFoundComponent: AdminNotFound,
 });
 
 const DESCRIPTIONS: Record<string, string> = {

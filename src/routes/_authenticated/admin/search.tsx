@@ -51,6 +51,8 @@ export const Route = createFileRoute("/_authenticated/admin/search")({
     meta: [{ title: "Search — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: SearchAdminPage,
+  errorComponent: adminErrorComponent("search settings"),
+  notFoundComponent: AdminNotFound,
 });
 
 type Tab = "synonyms" | "pinned" | "blocked" | "boosts" | "analytics";

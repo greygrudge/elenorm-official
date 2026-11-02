@@ -41,6 +41,8 @@ export const Route = createFileRoute("/_authenticated/admin/backups")({
     meta: [{ title: "Backup Center — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: BackupsPage,
+  errorComponent: adminErrorComponent("backups"),
+  notFoundComponent: AdminNotFound,
 });
 
 type Tab = "exports" | "export" | "storage" | "migrate" | "restore";

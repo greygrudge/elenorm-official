@@ -11,6 +11,7 @@
  * Admin-only. Protected by the _authenticated layout.
  */
 import { createFileRoute } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -60,6 +61,8 @@ export const Route = createFileRoute("/_authenticated/admin/features")({
     meta: [{ title: "Feature Flags — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: FeaturesPage,
+  errorComponent: adminErrorComponent("feature flags"),
+  notFoundComponent: AdminNotFound,
 });
 
 const CATEGORY_ORDER = ["storefront", "checkout", "ai", "crm", "admin", "auth", "general"];

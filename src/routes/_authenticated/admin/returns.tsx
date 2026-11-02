@@ -143,7 +143,14 @@ function ReturnsPage() {
                 rows={2}
                 className="mt-3 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
               />
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStatus(r.id, r.status)}
+                  className="border border-foreground bg-foreground px-3 py-1.5 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90"
+                >
+                  Save note
+                </button>
                 {STATUSES.map((s) => (
                   <button
                     key={s}

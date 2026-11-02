@@ -26,6 +26,8 @@ export const Route = createFileRoute("/_authenticated/admin/rules")({
     meta: [{ title: "Automation Rules — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: RulesPage,
+  errorComponent: adminErrorComponent("automation rules"),
+  notFoundComponent: AdminNotFound,
 });
 
 const TRIGGERS = [

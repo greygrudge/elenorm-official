@@ -28,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/admin/pathao")({
     meta: [{ title: "Pathao Delivery — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: PathaoSettingsPage,
+  errorComponent: adminErrorComponent("Pathao settings"),
+  notFoundComponent: AdminNotFound,
 });
 
 const DEFAULTS: any = {

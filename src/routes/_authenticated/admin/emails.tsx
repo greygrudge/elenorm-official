@@ -43,6 +43,8 @@ export const Route = createFileRoute("/_authenticated/admin/emails")({
     meta: [{ title: "Emails — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: EmailsAdminPage,
+  errorComponent: adminErrorComponent("emails"),
+  notFoundComponent: AdminNotFound,
 });
 
 type Tab = "log" | "templates" | "broadcast" | "providers" | "quota" | "test" | "settings";

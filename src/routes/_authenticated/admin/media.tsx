@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Plus, Search, Trash2, Tag as TagIcon } from "lucide-react";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin/AdminPageHeader";
-import { adminErrorComponent } from "@/components/patterns/admin/AdminRouteBoundary";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { AdminEmptyState } from "@/components/patterns/admin/AdminEmptyState";
 import {
   listCmsMedia,
@@ -36,6 +36,7 @@ export const Route = createFileRoute("/_authenticated/admin/media")({
     ],
   }),
   errorComponent: adminErrorComponent("Media library"),
+  notFoundComponent: AdminNotFound,
   component: MediaLibraryPage,
 });
 

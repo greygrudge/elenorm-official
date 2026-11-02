@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/admin/newsletter")({
     meta: [{ title: "Newsletter — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: NewsletterAdminPage,
+  errorComponent: adminErrorComponent("newsletter"),
+  notFoundComponent: AdminNotFound,
 });
 
 type Row = { id: string; email: string; source: string | null; created_at: string };

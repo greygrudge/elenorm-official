@@ -17,6 +17,7 @@
  * live order data, emits models and mounts `DocumentView`.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -86,6 +87,8 @@ export const Route = createFileRoute("/_authenticated/admin/orders/$id/invoice")
     meta: [{ title: "Order document — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: OrderDocumentPage,
+  errorComponent: adminErrorComponent("order document"),
+  notFoundComponent: AdminNotFound,
 });
 
 function OrderDocumentPage() {

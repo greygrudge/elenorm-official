@@ -5,6 +5,7 @@
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
 import { createFileRoute } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -17,6 +18,8 @@ export const Route = createFileRoute("/_authenticated/admin/ai/history")({
     meta: [{ title: "AI History — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: HistoryPage,
+  errorComponent: adminErrorComponent("AI history"),
+  notFoundComponent: AdminNotFound,
 });
 
 function HistoryPage() {

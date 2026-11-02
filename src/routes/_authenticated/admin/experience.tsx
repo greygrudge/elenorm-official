@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Save } from "lucide-react";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin/AdminPageHeader";
-import { adminErrorComponent } from "@/components/patterns/admin/AdminRouteBoundary";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import {
   getExperienceSettingsAdmin,
   saveExperienceSettings,
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/admin/experience")({
     ],
   }),
   errorComponent: adminErrorComponent("Experience settings"),
+  notFoundComponent: AdminNotFound,
   component: ExperiencePage,
 });
 

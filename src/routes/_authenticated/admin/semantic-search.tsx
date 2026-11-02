@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/admin/semantic-search")({
     meta: [{ title: "Semantic Search — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: SemanticSearchPage,
+  errorComponent: adminErrorComponent("semantic search"),
+  notFoundComponent: AdminNotFound,
 });
 
 function SemanticSearchPage() {

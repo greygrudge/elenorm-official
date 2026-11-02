@@ -55,6 +55,8 @@ export const Route = createFileRoute("/_authenticated/admin/notifications")({
     meta: [{ title: "Notifications — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: NotificationsPage,
+  errorComponent: adminErrorComponent("notifications"),
+  notFoundComponent: AdminNotFound,
 });
 
 type Category = "access" | "business" | "system";
@@ -435,7 +437,10 @@ function NotificationsPage() {
 
   const testMut = useMutation({
     mutationFn: () => test(),
-    onSuccess: (r) => toast.success(`Sent to ${r.sent} device(s), ${r.failed} failed`),
+    onSuccess: (r) => {
+      toast.success(`Sent to ${r.sent} device(s), ${r.failed} failed`);
+      qc.invalidateQueries({ queryKey: ["admin-notif-log"] });
+    },
     onError: (e: any) => toast.error(e.message ?? "Test failed"),
   });
 

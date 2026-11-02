@@ -7,6 +7,7 @@
  * block kinds.
  */
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -65,6 +66,8 @@ export const Route = createFileRoute("/_authenticated/admin/pages/$id")({
     meta: [{ title: "Edit page — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: EditPage,
+  errorComponent: adminErrorComponent("CMS page"),
+  notFoundComponent: AdminNotFound,
 });
 
 type Cfg = Record<string, unknown>;
@@ -201,6 +204,7 @@ function EditPage() {
     try {
       await snap({ data: { page_id: id, note: "Manual snapshot" } });
       toast.success("Snapshot saved");
+      qc.invalidateQueries({ queryKey: ["cms-page-versions", id] });
     } catch (e) {
       toast.error((e as Error).message);
     }

@@ -5,6 +5,7 @@
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +25,8 @@ export const Route = createFileRoute("/_authenticated/admin/products/from-images
     ],
   }),
   component: FromImagesPage,
+  errorComponent: adminErrorComponent("products from images"),
+  notFoundComponent: AdminNotFound,
 });
 
 type ItemStatus = "queued" | "uploading" | "ready" | "generating" | "created" | "error";

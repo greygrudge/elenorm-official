@@ -24,6 +24,8 @@ export const Route = createFileRoute("/_authenticated/admin/promo-codes")({
     meta: [{ title: "Promo Codes — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: PromosPage,
+  errorComponent: adminErrorComponent("promo codes"),
+  notFoundComponent: AdminNotFound,
 });
 
 const BLANK = {

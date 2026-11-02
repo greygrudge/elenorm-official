@@ -5,6 +5,7 @@
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
 import { createFileRoute } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -35,6 +36,8 @@ import {
 export const Route = createFileRoute("/_authenticated/admin/admins")({
   head: () => ({ meta: [{ title: "Staff — ELENORM" }, { name: "robots", content: "noindex" }] }),
   component: StaffPage,
+  errorComponent: adminErrorComponent("staff"),
+  notFoundComponent: AdminNotFound,
 });
 
 const ROLE_OPTIONS: { value: StaffRole; label: string; desc: string }[] = [

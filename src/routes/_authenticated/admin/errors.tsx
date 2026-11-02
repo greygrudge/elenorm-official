@@ -28,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/admin/errors")({
     meta: [{ title: "Errors — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: ErrorsPage,
+  errorComponent: adminErrorComponent("errors"),
+  notFoundComponent: AdminNotFound,
 });
 
 const SEVERITY_STYLE: Record<string, string> = {
@@ -481,7 +483,7 @@ function AnalyzeModal({ incident, onClose }: { incident: Incident; onClose: () =
   const analyze = useServerFn(analyzeErrorIncident);
   const [force, setForce] = useState(false);
   const q = useMutation({
-    mutationFn: () =>
+    mutationFn: (vars?: void | { force?: boolean }) =>
       analyze({
         data: {
           fingerprint: incident.fingerprint,
@@ -494,7 +496,7 @@ function AnalyzeModal({ incident, onClose }: { incident: Incident; onClose: () =
           affectedUsers: incident.users.size,
           affectedRoutes: incident.routes,
           customerFacing: incident.customerFacing,
-          force,
+          force: (vars && typeof vars === "object" && "force" in vars ? vars.force : undefined) ?? force,
         },
       }),
     onError: (e) => toast.error(e instanceof Error ? e.message : "Analyze failed"),
@@ -573,7 +575,7 @@ function AnalyzeModal({ incident, onClose }: { incident: Incident; onClose: () =
                   type="button"
                   onClick={() => {
                     setForce(true);
-                    setTimeout(() => q.mutate(), 0);
+                    q.mutate({ force: true });
                   }}
                   className="border border-border px-3 py-1.5 text-[11px] uppercase tracking-[0.15em] hover:bg-neutral-50"
                 >

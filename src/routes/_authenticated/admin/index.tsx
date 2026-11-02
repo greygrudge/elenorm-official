@@ -8,6 +8,7 @@
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
@@ -40,6 +41,8 @@ import {
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({ meta: [{ title: "Admin — ELENORM" }, { name: "robots", content: "noindex" }] }),
   component: DashboardPage,
+  errorComponent: adminErrorComponent("dashboard"),
+  notFoundComponent: AdminNotFound,
 });
 
 function pct(now: number, prev: number): { text: string; positive: boolean } | null {

@@ -5,6 +5,7 @@
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
 import { createFileRoute } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -41,6 +42,8 @@ export const Route = createFileRoute("/_authenticated/admin/ai/settings")({
     meta: [{ title: "AI Settings — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: AiSettingsPage,
+  errorComponent: adminErrorComponent("AI settings"),
+  notFoundComponent: AdminNotFound,
 });
 
 // Every feature that calls orchestrate(). Keep in sync with AI_FEATURES on the server.

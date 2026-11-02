@@ -12,7 +12,7 @@ import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin/AdminPageHeader";
 import { AdminEmptyState } from "@/components/patterns/admin/AdminEmptyState";
 import { AdminTableSkeleton } from "@/components/patterns/admin/AdminTableSkeleton";
-import { adminErrorComponent } from "@/components/patterns/admin/AdminRouteBoundary";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import {
   listExperiments,
   upsertExperiment,
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/admin/experiments")({
     ],
   }),
   errorComponent: adminErrorComponent("Experiments"),
+  notFoundComponent: AdminNotFound,
   component: Page,
 });
 

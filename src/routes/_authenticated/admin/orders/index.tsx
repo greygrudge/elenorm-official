@@ -141,12 +141,13 @@ function OrdersPage() {
     });
   }
 
-  async function handleBulkDispatch() {
-    if (!selected.size) return;
-    if (!confirm(`Dispatch ${selected.size} order(s) to Pathao?`)) return;
+  async function handleBulkDispatch(idsToDispatch?: string[]) {
+    const targetIds = idsToDispatch ?? Array.from(selected);
+    if (!targetIds.length) return;
+    if (!confirm(`Dispatch ${targetIds.length} order(s) to Pathao?`)) return;
     setDispatching(true);
     try {
-      const r: any = await bulk({ data: { order_ids: Array.from(selected) } });
+      const r: any = await bulk({ data: { order_ids: targetIds } });
       toast.success(`Dispatched ${r.dispatched ?? 0}, skipped ${r.skipped ?? 0}`);
       if (r.error) toast.warning(r.error);
       setSelected(new Set());
@@ -208,8 +209,7 @@ function OrdersPage() {
   }
 
   async function dispatchDay(ids: string[]) {
-    setSelected(new Set(ids));
-    await handleBulkDispatch();
+    await handleBulkDispatch(ids);
   }
 
   return (
@@ -272,7 +272,7 @@ function OrdersPage() {
         <div className="mt-4 flex flex-wrap items-center gap-3 border border-foreground bg-white p-3">
           <span className="text-xs uppercase tracking-[0.15em]">{selected.size} selected</span>
           <button
-            onClick={handleBulkDispatch}
+            onClick={() => handleBulkDispatch()}
             disabled={dispatching}
             className="ml-auto bg-foreground px-4 py-2 text-xs uppercase tracking-[0.15em] text-background disabled:opacity-50"
           >

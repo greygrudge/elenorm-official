@@ -5,6 +5,7 @@
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -18,6 +19,8 @@ export const Route = createFileRoute("/_authenticated/admin/products/import")({
     meta: [{ title: "Import Products — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: ImportPage,
+  errorComponent: adminErrorComponent("product import"),
+  notFoundComponent: AdminNotFound,
 });
 
 type Row = {

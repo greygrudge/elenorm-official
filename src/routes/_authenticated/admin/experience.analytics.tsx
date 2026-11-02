@@ -10,7 +10,7 @@ import { useState, useMemo } from "react";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin/AdminPageHeader";
 import { AdminEmptyState } from "@/components/patterns/admin/AdminEmptyState";
-import { adminErrorComponent } from "@/components/patterns/admin/AdminRouteBoundary";
+import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { AdminTableSkeleton } from "@/components/patterns/admin/AdminTableSkeleton";
 import { getCxpAnalytics } from "@/lib/cms/analytics.functions";
 
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/admin/experience/analytics
     ],
   }),
   errorComponent: adminErrorComponent("Experience analytics"),
+  notFoundComponent: AdminNotFound,
   component: Page,
 });
 

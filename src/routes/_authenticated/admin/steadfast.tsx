@@ -23,6 +23,8 @@ export const Route = createFileRoute("/_authenticated/admin/steadfast")({
     ],
   }),
   component: SteadfastAdminPage,
+  errorComponent: adminErrorComponent("Steadfast settings"),
+  notFoundComponent: AdminNotFound,
 });
 
 function SteadfastAdminPage() {

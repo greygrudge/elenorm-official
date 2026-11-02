@@ -35,6 +35,8 @@ export const Route = createFileRoute("/_authenticated/admin/trust-badges")({
     meta: [{ title: "Trust Badges — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: TrustBadgesAdminPage,
+  errorComponent: adminErrorComponent("trust badges"),
+  notFoundComponent: AdminNotFound,
 });
 
 const LOCATIONS: TrustBadgeLocation[] = ["homepage", "product", "cart", "checkout", "footer"];

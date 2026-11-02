@@ -15,6 +15,8 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/admin/account")({
   head: () => ({ meta: [{ title: "Account — ELENORM" }, { name: "robots", content: "noindex" }] }),
   component: AccountPage,
+  errorComponent: adminErrorComponent("account"),
+  notFoundComponent: AdminNotFound,
 });
 
 function AccountPage() {

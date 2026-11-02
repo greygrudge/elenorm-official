@@ -33,6 +33,8 @@ export const Route = createFileRoute("/_authenticated/admin/pages")({
     meta: [{ title: "Pages — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: PagesAdmin,
+  errorComponent: adminErrorComponent("pages"),
+  notFoundComponent: AdminNotFound,
 });
 
 function PagesAdmin() {
