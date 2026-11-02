@@ -6,7 +6,7 @@
  * the URL, the page's <head> tags, and the component to render.
  */
 import { RouteErrorFallback, RouteNotFoundFallback } from "@/components/route-fallbacks";
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query";
@@ -30,6 +30,34 @@ import {
   getDeviceFingerprint,
 } from "@/lib/security/device-signals";
 
+/** Bangladesh phone number sanitization and live validation */
+function sanitizeBDPhone(val: string): string {
+  let cleaned = val.replace(/[^\d+]/g, "");
+  if (cleaned.startsWith("+880")) cleaned = cleaned.slice(3);
+  else if (cleaned.startsWith("+88")) cleaned = cleaned.slice(3);
+  else if (cleaned.startsWith("880")) cleaned = cleaned.slice(2);
+  else if (cleaned.startsWith("+")) cleaned = cleaned.slice(1);
+  return cleaned.slice(0, 11);
+}
+
+function getBDPhoneValidation(num: string): { isValid: boolean; message?: string } {
+  const trimmed = num.trim();
+  if (!trimmed) return { isValid: false, message: "Phone number is required." };
+  if (!trimmed.startsWith("01")) {
+    return { isValid: false, message: "Must start with 01 (e.g. 017XXXXXXXX)" };
+  }
+  if (trimmed.length < 11) {
+    return { isValid: false, message: `Entering BD mobile number: ${trimmed.length}/11 digits` };
+  }
+  if (trimmed.length === 11) {
+    const op = trimmed[2];
+    if (!["3", "4", "5", "6", "7", "8", "9"].includes(op)) {
+      return { isValid: false, message: "Invalid mobile prefix: must be 013–019 (GP, Robi, BL, Teletalk)" };
+    }
+    return { isValid: true };
+  }
+  return { isValid: false, message: "Bangladesh phone numbers have exactly 11 digits" };
+}
 
 /** Random per-attempt key used to make order placement idempotent. */
 function newSubmissionKey(): string {
@@ -88,6 +116,16 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const { items: cartItems, subtotal: cartSubtotal, clear, hydrated } = useCart();
   const navigate = useNavigate();
+  const router = useRouter();
+
+  // Pre-warm and prefetch the order confirmation route chunk so navigation after placement is instant
+  useEffect(() => {
+    try {
+      router.preloadRoute({ to: "/order/$id", params: { id: "prefetch" } }).catch(() => {});
+    } catch {
+      /* best-effort prefetch */
+    }
+  }, [router]);
   const placeOrder = useServerFn(createOrder);
   const subscribeNewsletterFn = useServerFn(subscribeNewsletter);
   const saveProfileFn = useServerFn(updateMyProfile);
@@ -389,8 +427,10 @@ function CheckoutPage() {
       errs.terms = "Please accept the Terms and Shipping & Returns policy to continue.";
     if (name.trim().length < 2) errs.name = "Please enter your full name.";
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) errs.email = "Please enter a valid email address.";
-    if (!/^[\d+\-\s]{10,20}$/.test(phone.trim()))
-      errs.phone = "Please enter a valid phone number (10–20 digits).";
+    const phoneCheck = getBDPhoneValidation(phone);
+    if (!phoneCheck.isValid) {
+      errs.phone = phoneCheck.message || "Please enter a valid 11-digit Bangladesh phone number (01XXXXXXXXX).";
+    }
     if (address.trim().length < 8) errs.address = "Please enter your full delivery address.";
     if (!pathaoAddr.city_id || !pathaoAddr.zone_id)
       errs.destination = "Please select your delivery city and zone.";
@@ -417,6 +457,7 @@ function CheckoutPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return; // Strict idempotency guard against double-clicks
     if (activeItems.length === 0) {
       toast.error("Your cart is empty.");
       return;
@@ -621,24 +662,43 @@ function CheckoutPage() {
                 />
               </Field>
             </div>
-            <Field label="Phone number" required error={errors.phone} htmlFor="checkout-phone">
-              <input
-                id="checkout-phone"
-                type="tel"
-                autoComplete="tel"
-                value={phone}
-                onChange={(e) => {
-                  setPhone(e.target.value);
-                  clearError("phone");
-                }}
-                inputMode="tel"
-                maxLength={20}
-                className="form-input"
-                placeholder="017XXXXXXXX"
-                aria-invalid={!!errors.phone}
-                aria-describedby={errors.phone ? "checkout-phone-error" : undefined}
-                required
-              />
+            <Field label="Phone number (Bangladesh)" required error={errors.phone} htmlFor="checkout-phone">
+              <div className="relative">
+                <input
+                  id="checkout-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => {
+                    const formatted = sanitizeBDPhone(e.target.value);
+                    setPhone(formatted);
+                    clearError("phone");
+                  }}
+                  inputMode="numeric"
+                  maxLength={11}
+                  className="form-input pr-24"
+                  placeholder="017XXXXXXXX"
+                  aria-invalid={!!errors.phone}
+                  aria-describedby={errors.phone ? "checkout-phone-error" : undefined}
+                  required
+                />
+                <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                  {phone.length === 11 && getBDPhoneValidation(phone).isValid ? (
+                    <span className="flex items-center gap-1 border border-foreground bg-neutral-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-foreground">
+                      <Check size={10} strokeWidth={2.5} /> Valid BD
+                    </span>
+                  ) : phone.length > 0 ? (
+                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                      {phone.length}/11 digits
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              {!errors.phone && phone.length > 0 && !getBDPhoneValidation(phone).isValid && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {getBDPhoneValidation(phone).message}
+                </p>
+              )}
             </Field>
             <Field label="Full address" required error={errors.address} htmlFor="checkout-address">
               <textarea
@@ -723,8 +783,10 @@ function CheckoutPage() {
                   return (
                     <label
                       key={m.id}
-                      className={`cursor-pointer border p-4 transition-opacity ${
-                        active ? "border-foreground" : "border-border"
+                      className={`relative flex cursor-pointer flex-col justify-between border p-4 transition-colors ${
+                        active
+                          ? "border-foreground bg-neutral-50 ring-1 ring-foreground"
+                          : "border-border bg-white hover:border-neutral-400 hover:bg-neutral-50/50"
                       }`}
                     >
                       <input
@@ -738,11 +800,45 @@ function CheckoutPage() {
                         }}
                         className="sr-only"
                       />
-                      <span className="block text-sm font-medium">{m.name}</span>
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium">{m.name}</span>
+                          <span
+                            className={`flex size-4 shrink-0 items-center justify-center border transition-colors ${
+                              active ? "border-foreground bg-foreground" : "border-border bg-white"
+                            }`}
+                          >
+                            {active && <span className="size-1.5 bg-background" />}
+                          </span>
+                        </div>
+                        {m.code === "cod" && (
+                          <div className="mt-2.5 space-y-1">
+                            <span className="inline-block border border-border bg-white px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-foreground">
+                              Inspect on delivery before paying
+                            </span>
+                            <p className="text-[11px] text-muted-foreground">
+                              Zero advance payment. Pay in cash to the courier at your doorstep.
+                            </p>
+                          </div>
+                        )}
+                        {(m.code === "bkash" || m.code === "nagad") && (
+                          <div className="mt-2.5 space-y-1">
+                            <span className="inline-block border border-border bg-white px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-foreground">
+                              Mobile Banking Transfer
+                            </span>
+                            <p className="text-[11px] text-muted-foreground">
+                              Send money to merchant number &amp; enter Transaction ID below.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
                       {m.recommended && (
-                        <span className="mt-1 inline-block text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
-                          Recommended
-                        </span>
+                        <div className="mt-3 border-t border-border/60 pt-2">
+                          <span className="inline-block text-[10px] font-medium uppercase tracking-[0.18em] text-foreground">
+                            ★ Recommended
+                          </span>
+                        </div>
                       )}
                     </label>
                   );
@@ -994,7 +1090,7 @@ function CheckoutPage() {
               className="btn-elenorm motion-press motion-focus-ring mt-6 hidden w-full items-center justify-center gap-2 disabled:opacity-50 md:flex"
             >
               {submitting && <Loader2 size={14} className="animate-spin" strokeWidth={2} />}
-              {submitting ? "Placing order…" : "Place Order"}
+              {submitting ? "Securing your order…" : "Place Order"}
             </button>
 
 
@@ -1032,11 +1128,39 @@ function CheckoutPage() {
               className="btn-elenorm motion-press motion-focus-ring flex flex-1 items-center justify-center gap-2 disabled:opacity-50"
             >
               {submitting && <Loader2 size={14} className="animate-spin" strokeWidth={2} />}
-              {submitting ? "Placing…" : "Place Order"}
+              {submitting ? "Securing…" : "Place Order"}
             </button>
 
           </div>
         </div>
+
+        {/* Reassuring Order Placement Processing Modal */}
+        {submitting && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="processing-modal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          >
+            <div className="w-full max-w-md border border-neutral-800 bg-white p-8 text-center text-foreground shadow-2xl">
+              <div className="mx-auto flex size-12 items-center justify-center border border-foreground bg-neutral-50">
+                <Loader2 className="size-6 animate-spin text-foreground" strokeWidth={2} />
+              </div>
+              <h2 id="processing-modal-title" className="mt-5 text-xl font-medium tracking-tight">
+                Securing your order…
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                Reserving items from inventory and finalizing your order confirmation. Please do not refresh or close this window.
+              </p>
+              <div className="mt-6 border-t border-border pt-4">
+                <div className="flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <span className="size-2 animate-ping bg-foreground" />
+                  <span>Submitting order details…</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
       <Footer />
       <style>{`

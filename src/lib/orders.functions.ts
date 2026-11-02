@@ -100,31 +100,33 @@ export const createOrder = createServerFn({ method: "POST" })
       if (existing) return { id: existing.id, order_number: existing.order_number };
     }
 
-    // 5 checkout attempts per IP per minute, 20 per hour.
-    const okMinute = await checkRateLimit(`checkout:ip:${ip}:60`, 5, 60);
-    const okHour = await checkRateLimit(`checkout:ip:${ip}:3600`, 20, 3600);
+    // 5 checkout attempts per IP per minute, 20 per hour (checked concurrently).
+    const [okMinute, okHour] = await Promise.all([
+      checkRateLimit(`checkout:ip:${ip}:60`, 5, 60),
+      checkRateLimit(`checkout:ip:${ip}:3600`, 20, 3600),
+    ]);
     if (!okMinute || !okHour) {
       throw new Error("Too many checkout attempts. Please wait a moment and try again.");
     }
 
-    const { data: cfgRow } = await supabaseAdmin
+    // Consolidated site settings read: fetch all relevant config keys in a single round-trip
+    const { data: settingsRows } = await supabaseAdmin
       .from("site_settings")
-      .select("value")
-      .eq("key", "delivery")
-      .maybeSingle();
-    const cfg = { ...DEFAULT_DELIVERY, ...((cfgRow?.value as any) ?? {}) };
+      .select("key, value")
+      .in("key", ["delivery", "integrations", "store", "low_stock_threshold", "analytics"]);
+
+    const settingsMap = new Map((settingsRows ?? []).map((r: any) => [r.key, r.value]));
+    const cfg = { ...DEFAULT_DELIVERY, ...((settingsMap.get("delivery") as any) ?? {}) };
+    const intFlags: any = settingsMap.get("integrations") ?? {};
+    const store: any = settingsMap.get("store") ?? {};
+    const analyticsCfg: any = settingsMap.get("analytics") ?? {};
+    const legacyThresholdVal = settingsMap.get("low_stock_threshold") as any;
 
     // Optional disposable-email block (feature-flagged, silent on API failure).
     try {
-      const { data: intRow } = await supabaseAdmin
-        .from("site_settings")
-        .select("value")
-        .eq("key", "integrations")
-        .maybeSingle();
-      const flags: any = intRow?.value ?? {};
       const { isFlagOn } = await import("./feature-flags.server");
       const flagOn = await isFlagOn("disposable_email_block");
-      if (flagOn && flags.block_disposable_email !== false) {
+      if (flagOn && intFlags.block_disposable_email !== false) {
         const { isDisposableEmail } = await import("./free-apis.functions");
         if (await isDisposableEmail(data.email)) {
           throw new Error("Disposable email addresses are not allowed. Please use a real email.");
@@ -181,12 +183,6 @@ export const createOrder = createServerFn({ method: "POST" })
 
     // Store rules (Admin → Settings → Store & Invoicing) are enforced here so
     // the client UI limits cannot be bypassed by a crafted request.
-    const { data: storeRow } = await supabaseAdmin
-      .from("site_settings")
-      .select("value")
-      .eq("key", "store")
-      .maybeSingle();
-    const store: any = storeRow?.value ?? {};
     const maxQty = Number(store.max_qty_per_item ?? 0);
     if (maxQty > 0) {
       for (const [, q] of qtyByVariant) {
@@ -351,94 +347,37 @@ export const createOrder = createServerFn({ method: "POST" })
       throw new Error(iErr.message);
     }
 
-    // Authenticity / fraud assessment. FLAG ONLY: it writes risk_score,
-    // risk_level and risk_factors onto the order for staff review and never
-    // blocks, holds or cancels the customer's order.
-    try {
-      const { assessOrderAuthenticity } = await import("./security/authenticity.server");
-      await assessOrderAuthenticity(order.id);
-    } catch {
-      /* never break checkout */
-    }
-
-
-    // Atomic stock decrement via SECURITY DEFINER function. The RPC locks the
-    // variant row and raises `insufficient_stock` when the units are gone, so
-    // this — not the earlier read-only check — is what actually prevents
-    // overselling under concurrent checkouts.
-    for (const li of lineItems) {
-      const { error: sErr } = await supabaseAdmin.rpc("adjust_variant_stock", {
-        _variant_id: li.variant.id,
-        _delta: -li.qty,
-        _reason: "order",
-        _order_id: order.id,
-        _note: order.order_number,
-        _allow_backorder: false,
-      });
-      if (sErr) {
-        // Someone bought the last units between our stock read and this write.
-        // Undo every hold taken for this order, then remove the order so the
-        // customer isn't charged for something we can't ship.
-        const { releaseOrderStock } = await import("./order-stock.server");
-        await releaseOrderStock(order.id, `rollback ${order.order_number}`);
-        await supabaseAdmin.from("promo_redemptions").delete().eq("order_id", order.id);
-        await supabaseAdmin.from("order_items").delete().eq("order_id", order.id);
-        await supabaseAdmin.from("orders").delete().eq("id", order.id);
-        const insufficient = /insufficient_stock/i.test(sErr.message);
-        throw new Error(
-          insufficient
-            ? `Sorry — ${li.variant.products!.name} (${li.variant.size}) just sold out. Please adjust your cart and try again.`
-            : "We couldn't reserve your items. Please try again.",
-        );
-      }
-    }
-
-    // Low-stock trigger — fire an admin push (business) for any variant that
-    // is now at or below the configured threshold. Debounced per-variant so
-    // repeat orders on the same SKU don't spam admins.
-    try {
-      // Threshold lives in Settings → Store & Invoicing; the legacy top-level
-      // `low_stock_threshold` key is still honoured as a fallback.
-      const { data: thresholdRows } = await supabaseAdmin
-        .from("site_settings")
-        .select("key, value")
-        .in("key", ["store", "low_stock_threshold"]);
-      const storeVal = (thresholdRows ?? []).find((r: any) => r.key === "store")?.value as any;
-      const legacyVal = (thresholdRows ?? []).find((r: any) => r.key === "low_stock_threshold")
-        ?.value as any;
-      const threshold = Math.max(
-        0,
-        Number(storeVal?.low_stock_threshold ?? legacyVal ?? 5) || 5,
+    // Atomic stock decrement via SECURITY DEFINER function executed concurrently
+    // across line item variants.
+    const stockResults = await Promise.all(
+      Array.from(qtyByVariant.entries()).map(async ([variantId, qty]) => {
+        const { error: sErr } = await supabaseAdmin.rpc("adjust_variant_stock", {
+          _variant_id: variantId,
+          _delta: -qty,
+          _reason: "order",
+          _order_id: order.id,
+          _note: order.order_number,
+          _allow_backorder: false,
+        });
+        return { variantId, error: sErr };
+      }),
+    );
+    const failedStock = stockResults.find((r) => r.error);
+    if (failedStock) {
+      const { releaseOrderStock } = await import("./order-stock.server");
+      await releaseOrderStock(order.id, `rollback ${order.order_number}`);
+      await supabaseAdmin.from("promo_redemptions").delete().eq("order_id", order.id);
+      await supabaseAdmin.from("order_items").delete().eq("order_id", order.id);
+      await supabaseAdmin.from("orders").delete().eq("id", order.id);
+      const insufficient = /insufficient_stock/i.test(failedStock.error!.message);
+      const failedVariant = variants.find((v) => v.id === failedStock.variantId);
+      const name = failedVariant?.products?.name ?? "An item";
+      const size = failedVariant?.size ? ` (${failedVariant.size})` : "";
+      throw new Error(
+        insufficient
+          ? `Sorry — ${name}${size} just sold out. Please adjust your cart and try again.`
+          : "We couldn't reserve your items. Please try again.",
       );
-      const variantIds = lineItems.map((li) => li.variant.id);
-      const { data: afterRows } = await supabaseAdmin
-        .from("product_variants")
-        .select("id, product_id, size, color, stock, products(name)")
-        .in("id", variantIds);
-      const lowVariants = (afterRows ?? []).filter(
-        (v: any) => typeof v.stock === "number" && v.stock <= threshold,
-      );
-      if (lowVariants.length > 0) {
-        const { sendNotification } = await import("./notifications.server");
-        for (const v of lowVariants as any[]) {
-          const label = [v.size, v.color].filter(Boolean).join(" / ");
-          const pname = v.products?.name ?? "Product";
-          await sendNotification({
-            category: "business",
-            event_type: "inventory.low_stock",
-            title: v.stock <= 0 ? `Out of stock · ${pname}` : `Low stock · ${pname}`,
-            body: `${label ? label + " · " : ""}${v.stock} left (threshold ${threshold})`,
-            url: `/admin/products/${v.product_id}`,
-            tag: `low_stock:${v.id}`,
-            debounce_key: `low_stock:${v.id}`,
-            debounce_window_seconds: 3600,
-            debounce_summary: `${pname} restocking alert fired {count} times in the last hour.`,
-            meta: { variant_id: v.id, product_id: v.product_id, stock: v.stock, threshold },
-          });
-        }
-      }
-    } catch (e) {
-      console.warn("[order] low-stock push skipped:", (e as Error).message);
     }
 
     if (promoId) {
@@ -458,128 +397,191 @@ export const createOrder = createServerFn({ method: "POST" })
       }
     }
 
-    // Close any open abandoned-cart record for this shopper so the recovery
-    // batch can never email someone who has already converted.
-    try {
-      const { markCartRecovered } = await import("./abandoned-cart.server");
-      await markCartRecovered(data.email, order.id);
-    } catch (e) {
-      console.warn("[order] abandoned-cart close skipped:", (e as Error).message);
-    }
+    // NON-BLOCKING ASYNCHRONOUS BACKGROUND JOBS:
+    // Decouple all third-party network APIs, emails, push alerts, and CAPI tracking
+    // so the server returns the order ID in sub-second latency (<500ms).
+    const backgroundJobs = Promise.allSettled([
+      // 1. Authenticity / fraud assessment (writes risk score to order, never blocks)
+      (async () => {
+        try {
+          const { assessOrderAuthenticity } = await import("./security/authenticity.server");
+          await assessOrderAuthenticity(order.id);
+        } catch (e) {
+          console.warn("[order bg] authenticity assessment skipped:", (e as Error).message);
+        }
+      })(),
 
-    // Fire-and-forget order confirmation email (never blocks the response)
-    try {
-      const { sendEmail, tplOrderConfirmation } = await import("./email.server");
-      const t = await tplOrderConfirmation({
-        order_number: order.order_number,
-        customer_name: data.customer_name,
-        subtotal_bdt: subtotal,
-        delivery_fee_bdt: deliveryFee,
-        discount_bdt: discount,
-        total_bdt: total,
-        payment_method: data.payment_method,
-        items: lineItems.map((li) => ({
-          name_snapshot: li.variant.products!.name,
-          size_snapshot: li.variant.size,
-          qty: li.qty,
-          price_snapshot: li.price,
-        })),
-      });
-      await sendEmail({
-        to: data.email,
-        subject: t.subject,
-        html: t.html,
-        event: "order_confirmed",
-        order_id: order.id,
-        triggered_by: "checkout",
-      });
-    } catch (e) {
-      console.warn("[order] confirmation email skipped:", (e as Error).message);
-    }
+      // 2. Low-stock trigger & notification
+      (async () => {
+        try {
+          const threshold = Math.max(
+            0,
+            Number(store?.low_stock_threshold ?? legacyThresholdVal ?? 5) || 5,
+          );
+          const vIds = lineItems.map((li) => li.variant.id);
+          const { data: afterRows } = await supabaseAdmin
+            .from("product_variants")
+            .select("id, product_id, size, color, stock, products(name)")
+            .in("id", vIds);
+          const lowVariants = (afterRows ?? []).filter(
+            (v: any) => typeof v.stock === "number" && v.stock <= threshold,
+          );
+          if (lowVariants.length > 0) {
+            const { sendNotification } = await import("./notifications.server");
+            for (const v of lowVariants as any[]) {
+              const label = [v.size, v.color].filter(Boolean).join(" / ");
+              const pname = v.products?.name ?? "Product";
+              await sendNotification({
+                category: "business",
+                event_type: "inventory.low_stock",
+                title: v.stock <= 0 ? `Out of stock · ${pname}` : `Low stock · ${pname}`,
+                body: `${label ? label + " · " : ""}${v.stock} left (threshold ${threshold})`,
+                url: `/admin/products/${v.product_id}`,
+                tag: `low_stock:${v.id}`,
+                debounce_key: `low_stock:${v.id}`,
+                debounce_window_seconds: 3600,
+                debounce_summary: `${pname} restocking alert fired {count} times in the last hour.`,
+                meta: { variant_id: v.id, product_id: v.product_id, stock: v.stock, threshold },
+              });
+            }
+          }
+        } catch (e) {
+          console.warn("[order bg] low-stock check skipped:", (e as Error).message);
+        }
+      })(),
 
-    // Fire-and-forget admin push notification (business category)
-    try {
-      const { sendNotification } = await import("./notifications.server");
-      await sendNotification({
-        category: "business",
-        event_type: "order.created",
-        title: `New order · ${order.order_number}`,
-        body: `${data.customer_name} · ৳${total} · ${lineItems.reduce((n, li) => n + li.qty, 0)} item(s) · ${data.area === "dhaka" ? "Dhaka" : "Outside Dhaka"}`,
-        url: `/admin/orders/${order.id}`,
-        tag: order.order_number,
-        meta: { order_id: order.id, order_number: order.order_number, total_bdt: total },
-      });
-    } catch (e) {
-      console.warn("[order] admin push skipped:", (e as Error).message);
-    }
+      // 3. Mark abandoned-cart record recovered
+      (async () => {
+        try {
+          const { markCartRecovered } = await import("./abandoned-cart.server");
+          await markCartRecovered(data.email, order.id);
+        } catch (e) {
+          console.warn("[order bg] abandoned-cart close skipped:", (e as Error).message);
+        }
+      })(),
 
-    // Fire-and-forget admin email notification
-    try {
-      const { notifyAdminsOrderPlaced } = await import("./email.server");
-      await notifyAdminsOrderPlaced({
-        order_number: order.order_number,
-        order_id: order.id,
-        customer_name: data.customer_name,
-        email: data.email,
-        phone: data.phone,
-        address: data.address,
-        district: (data as any).district ?? null,
-        area: data.area,
-        payment_method: data.payment_method,
-        payment_status: null,
-        transaction_number: (data as any).transaction_number ?? null,
-        subtotal_bdt: subtotal,
-        discount_bdt: discount,
-        delivery_fee_bdt: deliveryFee,
-        total_bdt: total,
-        customer_notes: (data as any).customer_notes ?? null,
-        items: lineItems.map((li) => ({
-          name_snapshot: li.variant.products!.name,
-          size_snapshot: li.variant.size,
-          qty: li.qty,
-          price_snapshot: li.price,
-        })),
-        admin_url: `https://www.elenormbd.shop/admin/orders/${order.id}`,
-      });
-    } catch (e) {
-      console.warn("[order] admin email skipped:", (e as Error).message);
-    }
+      // 4. Customer order confirmation email
+      (async () => {
+        try {
+          const { sendEmail, tplOrderConfirmation } = await import("./email.server");
+          const t = await tplOrderConfirmation({
+            order_number: order.order_number,
+            customer_name: data.customer_name,
+            subtotal_bdt: subtotal,
+            delivery_fee_bdt: deliveryFee,
+            discount_bdt: discount,
+            total_bdt: total,
+            payment_method: data.payment_method,
+            items: lineItems.map((li) => ({
+              name_snapshot: li.variant.products!.name,
+              size_snapshot: li.variant.size,
+              qty: li.qty,
+              price_snapshot: li.price,
+            })),
+          });
+          await sendEmail({
+            to: data.email,
+            subject: t.subject,
+            html: t.html,
+            event: "order_confirmed",
+            order_id: order.id,
+            triggered_by: "checkout",
+          });
+        } catch (e) {
+          console.warn("[order bg] confirmation email skipped:", (e as Error).message);
+        }
+      })(),
 
-    // Fire-and-forget server-side Meta Purchase (Conversions API). Shares the
-    // deterministic `purchase.<order id>` event id with the browser pixel, so
-    // Meta deduplicates the pair — the conversion still lands when the
-    // shopper's browser requests to Meta are blocked or the tab closes early.
+      // 5. Admin push notification (business category)
+      (async () => {
+        try {
+          const { sendNotification } = await import("./notifications.server");
+          await sendNotification({
+            category: "business",
+            event_type: "order.created",
+            title: `New order · ${order.order_number}`,
+            body: `${data.customer_name} · ৳${total} · ${lineItems.reduce((n, li) => n + li.qty, 0)} item(s) · ${data.area === "dhaka" ? "Dhaka" : "Outside Dhaka"}`,
+            url: `/admin/orders/${order.id}`,
+            tag: order.order_number,
+            meta: { order_id: order.id, order_number: order.order_number, total_bdt: total },
+          });
+        } catch (e) {
+          console.warn("[order bg] admin push skipped:", (e as Error).message);
+        }
+      })(),
+
+      // 6. Admin email notification
+      (async () => {
+        try {
+          const { notifyAdminsOrderPlaced } = await import("./email.server");
+          await notifyAdminsOrderPlaced({
+            order_number: order.order_number,
+            order_id: order.id,
+            customer_name: data.customer_name,
+            email: data.email,
+            phone: data.phone,
+            address: data.address,
+            district: (data as any).district ?? null,
+            area: data.area,
+            payment_method: data.payment_method,
+            payment_status: null,
+            transaction_number: (data as any).transaction_number ?? null,
+            subtotal_bdt: subtotal,
+            discount_bdt: discount,
+            delivery_fee_bdt: deliveryFee,
+            total_bdt: total,
+            customer_notes: (data as any).customer_notes ?? null,
+            items: lineItems.map((li) => ({
+              name_snapshot: li.variant.products!.name,
+              size_snapshot: li.variant.size,
+              qty: li.qty,
+              price_snapshot: li.price,
+            })),
+            admin_url: `https://www.elenormbd.shop/admin/orders/${order.id}`,
+          });
+        } catch (e) {
+          console.warn("[order bg] admin email skipped:", (e as Error).message);
+        }
+      })(),
+
+      // 7. Server-side Meta Conversions API (Conversions API / CAPI)
+      (async () => {
+        try {
+          const { mirrorPurchaseToMeta } = await import("./analytics/purchase-capi.server");
+          const pixelId = (analyticsCfg?.meta_pixel_id as string | undefined) ?? null;
+          await mirrorPurchaseToMeta({
+            order_id: order.id,
+            order_number: order.order_number,
+            total_bdt: total,
+            pixel_id: pixelId,
+            cookie_header: req.headers.get("cookie"),
+            event_source_url: "https://www.elenormbd.shop/checkout",
+            customer: {
+              email: data.email,
+              phone: data.phone,
+              name: data.customer_name,
+              city: (data as any).pathao_city_name ?? (data as any).district ?? null,
+              user_id: userId,
+            },
+            items: lineItems.map((li) => ({
+              product_id: li.variant.product_id,
+              qty: li.qty,
+              price: li.price,
+            })),
+          });
+        } catch (e) {
+          console.warn("[order bg] meta purchase mirror skipped:", (e as Error).message);
+        }
+      })(),
+    ]);
+
+    // Hand off to environment waitUntil if present (Vercel Serverless / Edge)
     try {
-      const { mirrorPurchaseToMeta } = await import("./analytics/purchase-capi.server");
-      const { data: aRow } = await supabaseAdmin
-        .from("site_settings")
-        .select("value")
-        .eq("key", "analytics")
-        .maybeSingle();
-      const pixelId = (aRow?.value as any)?.meta_pixel_id ?? null;
-      await mirrorPurchaseToMeta({
-        order_id: order.id,
-        order_number: order.order_number,
-        total_bdt: total,
-        pixel_id: pixelId,
-        cookie_header: req.headers.get("cookie"),
-        event_source_url: "https://www.elenormbd.shop/checkout",
-        customer: {
-          email: data.email,
-          phone: data.phone,
-          name: data.customer_name,
-          city: (data as any).pathao_city_name ?? (data as any).district ?? null,
-          user_id: userId,
-        },
-        items: lineItems.map((li) => ({
-          product_id: li.variant.product_id,
-          qty: li.qty,
-          price: li.price,
-        })),
-      });
-    } catch (e) {
-      console.warn("[order] meta purchase mirror skipped:", (e as Error).message);
-    }
+      if (typeof (globalThis as any).waitUntil === "function") {
+        (globalThis as any).waitUntil(backgroundJobs);
+      }
+    } catch {}
+    void backgroundJobs;
 
     return { id: order.id, order_number: order.order_number };
   });
