@@ -30,6 +30,7 @@ export function currentIsAdminHost(): boolean {
  */
 export function isAdminHostAllowedPath(pathname: string): boolean {
   if (!pathname) return false;
+  if (pathname === "/gate" || pathname.startsWith("/gate/")) return true;
   if (pathname === "/auth" || pathname.startsWith("/auth/")) return true;
   if (pathname === "/forgot-password") return true;
   if (pathname === "/reset-password") return true;
