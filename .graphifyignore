@@ -1,0 +1,39 @@
+# Dependencies & Package Managers
+node_modules/
+*.lock
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+
+# Build & Deployment Outputs
+dist/
+dist-ssr/
+build/
+.output/
+.vinxi/
+.tanstack/
+.nitro/
+.next/
+.vercel/
+.wrangler/
+
+# VCS & Graphify Internal
+.git/
+graphify-out/
+
+# Environment & Config
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# Temporary, Caches, & Tooling
+logs/
+*.log
+.temp/
+supabase/.temp/
+.lovable/
+.idea/
+.vscode/
+coverage/

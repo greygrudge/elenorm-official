@@ -139,29 +139,96 @@ async function publicRateLimit(bucket: string) {
   if (!ok) throw new Error("Too many requests. Please try again in a moment.");
 }
 
+type LocationCacheEntry<T> = { data: T; expiresAt: number };
+const locationCache = new Map<string, LocationCacheEntry<any>>();
+const LOCATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+const FALLBACK_CITIES = [
+  { city_id: 1, city_name: "Dhaka" },
+  { city_id: 2, city_name: "Chittagong" },
+  { city_id: 3, city_name: "Sylhet" },
+  { city_id: 4, city_name: "Khulna" },
+  { city_id: 5, city_name: "Rajshahi" },
+  { city_id: 6, city_name: "Barisal" },
+  { city_id: 7, city_name: "Rangpur" },
+  { city_id: 8, city_name: "Mymensingh" },
+  { city_id: 9, city_name: "Gazipur" },
+  { city_id: 10, city_name: "Narayanganj" },
+];
+
 export const pathaoPublicCities = createServerFn({ method: "GET" }).handler(async () => {
+  const cached = locationCache.get("cities");
+  const now = Date.now();
+  if (cached && cached.expiresAt > now) return cached.data;
+
   await publicRateLimit("cities");
-  const { pathaoFetch } = await import("./pathao.server");
-  const r: any = await pathaoFetch("/aladdin/api/v1/city-list");
-  return (r?.data?.data ?? []).map((c: any) => ({ city_id: c.city_id, city_name: c.city_name }));
+  try {
+    const { pathaoFetch } = await import("./pathao.server");
+    const r: any = await pathaoFetch("/aladdin/api/v1/city-list");
+    const list = (r?.data?.data ?? []).map((c: any) => ({
+      city_id: c.city_id,
+      city_name: c.city_name,
+    }));
+    if (list.length > 0) {
+      locationCache.set("cities", { data: list, expiresAt: now + LOCATION_TTL_MS });
+      return list;
+    }
+  } catch (err) {
+    console.warn("[pathao] cities fetch failed, using fallback:", (err as Error).message);
+  }
+  return cached?.data ?? FALLBACK_CITIES;
 });
 
 export const pathaoPublicZones = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ city_id: z.number().int() }).parse(d))
   .handler(async ({ data }) => {
+    const key = `zones:${data.city_id}`;
+    const cached = locationCache.get(key);
+    const now = Date.now();
+    if (cached && cached.expiresAt > now) return cached.data;
+
     await publicRateLimit("zones");
-    const { pathaoFetch } = await import("./pathao.server");
-    const r: any = await pathaoFetch(`/aladdin/api/v1/cities/${data.city_id}/zone-list`);
-    return (r?.data?.data ?? []).map((z: any) => ({ zone_id: z.zone_id, zone_name: z.zone_name }));
+    try {
+      const { pathaoFetch } = await import("./pathao.server");
+      const r: any = await pathaoFetch(`/aladdin/api/v1/cities/${data.city_id}/zone-list`);
+      const list = (r?.data?.data ?? []).map((z: any) => ({
+        zone_id: z.zone_id,
+        zone_name: z.zone_name,
+      }));
+      if (list.length > 0) {
+        locationCache.set(key, { data: list, expiresAt: now + LOCATION_TTL_MS });
+        return list;
+      }
+    } catch (err) {
+      console.warn(`[pathao] zones fetch failed for city ${data.city_id}:`, (err as Error).message);
+    }
+    return cached?.data ?? [];
   });
 
 export const pathaoPublicAreas = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ zone_id: z.number().int() }).parse(d))
   .handler(async ({ data }) => {
+    const key = `areas:${data.zone_id}`;
+    const cached = locationCache.get(key);
+    const now = Date.now();
+    if (cached && cached.expiresAt > now) return cached.data;
+
     await publicRateLimit("areas");
-    const { pathaoFetch } = await import("./pathao.server");
-    const r: any = await pathaoFetch(`/aladdin/api/v1/zones/${data.zone_id}/area-list`);
-    return (r?.data?.data ?? []).map((a: any) => ({ area_id: a.area_id, area_name: a.area_name }));
+    try {
+      const { pathaoFetch } = await import("./pathao.server");
+      const r: any = await pathaoFetch(`/aladdin/api/v1/zones/${data.zone_id}/area-list`);
+      const list = (r?.data?.data ?? []).map((a: any) => ({
+        area_id: a.area_id,
+        area_name: a.area_name,
+      }));
+      if (list.length > 0) {
+        locationCache.set(key, { data: list, expiresAt: now + LOCATION_TTL_MS });
+        return list;
+      }
+    } catch (err) {
+      console.warn(`[pathao] areas fetch failed for zone ${data.zone_id}:`, (err as Error).message);
+    }
+    return cached?.data ?? [];
   });
 
 // -------------- Live shipping price (public) --------------

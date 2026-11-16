@@ -33,6 +33,9 @@ export const semanticSearch = createServerFn({ method: "POST" })
       return [];
     }
 
+    const q = data.query.trim();
+    if (q.length < 2) return [];
+
     const { checkRateLimit, clientIpFromRequest } = await import("@/lib/rate-limit.server");
     const { getRequest } = await import("@tanstack/react-start/server");
     const ip = clientIpFromRequest(getRequest());

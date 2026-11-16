@@ -32,14 +32,13 @@ import { TrustBadges } from "@/components/trust-badges";
 import { useSitePreset } from "@/lib/site-preset";
 
 // StarRow is small and used above the fold — import directly.
-import { StarRow, ProductReviews as EagerProductReviews } from "@/components/product-reviews";
-import { SizeGuideModal as EagerSizeGuideModal } from "@/components/size-guide-modal";
+import { StarRow } from "@/components/product-reviews";
 import { socialImageMeta } from "@/lib/seo/engine";
 import { seoFlagsOpts } from "@/lib/seo-flags";
-// Lazy chunks for the modern preset — reviews UI + review-form + size-guide
+// Lazy chunks — reviews UI + review-form + size-guide
 // only download when the user reaches / opens them.
-const LazyProductReviews = lazy(() => import("@/components/product-reviews"));
-const LazySizeGuideModal = lazy(() => import("@/components/size-guide-modal"));
+const ProductReviews = lazy(() => import("@/components/product-reviews"));
+const SizeGuideModal = lazy(() => import("@/components/size-guide-modal"));
 
 const productOpts = (slug: string) =>
   queryOptions({
@@ -254,8 +253,8 @@ function ProductPage() {
   const settingsQ = useQuery(settingsQueryOptions);
   const preset = useSitePreset();
   const modern = preset === "modern";
-  const ReviewsCmp = modern ? LazyProductReviews : EagerProductReviews;
-  const SizeGuideCmp = modern ? LazySizeGuideModal : EagerSizeGuideModal;
+  const ReviewsCmp = ProductReviews;
+  const SizeGuideCmp = SizeGuideModal;
   // Every flag is read into its own const before being combined. Using `&&`
   // directly between two hook calls short-circuits the second call when the
   // first flag is off, which changes the hook order between renders.

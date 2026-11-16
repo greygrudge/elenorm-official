@@ -9,8 +9,14 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 
 function clientIp(): string {
   const h = getRequestHeaders();
-  const fwd = h.get("x-forwarded-for") ?? h.get("cf-connecting-ip") ?? "";
-  return (fwd.split(",")[0] ?? "").trim() || "unknown";
+  // Strictly rely on Vercel's edge-overwritten headers to prevent header spoofing.
+  const vercelIp = h.get("x-vercel-forwarded-for");
+  if (vercelIp) return vercelIp.split(",")[0].trim();
+  const real = h.get("x-real-ip");
+  if (real) return real.trim();
+  const xff = h.get("x-forwarded-for");
+  if (xff) return xff.split(",")[0].trim();
+  return "unknown";
 }
 
 /**

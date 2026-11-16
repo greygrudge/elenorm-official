@@ -10,6 +10,9 @@
 type Severity = "info" | "warning" | "error" | "critical";
 type Source = "client" | "server" | "ai" | "webhook" | "other";
 
+const errorBurstCache = new Map<string, number>();
+const BURST_WINDOW_MS = 60_000; // 60s deduplication window per unique fingerprint
+
 export type CaptureContext = {
   source?: Source;
   severity?: Severity;
@@ -35,16 +38,36 @@ function toStack(err: unknown): string | null {
 
 export async function captureError(err: unknown, ctx: CaptureContext = {}): Promise<void> {
   try {
+    const msg = toMessage(err).slice(0, 2000);
+    const stack = toStack(err);
+    const route = ctx.route ?? null;
+    const source = ctx.source ?? "server";
+
+    // In-memory burst suppression: identical fingerprint writes at most once per 60s
+    const { fingerprint } = await import("./errors-fingerprint");
+    const fp = fingerprint({ route, source, message: msg, stack });
+    const now = Date.now();
+    const lastSeen = errorBurstCache.get(fp);
+    if (lastSeen && now - lastSeen < BURST_WINDOW_MS) {
+      return;
+    }
+    errorBurstCache.set(fp, now);
+    if (errorBurstCache.size > 1000) {
+      for (const [k, v] of errorBurstCache) {
+        if (now - v > BURST_WINDOW_MS) errorBurstCache.delete(k);
+      }
+    }
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const severity = ctx.severity ?? "error";
     await (supabaseAdmin as any).from("error_events").insert({
       severity,
-      source: ctx.source ?? "server",
-      route: ctx.route ?? null,
+      source,
+      route,
       user_id: ctx.userId ?? null,
-      message: toMessage(err).slice(0, 2000),
-      stack: toStack(err),
-      meta: (ctx.meta ?? {}) as any,
+      message: msg,
+      stack,
+      meta: { ...(ctx.meta ?? {}), fingerprint: fp } as any,
     });
 
     // System-category push, debounced per-route so a hot loop doesn't spam.

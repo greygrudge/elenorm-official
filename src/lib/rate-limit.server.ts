@@ -29,10 +29,10 @@ export async function checkRateLimit(
 export function clientIpFromRequest(request: Request | null | undefined): string {
   if (!request) return "unknown";
   const h = request.headers;
-  // Prefer trusted hosting-layer headers over client-controllable X-Forwarded-For
-  // to prevent rate-limit bypass via header spoofing.
-  const cf = h.get("cf-connecting-ip");
-  if (cf) return cf.trim();
+  // Strictly rely on Vercel's edge-overwritten headers to prevent rate-limit bypass via client header spoofing.
+  // Vercel guarantees `x-vercel-forwarded-for` and `x-real-ip` are set by the edge layer.
+  const vercelIp = h.get("x-vercel-forwarded-for");
+  if (vercelIp) return vercelIp.split(",")[0].trim();
   const real = h.get("x-real-ip");
   if (real) return real.trim();
   const xff = h.get("x-forwarded-for");

@@ -16,12 +16,23 @@ export type EmbeddingResult = {
   model: string;
 };
 
-export async function embedText(text: string): Promise<EmbeddingResult> {
-  const key = await getApiKey("GEMINI_API_KEY");
-  if (!key) throw new Error("GEMINI_API_KEY not configured");
+// In-memory LRU cache for query embeddings to avoid repeated Gemini API roundtrips
+const queryEmbeddingCache = new Map<string, { embedding: number[]; model: string; exp: number }>();
+const EMBEDDING_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const MAX_CACHE_ENTRIES = 500;
 
+export async function embedText(text: string): Promise<EmbeddingResult> {
   const trimmed = text.trim().slice(0, 8000);
   if (!trimmed) throw new Error("empty text");
+
+  const cacheKey = trimmed.toLowerCase();
+  const cached = queryEmbeddingCache.get(cacheKey);
+  if (cached && cached.exp > Date.now()) {
+    return { embedding: cached.embedding, model: cached.model };
+  }
+
+  const key = await getApiKey("GEMINI_API_KEY");
+  if (!key) throw new Error("GEMINI_API_KEY not configured");
 
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${EMBEDDING_MODEL}:embedContent?key=${key}`,
@@ -45,6 +56,17 @@ export async function embedText(text: string): Promise<EmbeddingResult> {
       `Embedding shape mismatch (got ${values?.length ?? 0}, expected ${EMBEDDING_DIMS})`,
     );
   }
+
+  if (queryEmbeddingCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = queryEmbeddingCache.keys().next().value;
+    if (oldestKey) queryEmbeddingCache.delete(oldestKey);
+  }
+  queryEmbeddingCache.set(cacheKey, {
+    embedding: values,
+    model: EMBEDDING_MODEL,
+    exp: Date.now() + EMBEDDING_CACHE_TTL_MS,
+  });
+
   return { embedding: values, model: EMBEDDING_MODEL };
 }
 

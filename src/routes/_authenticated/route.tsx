@@ -8,6 +8,9 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminHostname } from "@/lib/admin-host";
 
+const staffCache = new Map<string, { isStaff: boolean; exp: number }>();
+const STAFF_TTL_MS = 5 * 60_000; // 5-minute client-side memoization for staff role check
+
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
@@ -35,7 +38,16 @@ export const Route = createFileRoute("/_authenticated")({
     // Admin portal gate: only staff may pass /admin/* routes or admin.* hostnames.
     const onAdminHost = typeof window !== "undefined" && isAdminHostname(window.location.hostname);
     if (isAdminPath || onAdminHost) {
-      const { data: isStaff } = await supabase.rpc("is_staff", { _user_id: data.user.id });
+      const now = Date.now();
+      const cachedStaff = staffCache.get(data.user.id);
+      let isStaff: boolean;
+      if (cachedStaff && cachedStaff.exp > now) {
+        isStaff = cachedStaff.isStaff;
+      } else {
+        const { data: rpcStaff } = await supabase.rpc("is_staff", { _user_id: data.user.id });
+        isStaff = !!rpcStaff;
+        staffCache.set(data.user.id, { isStaff, exp: now + STAFF_TTL_MS });
+      }
       if (!isStaff) {
         if (onAdminHost) {
           await supabase.auth.signOut();

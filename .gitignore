@@ -1,4 +1,6 @@
-# Logs
+# Graphify output
+graphify-out/
+
 logs
 *.log
 npm-debug.log*

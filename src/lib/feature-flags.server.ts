@@ -11,12 +11,36 @@
 
 type CacheEntry = { value: boolean; expiresAt: number };
 const cache = new Map<string, CacheEntry>();
-const TTL_MS = 30_000;
+const TTL_MS = 60_000;
+let batchExpiresAt = 0;
 
 // Flags that must FAIL CLOSED — if the DB is unreachable, treat the feature
 // as disabled. AI is expensive and user-visible; better to serve a graceful
 // 503 than to silently keep running when the admin thought they killed it.
 const FAIL_CLOSED = new Set<string>(["ai_master_switch", "maintenance_mode"]);
+
+async function refreshAllFlags(): Promise<void> {
+  const { createClient } = await import("@supabase/supabase-js");
+  const supabase = createClient(
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
+  );
+  const { data, error } = await supabase
+    .from("feature_flags_public")
+    .select("key, enabled, archived, kill_switch, enable_at, disable_at");
+
+  if (!error && data) {
+    const now = Date.now();
+    for (const row of data) {
+      let isEnabled = !row.archived && !row.kill_switch && !!row.enabled;
+      if (isEnabled && row.enable_at && now < new Date(row.enable_at).getTime()) isEnabled = false;
+      if (isEnabled && row.disable_at && now >= new Date(row.disable_at).getTime()) isEnabled = false;
+      cache.set(row.key, { value: isEnabled, expiresAt: now + TTL_MS });
+    }
+    batchExpiresAt = now + TTL_MS;
+  }
+}
 
 async function readFlag(key: string): Promise<boolean> {
   const { createClient } = await import("@supabase/supabase-js");
@@ -46,6 +70,11 @@ export async function isFlagOn(key: string): Promise<boolean> {
   const cached = cache.get(key);
   if (cached && cached.expiresAt > now) return cached.value;
   try {
+    if (now >= batchExpiresAt) {
+      await refreshAllFlags();
+      const updated = cache.get(key);
+      if (updated && updated.expiresAt > now) return updated.value;
+    }
     const value = await readFlag(key);
     cache.set(key, { value, expiresAt: now + TTL_MS });
     return value;
@@ -110,6 +139,7 @@ export async function getFlagConfig(key: string): Promise<Record<string, unknown
 
 /** Bust the cache — call from admin write paths after a flag update. */
 export function invalidateFlagCache(key?: string) {
+  batchExpiresAt = 0;
   if (key) {
     cache.delete(key);
     configCache.delete(key);

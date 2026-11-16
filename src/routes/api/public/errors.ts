@@ -48,6 +48,22 @@ export const Route = createFileRoute("/api/public/errors")({
             typeof body?.message === "string" ? body.message.slice(0, 2000) : "unknown";
           const stack = typeof body?.stack === "string" ? body.stack.slice(0, 8000) : null;
           const route = typeof body?.route === "string" ? body.route.slice(0, 500) : null;
+
+          // Filter out benign browser extension errors, aborts, and non-actionable client noise
+          const isBenignNoise =
+            message.includes("ResizeObserver loop") ||
+            message.includes("Script error.") ||
+            message.includes("cancelled") ||
+            message.includes("AbortError") ||
+            message.includes("ethereum") ||
+            message.includes("chrome-extension://") ||
+            message.includes("moz-extension://") ||
+            (stack &&
+              (stack.includes("chrome-extension://") ||
+                stack.includes("moz-extension://") ||
+                stack.includes("safari-web-extension://") ||
+                stack.includes("safari-extension://")));
+          if (isBenignNoise) return new Response(null, { status: 204 });
           const meta =
             body?.meta && typeof body.meta === "object" && !Array.isArray(body.meta)
               ? body.meta
