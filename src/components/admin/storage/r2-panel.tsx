@@ -571,28 +571,28 @@ export function R2InfraPanel() {
                   )}
                   <button
                     onClick={() => onDetail(o.key)}
-                    className="text-muted-foreground hover:text-foreground"
+                    className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center p-1.5 text-muted-foreground hover:text-foreground touch-manipulation"
                     title="Details & references"
                   >
                     <Info size={14} />
                   </button>
                   <button
                     onClick={() => onCopyUrl(o.publicUrl)}
-                    className="text-muted-foreground hover:text-foreground"
+                    className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center p-1.5 text-muted-foreground hover:text-foreground touch-manipulation"
                     title="Copy public URL"
                   >
                     <Copy size={14} />
                   </button>
                   <button
                     onClick={() => onSignedLink(o.key)}
-                    className="text-muted-foreground hover:text-foreground"
+                    className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center p-1.5 text-muted-foreground hover:text-foreground touch-manipulation"
                     title="Open signed URL (10 min)"
                   >
                     <Link2 size={14} />
                   </button>
                   <button
                     onClick={() => onDownload(o.key)}
-                    className="text-muted-foreground hover:text-foreground"
+                    className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center p-1.5 text-muted-foreground hover:text-foreground touch-manipulation"
                     title="Download"
                   >
                     <Download size={14} />
@@ -600,7 +600,7 @@ export function R2InfraPanel() {
                   <button
                     onClick={() => onRename(o.key)}
                     disabled={busy}
-                    className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center p-1.5 text-muted-foreground hover:text-foreground disabled:opacity-50 touch-manipulation"
                     title="Rename / move"
                   >
                     <Pencil size={14} />
@@ -609,8 +609,8 @@ export function R2InfraPanel() {
                     href={o.publicUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-muted-foreground hover:text-foreground"
-                    title="Open"
+                    className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center p-1.5 text-muted-foreground hover:text-foreground touch-manipulation"
+                    title="Open in new tab"
                   >
                     <ExternalLink size={14} />
                   </a>

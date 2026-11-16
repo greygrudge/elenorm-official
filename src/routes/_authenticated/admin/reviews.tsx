@@ -338,7 +338,7 @@ function ReviewsAdminPage() {
                             </div>
                           )}
 
-                          <div className="mt-3 flex flex-wrap gap-2">
+                          <div className="mt-3 flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-100">
                             {r.status !== "approved" && (
                               <button
                                 onClick={() =>
@@ -347,9 +347,9 @@ function ReviewsAdminPage() {
                                     "Approved",
                                   )
                                 }
-                                className="flex items-center gap-1 border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                                className="inline-flex items-center gap-1.5 border border-foreground bg-foreground text-background px-3 py-2 text-xs uppercase tracking-[0.12em] font-medium hover:opacity-90 transition-opacity"
                               >
-                                <Check size={12} /> Approve
+                                <Check size={13} /> Approve
                               </button>
                             )}
                             {r.status !== "rejected" && (
@@ -360,9 +360,9 @@ function ReviewsAdminPage() {
                                     "Rejected",
                                   )
                                 }
-                                className="flex items-center gap-1 border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                                className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors"
                               >
-                                <X size={12} /> Reject
+                                <X size={13} /> Reject
                               </button>
                             )}
                             <button
@@ -372,27 +372,27 @@ function ReviewsAdminPage() {
                                   r.pinned ? "Unpinned" : "Pinned",
                                 )
                               }
-                              className="flex items-center gap-1 border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                              className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors"
                             >
-                              <Pin size={12} /> {r.pinned ? "Unpin" : "Pin"}
+                              <Pin size={13} /> {r.pinned ? "Unpin" : "Pin"}
                             </button>
                             <button
                               onClick={() => {
                                 setReplyOpen(replyOpen === r.id ? null : r.id);
                                 setReplyText(r.admin_reply ?? "");
                               }}
-                              className="border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                              className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors"
                             >
-                              {r.admin_reply ? "Edit reply" : "Reply"}
+                              <MessageSquare size={13} /> {r.admin_reply ? "Edit reply" : "Reply"}
                             </button>
                             <button
                               onClick={() => {
                                 if (!confirm("Delete this review permanently?")) return;
                                 act(() => del({ data: { id: r.id } }), "Deleted");
                               }}
-                              className="flex items-center gap-1 border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                              className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:text-red-600 hover:border-red-600 hover:bg-red-50 transition-colors ml-auto"
                             >
-                              <Trash2 size={12} /> Delete
+                              <Trash2 size={13} /> Delete
                             </button>
                           </div>
 

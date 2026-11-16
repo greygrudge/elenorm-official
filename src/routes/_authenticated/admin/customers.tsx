@@ -45,6 +45,7 @@ import {
   ShieldPlus,
   History,
   ExternalLink,
+  PhoneCall,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/customers")({
@@ -394,7 +395,68 @@ function CustomersPage() {
           />
         ) : (
           <div className="border border-border">
-            <div className="overflow-x-auto">
+            {/* Mobile Customer Cards (< md) */}
+            <div className="divide-y divide-border block md:hidden">
+              {filtered.map((r) => (
+                <div key={`m-${(r.email || r.phone) + r.name}`} className="p-4 bg-white space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm truncate">{r.name}</p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        {r.username && <span>@{r.username}</span>}
+                        <span className="border border-border px-1.5 py-0.5 text-[9px] uppercase tracking-wider">
+                          {r.hasAccount ? "Account" : "Guest"}
+                        </span>
+                        {r.newsletter && (
+                          <span title="Subscribed to newsletter">
+                            <Mail size={10} />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-medium text-sm tabular-nums">{formatBDT(r.spent)}</p>
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {r.orders} {r.orders === 1 ? "order" : "orders"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-100 text-xs">
+                    <div className="flex items-center gap-2">
+                      {r.phone && (
+                        <a
+                          href={`tel:${r.phone}`}
+                          className="inline-flex items-center gap-1.5 border border-border px-2.5 py-1 text-xs font-mono text-foreground hover:bg-neutral-50"
+                        >
+                          <PhoneCall size={12} className="text-muted-foreground" />
+                          {r.phone}
+                        </a>
+                      )}
+                      {r.email && (
+                        <a
+                          href={`mailto:${r.email}`}
+                          className="inline-flex items-center gap-1 border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
+                          title={r.email}
+                        >
+                          <Mail size={12} />
+                        </a>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => openDetail(r)}
+                      className="border border-foreground bg-foreground text-background px-3 py-1 text-xs uppercase tracking-[0.14em] hover:opacity-90"
+                    >
+                      Profile
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-max text-sm">
                 <thead className="border-b border-border bg-neutral-50 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground">
                   <tr>
@@ -443,8 +505,29 @@ function CustomersPage() {
                         </div>
                       </td>
                       <td className="p-3 text-xs text-muted-foreground">
-                        <p>{r.email || "—"}</p>
-                        <p>{r.phone}</p>
+                        {r.email ? (
+                          <a
+                            href={`mailto:${r.email}`}
+                            className="hover:text-foreground hover:underline block truncate max-w-[180px]"
+                            title={`Email ${r.email}`}
+                          >
+                            {r.email}
+                          </a>
+                        ) : (
+                          <p>—</p>
+                        )}
+                        {r.phone ? (
+                          <a
+                            href={`tel:${r.phone}`}
+                            className="inline-flex items-center gap-1 font-mono text-foreground hover:underline mt-0.5"
+                            title={`Call ${r.phone}`}
+                          >
+                            <PhoneCall size={10} className="text-muted-foreground" />
+                            {r.phone}
+                          </a>
+                        ) : (
+                          <p className="text-muted-foreground/60">—</p>
+                        )}
                       </td>
                       <td className="p-3 text-xs text-muted-foreground max-w-56">
                         {savedAddressLine(r) ? (
