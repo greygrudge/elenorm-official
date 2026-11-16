@@ -74,9 +74,9 @@ export function SteadfastOrderPanel({ order, onChanged }: { order: any; onChange
             >
               <RefreshCcw size={12} /> Refresh
             </button>
-            {cd.tracking_code && (
+            {(cd.tracking_code || cd.consignment_id) && (
               <a
-                href={`https://steadfast.com.bd/t/${cd.tracking_code}`}
+                href={`https://steadfast.com.bd/t/${cd.tracking_code || cd.consignment_id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-1 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100 sm:tracking-[0.15em]"

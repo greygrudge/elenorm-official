@@ -8,7 +8,7 @@ import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Plus, Printer, Truck, RefreshCw } from "lucide-react";
+import { Plus, Printer, Truck, RefreshCw, ExternalLink } from "lucide-react";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/admin-shell";
@@ -111,6 +111,8 @@ function OrdersPage() {
   const [orders, setOrders] = useState<any[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dispatching, setDispatching] = useState(false);
+  const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
+  const [bulkPaper, setBulkPaper] = useState<"a4" | "thermal_80">("a4");
   const [live, setLive] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -192,62 +194,80 @@ function OrdersPage() {
   async function handlePathaoDispatch(idsToDispatch?: string[]) {
     const targetIds = idsToDispatch ?? Array.from(selected);
     if (!targetIds.length) return;
-    if (!confirm(`Dispatch ${targetIds.length} order(s) to Pathao?`)) return;
+    if (!confirm(`Dispatch ${targetIds.length} order(s) to Pathao Courier?`)) return;
     setDispatching(true);
+    setDispatchStatus(`Dispatching ${targetIds.length} order(s) to Pathao Courier…`);
     try {
       const r: any = await pathaoBulk({ data: { order_ids: targetIds } });
-      toast.success(`Pathao: dispatched ${r.dispatched ?? 0}, skipped ${r.skipped ?? 0}`);
-      if (r.error) toast.warning(r.error);
+      const msg = `Pathao: ${r.dispatched ?? 0} dispatched, ${r.skipped ?? 0} skipped`;
+      if (r.skipped > 0 || r.error) {
+        toast.warning(msg + (r.error ? ` (${r.error})` : ""));
+      } else {
+        toast.success(msg);
+      }
       setSelected(new Set());
       refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Bulk dispatch failed");
+      toast.error(e instanceof Error ? e.message : "Pathao dispatch failed");
     } finally {
       setDispatching(false);
+      setDispatchStatus(null);
     }
   }
 
   async function handleSteadfastDispatch(idsToDispatch?: string[]) {
     const targetIds = idsToDispatch ?? Array.from(selected);
     if (!targetIds.length) return;
-    if (!confirm(`Dispatch ${targetIds.length} order(s) to Steadfast?`)) return;
+    if (!confirm(`Dispatch ${targetIds.length} order(s) to Steadfast Courier?`)) return;
     setDispatching(true);
+    setDispatchStatus(`Dispatching ${targetIds.length} order(s) to Steadfast Courier…`);
     try {
       const r: any = await steadfastBulk({ data: { order_ids: targetIds } });
-      toast.success(`Steadfast: dispatched ${r.dispatched ?? 0}, skipped ${r.skipped ?? 0}`);
-      if (r.error) toast.warning(r.error);
+      const msg = `Steadfast: ${r.dispatched ?? 0} dispatched, ${r.skipped ?? 0} skipped`;
+      if (r.skipped > 0 || r.error) {
+        toast.warning(msg + (r.error ? ` (${r.error})` : ""));
+      } else {
+        toast.success(msg);
+      }
       setSelected(new Set());
       refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Steadfast dispatch failed");
     } finally {
       setDispatching(false);
+      setDispatchStatus(null);
     }
   }
 
-  function handleBulkPrintInvoices() {
+  function handleBulkPrintInvoices(paperSize?: "a4" | "thermal_80") {
     const ids = Array.from(selected);
     if (!ids.length) return;
+    const p = paperSize ?? bulkPaper;
+    const paperParam = p === "thermal_80" ? "&paper=thermal_80" : "&paper=a4";
     ids.slice(0, 10).forEach((id) => {
-      window.open(`/admin/orders/${id}/invoice?autoprint=1`, "_blank");
+      window.open(`/admin/orders/${id}/invoice?autoprint=1${paperParam}`, "_blank");
     });
+    const label = p === "thermal_80" ? "Thermal 80mm" : "A4";
     if (ids.length > 10) {
-      toast.info(`Sent first 10 of ${ids.length} invoices to print`);
+      toast.info(`Sent first 10 of ${ids.length} invoices to print (${label})`);
     } else {
-      toast.success(`Opening ${ids.length} invoice(s)`);
+      toast.success(`Opening ${ids.length} invoice(s) for ${label}`);
     }
   }
 
-  function handleBulkPrintSlips() {
+  function handleBulkPrintSlips(paperSize?: "a4" | "thermal_80") {
     const ids = Array.from(selected);
     if (!ids.length) return;
+    const p = paperSize ?? bulkPaper;
+    const paperParam = p === "thermal_80" ? "&paper=thermal_80" : "&paper=a4";
     ids.slice(0, 10).forEach((id) => {
-      window.open(`/admin/orders/${id}/invoice?kind=packing_slip&autoprint=1`, "_blank");
+      window.open(`/admin/orders/${id}/invoice?kind=packing_slip&autoprint=1${paperParam}`, "_blank");
     });
+    const label = p === "thermal_80" ? "Thermal 80mm" : "A4";
     if (ids.length > 10) {
-      toast.info(`Sent first 10 of ${ids.length} packing slips to print`);
+      toast.info(`Sent first 10 of ${ids.length} packing slips to print (${label})`);
     } else {
-      toast.success(`Opening ${ids.length} packing slip(s)`);
+      toast.success(`Opening ${ids.length} packing slip(s) for ${label}`);
     }
   }
 
@@ -416,6 +436,15 @@ function OrdersPage() {
         )}
       </div>
 
+      {/* Active dispatch progress indicator */}
+      {dispatchStatus && (
+        <div className="mt-4 flex items-center gap-3 border border-foreground bg-neutral-900 text-white p-3 text-xs uppercase tracking-[0.14em] animate-pulse">
+          <RefreshCw size={14} className="animate-spin text-white shrink-0" />
+          <span>{dispatchStatus}</span>
+          <span className="ml-auto text-[10px] text-neutral-400">Please do not navigate away</span>
+        </div>
+      )}
+
       {/* Multi-Select Bulk Actions Bar */}
       {bulkEnabled && selected.size > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 border border-foreground bg-white p-3 shadow-sm animate-fade-in">
@@ -456,18 +485,48 @@ function OrdersPage() {
               <Truck size={12} /> Pathao ({readyPathaoCount})
             </button>
 
+            {/* Paper format selector for bulk printing */}
+            <div className="inline-flex items-center border border-border bg-white">
+              <button
+                type="button"
+                onClick={() => setBulkPaper("a4")}
+                className={`px-2 py-1 text-[10px] uppercase tracking-wider transition-colors ${
+                  bulkPaper === "a4"
+                    ? "bg-foreground text-background font-medium"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                title="Print standard A4 format"
+              >
+                A4
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkPaper("thermal_80")}
+                className={`px-2 py-1 text-[10px] uppercase tracking-wider transition-colors ${
+                  bulkPaper === "thermal_80"
+                    ? "bg-foreground text-background font-medium"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                title="Print 80mm continuous thermal roll format"
+              >
+                80mm
+              </button>
+            </div>
+
             <button
-              onClick={handleBulkPrintInvoices}
+              onClick={() => handleBulkPrintInvoices()}
               disabled={dispatching}
               className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
+              title={`Print invoices using ${bulkPaper === "thermal_80" ? "Thermal 80mm" : "A4"} format`}
             >
               <Printer size={12} /> Invoices
             </button>
 
             <button
-              onClick={handleBulkPrintSlips}
+              onClick={() => handleBulkPrintSlips()}
               disabled={dispatching}
               className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
+              title={`Print packing slips using ${bulkPaper === "thermal_80" ? "Thermal 80mm" : "A4"} format`}
             >
               <Printer size={12} /> Slips
             </button>
@@ -554,7 +613,108 @@ function OrdersPage() {
                     )}
                   </div>
                 </div>
-                <div className="scroll-smooth-list scrollbar-sleek overflow-x-auto">
+                {/* Mobile Card Stack (< md) — Zero horizontal scrolling */}
+                <div className="divide-y divide-border block md:hidden">
+                  {section.rows.map((o: any) => {
+                    const sMeta = statusMeta(o.status);
+                    return (
+                      <div
+                        key={`m-${o.id}`}
+                        className={`p-3.5 transition-colors ${
+                          selected.has(o.id) ? "bg-neutral-100" : "bg-white"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {bulkEnabled && (
+                              <input
+                                type="checkbox"
+                                checked={selected.has(o.id)}
+                                onChange={() => toggle(o.id)}
+                                className="h-4 w-4 shrink-0 rounded-none border-border"
+                              />
+                            )}
+                            <Link
+                              to="/admin/orders/$id"
+                              params={{ id: o.id }}
+                              className="font-medium text-sm hover:underline truncate"
+                            >
+                              {o.order_number}
+                            </Link>
+                          </div>
+                          <span className="text-sm font-medium tabular-nums shrink-0">
+                            {formatBDT(o.total_bdt)}
+                          </span>
+                        </div>
+
+                        <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                          <span className="truncate font-normal text-foreground">{o.customer_name}</span>
+                          <span className="shrink-0 text-[11px] uppercase tracking-wider">
+                            {o.area === "dhaka" ? "Dhaka" : "Outside"} · {o.item_count} {o.item_count === 1 ? "item" : "items"}
+                          </span>
+                        </div>
+
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-100">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] font-medium ${sMeta.pill}`}
+                            >
+                              <span className={`h-1.5 w-1.5 ${sMeta.dot}`} />
+                              {sMeta.label}
+                            </span>
+                            <span className="inline-flex items-center gap-1 border border-border bg-neutral-50 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                              {(o.payment_method || "cod").toUpperCase()}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            {o.courier === "steadfast" && o.courier_data?.consignment_id && (
+                              <a
+                                href={
+                                  o.courier_data?.tracking_code
+                                    ? `https://steadfast.com.bd/t/${o.courier_data.tracking_code}`
+                                    : `https://steadfast.com.bd/t/${o.courier_data.consignment_id}`
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                                title={`Open Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
+                              >
+                                Steadfast #{o.courier_data.consignment_id}
+                                <ExternalLink size={10} />
+                              </a>
+                            )}
+                            {o.pathao_consignment_id && (
+                              <a
+                                href={
+                                  o.pathao_tracking_url ||
+                                  `https://merchant.pathao.com/tracking?consignment_id=${o.pathao_consignment_id}`
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                                title={`Open Pathao tracking: ${o.pathao_consignment_id}`}
+                              >
+                                Pathao #{o.pathao_consignment_id}
+                                <ExternalLink size={10} />
+                              </a>
+                            )}
+                            <Link
+                              to="/admin/orders/$id"
+                              params={{ id: o.id }}
+                              className="border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.12em] hover:bg-neutral-50"
+                            >
+                              Manage
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Data Grid (>= md) */}
+                <div className="hidden md:block scroll-smooth-list scrollbar-sleek overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="sticky top-0 z-10 border-b border-border bg-neutral-50 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground shadow-[0_1px_0_0_var(--border)]">
                       <tr>
@@ -610,20 +770,35 @@ function OrdersPage() {
                               </Link>
                               <div className="flex flex-wrap items-center gap-1">
                                 {o.courier === "steadfast" && o.courier_data?.consignment_id && (
-                                  <span
-                                    className="border border-border bg-white px-1 text-[9px] uppercase tracking-[0.1em] text-muted-foreground"
-                                    title={`Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
+                                  <a
+                                    href={
+                                      o.courier_data?.tracking_code
+                                        ? `https://steadfast.com.bd/t/${o.courier_data.tracking_code}`
+                                        : `https://steadfast.com.bd/t/${o.courier_data.consignment_id}`
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 border border-border bg-white px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                                    title={`Open Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
                                   >
                                     Steadfast #{o.courier_data.consignment_id}
-                                  </span>
+                                    <ExternalLink size={9} />
+                                  </a>
                                 )}
                                 {o.pathao_consignment_id && (
-                                  <span
-                                    className="border border-border bg-white px-1 text-[9px] uppercase tracking-[0.1em] text-muted-foreground"
-                                    title={`Pathao: ${o.pathao_consignment_id}`}
+                                  <a
+                                    href={
+                                      o.pathao_tracking_url ||
+                                      `https://merchant.pathao.com/tracking?consignment_id=${o.pathao_consignment_id}`
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 border border-border bg-white px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                                    title={`Open Pathao tracking: ${o.pathao_consignment_id}`}
                                   >
                                     Pathao #{o.pathao_consignment_id}
-                                  </span>
+                                    <ExternalLink size={9} />
+                                  </a>
                                 )}
                               </div>
                             </div>

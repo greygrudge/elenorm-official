@@ -9,7 +9,7 @@ import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Truck, RefreshCcw, Wallet } from "lucide-react";
+import { Truck, RefreshCcw, Wallet, Search, ExternalLink } from "lucide-react";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
 import { steadfastGetBalance } from "@/lib/steadfast.functions";
@@ -125,16 +125,52 @@ function SteadfastAdminPage() {
         </section>
       </div>
 
-      <section className="mt-4 border border-border p-6">
-        <h2 className="text-xs uppercase tracking-[0.15em]">How it works</h2>
-        <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-          <li>• Open any order → the Steadfast dispatch panel is on the order detail page.</li>
-          <li>• Cash-on-delivery orders send the order total as the COD amount automatically.</li>
-          <li>
-            • Tracking code and status are stored on the order and refreshable from the panel.
-          </li>
-        </ul>
-      </section>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <section className="border border-border p-6 bg-white">
+          <div className="flex items-center gap-2">
+            <Search size={14} />
+            <h2 className="text-xs uppercase tracking-[0.15em]">Quick Consignment Tracking</h2>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Look up any parcel status directly on the official Steadfast tracking portal.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const input = (
+                e.currentTarget.elements.namedItem("trackingId") as HTMLInputElement
+              )?.value?.trim();
+              if (input) {
+                window.open(`https://steadfast.com.bd/t/${encodeURIComponent(input)}`, "_blank");
+              }
+            }}
+            className="mt-4 flex flex-wrap gap-2"
+          >
+            <input
+              name="trackingId"
+              placeholder="Enter tracking code or consignment ID…"
+              className="flex-1 min-w-[180px] border border-border px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 border border-foreground bg-foreground text-background px-4 py-2 text-xs uppercase tracking-[0.15em] hover:opacity-90"
+            >
+              <ExternalLink size={12} /> Track
+            </button>
+          </form>
+        </section>
+
+        <section className="border border-border p-6 bg-white">
+          <h2 className="text-xs uppercase tracking-[0.15em]">How it works</h2>
+          <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+            <li>• Open any order → the Steadfast dispatch panel is on the order detail page.</li>
+            <li>• Cash-on-delivery orders send the order total as the COD amount automatically.</li>
+            <li>
+              • Tracking code and status are stored on the order and refreshable from the panel.
+            </li>
+          </ul>
+        </section>
+      </div>
     </AdminShell>
   );
 }

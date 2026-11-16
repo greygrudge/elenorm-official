@@ -166,9 +166,12 @@ export function PathaoOrderPanel({ order, onChanged }: Props) {
               </span>
             </p>
           )}
-          {order.pathao_tracking_url && (
+          {(order.pathao_tracking_url || order.pathao_consignment_id) && (
             <a
-              href={order.pathao_tracking_url}
+              href={
+                order.pathao_tracking_url ||
+                `https://merchant.pathao.com/tracking?consignment_id=${order.pathao_consignment_id}`
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-w-0 items-center gap-1 text-xs underline underline-offset-2 hover:text-foreground"

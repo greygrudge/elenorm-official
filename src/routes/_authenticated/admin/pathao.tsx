@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Search, ExternalLink } from "lucide-react";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
 import {
@@ -311,9 +312,45 @@ function PathaoSettingsPage() {
         </form>
       )}
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+      <div className="mt-10 grid gap-6 lg:grid-cols-3">
         <PathaoReliabilityLookup />
         <ReliabilityCachePanel />
+        <section className="border border-border p-6 bg-white">
+          <div className="flex items-center gap-2">
+            <Search size={14} />
+            <h2 className="text-xs uppercase tracking-[0.15em]">Quick Pathao Tracking</h2>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Look up any order consignment directly on the Pathao Merchant tracking portal.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const input = (
+                e.currentTarget.elements.namedItem("consignmentId") as HTMLInputElement
+              )?.value?.trim();
+              if (input) {
+                window.open(
+                  `https://merchant.pathao.com/tracking?consignment_id=${encodeURIComponent(input)}`,
+                  "_blank",
+                );
+              }
+            }}
+            className="mt-4 flex flex-wrap gap-2"
+          >
+            <input
+              name="consignmentId"
+              placeholder="Enter Pathao consignment ID…"
+              className="flex-1 min-w-[180px] border border-border px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 border border-foreground bg-foreground text-background px-4 py-2 text-xs uppercase tracking-[0.15em] hover:opacity-90"
+            >
+              <ExternalLink size={12} /> Track
+            </button>
+          </form>
+        </section>
       </div>
     </AdminShell>
   );
