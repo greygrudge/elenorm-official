@@ -343,8 +343,11 @@ function ProductsPage() {
           >
             <Sparkles size={12} /> AI from images
           </Link>
-          <Link to="/admin/products/new" className="btn-elenorm">
-            <Plus size={14} className="mr-2" /> New Product
+          <Link
+            to="/admin/products/new"
+            className="inline-flex items-center justify-center bg-black text-white hover:bg-neutral-800 px-3 py-2 sm:px-4 sm:py-2 text-[11px] sm:text-xs uppercase tracking-[0.12em] font-medium transition-colors shrink-0"
+          >
+            <Plus size={14} className="mr-1.5" /> New Product
           </Link>
         </div>
       </div>
@@ -359,14 +362,14 @@ function ProductsPage() {
       </div>
 
       {/* 1-Tap Preset Filter Chips */}
-      <div className="mt-4 flex flex-wrap gap-2 text-xs uppercase tracking-[0.12em]">
+      <div className="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap text-xs uppercase tracking-[0.12em]">
         {PRODUCT_PRESET_CHIPS.map((chip) => {
           const active = status === chip.id;
           return (
             <button
               key={chip.id}
               onClick={() => setStatus(chip.id as any)}
-              className={`border px-3 py-1.5 transition-colors ${
+              className={`border px-3 py-1.5 transition-colors shrink-0 whitespace-nowrap ${
                 active
                   ? "border-foreground bg-foreground text-background font-medium"
                   : "border-border bg-white text-muted-foreground hover:border-foreground hover:text-foreground"

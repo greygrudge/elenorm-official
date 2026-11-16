@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ChevronDown } from "lucide-react";
 
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
@@ -293,8 +294,37 @@ function SettingsPage() {
         }
       />
 
-      <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-4 lg:self-start">
+      <div className="grid gap-6 lg:gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+        {/* Mobile Category Dropdown Selector */}
+        <div className="block lg:hidden">
+          <label htmlFor="mobile-settings-tab" className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-1.5 font-medium">
+            Settings Category
+          </label>
+          <div className="relative">
+            <select
+              id="mobile-settings-tab"
+              value={tab}
+              onChange={(e) => setTab(e.target.value as TabId)}
+              className="w-full border border-border bg-white px-3.5 py-2.5 text-xs uppercase tracking-[0.12em] font-medium appearance-none focus:border-foreground focus:outline-none"
+            >
+              {GROUPS.map((g) => (
+                <optgroup key={g.group} label={g.group}>
+                  {g.items.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label} {isDirty(t.id) ? "● (Unsaved)" : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground">
+              <ChevronDown size={14} />
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Categorized Navigation Aside */}
+        <aside className="hidden lg:block lg:sticky lg:top-4 lg:self-start">
           <input
             value={navQuery}
             onChange={(e) => setNavQuery(e.target.value)}

@@ -244,7 +244,7 @@ function DashboardPage() {
       </div>
 
       {/* 1 — Overall performance KPIs */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <Card
           label={`Revenue · ${days}d`}
           value={stats ? formatBDT(stats.windowRevenue) : "—"}
@@ -268,7 +268,7 @@ function DashboardPage() {
       </div>
 
       {/* Operational Velocity & Direct-Action Metric Cards */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-3 sm:mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <Card
           label="Unfulfilled Orders"
           value={ops ? ops.queue.pendingOrders : "—"}
@@ -790,20 +790,20 @@ function Card({
 }) {
   const body = (
     <>
-      <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
-      <p className="mt-4 text-3xl font-medium tabular-nums">{value}</p>
+      <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-muted-foreground truncate">{label}</p>
+      <p className="mt-2 sm:mt-4 text-xl sm:text-3xl font-medium tabular-nums">{value}</p>
       {delta && (
         <p
-          className={`mt-2 text-[11px] uppercase tracking-[0.15em] ${delta.positive ? "text-green-700" : "text-red-700"}`}
+          className={`mt-1 sm:mt-2 text-[10px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.15em] ${delta.positive ? "text-green-700" : "text-red-700"}`}
         >
           {delta.text} vs prev
         </p>
       )}
-      {sub && <p className="mt-1 text-[10px] text-muted-foreground">{sub}</p>}
+      {sub && <p className="mt-1 text-[9px] sm:text-[10px] text-muted-foreground line-clamp-1">{sub}</p>}
     </>
   );
   const cls =
-    "group block border border-border bg-white p-6 transition-colors hover:bg-neutral-50";
+    "group block border border-border bg-white p-3.5 sm:p-6 transition-colors hover:bg-neutral-50";
   if (to) {
     return (
       <Link to={to as any} search={search as any} className={cls}>

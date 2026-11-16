@@ -845,8 +845,8 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       )}
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col overflow-x-hidden">
-        {/* Mobile header */}
-        <header className="sticky top-0 z-30 relative flex h-14 items-center justify-between border-b border-border bg-white px-3 md:hidden">
+        {/* Mobile header with iOS safe area inset support */}
+        <header className="sticky top-0 z-30 relative flex h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] items-center justify-between border-b border-border bg-white px-3 md:hidden">
           <button
             aria-label="Open menu"
             onClick={() => setDrawerOpen(true)}
