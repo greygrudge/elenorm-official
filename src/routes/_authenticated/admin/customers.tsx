@@ -445,7 +445,7 @@ function CustomersPage() {
                     </div>
 
                     <button
-                      onClick={() => openDetail(r)}
+                      onClick={() => openCustomer(r)}
                       className="border border-foreground bg-foreground text-background px-3 py-1 text-xs uppercase tracking-[0.14em] hover:opacity-90"
                     >
                       Profile
