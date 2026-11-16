@@ -10,7 +10,8 @@
     "build:analyze": "node -e \"process.env.ANALYZE='true'; const { spawnSync } = require('child_process'); process.exit(spawnSync('npx', ['vite', 'build'], { stdio: 'inherit', shell: true }).status);\"",
     "audit:types": "tsc --noEmit",
     "audit:system": "node scripts/system-audit.mjs",
-    "audit": "npm run audit:types && npm run audit:system",
+    "audit:admin": "node scripts/admin-domain-audit.mjs",
+    "audit": "npm run audit:types && npm run audit:system && npm run audit:admin",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write ."
