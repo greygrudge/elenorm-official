@@ -1,34 +1,16 @@
 /**
- * Dedicated Admin Portal sign-in page (/admin/login).
+ * Dedicated Admin Sign-In page (/admin/login).
  *
- * Completely independent from the storefront /auth entry: it renders no
- * storefront chrome, allows no sign-up, verifies staff role before granting
- * access, and installs as its own PWA (see AdminPwaHead + admin manifest).
- *
- * Refined with:
- * - 0px border-radius strict monochrome luxury styling.
- * - Password visibility toggle with accessible state and tabIndex bypass.
- * - Real-time Caps Lock detection to prevent lockout from accidental modifier keys.
- * - Hostname-aware escapes (returning cleanly to https://elenormbd.shop from admin host).
- * - Multi-stage authentication progress feedback and inline error recovery.
- * - Trusted workstation recognition badge and explicit session lease policy.
+ * Elegant, minimalist administration portal entry.
+ * Follows ELENORM's monochrome design system with 0px border-radius,
+ * clean typography, straightforward copy, and refined user experience.
  */
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { z } from "zod";
-import {
-  ShieldCheck,
-  Loader2,
-  Eye,
-  EyeOff,
-  AlertCircle,
-  Lock,
-  ArrowLeft,
-  CheckCircle2,
-  Monitor,
-} from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowUpRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { checkMyCapabilities } from "@/lib/authz.functions";
 import { bootstrapOwnership } from "@/lib/ownership.functions";
@@ -51,9 +33,9 @@ export const Route = createFileRoute("/admin/login")({
 
   head: () => ({
     meta: [
-      { title: "Control Center Sign In — ELENORM Admin" },
+      { title: "Sign In — ELENORM Admin" },
       { name: "robots", content: "noindex, nofollow" },
-      { name: "description", content: "ELENORM Administration Portal & Control Center sign-in." },
+      { name: "description", content: "ELENORM Admin sign-in." },
     ],
   }),
   validateSearch: (s) => searchSchema.parse(s),
@@ -80,7 +62,6 @@ function AdminLoginPage() {
   const [busy, setBusy] = useState(false);
   const [busyStage, setBusyStage] = useState("");
   const [checking, setChecking] = useState(true);
-  const [trusted, setTrusted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchCaps = useServerFn(checkMyCapabilities);
@@ -89,14 +70,11 @@ function AdminLoginPage() {
 
   const storefrontUrl = isAdminHost ? "https://elenormbd.shop" : "/";
 
-  // Remembered / trusted device: skip the form entirely when the existing
-  // session is still valid under the admin session policy.
+  // Check existing session
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const isTrusted = isTrustedDevice();
-      setTrusted(isTrusted);
-      const verdict = evaluateAdminSession();
+      evaluateAdminSession();
       const { data } = await supabase.auth.getSession();
       if (cancelled) return;
       if (!data.session) {
@@ -104,6 +82,7 @@ function AdminLoginPage() {
         setChecking(false);
         return;
       }
+      const verdict = evaluateAdminSession();
       if (!verdict.ok) {
         await supabase.auth.signOut();
         clearAdminSession();
@@ -111,7 +90,7 @@ function AdminLoginPage() {
           setChecking(false);
           toast.info(
             verdict.reason === "expired"
-              ? "Your admin session expired. Please sign in again."
+              ? "Your session expired. Please sign in again."
               : "Session ended. Please sign in again.",
           );
         }
@@ -144,7 +123,7 @@ function AdminLoginPage() {
     e.preventDefault();
     setError(null);
     setBusy(true);
-    setBusyStage("Validating credentials…");
+    setBusyStage("Signing in…");
 
     try {
       const raw = identifier.trim();
@@ -153,7 +132,7 @@ function AdminLoginPage() {
       if (!isEmailLike(raw)) {
         const u = normalizeUsername(raw);
         if (usernameFormatError(u)) {
-          throw new Error("Enter a valid staff email or username.");
+          throw new Error("Enter a valid email or username.");
         }
         const res = await usernameSignIn({ data: { username: u, password } });
         if (!res.session) {
@@ -162,8 +141,8 @@ function AdminLoginPage() {
           }).catch(() => {});
           throw new Error(
             res.error === "rate_limited"
-              ? "Too many sign-in attempts. Please wait 60 seconds."
-              : "Invalid staff username or password.",
+              ? "Too many sign-in attempts. Please wait a minute."
+              : "Incorrect username or password.",
           );
         }
         const { error: setErr } = await supabase.auth.setSession(res.session);
@@ -175,21 +154,19 @@ function AdminLoginPage() {
         });
         if (signInErr) {
           void logAuthFailure({ data: { email: raw, reason: signInErr.message } }).catch(() => {});
-          throw signInErr;
+          throw new Error("Incorrect email or password.");
         }
       }
 
-      setBusyStage("Verifying permissions…");
+      setBusyStage("Checking access…");
 
-      // Fresh install / bootstrap: the first account ever created in the system is
-      // granted ownership so the control center is reachable without manual DB setup.
       let caps = await fetchCaps().catch(() => null);
       if (!caps?.isStaff) {
         const boot = await claimOwnership().catch(() => null);
         if (boot?.granted) {
           caps = await fetchCaps().catch(() => null);
           if (boot.keysGenerated.length) {
-            toast.success("Ownership granted — administrator keys provisioned.");
+            toast.success("Administrator setup complete.");
           }
         }
       }
@@ -198,15 +175,15 @@ function AdminLoginPage() {
         await supabase.auth.signOut();
         clearAdminSession();
         void logAuthFailure({ data: { email: auditLabel, reason: "not_staff" } }).catch(() => {});
-        throw new Error("Access restricted — staff or administrator accounts only.");
+        throw new Error("Access restricted. Staff accounts only.");
       }
 
-      setBusyStage("Securing workstation session…");
+      setBusyStage("Opening dashboard…");
       startAdminSession(remember);
       void logAuthSuccess().catch(() => {});
       navigate({ to: next });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Authentication failed.";
+      const msg = err instanceof Error ? err.message : "Unable to sign in.";
       setError(msg);
       toast.error(msg);
     } finally {
@@ -216,98 +193,73 @@ function AdminLoginPage() {
   }
 
   return (
-    <div className="admin-panel flex min-h-screen flex-col bg-background text-foreground antialiased selection:bg-foreground selection:text-background">
+    <div className="admin-panel flex min-h-screen flex-col justify-between bg-background text-foreground antialiased selection:bg-foreground selection:text-background font-sans">
       <AdminPwaHead />
 
-      {/* Top Navigation & Status Bar */}
-      <header className="border-b border-border bg-card/60 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="font-ap-display text-sm font-semibold uppercase tracking-[0.28em] text-foreground">
+      {/* Top Header */}
+      <header className="w-full">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-6 sm:px-10">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold tracking-[0.24em] uppercase text-foreground">
               ELENORM
             </span>
-            <span className="hidden sm:inline text-[10px] uppercase tracking-[0.2em] text-muted-foreground border-l border-border pl-3">
-              Control Center
+            <span className="text-xs text-muted-foreground/40 font-light">/</span>
+            <span className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+              Admin
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>System Online</span>
-            </div>
-            <a
-              href={storefrontUrl}
-              className="group flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ArrowLeft size={11} className="transition-transform group-hover:-translate-x-0.5" />
-              <span>Storefront</span>
-            </a>
-          </div>
+          <a
+            href={storefrontUrl}
+            className="group flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors tracking-wide"
+          >
+            <span>Store</span>
+            <ArrowUpRight
+              size={13}
+              className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </a>
         </div>
       </header>
 
-      {/* Main Authentication Card */}
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12 sm:px-6 sm:py-16">
-        <div className="rounded-none border border-border bg-card p-6 text-card-foreground shadow-none sm:p-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <ShieldCheck size={14} className="text-foreground" />
-              <p className="text-[10px] font-semibold uppercase tracking-[0.25em]">
-                Restricted Access
-              </p>
-            </div>
-            {trusted && (
-              <span className="inline-flex items-center gap-1 border border-border bg-background px-2 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
-                <CheckCircle2 size={10} className="text-emerald-500" />
-                Trusted Device
-              </span>
-            )}
+      {/* Center Sign In */}
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-12 sm:px-6">
+        <div className="w-full max-w-[360px]">
+          {/* Headline */}
+          <div className="mb-8">
+            <h1 className="text-2xl font-medium tracking-tight text-foreground">
+              Sign in
+            </h1>
+            <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
+              Enter your details to manage your store.
+            </p>
           </div>
 
-          <h1 className="font-ap-display mt-4 text-2xl font-medium tracking-tight sm:text-3xl">
-            Control Center Sign In
-          </h1>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            Authorised staff and system administrators only. All sign-in attempts are cryptographically verified and audited.
-          </p>
-
           {checking ? (
-            <div className="mt-10 flex items-center gap-3 border border-border/80 bg-muted/20 p-4 text-xs text-muted-foreground">
-              <Loader2 className="animate-spin text-foreground" size={16} />
-              <span>
-                {trusted
-                  ? "Restoring trusted administrator session…"
-                  : "Checking security session policy…"}
-              </span>
+            <div className="py-12 flex items-center justify-center gap-2.5 text-xs text-muted-foreground">
+              <Loader2 className="animate-spin text-foreground" size={14} />
+              <span>Loading…</span>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-              {/* Inline Error Alert */}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Inline Error Notice */}
               {error && (
-                <div className="rounded-none border border-destructive/40 bg-destructive/10 p-3.5 text-xs text-destructive">
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle size={15} className="mt-0.5 shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em]">
-                        Access Denied
-                      </p>
-                      <p className="mt-0.5 leading-relaxed text-foreground/90">{error}</p>
-                    </div>
-                  </div>
+                <div className="border-l-2 border-foreground bg-muted/30 px-3.5 py-2.5 text-xs text-foreground animate-in fade-in duration-150">
+                  {error}
                 </div>
               )}
 
-              {/* Identifier Input */}
-              <div>
+              {/* Email / Username */}
+              <div className="space-y-1.5">
                 <label
                   htmlFor="admin-identifier"
-                  className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground"
+                  className="block text-xs font-medium text-foreground"
                 >
-                  Email or Username
+                  Email or username
                 </label>
                 <input
                   id="admin-identifier"
+                  type="text"
                   autoFocus
                   autoComplete="username"
                   autoCapitalize="none"
@@ -318,28 +270,28 @@ function AdminLoginPage() {
                     setIdentifier(e.target.value);
                     if (error) setError(null);
                   }}
-                  placeholder="admin@elenormbd.shop or username"
-                  className="mt-2 w-full rounded-none border border-input bg-background px-3.5 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-foreground focus:ring-1 focus:ring-foreground"
+                  placeholder="admin@elenormbd.shop"
+                  className="w-full rounded-none border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/40 focus:border-foreground"
                 />
               </div>
 
-              {/* Password Input with Reveal & Caps Lock Detection */}
-              <div>
+              {/* Password */}
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="admin-password"
-                    className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground"
+                    className="block text-xs font-medium text-foreground"
                   >
                     Password
                   </label>
                   <a
                     href="/forgot-password"
-                    className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline"
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    Forgot?
+                    Forgot password?
                   </a>
                 </div>
-                <div className="relative mt-2">
+                <div className="relative">
                   <input
                     id="admin-password"
                     type={showPassword ? "text" : "password"}
@@ -354,92 +306,67 @@ function AdminLoginPage() {
                     onKeyUp={handlePasswordKey}
                     onBlur={() => setCapsLockOn(false)}
                     placeholder="••••••••••••"
-                    className="w-full rounded-none border border-input bg-background px-3.5 py-3 pr-11 text-sm outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-foreground focus:ring-1 focus:ring-foreground"
+                    className="w-full rounded-none border border-border bg-background px-3.5 py-2.5 pr-10 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/40 focus:border-foreground"
                   />
                   <button
                     type="button"
                     tabIndex={-1}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground/60 hover:text-foreground transition-colors"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
 
-                {/* Real-time Caps Lock Warning */}
                 {capsLockOn && (
-                  <div className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-500 animate-in fade-in duration-150">
-                    <AlertCircle size={13} className="shrink-0" />
-                    <span>Warning: Caps Lock is ON</span>
-                  </div>
+                  <p className="text-[11px] text-amber-600 dark:text-amber-400 animate-in fade-in duration-100">
+                    Caps Lock is on
+                  </p>
                 )}
               </div>
 
-              {/* Remember Workstation Policy */}
-              <div className="border border-border/70 bg-muted/20 p-3.5">
-                <label className="flex items-start gap-3 cursor-pointer select-none">
+              {/* Keep signed in */}
+              <div className="pt-0.5">
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={remember}
                     onChange={(e) => setRemember(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded-none border-border accent-foreground cursor-pointer"
+                    className="h-3.5 w-3.5 rounded-none border border-border accent-foreground cursor-pointer"
                   />
-                  <div className="text-xs">
-                    <span className="font-medium uppercase tracking-wider text-[10px] text-foreground">
-                      Trust this workstation
-                    </span>
-                    <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                      Maintains a 30-day persistent session on this device. Leave unchecked on shared or public computers to terminate session on browser close.
-                    </p>
-                  </div>
+                  <span className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                    Keep me signed in
+                  </span>
                 </label>
               </div>
 
-              {/* Submit Button */}
+              {/* Submit */}
               <button
                 type="submit"
                 disabled={busy}
-                className="btn-elenorm flex w-full items-center justify-center gap-2 rounded-none px-4 py-3 text-xs font-semibold uppercase tracking-[0.2em] disabled:opacity-50"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-none bg-foreground py-3 text-xs font-medium uppercase tracking-[0.18em] text-background transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
               >
                 {busy ? (
                   <>
-                    <Loader2 className="animate-spin" size={14} />
-                    <span>{busyStage || "Authenticating…"}</span>
+                    <Loader2 className="animate-spin" size={13} />
+                    <span>{busyStage || "Signing in…"}</span>
                   </>
                 ) : (
-                  <>
-                    <Lock size={13} />
-                    <span>Authenticate &amp; Enter</span>
-                  </>
+                  <span>Sign in</span>
                 )}
               </button>
-
-              {/* Security & Auxiliary Links */}
-              <div className="pt-2 flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <Monitor size={12} />
-                  <span>{isAdminHost ? "admin.elenormbd.shop" : "Local Host"}</span>
-                </span>
-                <a
-                  href={storefrontUrl}
-                  className="underline underline-offset-4 transition-colors hover:text-foreground"
-                >
-                  Return to Store
-                </a>
-              </div>
             </form>
           )}
         </div>
       </main>
 
-      {/* Global Admin Security Footer */}
-      <footer className="border-t border-border px-4 py-4 text-center text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 sm:flex-row">
-          <span>ELENORM OS · CONTROL CENTER · v2.1.5</span>
-          <span className="flex items-center gap-1.5 text-[9px] text-muted-foreground/80">
-            <ShieldCheck size={11} className="text-foreground" />
-            <span>End-to-End Encrypted Session · TLS 1.3 · IP Logged</span>
+      {/* Minimal Footer */}
+      <footer className="w-full">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-6 sm:px-10 text-xs text-muted-foreground/60">
+          <span>ELENORM</span>
+          <span className="text-[11px] tracking-wider uppercase">
+            {isAdminHost ? "admin.elenormbd.shop" : "Admin"}
           </span>
         </div>
       </footer>

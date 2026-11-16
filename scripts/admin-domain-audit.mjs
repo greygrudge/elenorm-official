@@ -181,7 +181,7 @@ async function runAudit() {
   const pagesToTest = [
     {
       url: `${baseUrl}/admin/login`,
-      titleSubstring: 'Control Center Sign In — ELENORM Admin',
+      titleSubstring: 'ELENORM Admin',
       checks: [
         ['<link rel="manifest" href="/admin-manifest.webmanifest"/>', 'Admin PWA manifest link in head'],
         ['name="robots" content="noindex, nofollow"', 'Robots noindex meta tag'],
