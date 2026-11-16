@@ -449,9 +449,22 @@ function ErrorsPage() {
                       {inc.events.length === 1 ? "" : "s"}
                     </p>
                     {inc.stack && (
-                      <pre className="max-h-64 overflow-auto border border-border bg-neutral-50 p-3 text-[11px] leading-relaxed">
-                        {inc.stack}
-                      </pre>
+                      <div className="relative">
+                        <pre className="max-h-64 overflow-auto border border-border bg-neutral-50 p-3 pr-16 text-[11px] leading-relaxed font-mono">
+                          {inc.stack}
+                        </pre>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(inc.stack!);
+                            toast.success("Stack trace copied to clipboard");
+                          }}
+                          className="absolute top-2 right-2 border border-border bg-white px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground hover:border-foreground"
+                          title="Copy stack trace"
+                        >
+                          Copy
+                        </button>
+                      </div>
                     )}
                     <details>
                       <summary className="cursor-pointer text-xs text-muted-foreground">

@@ -803,7 +803,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             aria-hidden
           />
           <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-white shadow-2xl md:hidden animate-in slide-in-from-left duration-200">
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
               <Link
                 to="/"
                 className="text-sm font-semibold tracking-[0.25em]"
@@ -820,7 +820,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
               </button>
             </div>
             <NavList pathname={pathname} onNavigate={() => setDrawerOpen(false)} />
-            <div className="mt-auto shrink-0 border-t border-border bg-white p-3">
+            <div className="mt-auto shrink-0 border-t border-border bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
               <div className="mb-2 flex items-center justify-between">
                 <RoleBadge />
                 <a
@@ -887,7 +887,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
 
         <ReadOnlyBanner />
 
-        <main className="min-w-0 flex-1 animate-fade-in overflow-x-hidden p-4 md:p-8">
+        <main className="min-w-0 flex-1 animate-fade-in overflow-x-hidden p-4 md:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
           {children}
         </main>
       </div>
