@@ -20,15 +20,6 @@ export const Route = createFileRoute("/_authenticated")({
       // Admin surfaces (including the installed admin PWA, scope /admin) go to
       // the dedicated admin portal login; the storefront keeps using /auth.
       if (isAdminPath) {
-        // Hard navigation on the client: an in-router redirect here swaps the
-        // route tree while React is still hydrating the SSR shell of the
-        // originally requested admin URL, which React reports as a hydration
-        // mismatch. A full document load renders the login portal cleanly.
-        if (typeof window !== "undefined") {
-          window.location.replace(`/admin/login?next=${encodeURIComponent(location.pathname)}`);
-          // Stop the current match from rendering while the browser navigates.
-          await new Promise(() => {});
-        }
         throw redirect({ to: "/admin/login", search: { next: location.pathname } });
       }
       throw redirect({ to: "/auth" });

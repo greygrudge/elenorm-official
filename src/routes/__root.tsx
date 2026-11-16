@@ -484,22 +484,6 @@ function RootComponent() {
     }
   }, [adminHost, pathname, navigate]);
 
-  // On the admin subdomain, hide the `/admin` prefix from the URL bar.
-  // Router still uses /admin/* internally; refresh works because the
-  // server request middleware redirects /foo -> /admin/foo on admin host.
-  useEffect(() => {
-    if (!adminHost) return;
-    if (typeof window === "undefined") return;
-    const p = window.location.pathname;
-    if (p === "/admin" || p.startsWith("/admin/")) {
-      const stripped = p === "/admin" ? "/" : p.slice("/admin".length);
-      const target = stripped + window.location.search + window.location.hash;
-      if (window.location.pathname + window.location.search + window.location.hash !== target) {
-        window.history.replaceState(window.history.state, "", target);
-      }
-    }
-  }, [adminHost, pathname]);
-
   const isStorefront =
     !adminHost && !pathname.startsWith("/admin") && !pathname.startsWith("/auth");
 

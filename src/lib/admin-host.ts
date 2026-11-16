@@ -32,6 +32,12 @@ export function isAdminHostAllowedPath(pathname: string): boolean {
   if (!pathname) return false;
   if (pathname === "/gate" || pathname.startsWith("/gate/")) return true;
   if (pathname === "/auth" || pathname.startsWith("/auth/")) return true;
+  if (pathname === "/login") return true;
+  if (pathname === "/orders") return true;
+  if (pathname === "/products") return true;
+  if (pathname === "/customers") return true;
+  if (pathname === "/discounts") return true;
+  if (pathname === "/settings") return true;
   if (pathname === "/forgot-password") return true;
   if (pathname === "/reset-password") return true;
   if (pathname.startsWith("/admin")) return true;
