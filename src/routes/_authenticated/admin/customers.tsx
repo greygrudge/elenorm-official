@@ -415,9 +415,9 @@ function CustomersPage() {
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-medium text-sm tabular-nums">{formatBDT(r.spent)}</p>
+                      <p className="font-medium text-sm tabular-nums">{formatBDT(r.totalSpent)}</p>
                       <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {r.orders} {r.orders === 1 ? "order" : "orders"}
+                        {r.orderCount} {r.orderCount === 1 ? "order" : "orders"}
                       </p>
                     </div>
                   </div>

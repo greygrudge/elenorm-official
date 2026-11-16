@@ -20,8 +20,9 @@ export function getCurrencySymbol(): string {
   return CURRENCY_SYMBOL;
 }
 
-export function formatBDT(amount: number): string {
-  return `${CURRENCY_SYMBOL}${amount.toLocaleString("en-BD")}`;
+export function formatBDT(amount: number | null | undefined): string {
+  const n = typeof amount === "number" && !Number.isNaN(amount) ? amount : 0;
+  return `${CURRENCY_SYMBOL}${n.toLocaleString("en-BD")}`;
 }
 
 export function escapeHtml(value: string): string {
