@@ -141,8 +141,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // installs as a standalone app. Emitting it during SSR (instead of only
     // swapping it after hydration) is what makes the installed Admin PWA
     // launch into /admin instead of the storefront.
+    const onAdminHost = typeof window !== "undefined" && currentIsAdminHost();
     const isAdminSurface =
-      typeof location?.pathname === "string" && location.pathname.startsWith("/admin");
+      (typeof location?.pathname === "string" && location.pathname.startsWith("/admin")) ||
+      onAdminHost;
     const adminPwa = {
       app_name: "ELENORM Admin",
       short_name: "EN Admin",

@@ -79,6 +79,8 @@ function isAdminHostHeader(host: string | null): boolean {
 /** Paths that must pass through untouched on the admin subdomain. */
 function isBypassPath(pathname: string): boolean {
   if (pathname === "/gate" || pathname.startsWith("/gate/")) return true;
+  if (pathname === "/admin-manifest.webmanifest") return true;
+  if (pathname === "/manifest.webmanifest") return true;
   if (pathname.startsWith("/api/")) return true;
   if (pathname.startsWith("/_build/")) return true;
   if (pathname.startsWith("/_server/")) return true;
@@ -137,6 +139,46 @@ const adminSubdomainMiddleware = createMiddleware().server(async ({ next, reques
     gateUrl.search = `?next=${encodeURIComponent(nextPath)}`;
     return applySecurityHeaders(
       new Response(null, { status: 302, headers: { Location: gateUrl.toString() } }),
+    );
+  }
+
+  // Storefront route gating: any request arriving at admin host for storefront customer routes
+  // (/shop, /product/*, /cart, /checkout, /account, /wishlist, etc.) redirects directly to admin root /admin
+  const STOREFRONT_ROUTES = [
+    "/shop",
+    "/product",
+    "/p",
+    "/cart",
+    "/checkout",
+    "/account",
+    "/wishlist",
+    "/track-order",
+    "/contact",
+    "/about",
+    "/shipping",
+    "/terms",
+    "/privacy",
+    "/unsubscribe",
+    "/status",
+  ];
+
+  const isStorefrontRoute = STOREFRONT_ROUTES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
+  );
+
+  if (isStorefrontRoute) {
+    const target = new URL(url);
+    target.pathname = "/admin";
+    return applySecurityHeaders(
+      new Response(null, { status: 302, headers: { Location: target.toString() } }),
+    );
+  }
+
+  if (pathname === "/login") {
+    const target = new URL(url);
+    target.pathname = "/admin/login";
+    return applySecurityHeaders(
+      new Response(null, { status: 302, headers: { Location: target.toString() } }),
     );
   }
 
