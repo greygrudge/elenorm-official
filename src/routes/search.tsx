@@ -30,7 +30,7 @@ import {
   addRecentSearch,
   clearRecentSearches,
 } from "@/lib/search.functions";
-import { listProducts } from "@/lib/products.functions";
+import { listProducts, type ProductListItem } from "@/lib/products.functions";
 import { trackSearch, trackViewItemList } from "@/lib/analytics/track";
 import {
   trackSearchClick,
@@ -122,7 +122,24 @@ function SearchPage() {
   const { q, type, page } = Route.useSearch();
   const navigate = useNavigate({ from: "/search" });
   const [input, setInput] = useState(q);
+  const inputRef = useRef<HTMLInputElement>(null);
   const signedIn = useSignedIn();
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (
+        e.key === "/" &&
+        document.activeElement?.tagName !== "INPUT" &&
+        document.activeElement?.tagName !== "TEXTAREA"
+      ) {
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const run = useServerFn(searchAll);
   const logQuery = useServerFn(logSearchQuery);
@@ -220,23 +237,27 @@ function SearchPage() {
           {term ? `Results for "${term}"` : "Search ELENORM"}
         </h1>
 
-        <div className="mt-6 flex items-center gap-2 border border-border bg-card px-3 py-2.5 focus-within:border-foreground">
+        <div className="mt-6 flex items-center gap-2 border border-border bg-card px-3 py-2 focus-within:border-foreground">
           <SearchIcon size={18} className="text-muted-foreground" />
           <input
+            ref={inputRef}
             autoFocus
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Search products and categories…"
+            placeholder="Search products and categories… (Press / to focus)"
             aria-label="Search"
-            className="w-full bg-transparent text-sm outline-none"
+            className="w-full bg-transparent text-sm outline-none py-1.5"
           />
           {input && (
             <button
               aria-label="Clear"
-              onClick={() => setInput("")}
-              className="p-1 text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                setInput("");
+                inputRef.current?.focus();
+              }}
+              className="tap-target p-1.5 text-muted-foreground hover:text-foreground"
             >
-              <X size={14} />
+              <X size={15} />
             </button>
           )}
         </div>
@@ -260,7 +281,12 @@ function SearchPage() {
         ) : resultsQ.isFetching && !active ? (
           <p className="mt-10 text-sm text-muted-foreground">Searching…</p>
         ) : !active || active.total === 0 ? (
-          <NoResults term={term} trending={trendingQ.data ?? []} onPick={(t) => setInput(t)} />
+          <NoResults
+            term={term}
+            trending={trendingQ.data ?? []}
+            onPick={(t) => setInput(t)}
+            recommendedProducts={products.slice(0, 4)}
+          />
         ) : (
           <>
             <div className="mt-8 flex flex-wrap items-center gap-2 border-b border-border pb-3">
@@ -336,7 +362,11 @@ function TypeTab({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`tap-target px-3 py-1.5 text-xs uppercase tracking-[0.15em] ${active ? "border border-foreground bg-foreground text-background" : "border border-border text-foreground/80 hover:text-foreground"}`}
+      className={`min-h-[38px] px-3.5 py-1.5 text-xs uppercase tracking-[0.15em] transition-colors ${
+        active
+          ? "border border-foreground bg-foreground text-background"
+          : "border border-border text-foreground/80 hover:bg-muted hover:text-foreground"
+      }`}
     >
       {label}
     </button>
@@ -360,7 +390,7 @@ function EmptyState({
         <div>
           <div className="mb-3 flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              <Clock size={11} /> Recent
+              <Clock size={11} /> Recent Searches
             </p>
             <button
               onClick={onClearRecent}
@@ -374,7 +404,7 @@ function EmptyState({
               <button
                 key={r}
                 onClick={() => onPickRecent(r)}
-                className="tap-target border border-border px-3 py-1.5 text-xs hover:bg-muted"
+                className="tap-target min-h-[38px] border border-border bg-card px-3 py-1.5 text-xs hover:border-foreground transition-colors"
               >
                 {r}
               </button>
@@ -392,7 +422,7 @@ function EmptyState({
               <button
                 key={t.query}
                 onClick={() => onPickRecent(t.query)}
-                className="tap-target border border-border bg-muted px-3 py-1.5 text-xs hover:bg-muted"
+                className="tap-target min-h-[38px] border border-border bg-muted/60 px-3.5 py-1.5 text-xs hover:bg-muted hover:border-foreground transition-colors"
               >
                 {t.query} <span className="ml-1.5 text-muted-foreground">· {t.hits}</span>
               </button>
@@ -411,33 +441,53 @@ function NoResults({
   term,
   trending,
   onPick,
+  recommendedProducts,
 }: {
   term: string;
   trending: { query: string; hits: number }[];
   onPick: (t: string) => void;
+  recommendedProducts?: ProductListItem[];
 }) {
   return (
-    <div className="mt-10 border border-border bg-muted p-8 text-center">
-      <p className="text-sm">
-        No results for <span className="font-medium">"{term}"</span>.
-      </p>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Try a different spelling or a broader term.
-      </p>
-      {trending.length > 0 && (
-        <div className="mt-6">
-          <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Popular searches
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {trending.slice(0, 8).map((t) => (
-              <button
-                key={t.query}
-                onClick={() => onPick(t.query)}
-                className="tap-target border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted"
-              >
-                {t.query}
-              </button>
+    <div className="mt-10 space-y-12">
+      <div className="border border-border bg-card p-8 md:p-12 text-center">
+        <p className="text-base font-medium">
+          No results found for <span className="underline">"{term}"</span>
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground max-w-sm mx-auto">
+          We couldn't find matching items. Check your spelling or try searching for more general terms like "t-shirt" or "oversized".
+        </p>
+        {trending.length > 0 && (
+          <div className="mt-6 border-t border-border/70 pt-6">
+            <p className="mb-3 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              Popular searches
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {trending.slice(0, 8).map((t) => (
+                <button
+                  key={t.query}
+                  onClick={() => onPick(t.query)}
+                  className="tap-target min-h-[38px] border border-border bg-muted px-3.5 py-1.5 text-xs hover:border-foreground hover:bg-card transition-colors"
+                >
+                  {t.query}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {recommendedProducts && recommendedProducts.length > 0 && (
+        <div>
+          <div className="border-b border-border pb-3">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              Alternative Selections
+            </p>
+            <h4 className="text-lg font-medium">Curated Essentials</h4>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 md:gap-6">
+            {recommendedProducts.map((p, i) => (
+              <ProductCard key={p.id} product={p} priority={i < 2} listName="Search Recommendations" />
             ))}
           </div>
         </div>

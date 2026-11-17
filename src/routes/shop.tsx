@@ -15,7 +15,7 @@ import { ProductCard } from "@/components/product-card";
 import { trackViewItemList } from "@/lib/analytics/track";
 import { Reveal, ShopPageSkeleton } from "@/components/motion";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X, Grid2X2, LayoutGrid } from "lucide-react";
 
 import { listProducts } from "@/lib/products.functions";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
@@ -124,6 +124,52 @@ function ShopPage() {
     return Array.from(set).sort();
   }, [products]);
 
+  // Facet count computations
+  const baseAvailableProducts = useMemo(() => {
+    return catalog.hide_out_of_stock ? products.filter((p) => p.sizes_in_stock.length > 0) : products;
+  }, [products, catalog.hide_out_of_stock]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of baseAvailableProducts) {
+      if (p.category) {
+        counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [baseAvailableProducts]);
+
+  const sizeCounts = useMemo(() => {
+    // If a category is selected, show size stock counts scoped to that category
+    const scoped = search.category
+      ? baseAvailableProducts.filter((p) => p.category === search.category)
+      : baseAvailableProducts;
+    const counts = new Map<string, number>();
+    for (const p of scoped) {
+      for (const sz of p.sizes_in_stock) {
+        counts.set(sz, (counts.get(sz) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [baseAvailableProducts, search.category]);
+
+  const [density, setDensity] = useState<"comfortable" | "compact">(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("elenorm_shop_density");
+      if (saved === "compact" || saved === "comfortable") return saved;
+    }
+    return "comfortable";
+  });
+
+  const handleDensityChange = (newDensity: "comfortable" | "compact") => {
+    setDensity(newDensity);
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("elenorm_shop_density", newDensity);
+      } catch {}
+    }
+  };
+
   const priceBounds = useMemo(() => {
     if (products.length === 0) return { min: 0, max: 0 };
     let min = Infinity,
@@ -206,91 +252,103 @@ function ShopPage() {
 
   const filterControls = (
     <div className="space-y-8">
-          {categories.length > 0 && (
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                Category
-              </p>
-              <div className="mt-3 flex flex-col gap-1.5">
-                <FilterChip
-                  active={!search.category}
-                  onClick={() => update({ category: undefined })}
-                >
-                  All
-                </FilterChip>
-                {categories.map((c) => (
-                  <FilterChip
-                    key={c}
-                    active={search.category === c}
-                    onClick={() => update({ category: c })}
-                  >
-                    {c}
-                  </FilterChip>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              Size in stock
-            </p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              <FilterChip active={!search.size} onClick={() => update({ size: undefined })}>
-                Any
-              </FilterChip>
-              {ALL_SIZES.map((s) => (
-                <FilterChip
-                  key={s}
-                  active={search.size === s}
-                  onClick={() => update({ size: s })}
-                >
-                  {s}
-                </FilterChip>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              Price (৳)
-            </p>
-            <div className="mt-3 flex items-center gap-2">
-              <input
-                type="number"
-                min={0}
-                aria-label="Minimum price in taka"
-                placeholder={priceBounds.min ? String(priceBounds.min) : "Min"}
-                value={search.min ?? ""}
-                onChange={(e) =>
-                  update({ min: e.target.value === "" ? undefined : Number(e.target.value) })
-                }
-                className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
-              />
-              <span className="text-xs text-muted-foreground">—</span>
-              <input
-                type="number"
-                min={0}
-                aria-label="Maximum price in taka"
-                placeholder={priceBounds.max ? String(priceBounds.max) : "Max"}
-                value={search.max ?? ""}
-                onChange={(e) =>
-                  update({ max: e.target.value === "" ? undefined : Number(e.target.value) })
-                }
-                className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {activeCount > 0 && (
-            <button
-              type="button"
-              onClick={() => navigate({ search: {}, replace: true })}
-              className="w-full border border-border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+      {categories.length > 0 && (
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            Category
+          </p>
+          <div className="mt-3 flex flex-col gap-1.5">
+            <FilterChip
+              active={!search.category}
+              onClick={() => update({ category: undefined, page: undefined })}
             >
-              Clear filters ({activeCount})
-            </button>
-          )}
+              <span className="flex items-center justify-between w-full">
+                <span>All Categories</span>
+                <span className="text-[10px] opacity-70">({baseAvailableProducts.length})</span>
+              </span>
+            </FilterChip>
+            {categories.map((c) => {
+              const count = categoryCounts.get(c) ?? 0;
+              return (
+                <FilterChip
+                  key={c}
+                  active={search.category === c}
+                  onClick={() => update({ category: c, page: undefined })}
+                >
+                  <span className="flex items-center justify-between w-full">
+                    <span>{c}</span>
+                    <span className="text-[10px] opacity-70">({count})</span>
+                  </span>
+                </FilterChip>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          Size in stock
+        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <FilterChip active={!search.size} onClick={() => update({ size: undefined, page: undefined })}>
+            Any <span className="opacity-70">({baseAvailableProducts.length})</span>
+          </FilterChip>
+          {ALL_SIZES.map((s) => {
+            const count = sizeCounts.get(s) ?? 0;
+            return (
+              <FilterChip
+                key={s}
+                active={search.size === s}
+                onClick={() => update({ size: s, page: undefined })}
+              >
+                {s} <span className="text-[10px] opacity-70">({count})</span>
+              </FilterChip>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          Price (৳)
+        </p>
+        <div className="mt-3 flex items-center gap-2">
+          <input
+            type="number"
+            min={0}
+            aria-label="Minimum price in taka"
+            placeholder={priceBounds.min ? String(priceBounds.min) : "Min"}
+            value={search.min ?? ""}
+            onChange={(e) =>
+              update({ min: e.target.value === "" ? undefined : Number(e.target.value), page: undefined })
+            }
+            className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
+          />
+          <span className="text-xs text-muted-foreground">—</span>
+          <input
+            type="number"
+            min={0}
+            aria-label="Maximum price in taka"
+            placeholder={priceBounds.max ? String(priceBounds.max) : "Max"}
+            value={search.max ?? ""}
+            onChange={(e) =>
+              update({ max: e.target.value === "" ? undefined : Number(e.target.value), page: undefined })
+            }
+            className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {activeCount > 0 && (
+        <button
+          type="button"
+          onClick={() => navigate({ search: {}, replace: true })}
+          className="w-full border border-border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+        >
+          Clear filters ({activeCount})
+        </button>
+      )}
     </div>
   );
 
@@ -308,21 +366,53 @@ function ShopPage() {
               {filtered.length} {filtered.length === 1 ? "product" : "products"}
             </p>
           </div>
-          <label className="flex items-center gap-3">
-            <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-              Sort
-            </span>
-            <select
-              value={search.sort ?? catalog.default_sort}
-              onChange={(e) => update({ sort: e.target.value as SortKey })}
-              className="tap-target-h border border-border bg-card px-3 py-1.5 text-sm focus:border-foreground focus:outline-none"
-            >
-              <option value="featured">Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="newest">Newest</option>
-            </select>
-          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Grid Density Switcher */}
+            <div className="hidden sm:flex items-center border border-border bg-card p-0.5" role="group" aria-label="Grid layout density">
+              <button
+                type="button"
+                onClick={() => handleDensityChange("comfortable")}
+                title="Comfortable layout (3 columns)"
+                aria-label="Comfortable layout"
+                className={`p-1.5 transition-colors ${
+                  density === "comfortable"
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Grid2X2 size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDensityChange("compact")}
+                title="Compact layout (4 columns)"
+                aria-label="Compact layout"
+                className={`p-1.5 transition-colors ${
+                  density === "compact"
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <LayoutGrid size={16} />
+              </button>
+            </div>
+
+            <label className="flex items-center gap-2">
+              <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+                Sort
+              </span>
+              <select
+                value={search.sort ?? catalog.default_sort}
+                onChange={(e) => update({ sort: e.target.value as SortKey })}
+                className="tap-target-h border border-border bg-card px-3 py-1.5 text-sm focus:border-foreground focus:outline-none"
+              >
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="newest">Newest</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         {/* Quick Size Filter Bar for High-Converting Apparel UX */}
@@ -332,7 +422,7 @@ function ShopPage() {
           </span>
           <button
             type="button"
-            onClick={() => update({ size: undefined })}
+            onClick={() => update({ size: undefined, page: undefined })}
             className={`border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
               !search.size
                 ? "border-foreground bg-foreground text-background"
@@ -341,21 +431,77 @@ function ShopPage() {
           >
             All Sizes
           </button>
-          {ALL_SIZES.map((sz) => (
-            <button
-              key={sz}
-              type="button"
-              onClick={() => update({ size: search.size === sz ? undefined : sz })}
-              className={`border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
-                search.size === sz
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-background text-foreground hover:bg-muted"
-              }`}
-            >
-              {sz}
-            </button>
-          ))}
+          {ALL_SIZES.map((sz) => {
+            const count = sizeCounts.get(sz) ?? 0;
+            return (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => update({ size: search.size === sz ? undefined : sz, page: undefined })}
+                className={`border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
+                  search.size === sz
+                    ? "border-foreground bg-foreground text-background"
+                    : count === 0
+                    ? "border-border/40 text-muted-foreground/40 bg-muted/20"
+                    : "border-border bg-background text-foreground hover:bg-muted"
+                }`}
+              >
+                {sz} <span className="text-[10px] opacity-70">({count})</span>
+              </button>
+            );
+          })}
         </div>
+
+        {/* Active Filter Dismiss Tag Strip */}
+        {activeCount > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-border/70 py-3 text-xs">
+            <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground mr-1">
+              Active:
+            </span>
+            {search.category && (
+              <button
+                type="button"
+                onClick={() => update({ category: undefined, page: undefined })}
+                className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
+                title="Remove category filter"
+              >
+                <span>Category: <strong className="font-medium">{search.category}</strong></span>
+                <X size={12} className="text-muted-foreground" aria-hidden />
+              </button>
+            )}
+            {search.size && (
+              <button
+                type="button"
+                onClick={() => update({ size: undefined, page: undefined })}
+                className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
+                title="Remove size filter"
+              >
+                <span>Size: <strong className="font-medium">{search.size}</strong></span>
+                <X size={12} className="text-muted-foreground" aria-hidden />
+              </button>
+            )}
+            {(typeof search.min === "number" || typeof search.max === "number") && (
+              <button
+                type="button"
+                onClick={() => update({ min: undefined, max: undefined, page: undefined })}
+                className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
+                title="Remove price filter"
+              >
+                <span>
+                  Price: ৳{search.min ?? priceBounds.min} – ৳{search.max ?? priceBounds.max}
+                </span>
+                <X size={12} className="text-muted-foreground" aria-hidden />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate({ search: {}, replace: true })}
+              className="ml-auto text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              Reset all
+            </button>
+          </div>
+        )}
 
         {/* Mobile: filters collapse into a bottom sheet, keeping the grid above the fold. */}
         <div className="mt-5 md:hidden">
@@ -394,16 +540,45 @@ function ShopPage() {
 
           <div>
             {filtered.length === 0 ? (
-              <div className="mt-16 flex flex-col items-center gap-4 text-center">
-                <p className="text-sm text-muted-foreground">No products match your filters.</p>
-                {activeCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => navigate({ search: {}, replace: true })}
-                    className="border border-foreground px-5 py-2 text-[11px] uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background"
-                  >
-                    Clear all filters
-                  </button>
+              <div className="space-y-12">
+                <div className="border border-border bg-card p-8 md:p-12 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center border border-border bg-muted">
+                    <SlidersHorizontal size={20} className="text-muted-foreground" />
+                  </div>
+                  <h3 className="mt-4 text-base font-medium tracking-tight">No Products Match Your Filter</h3>
+                  <p className="mt-2 text-xs text-muted-foreground max-w-md mx-auto">
+                    We couldn't find any items matching your current criteria. Try adjusting your price range, choosing another size, or clearing your active filters.
+                  </p>
+                  {activeCount > 0 && (
+                    <div className="mt-6">
+                      <button
+                        type="button"
+                        onClick={() => navigate({ search: {}, replace: true })}
+                        className="border border-foreground bg-foreground text-background px-5 py-2.5 text-[11px] uppercase tracking-[0.18em] transition-colors hover:bg-neutral-800"
+                      >
+                        Reset All Filters
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Curated Recommendations when 0 matches found */}
+                {products.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between border-b border-border pb-3">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                          Alternative Selections
+                        </p>
+                        <h4 className="text-lg font-medium">Curated Essentials</h4>
+                      </div>
+                    </div>
+                    <div className="mt-6 grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-6">
+                      {products.slice(0, 4).map((p, i) => (
+                        <ProductCard key={p.id} product={p} priority={i < 2} listName="Shop Fallback Recommendations" />
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             ) : (
@@ -414,7 +589,13 @@ function ShopPage() {
                 const paged = filtered.slice((clamped - 1) * PAGE_SIZE, clamped * PAGE_SIZE);
                 return (
                   <>
-                    <div className="grid grid-cols-2 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+                    <div
+                      className={
+                        density === "compact"
+                          ? "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 md:gap-5"
+                          : "grid grid-cols-2 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3"
+                      }
+                    >
                       {paged.map((p, i) => (
                         // First row paints immediately (LCP); the rest reveal
                         // as they scroll into view, staggered by position.
