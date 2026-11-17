@@ -468,7 +468,8 @@ function OrdersPage() {
 
   return (
     <AdminShell>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="w-full max-w-full overflow-x-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
         <AdminPageHeader
           eyebrow="Sales"
           title="Orders"
@@ -588,7 +589,7 @@ function OrdersPage() {
                 }
               }}
               disabled={dispatching}
-              className="border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] focus:border-foreground focus:outline-none"
+              className="border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] focus:border-foreground focus:outline-none touch-manipulation"
             >
               <option value="">Bulk Status…</option>
               <option value="confirmed">Mark Confirmed</option>
@@ -600,7 +601,7 @@ function OrdersPage() {
             <button
               onClick={() => requestSteadfastDispatch()}
               disabled={dispatching || readySteadfastCount === 0}
-              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
             >
               <Truck size={12} /> Steadfast ({readySteadfastCount})
             </button>
@@ -608,7 +609,7 @@ function OrdersPage() {
             <button
               onClick={() => requestPathaoDispatch()}
               disabled={dispatching || readyPathaoCount === 0}
-              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
             >
               <Truck size={12} /> Pathao ({readyPathaoCount})
             </button>
@@ -618,7 +619,7 @@ function OrdersPage() {
               <button
                 type="button"
                 onClick={() => setBulkPaper("a4")}
-                className={`px-2 py-1 text-[10px] uppercase tracking-wider transition-colors ${
+                className={`min-h-[38px] px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors touch-manipulation ${
                   bulkPaper === "a4"
                     ? "bg-foreground text-background font-medium"
                     : "text-muted-foreground hover:text-foreground"
@@ -630,7 +631,7 @@ function OrdersPage() {
               <button
                 type="button"
                 onClick={() => setBulkPaper("thermal_80")}
-                className={`px-2 py-1 text-[10px] uppercase tracking-wider transition-colors ${
+                className={`min-h-[38px] px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors touch-manipulation ${
                   bulkPaper === "thermal_80"
                     ? "bg-foreground text-background font-medium"
                     : "text-muted-foreground hover:text-foreground"
@@ -644,7 +645,7 @@ function OrdersPage() {
             <button
               onClick={() => handleBulkPrintInvoices()}
               disabled={dispatching}
-              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
+              className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 touch-manipulation"
               title={`Print invoices using ${bulkPaper === "thermal_80" ? "Thermal 80mm" : "A4"} format`}
             >
               <Printer size={12} /> Invoices
@@ -653,7 +654,7 @@ function OrdersPage() {
             <button
               onClick={() => handleBulkPrintSlips()}
               disabled={dispatching}
-              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
+              className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 touch-manipulation"
               title={`Print packing slips using ${bulkPaper === "thermal_80" ? "Thermal 80mm" : "A4"} format`}
             >
               <Printer size={12} /> Slips
@@ -661,7 +662,7 @@ function OrdersPage() {
 
             <button
               onClick={() => setSelected(new Set())}
-              className="px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground"
+              className="min-h-[38px] px-3 py-1.5 inline-flex items-center text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground touch-manipulation"
             >
               Clear
             </button>
@@ -716,7 +717,7 @@ function OrdersPage() {
                     {bulkEnabled && (
                       <button
                         onClick={() => selectDay(sectionIds)}
-                        className="border border-border px-2 py-1 text-[10px] uppercase tracking-[0.15em] hover:bg-white"
+                        className="min-h-[38px] px-3 py-1.5 inline-flex items-center border border-border text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white touch-manipulation"
                       >
                         {allSelected ? "All selected" : `Select all ${section.label.toLowerCase()}`}
                       </button>
@@ -725,7 +726,7 @@ function OrdersPage() {
                       <button
                         onClick={() => requestSteadfastDispatch(readySteadfast)}
                         disabled={dispatching}
-                        className="border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50"
+                        className="min-h-[38px] px-3 py-1.5 inline-flex items-center border border-border bg-white text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
                       >
                         Send {readySteadfast.length} to Steadfast
                       </button>
@@ -734,7 +735,7 @@ function OrdersPage() {
                       <button
                         onClick={() => requestPathaoDispatch(readyPathao)}
                         disabled={dispatching}
-                        className="bg-foreground px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-background disabled:opacity-50"
+                        className="min-h-[38px] px-3 py-1.5 inline-flex items-center bg-foreground text-[11px] uppercase tracking-[0.14em] font-medium text-background disabled:opacity-50 touch-manipulation"
                       >
                         Send {readyPathao.length} to Pathao
                       </button>
@@ -853,24 +854,27 @@ function OrdersPage() {
                 </div>
 
                 {/* Desktop Data Grid (>= md) */}
-                <div className="hidden md:block scroll-smooth-list scrollbar-sleek overflow-x-auto">
+                <div className="hidden md:block w-full max-w-full overflow-x-auto scroll-smooth-list scrollbar-sleek">
                   <table className="w-full text-sm">
                     <thead className="sticky top-0 z-10 border-b border-border bg-neutral-50 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground shadow-[0_1px_0_0_var(--border)]">
                       <tr>
                         <th className={`p-3 w-8 ${bulkEnabled ? "" : "hidden"}`}>
-                          <input
-                            type="checkbox"
-                            checked={allSelected}
-                            onChange={(e) => {
-                              if (e.target.checked) selectDay(sectionIds);
-                              else
-                                setSelected((prev) => {
-                                  const n = new Set(prev);
-                                  sectionIds.forEach((id: string) => n.delete(id));
-                                  return n;
-                                });
-                            }}
-                          />
+                          <label className="flex items-center justify-center min-h-[44px] min-w-[44px] p-2 -m-2 cursor-pointer touch-manipulation">
+                            <input
+                              type="checkbox"
+                              checked={allSelected}
+                              onChange={(e) => {
+                                if (e.target.checked) selectDay(sectionIds);
+                                else
+                                  setSelected((prev) => {
+                                    const n = new Set(prev);
+                                    sectionIds.forEach((id: string) => n.delete(id));
+                                    return n;
+                                  });
+                              }}
+                              className="h-4 w-4 rounded-none border-border"
+                            />
+                          </label>
                         </th>
                         <th className="p-3">Order</th>
                         <th className="p-3">Customer</th>
@@ -900,12 +904,15 @@ function OrdersPage() {
                           }`}
                         >
                           <td className={`p-3 ${bulkEnabled ? "" : "hidden"}`}>
-                            <input
-                              type="checkbox"
-                              checked={selected.has(o.id)}
-                              onChange={() => toggle(o.id)}
-                              onClick={(e) => e.stopPropagation()}
-                            />
+                            <label className="flex items-center justify-center min-h-[44px] min-w-[44px] p-2 -m-2 cursor-pointer touch-manipulation">
+                              <input
+                                type="checkbox"
+                                checked={selected.has(o.id)}
+                                onChange={() => toggle(o.id)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="h-4 w-4 rounded-none border-border"
+                              />
+                            </label>
                           </td>
                           <td className="p-3">
                             <div className="flex flex-col gap-0.5">
@@ -1026,7 +1033,7 @@ function OrdersPage() {
                             <Link
                               to="/admin/orders/$id"
                               params={{ id: o.id }}
-                              className="text-xs uppercase tracking-[0.15em] underline"
+                              className="inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] underline touch-manipulation hover:text-foreground"
                             >
                               Open
                             </Link>
@@ -1035,7 +1042,7 @@ function OrdersPage() {
                               target="_blank"
                               rel="noopener"
                               title={`Print invoice ${o.order_number}`}
-                              className="ml-3 text-xs uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground"
+                              className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground touch-manipulation"
                             >
                               Print
                             </a>
@@ -1044,7 +1051,7 @@ function OrdersPage() {
                               target="_blank"
                               rel="noopener"
                               title={`Print packing slip ${o.order_number}`}
-                              className="ml-3 text-xs uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground"
+                              className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground touch-manipulation"
                             >
                               Slip
                             </a>
@@ -1053,7 +1060,7 @@ function OrdersPage() {
                                 e.stopPropagation();
                                 requestDelete(o);
                               }}
-                              className="ml-3 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                              className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground touch-manipulation"
                             >
                               Delete
                             </button>
@@ -1068,6 +1075,7 @@ function OrdersPage() {
             );
           })
         )}
+      </div>
       </div>
 
       <AdminConfirmDialog
