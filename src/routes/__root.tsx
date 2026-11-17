@@ -71,7 +71,7 @@ function NotFoundComponent() {
         <p className="mt-3 text-sm text-muted-foreground">
           The page you're looking for doesn't exist.
         </p>
-        <a href="/" className="btn-elenorm mt-8">
+        <a href="/" className="btn-elenorm min-h-[44px] inline-flex items-center justify-center px-6 mt-8">
           Back to Home
         </a>
       </div>
@@ -96,11 +96,11 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
               router.invalidate();
               reset();
             }}
-            className="btn-elenorm"
+            className="btn-elenorm min-h-[44px] inline-flex items-center justify-center px-6"
           >
             Try again
           </button>
-          <a href="/" className="btn-elenorm-outline">
+          <a href="/" className="btn-elenorm-outline min-h-[44px] inline-flex items-center justify-center px-6">
             Home
           </a>
         </div>
