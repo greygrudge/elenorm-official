@@ -246,9 +246,9 @@ function OrderConfirmPage() {
                 type="button"
                 onClick={copyOrderNumber}
                 aria-label="Copy order number"
-                className="motion-press motion-focus-ring ml-1 grid h-6 w-6 place-items-center transition-colors hover:bg-neutral-200"
+                className="motion-press motion-focus-ring ml-1 grid h-7 w-7 place-items-center transition-colors hover:bg-neutral-200 touch-manipulation"
               >
-                {copied ? <Check size={12} strokeWidth={2.5} /> : <Copy size={12} />}
+                {copied ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} />}
               </button>
               <span aria-live="polite" className="text-[10px] uppercase tracking-[0.15em] text-foreground font-medium">
                 {copied ? "Copied" : ""}
@@ -414,7 +414,7 @@ function OrderConfirmPage() {
             <Link
               to="/order/$id/invoice"
               params={{ id: order.id }}
-              className="btn-elenorm inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.15em] py-2 px-4"
+              className="btn-elenorm inline-flex min-h-[40px] items-center gap-1.5 text-xs uppercase tracking-[0.15em] py-2 px-4 touch-manipulation"
             >
               <FileText size={13} strokeWidth={1.8} />
               <span>View Invoice</span>
@@ -422,7 +422,7 @@ function OrderConfirmPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="border border-border bg-white hover:border-foreground px-3.5 py-2 text-xs uppercase tracking-[0.15em] inline-flex items-center gap-1.5 transition-colors"
+              className="border border-border bg-white hover:border-foreground min-h-[40px] px-3.5 py-2 text-xs uppercase tracking-[0.15em] inline-flex items-center gap-1.5 transition-colors touch-manipulation"
               title="Print confirmation receipt"
             >
               <Printer size={13} strokeWidth={1.8} />
@@ -700,7 +700,7 @@ function OrderConfirmPage() {
         )}
 
         <div className="mt-12 flex justify-center gap-3">
-          <Link to="/shop" className="btn-elenorm-outline py-2.5 px-6 text-xs uppercase tracking-[0.15em]">
+          <Link to="/shop" className="btn-elenorm-outline min-h-[44px] py-3 px-8 text-xs uppercase tracking-[0.15em] inline-flex items-center justify-center touch-manipulation">
             Continue Shopping
           </Link>
         </div>

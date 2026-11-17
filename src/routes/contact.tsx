@@ -269,7 +269,7 @@ function ContactPage() {
                   <button
                     type="submit"
                     disabled={!canSend}
-                    className="inline-flex h-11 items-center justify-center gap-2 bg-foreground px-6 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-40"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 bg-foreground px-6 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-40 touch-manipulation"
                   >
                     <Send className="h-4 w-4" aria-hidden />
                     Send via email
@@ -279,7 +279,7 @@ function ContactPage() {
                       href={waHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-11 items-center justify-center gap-2 border border-border px-6 text-sm font-medium transition-colors hover:bg-foreground hover:text-background"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-border px-6 text-sm font-medium transition-colors hover:bg-foreground hover:text-background touch-manipulation"
                     >
                       <MessageCircle className="h-4 w-4" aria-hidden />
                       Chat on WhatsApp
@@ -304,7 +304,7 @@ function ContactPage() {
                 </p>
                 <ul className="mt-4 divide-y divide-border text-sm">
                   <QuickLink to="/shipping" label="Shipping & returns" icon={<Truck className="h-4 w-4" aria-hidden />} />
-                  <QuickLink to="/account/orders" label="Track my order" icon={<HelpCircle className="h-4 w-4" aria-hidden />} />
+                  <QuickLink to="/track-order" label="Track my order" icon={<HelpCircle className="h-4 w-4" aria-hidden />} />
                   <QuickLink to="/shipping" label="Return policy (48 hours)" icon={<ShieldCheck className="h-4 w-4" aria-hidden />} />
                   <QuickLink to="/about" label="About ELENORM" icon={<HelpCircle className="h-4 w-4" aria-hidden />} />
                   <QuickLink to="/privacy" label="Privacy policy" icon={<ShieldCheck className="h-4 w-4" aria-hidden />} />
@@ -447,7 +447,7 @@ function QuickLink({
     <li>
       <Link
         to={to}
-        className="flex items-center justify-between gap-3 py-3 text-sm transition-colors hover:text-foreground"
+        className="flex min-h-[44px] items-center justify-between gap-3 py-3.5 text-sm transition-colors hover:text-foreground touch-manipulation"
       >
         <span className="flex items-center gap-2">
           {icon}

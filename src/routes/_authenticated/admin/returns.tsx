@@ -5,11 +5,11 @@
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin-shell";
-import { AdminPageHeader, AdminEmptyState, AdminTableSkeleton } from "@/components/patterns/admin";
+import { AdminPageHeader, AdminEmptyState, AdminTableSkeleton, AdminConfirmDialog } from "@/components/patterns/admin";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import {
   adminListReturns,
@@ -17,7 +17,7 @@ import {
   adminBulkUpdateReturns,
 } from "@/lib/returns.functions";
 import { formatBDT } from "@/lib/format";
-import { PackageX, RefreshCw, CheckCircle2, XCircle } from "lucide-react";
+import { PackageX, RefreshCw, CheckCircle2, XCircle, Search } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/returns")({
   head: () => ({
@@ -43,6 +43,24 @@ function ReturnsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [bulkStatusTarget, setBulkStatusTarget] = useState<(typeof STATUSES)[number] | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Global keyboard shortcut '/' to focus search
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        return;
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (searchObj.status) setFilter(searchObj.status);
@@ -78,19 +96,20 @@ function ReturnsPage() {
     }
   }
 
-  async function handleBulkStatus(status: (typeof STATUSES)[number]) {
+  async function executeBulkStatus() {
+    if (!bulkStatusTarget) return;
     const ids = Array.from(selected);
     if (!ids.length) return;
-    if (!confirm(`Mark ${ids.length} request(s) as "${status}"?`)) return;
     setBusy(true);
     // Optimistic UI update
     setRows((prev) =>
-      (prev ?? []).map((r) => (ids.includes(r.id) ? { ...r, status } : r)),
+      (prev ?? []).map((r) => (ids.includes(r.id) ? { ...r, status: bulkStatusTarget } : r)),
     );
     try {
-      const res = await bulkUpdate({ data: { ids, status } });
-      toast.success(`Updated ${res.updated} return request(s) to ${status}`);
+      const res = await bulkUpdate({ data: { ids, status: bulkStatusTarget } });
+      toast.success(`Updated ${res.updated} return request(s) to ${bulkStatusTarget}`);
       setSelected(new Set());
+      setBulkStatusTarget(null);
       refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Bulk update failed");
@@ -120,10 +139,25 @@ function ReturnsPage() {
     };
   }, [rows]);
 
-  const filtered = useMemo(
-    () => (rows ?? []).filter((r) => filter === "all" || r.status === filter),
-    [rows, filter],
-  );
+  const filtered = useMemo(() => {
+    let list = rows ?? [];
+    if (filter !== "all") {
+      list = list.filter((r) => r.status === filter);
+    }
+    const q = query.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        (r) =>
+          (r.orders?.order_number ?? "").toLowerCase().includes(q) ||
+          (r.orders?.customer_name ?? "").toLowerCase().includes(q) ||
+          (r.orders?.email ?? "").toLowerCase().includes(q) ||
+          (r.orders?.phone ?? "").toLowerCase().includes(q) ||
+          (r.reason ?? "").toLowerCase().includes(q) ||
+          (r.admin_note ?? "").toLowerCase().includes(q),
+      );
+    }
+    return list;
+  }, [rows, filter, query]);
 
   const allFilteredSelected =
     filtered.length > 0 && filtered.every((r) => selected.has(r.id));
@@ -147,7 +181,7 @@ function ReturnsPage() {
         <button
           onClick={refresh}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50"
+          className="inline-flex min-h-[38px] items-center gap-1.5 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation transition-colors"
         >
           <RefreshCw size={12} className={busy ? "animate-spin" : ""} /> Refresh
         </button>
@@ -165,7 +199,7 @@ function ReturnsPage() {
           <button
             key={s.id}
             onClick={() => setFilter(s.id)}
-            className={`border px-3 py-1.5 transition-colors flex items-center gap-1.5 ${
+            className={`min-h-[38px] border px-3.5 py-1.5 transition-colors flex items-center gap-2 touch-manipulation ${
               filter === s.id
                 ? "border-foreground bg-foreground text-background font-medium"
                 : "border-border bg-white text-muted-foreground hover:border-foreground hover:text-foreground"
@@ -173,7 +207,7 @@ function ReturnsPage() {
           >
             <span>{s.label}</span>
             <span
-              className={`text-[10px] tabular-nums px-1 py-0.2 border ${
+              className={`text-[10px] tabular-nums px-1.5 py-0.5 border ${
                 filter === s.id
                   ? "border-background bg-foreground text-background"
                   : "border-border bg-neutral-50 text-foreground"
@@ -185,6 +219,23 @@ function ReturnsPage() {
         ))}
       </div>
 
+      {/* Search Input */}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[240px] max-w-md">
+          <Search
+            size={14}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            ref={searchInputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search order #, customer, phone or reason… (Press '/' to focus)"
+            className="w-full border border-border bg-white pl-9 pr-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          />
+        </div>
+      </div>
+
       {/* Multi-Select Bulk Actions Bar */}
       {selected.size > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 border border-foreground bg-white p-3 shadow-sm animate-fade-in">
@@ -193,29 +244,29 @@ function ReturnsPage() {
           </span>
           <div className="flex flex-wrap items-center gap-2 ml-auto">
             <button
-              onClick={() => handleBulkStatus("approved")}
+              onClick={() => setBulkStatusTarget("approved")}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 border border-border bg-white px-3.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
             >
-              <CheckCircle2 size={12} /> Approve Selected
+              <CheckCircle2 size={13} /> Approve Selected
             </button>
             <button
-              onClick={() => handleBulkStatus("completed")}
+              onClick={() => setBulkStatusTarget("completed")}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 border border-foreground bg-foreground text-background px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:opacity-90 disabled:opacity-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 border border-foreground bg-foreground text-background px-3.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:opacity-90 disabled:opacity-50 touch-manipulation"
             >
               Mark Refunded
             </button>
             <button
-              onClick={() => handleBulkStatus("rejected")}
+              onClick={() => setBulkStatusTarget("rejected")}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 border border-border bg-white px-3.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
             >
-              <XCircle size={12} /> Reject Selected
+              <XCircle size={13} /> Reject Selected
             </button>
             <button
               onClick={() => setSelected(new Set())}
-              className="px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground"
+              className="min-h-[38px] px-3.5 py-1.5 text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground touch-manipulation"
             >
               Clear
             </button>
@@ -225,13 +276,13 @@ function ReturnsPage() {
 
       {/* Select all toggle bar */}
       {filtered.length > 0 && (
-        <div className="mt-4 flex items-center justify-between border border-border bg-neutral-50 px-3 py-2 text-xs">
-          <label className="flex items-center gap-2 cursor-pointer uppercase tracking-[0.1em] text-muted-foreground">
+        <div className="mt-4 flex items-center justify-between border border-border bg-neutral-50 px-3 py-1.5 text-xs">
+          <label className="flex min-h-[36px] items-center gap-2 cursor-pointer uppercase tracking-[0.1em] text-muted-foreground touch-manipulation">
             <input
               type="checkbox"
               checked={allFilteredSelected}
               onChange={toggleAll}
-              className="h-3.5 w-3.5 accent-black"
+              className="h-4 w-4 cursor-pointer rounded-none border-border"
             />
             Select all {filtered.length} in this view
           </label>
@@ -244,8 +295,22 @@ function ReturnsPage() {
         ) : filtered.length === 0 ? (
           <AdminEmptyState
             icon={<PackageX size={28} strokeWidth={1.25} />}
-            title="No requests in this bucket"
-            description="Return and refund requests will appear here as customers submit them."
+            title={query ? "No requests match your search" : "No requests in this bucket"}
+            description={
+              query
+                ? "Try a different search term or clear the filter."
+                : "Return and refund requests will appear here as customers submit them."
+            }
+            action={
+              query ? (
+                <button
+                  onClick={() => setQuery("")}
+                  className="min-h-[38px] border border-border px-3.5 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 touch-manipulation"
+                >
+                  Clear filter
+                </button>
+              ) : undefined
+            }
           />
         ) : (
           filtered.map((r) => (
@@ -256,13 +321,16 @@ function ReturnsPage() {
               }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={selected.has(r.id)}
-                    onChange={() => toggleOne(r.id)}
-                    className="h-3.5 w-3.5 mt-1 accent-black"
-                  />
+                <div className="flex items-start gap-2">
+                  <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2 -mt-1" title="Select request">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(r.id)}
+                      onChange={() => toggleOne(r.id)}
+                      className="h-4 w-4 cursor-pointer rounded-none border-border"
+                      aria-label={`Select return request for ${r.orders?.order_number ?? "order"}`}
+                    />
+                  </label>
                   <div>
                     <p className="text-sm font-medium">
                       {r.orders?.order_number ?? "—"} · {r.orders?.customer_name ?? "?"}
@@ -325,7 +393,7 @@ function ReturnsPage() {
                 <button
                   type="button"
                   onClick={() => setStatus(r.id, r.status)}
-                  className="border border-foreground bg-foreground px-3 py-1.5 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90"
+                  className="min-h-[38px] border border-foreground bg-foreground px-3.5 py-1.5 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90 touch-manipulation transition-opacity"
                 >
                   Save note
                 </button>
@@ -334,7 +402,7 @@ function ReturnsPage() {
                     key={s}
                     onClick={() => setStatus(r.id, s)}
                     disabled={r.status === s}
-                    className="border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-40"
+                    className="min-h-[38px] border border-border px-3.5 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-40 touch-manipulation transition-colors"
                   >
                     Mark {s}
                   </button>
@@ -344,6 +412,17 @@ function ReturnsPage() {
           ))
         )}
       </div>
+
+      {/* Confirm Bulk Status Dialog */}
+      <AdminConfirmDialog
+        open={bulkStatusTarget !== null}
+        onOpenChange={(open) => !open && setBulkStatusTarget(null)}
+        title={`Update ${selected.size} Return Request(s)`}
+        description={`Are you sure you want to mark ${selected.size} selected return request(s) as "${bulkStatusTarget}"?`}
+        confirmLabel={busy ? "Updating…" : `Mark as ${bulkStatusTarget}`}
+        loading={busy}
+        onConfirm={executeBulkStatus}
+      />
     </AdminShell>
   );
 }

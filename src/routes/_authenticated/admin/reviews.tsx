@@ -3,13 +3,13 @@
  * LOCKED reviews_public view — do not touch schema.
  */
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin-shell";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { AdminModuleDisabled } from "@/components/admin/feature-gate";
-import { AdminEmptyState, AdminTableSkeleton } from "@/components/patterns/admin";
+import { AdminEmptyState, AdminTableSkeleton, AdminConfirmDialog } from "@/components/patterns/admin";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import {
   adminListReviews,
@@ -31,6 +31,9 @@ import {
   ChevronDown,
   ChevronRight,
   Search,
+  CheckCircle2,
+  Clock,
+  ThumbsDown,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/reviews")({
@@ -63,6 +66,25 @@ function ReviewsAdminPage() {
   const [replyOpen, setReplyOpen] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [socialOpen, setSocialOpen] = useState(false);
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{ id: string; customerName: string } | null>(null);
+  const [confirmBulkDeleteOpen, setConfirmBulkDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Global keyboard shortcuts: '/' to focus search
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        return;
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   function refresh() {
     list({ data: { status } })
@@ -83,6 +105,29 @@ function ReviewsAdminPage() {
       toast.error(e.message);
     }
   }
+
+  // Summary Metrics
+  const metrics = useMemo(() => {
+    if (!rows) return { total: 0, pending: 0, approved: 0, rejected: 0, avg: "0.0" };
+    const total = rows.length;
+    let pending = 0;
+    let approved = 0;
+    let rejected = 0;
+    let ratingSum = 0;
+    for (const r of rows as any[]) {
+      if (r.status === "pending") pending++;
+      else if (r.status === "approved") approved++;
+      else if (r.status === "rejected") rejected++;
+      ratingSum += (r.rating ?? 0);
+    }
+    return {
+      total,
+      pending,
+      approved,
+      rejected,
+      avg: total > 0 ? (ratingSum / total).toFixed(1) : "0.0",
+    };
+  }, [rows]);
 
   // Group rows by product
   const groups = useMemo(() => {
@@ -146,13 +191,34 @@ function ReviewsAdminPage() {
     const ids = Array.from(selected);
     if (ids.length === 0) return;
     if (kind === "delete") {
-      if (!confirm(`Delete ${ids.length} review${ids.length === 1 ? "" : "s"} permanently?`))
-        return;
-      await act(() => bulkDel({ data: { ids } }), `Deleted ${ids.length}`);
+      setConfirmBulkDeleteOpen(true);
       return;
     }
     const s = kind === "approve" ? "approved" : kind === "reject" ? "rejected" : "pending";
     await act(() => bulkUpd({ data: { ids, status: s } }), `Updated ${ids.length}`);
+  }
+
+  async function executeBulkDelete() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    setIsDeleting(true);
+    try {
+      await act(() => bulkDel({ data: { ids } }), `Deleted ${ids.length}`);
+      setConfirmBulkDeleteOpen(false);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  async function executeSingleDelete() {
+    if (!confirmDeleteTarget) return;
+    setIsDeleting(true);
+    try {
+      await act(() => del({ data: { id: confirmDeleteTarget.id } }), "Deleted review");
+      setConfirmDeleteTarget(null);
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   if (!moderationEnabled) {
@@ -178,8 +244,8 @@ function ReviewsAdminPage() {
               <button
                 key={s}
                 onClick={() => setStatus(s)}
-                className={`px-3 py-2 text-xs uppercase tracking-[0.15em] ${
-                  status === s ? "bg-foreground text-background" : "hover:bg-neutral-100"
+                className={`min-h-[38px] px-3.5 py-2 text-xs uppercase tracking-[0.15em] touch-manipulation transition-colors ${
+                  status === s ? "bg-foreground text-background font-medium" : "hover:bg-neutral-100"
                 }`}
               >
                 {s}
@@ -188,10 +254,46 @@ function ReviewsAdminPage() {
           </div>
           <button
             onClick={() => setSocialOpen(true)}
-            className="flex items-center gap-1 border border-foreground bg-foreground px-3 py-2 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90"
+            className="flex min-h-[38px] items-center gap-1.5 border border-foreground bg-foreground px-3.5 py-2 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90 touch-manipulation transition-opacity"
           >
-            <Plus size={12} /> Add social review
+            <Plus size={13} /> Add social review
           </button>
+        </div>
+      </div>
+
+      {/* KPI Metrics Strip */}
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="border border-border bg-white p-3.5">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Total Reviews</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="text-xl font-medium">{metrics.total}</span>
+            <span className="text-xs text-muted-foreground flex items-center gap-0.5">
+              <Star size={11} className="fill-foreground text-foreground inline" /> {metrics.avg} avg
+            </span>
+          </div>
+        </div>
+        <div className="border border-border bg-white p-3.5">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Pending Moderation</div>
+          <div className="mt-1 flex items-center justify-between">
+            <span className={`text-xl font-medium ${metrics.pending > 0 ? "text-amber-600 font-semibold" : ""}`}>
+              {metrics.pending}
+            </span>
+            <Clock size={16} className={metrics.pending > 0 ? "text-amber-600" : "text-muted-foreground"} />
+          </div>
+        </div>
+        <div className="border border-border bg-white p-3.5">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Approved Live</div>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="text-xl font-medium">{metrics.approved}</span>
+            <CheckCircle2 size={16} className="text-emerald-600" />
+          </div>
+        </div>
+        <div className="border border-border bg-white p-3.5">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Rejected</div>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="text-xl font-medium">{metrics.rejected}</span>
+            <ThumbsDown size={16} className="text-muted-foreground" />
+          </div>
         </div>
       </div>
 
@@ -202,15 +304,17 @@ function ReviewsAdminPage() {
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
           <input
+            ref={searchInputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search product, customer, or text…"
+            placeholder="Search product, customer, or text… (Press '/' to focus)"
             className="w-full border border-border bg-white pl-9 pr-3 py-2 text-sm focus:border-foreground focus:outline-none"
           />
         </div>
-        <label className="flex items-center gap-2 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em]">
+        <label className="flex min-h-[38px] cursor-pointer items-center gap-2 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-50 touch-manipulation">
           <input
             type="checkbox"
+            className="h-4 w-4 rounded-none border-border"
             checked={allVisibleSelected}
             onChange={(e) => selectAllVisible(e.target.checked)}
           />
@@ -253,15 +357,18 @@ function ReviewsAdminPage() {
             return (
               <div key={g.productId} className="border border-border bg-white">
                 <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-                  <input
-                    type="checkbox"
-                    checked={allChecked}
-                    ref={(el) => {
-                      if (el) el.indeterminate = someChecked;
-                    }}
-                    onChange={(e) => selectGroup(g.reviews, e.target.checked)}
-                    aria-label={`Select all reviews for ${g.productName}`}
-                  />
+                  <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2" title={`Select all reviews for ${g.productName}`}>
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 cursor-pointer rounded-none border-border"
+                      checked={allChecked}
+                      ref={(el) => {
+                        if (el) el.indeterminate = someChecked;
+                      }}
+                      onChange={(e) => selectGroup(g.reviews, e.target.checked)}
+                      aria-label={`Select all reviews for ${g.productName}`}
+                    />
+                  </label>
                   <button
                     onClick={() => toggleGroup(g.productId)}
                     className="flex flex-1 items-center gap-2 text-left"
@@ -296,13 +403,15 @@ function ReviewsAdminPage() {
                   <div className="divide-y divide-border">
                     {g.reviews.map((r: any) => (
                       <div key={r.id} className="flex gap-3 p-4">
-                        <input
-                          type="checkbox"
-                          className="mt-1"
-                          checked={selected.has(r.id)}
-                          onChange={() => toggle(r.id)}
-                          aria-label="Select review"
-                        />
+                        <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2 -mt-1" title="Select review">
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 cursor-pointer rounded-none border-border"
+                            checked={selected.has(r.id)}
+                            onChange={() => toggle(r.id)}
+                            aria-label="Select review"
+                          />
+                        </label>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <StarRow rating={r.rating} />
@@ -347,7 +456,7 @@ function ReviewsAdminPage() {
                                     "Approved",
                                   )
                                 }
-                                className="inline-flex items-center gap-1.5 border border-foreground bg-foreground text-background px-3 py-2 text-xs uppercase tracking-[0.12em] font-medium hover:opacity-90 transition-opacity"
+                                className="inline-flex min-h-[38px] items-center gap-1.5 border border-foreground bg-foreground text-background px-3.5 py-2 text-xs uppercase tracking-[0.12em] font-medium hover:opacity-90 transition-opacity touch-manipulation"
                               >
                                 <Check size={13} /> Approve
                               </button>
@@ -360,7 +469,7 @@ function ReviewsAdminPage() {
                                     "Rejected",
                                   )
                                 }
-                                className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors"
+                                className="inline-flex min-h-[38px] items-center gap-1.5 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors touch-manipulation"
                               >
                                 <X size={13} /> Reject
                               </button>
@@ -372,7 +481,7 @@ function ReviewsAdminPage() {
                                   r.pinned ? "Unpinned" : "Pinned",
                                 )
                               }
-                              className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors"
+                              className="inline-flex min-h-[38px] items-center gap-1.5 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors touch-manipulation"
                             >
                               <Pin size={13} /> {r.pinned ? "Unpin" : "Pin"}
                             </button>
@@ -381,16 +490,13 @@ function ReviewsAdminPage() {
                                 setReplyOpen(replyOpen === r.id ? null : r.id);
                                 setReplyText(r.admin_reply ?? "");
                               }}
-                              className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors"
+                              className="inline-flex min-h-[38px] items-center gap-1.5 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-neutral-50 transition-colors touch-manipulation"
                             >
                               <MessageSquare size={13} /> {r.admin_reply ? "Edit reply" : "Reply"}
                             </button>
                             <button
-                              onClick={() => {
-                                if (!confirm("Delete this review permanently?")) return;
-                                act(() => del({ data: { id: r.id } }), "Deleted");
-                              }}
-                              className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:text-red-600 hover:border-red-600 hover:bg-red-50 transition-colors ml-auto"
+                              onClick={() => setConfirmDeleteTarget({ id: r.id, customerName: r.customer_name })}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:text-red-600 hover:border-red-600 hover:bg-red-50 transition-colors ml-auto touch-manipulation"
                             >
                               <Trash2 size={13} /> Delete
                             </button>
@@ -419,13 +525,13 @@ function ReviewsAdminPage() {
                                       "Reply saved",
                                     ).then(() => setReplyOpen(null))
                                   }
-                                  className="btn-elenorm"
+                                  className="btn-elenorm min-h-[40px] px-4"
                                 >
                                   Save reply
                                 </button>
                                 <button
                                   onClick={() => setReplyOpen(null)}
-                                  className="border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                                  className="min-h-[40px] border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 touch-manipulation"
                                 >
                                   Cancel
                                 </button>
@@ -451,7 +557,7 @@ function ReviewsAdminPage() {
               <span className="font-medium">{selected.size}</span> selected
               <button
                 onClick={() => setSelected(new Set())}
-                className="ml-3 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                className="ml-3 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground touch-manipulation"
               >
                 Clear
               </button>
@@ -459,32 +565,56 @@ function ReviewsAdminPage() {
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => runBulk("approve")}
-                className="flex items-center gap-1 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                className="flex min-h-[38px] items-center gap-1.5 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 touch-manipulation"
               >
-                <Check size={12} /> Approve
+                <Check size={13} /> Approve
               </button>
               <button
                 onClick={() => runBulk("reject")}
-                className="flex items-center gap-1 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                className="flex min-h-[38px] items-center gap-1.5 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 touch-manipulation"
               >
-                <X size={12} /> Reject
+                <X size={13} /> Reject
               </button>
               <button
                 onClick={() => runBulk("pending")}
-                className="border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                className="min-h-[38px] border border-border px-3.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 touch-manipulation"
               >
                 Mark pending
               </button>
               <button
                 onClick={() => runBulk("delete")}
-                className="flex items-center gap-1 border border-foreground bg-foreground px-3 py-2 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90"
+                className="flex min-h-[38px] items-center gap-1.5 border border-foreground bg-foreground px-3.5 py-2 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90 touch-manipulation"
               >
-                <Trash2 size={12} /> Delete
+                <Trash2 size={13} /> Delete
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Confirm Single Delete */}
+      <AdminConfirmDialog
+        open={confirmDeleteTarget !== null}
+        onOpenChange={(open) => !open && setConfirmDeleteTarget(null)}
+        title="Delete Review Permanently"
+        description={`Are you sure you want to permanently delete the review from ${confirmDeleteTarget?.customerName ?? "customer"}? This action cannot be undone.`}
+        confirmLabel={isDeleting ? "Deleting…" : "Delete Review"}
+        variant="destructive"
+        loading={isDeleting}
+        onConfirm={executeSingleDelete}
+      />
+
+      {/* Confirm Bulk Delete */}
+      <AdminConfirmDialog
+        open={confirmBulkDeleteOpen}
+        onOpenChange={setConfirmBulkDeleteOpen}
+        title={`Delete ${selected.size} Reviews Permanently`}
+        description={`Are you sure you want to permanently delete ${selected.size} selected review${selected.size === 1 ? "" : "s"}? This action cannot be undone.`}
+        confirmLabel={isDeleting ? "Deleting…" : `Delete ${selected.size} Reviews`}
+        variant="destructive"
+        loading={isDeleting}
+        onConfirm={executeBulkDelete}
+      />
     </AdminShell>
   );
 }
@@ -635,9 +765,15 @@ function SocialReviewDialog({ onClose, onSaved }: { onClose: () => void; onSaved
             </label>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} type="button" onClick={() => setRating(n)}>
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setRating(n)}
+                  className="flex h-10 w-10 items-center justify-center border border-transparent hover:border-border touch-manipulation transition-colors"
+                  aria-label={`${n} star${n === 1 ? "" : "s"}`}
+                >
                   <Star
-                    size={22}
+                    size={20}
                     className={n <= rating ? "fill-foreground text-foreground" : "text-neutral-300"}
                   />
                 </button>
@@ -669,11 +805,15 @@ function SocialReviewDialog({ onClose, onSaved }: { onClose: () => void; onSaved
           <div className="flex justify-end gap-2 pt-2">
             <button
               onClick={onClose}
-              className="border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+              className="min-h-[44px] border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 touch-manipulation"
             >
               Cancel
             </button>
-            <button onClick={submit} disabled={saving} className="btn-elenorm">
+            <button
+              onClick={submit}
+              disabled={saving}
+              className="btn-elenorm min-h-[44px] px-5 touch-manipulation"
+            >
               {saving ? "Saving…" : "Add review"}
             </button>
           </div>
