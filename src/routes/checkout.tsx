@@ -75,6 +75,7 @@ import { pathaoPublicPrice } from "@/lib/pathao.functions";
 import { getDeliveryEta } from "@/lib/free-apis.functions";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import {
+  setUserContext,
   trackBeginCheckout,
   trackAddPaymentInfo,
   trackAddShippingInfo,
@@ -363,6 +364,20 @@ function CheckoutPage() {
     beganRef.current = true;
     trackBeginCheckout(activeItems, total);
   }, [activeItems, total]);
+
+  // Meta Advanced Matching & Analytics user context synchronization
+  useEffect(() => {
+    if (!phone && !email && !name) return;
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    setUserContext({
+      email: email.trim() || undefined,
+      phone: phone.trim() || undefined,
+      first_name: parts[0] || undefined,
+      last_name: parts.length > 1 ? parts[parts.length - 1] : undefined,
+      city: pathaoAddr.city_name?.trim() || undefined,
+      country: "bd",
+    });
+  }, [name, email, phone, pathaoAddr.city_name]);
 
   // Funnel: add_payment_info whenever the shopper settles on a method.
   const paidRef = useRef<string | null>(null);

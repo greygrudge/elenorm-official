@@ -305,7 +305,7 @@ export function getUserContext(): UserContext {
  *  - Meta: advanced matching. The pixel hashes `em`/`ph` in the browser; the
  *    plaintext never leaves the page unhashed.
  */
-export function setUserContext(next: UserContext) {
+export function setUserContext(next: Partial<UserContext>) {
   userContext = { ...userContext, ...next };
   if (typeof window === "undefined") return;
   const w = window as any;
