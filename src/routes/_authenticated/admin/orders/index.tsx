@@ -4,15 +4,16 @@
  * Admin route file. Only staff can reach it (protected by the
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
-import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Plus, Printer, Truck, RefreshCw, ExternalLink } from "lucide-react";
+import { Plus, Printer, Truck, RefreshCw, ExternalLink, Keyboard } from "lucide-react";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/admin-shell";
-import { AdminPageHeader } from "@/components/patterns/admin";
+import { AdminPageHeader, AdminConfirmDialog } from "@/components/patterns/admin";
+import { OrdersKeyboardHelpModal } from "@/components/admin/orders/OrdersKeyboardHelpModal";
 import { MobileAdminSwitch } from "@/components/admin/mobile/mobile-admin-switch";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import {
@@ -96,6 +97,8 @@ function OrdersRoute() {
 }
 
 function OrdersPage() {
+  const navigate = useNavigate();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const searchObj = useRouterState({
     select: (s) => (s.location.search as Record<string, string | undefined>) ?? {},
   });
@@ -110,11 +113,22 @@ function OrdersPage() {
 
   const [orders, setOrders] = useState<any[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [dispatching, setDispatching] = useState(false);
   const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
   const [bulkPaper, setBulkPaper] = useState<"a4" | "thermal_80">("a4");
   const [live, setLive] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  type ConfirmActionState = {
+    title: string;
+    description: string;
+    confirmLabel: string;
+    destructive?: boolean;
+    onConfirm: () => void | Promise<void>;
+  };
+  const [confirmAction, setConfirmAction] = useState<ConfirmActionState | null>(null);
 
   const initialStatus = searchObj.status || searchObj.preset || "all";
   const [query, setQuery] = useState(searchObj.q ?? "");
@@ -169,74 +183,93 @@ function OrdersPage() {
     });
   }
 
-  async function handleBulkStatus(status: (typeof STATUSES)[number]) {
+  function requestBulkStatus(status: (typeof STATUSES)[number]) {
     const ids = Array.from(selected);
     if (!ids.length) return;
-    if (!confirm(`Update status of ${ids.length} order(s) to "${status}"?`)) return;
-    setDispatching(true);
-    // Optimistic local update
-    setOrders((prev) =>
-      (prev ?? []).map((o) => (ids.includes(o.id) ? { ...o, status } : o)),
-    );
-    try {
-      const r = await bulkStatusUpdate({ data: { ids, status } });
-      toast.success(`Updated ${r.updated} order(s) to ${status}`);
-      setSelected(new Set());
-      refresh();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Bulk status update failed");
-      refresh();
-    } finally {
-      setDispatching(false);
-    }
+    setConfirmAction({
+      title: `Update ${ids.length} Order(s)`,
+      description: `Are you sure you want to change the status of ${ids.length} selected order(s) to "${status.toUpperCase()}"?`,
+      confirmLabel: "Update Status",
+      destructive: status === "cancelled",
+      onConfirm: async () => {
+        setDispatching(true);
+        // Optimistic local update
+        setOrders((prev) =>
+          (prev ?? []).map((o) => (ids.includes(o.id) ? { ...o, status } : o)),
+        );
+        try {
+          const r = await bulkStatusUpdate({ data: { ids, status } });
+          toast.success(`Updated ${r.updated} order(s) to ${status}`);
+          setSelected(new Set());
+          refresh();
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "Bulk status update failed");
+          refresh();
+        } finally {
+          setDispatching(false);
+        }
+      },
+    });
   }
 
-  async function handlePathaoDispatch(idsToDispatch?: string[]) {
+  function requestPathaoDispatch(idsToDispatch?: string[]) {
     const targetIds = idsToDispatch ?? Array.from(selected);
     if (!targetIds.length) return;
-    if (!confirm(`Dispatch ${targetIds.length} order(s) to Pathao Courier?`)) return;
-    setDispatching(true);
-    setDispatchStatus(`Dispatching ${targetIds.length} order(s) to Pathao Courier…`);
-    try {
-      const r: any = await pathaoBulk({ data: { order_ids: targetIds } });
-      const msg = `Pathao: ${r.dispatched ?? 0} dispatched, ${r.skipped ?? 0} skipped`;
-      if (r.skipped > 0 || r.error) {
-        toast.warning(msg + (r.error ? ` (${r.error})` : ""));
-      } else {
-        toast.success(msg);
-      }
-      setSelected(new Set());
-      refresh();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Pathao dispatch failed");
-    } finally {
-      setDispatching(false);
-      setDispatchStatus(null);
-    }
+    setConfirmAction({
+      title: "Dispatch to Pathao Courier",
+      description: `Dispatch ${targetIds.length} order(s) to Pathao Courier? Tracking numbers and consignments will be created in your Pathao merchant account.`,
+      confirmLabel: "Dispatch to Pathao",
+      onConfirm: async () => {
+        setDispatching(true);
+        setDispatchStatus(`Dispatching ${targetIds.length} order(s) to Pathao Courier…`);
+        try {
+          const r: any = await pathaoBulk({ data: { order_ids: targetIds } });
+          const msg = `Pathao: ${r.dispatched ?? 0} dispatched, ${r.skipped ?? 0} skipped`;
+          if (r.skipped > 0 || r.error) {
+            toast.warning(msg + (r.error ? ` (${r.error})` : ""));
+          } else {
+            toast.success(msg);
+          }
+          setSelected(new Set());
+          refresh();
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "Pathao dispatch failed");
+        } finally {
+          setDispatching(false);
+          setDispatchStatus(null);
+        }
+      },
+    });
   }
 
-  async function handleSteadfastDispatch(idsToDispatch?: string[]) {
+  function requestSteadfastDispatch(idsToDispatch?: string[]) {
     const targetIds = idsToDispatch ?? Array.from(selected);
     if (!targetIds.length) return;
-    if (!confirm(`Dispatch ${targetIds.length} order(s) to Steadfast Courier?`)) return;
-    setDispatching(true);
-    setDispatchStatus(`Dispatching ${targetIds.length} order(s) to Steadfast Courier…`);
-    try {
-      const r: any = await steadfastBulk({ data: { order_ids: targetIds } });
-      const msg = `Steadfast: ${r.dispatched ?? 0} dispatched, ${r.skipped ?? 0} skipped`;
-      if (r.skipped > 0 || r.error) {
-        toast.warning(msg + (r.error ? ` (${r.error})` : ""));
-      } else {
-        toast.success(msg);
-      }
-      setSelected(new Set());
-      refresh();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Steadfast dispatch failed");
-    } finally {
-      setDispatching(false);
-      setDispatchStatus(null);
-    }
+    setConfirmAction({
+      title: "Dispatch to Steadfast Courier",
+      description: `Dispatch ${targetIds.length} order(s) to Steadfast Courier? Consignment IDs will be generated.`,
+      confirmLabel: "Dispatch to Steadfast",
+      onConfirm: async () => {
+        setDispatching(true);
+        setDispatchStatus(`Dispatching ${targetIds.length} order(s) to Steadfast Courier…`);
+        try {
+          const r: any = await steadfastBulk({ data: { order_ids: targetIds } });
+          const msg = `Steadfast: ${r.dispatched ?? 0} dispatched, ${r.skipped ?? 0} skipped`;
+          if (r.skipped > 0 || r.error) {
+            toast.warning(msg + (r.error ? ` (${r.error})` : ""));
+          } else {
+            toast.success(msg);
+          }
+          setSelected(new Set());
+          refresh();
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "Steadfast dispatch failed");
+        } finally {
+          setDispatching(false);
+          setDispatchStatus(null);
+        }
+      },
+    });
   }
 
   function handleBulkPrintInvoices(paperSize?: "a4" | "thermal_80") {
@@ -286,20 +319,22 @@ function OrdersPage() {
     }
   }
 
-  async function handleDelete(o: any) {
-    if (
-      !confirm(
-        `Permanently delete order ${o.order_number} for ${o.customer_name}? This will remove the order and all its items. This cannot be undone.`,
-      )
-    )
-      return;
-    try {
-      await del({ data: { id: o.id } });
-      toast.success("Order deleted");
-      refresh();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Delete failed");
-    }
+  function requestDelete(o: any) {
+    setConfirmAction({
+      title: `Delete Order ${o.order_number}`,
+      description: `Permanently delete order ${o.order_number} for ${o.customer_name}? This will remove the order and all its items. This cannot be undone.`,
+      confirmLabel: "Delete Order",
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await del({ data: { id: o.id } });
+          toast.success("Order deleted");
+          refresh();
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "Delete failed");
+        }
+      },
+    });
   }
 
   const filtered = useMemo(() => {
@@ -349,6 +384,88 @@ function OrdersPage() {
   const readyPathaoCount = selectedOrders.filter((o) => !o.pathao_consignment_id).length;
   const readySteadfastCount = selectedOrders.filter((o) => !o.courier_data?.consignment_id).length;
 
+  const flattenedOrderIds = useMemo(() => {
+    return filtered.map((o) => o.id);
+  }, [filtered]);
+
+  // Keyboard navigation & quick dispatch ergonomics
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const activeEl = document.activeElement;
+      const isInput =
+        activeEl instanceof HTMLInputElement ||
+        activeEl instanceof HTMLTextAreaElement ||
+        activeEl instanceof HTMLSelectElement;
+
+      if (e.key === "Escape") {
+        if (helpOpen) {
+          setHelpOpen(false);
+          return;
+        }
+        if (confirmAction) {
+          setConfirmAction(null);
+          return;
+        }
+        if (isInput) {
+          (activeEl as HTMLElement).blur();
+          return;
+        }
+        if (selected.size > 0) {
+          setSelected(new Set());
+          return;
+        }
+      }
+
+      if (isInput) return;
+
+      if (e.key === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!flattenedOrderIds.length) return;
+        const curIdx = focusedId ? flattenedOrderIds.indexOf(focusedId) : -1;
+        const nextIdx = curIdx < flattenedOrderIds.length - 1 ? curIdx + 1 : 0;
+        setFocusedId(flattenedOrderIds[nextIdx]);
+      } else if (e.key === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!flattenedOrderIds.length) return;
+        const curIdx = focusedId ? flattenedOrderIds.indexOf(focusedId) : -1;
+        const prevIdx = curIdx > 0 ? curIdx - 1 : flattenedOrderIds.length - 1;
+        setFocusedId(flattenedOrderIds[prevIdx]);
+      } else if (e.key === " " || e.key === "x") {
+        if (focusedId) {
+          e.preventDefault();
+          toggle(focusedId);
+        }
+      } else if (e.key === "Enter" || e.key === "m") {
+        if (focusedId) {
+          e.preventDefault();
+          navigate({ to: "/admin/orders/$id", params: { id: focusedId } });
+        }
+      } else if (e.key === "i") {
+        if (focusedId) {
+          e.preventDefault();
+          window.open(`/admin/orders/${focusedId}/invoice?autoprint=1`, "_blank");
+        }
+      } else if (e.key === "s" || e.key === "p") {
+        if (focusedId) {
+          e.preventDefault();
+          window.open(`/admin/orders/${focusedId}/invoice?kind=packing_slip&autoprint=1`, "_blank");
+        }
+      } else if (e.key === "r") {
+        e.preventDefault();
+        refresh();
+      } else if (e.key === "/") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setHelpOpen((prev) => !prev);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [flattenedOrderIds, focusedId, selected.size, helpOpen, confirmAction, navigate]);
+
   return (
     <AdminShell>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -358,9 +475,19 @@ function OrdersPage() {
           actions={
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
               <button
+                type="button"
+                onClick={() => setHelpOpen(true)}
+                title="Keyboard shortcuts [?]"
+                className="hidden sm:inline-flex items-center gap-1.5 border border-border px-2.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 shrink-0"
+              >
+                <Keyboard size={12} />
+                <span className="hidden md:inline">Shortcuts</span>
+                <kbd className="border border-border bg-neutral-100 px-1 py-0.5 font-mono text-[10px]">?</kbd>
+              </button>
+              <button
                 onClick={refresh}
                 disabled={refreshing}
-                title="Refresh order feed"
+                title="Refresh order feed [R]"
                 className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50 shrink-0"
               >
                 <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
@@ -413,9 +540,10 @@ function OrdersPage() {
       {/* Sticky search & summary bar */}
       <div className="sticky top-0 z-20 -mx-4 mt-4 flex flex-wrap gap-3 bg-background/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 border-b border-border">
         <input
+          ref={searchInputRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by order #, name, phone, email…"
+          placeholder="Search by order #, name, phone, email… (Press / to focus)"
           className="flex-1 min-w-60 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
         />
         <select
@@ -455,7 +583,7 @@ function OrdersPage() {
             <select
               onChange={(e) => {
                 if (e.target.value) {
-                  handleBulkStatus(e.target.value as any);
+                  requestBulkStatus(e.target.value as any);
                   e.target.value = "";
                 }
               }}
@@ -470,7 +598,7 @@ function OrdersPage() {
             </select>
 
             <button
-              onClick={() => handleSteadfastDispatch()}
+              onClick={() => requestSteadfastDispatch()}
               disabled={dispatching || readySteadfastCount === 0}
               className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50"
             >
@@ -478,7 +606,7 @@ function OrdersPage() {
             </button>
 
             <button
-              onClick={() => handlePathaoDispatch()}
+              onClick={() => requestPathaoDispatch()}
               disabled={dispatching || readyPathaoCount === 0}
               className="inline-flex items-center gap-1.5 border border-border bg-white px-2.5 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50"
             >
@@ -595,7 +723,7 @@ function OrdersPage() {
                     )}
                     {bulkEnabled && readySteadfast.length > 0 && (
                       <button
-                        onClick={() => handleSteadfastDispatch(readySteadfast)}
+                        onClick={() => requestSteadfastDispatch(readySteadfast)}
                         disabled={dispatching}
                         className="border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50"
                       >
@@ -604,7 +732,7 @@ function OrdersPage() {
                     )}
                     {bulkEnabled && readyPathao.length > 0 && (
                       <button
-                        onClick={() => handlePathaoDispatch(readyPathao)}
+                        onClick={() => requestPathaoDispatch(readyPathao)}
                         disabled={dispatching}
                         className="bg-foreground px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-background disabled:opacity-50"
                       >
@@ -617,22 +745,33 @@ function OrdersPage() {
                 <div className="divide-y divide-border block md:hidden">
                   {section.rows.map((o: any) => {
                     const sMeta = statusMeta(o.status);
+                    const isFocused = focusedId === o.id;
                     return (
                       <div
                         key={`m-${o.id}`}
-                        className={`p-3.5 transition-colors ${
-                          selected.has(o.id) ? "bg-neutral-100" : "bg-white"
+                        onClick={() => setFocusedId(o.id)}
+                        className={`p-3.5 transition-colors cursor-pointer ${
+                          isFocused
+                            ? "ring-2 ring-black ring-inset bg-neutral-100"
+                            : selected.has(o.id)
+                              ? "bg-neutral-100"
+                              : "bg-white"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-center gap-1 min-w-0">
                             {bulkEnabled && (
-                              <input
-                                type="checkbox"
-                                checked={selected.has(o.id)}
-                                onChange={() => toggle(o.id)}
-                                className="h-4 w-4 shrink-0 rounded-none border-border"
-                              />
+                              <label
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex items-center justify-center p-2 -m-2 min-h-[44px] min-w-[44px] cursor-pointer touch-manipulation shrink-0"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selected.has(o.id)}
+                                  onChange={() => toggle(o.id)}
+                                  className="h-4 w-4 rounded-none border-border"
+                                />
+                              </label>
                             )}
                             <Link
                               to="/admin/orders/$id"
@@ -667,7 +806,7 @@ function OrdersPage() {
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1.5">
                             {o.courier === "steadfast" && o.courier_data?.consignment_id && (
                               <a
                                 href={
@@ -677,7 +816,7 @@ function OrdersPage() {
                                 }
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                                className="inline-flex items-center gap-1 border border-border bg-white px-2.5 py-1.5 min-h-[36px] text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors touch-manipulation"
                                 title={`Open Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
                               >
                                 Steadfast #{o.courier_data.consignment_id}
@@ -692,7 +831,7 @@ function OrdersPage() {
                                 }
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                                className="inline-flex items-center gap-1 border border-border bg-white px-2.5 py-1.5 min-h-[36px] text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors touch-manipulation"
                                 title={`Open Pathao tracking: ${o.pathao_consignment_id}`}
                               >
                                 Pathao #{o.pathao_consignment_id}
@@ -702,7 +841,7 @@ function OrdersPage() {
                             <Link
                               to="/admin/orders/$id"
                               params={{ id: o.id }}
-                              className="border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.12em] hover:bg-neutral-50"
+                              className="border border-border bg-white px-3 py-1.5 min-h-[36px] flex items-center text-[10px] uppercase tracking-[0.12em] hover:bg-neutral-50 touch-manipulation"
                             >
                               Manage
                             </Link>
@@ -745,11 +884,19 @@ function OrdersPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {section.rows.map((o: any) => (
+                      {section.rows.map((o: any) => {
+                        const isFocused = focusedId === o.id;
+                        return (
                         <tr
                           key={o.id}
-                          className={`border-b border-border last:border-0 transition-colors ${
-                            selected.has(o.id) ? "bg-neutral-100" : "hover:bg-neutral-50"
+                          tabIndex={0}
+                          onClick={() => setFocusedId(o.id)}
+                          className={`border-b border-border last:border-0 transition-colors cursor-pointer ${
+                            isFocused
+                              ? "ring-2 ring-black ring-inset bg-neutral-100"
+                              : selected.has(o.id)
+                                ? "bg-neutral-100"
+                                : "hover:bg-neutral-50"
                           }`}
                         >
                           <td className={`p-3 ${bulkEnabled ? "" : "hidden"}`}>
@@ -757,17 +904,25 @@ function OrdersPage() {
                               type="checkbox"
                               checked={selected.has(o.id)}
                               onChange={() => toggle(o.id)}
+                              onClick={(e) => e.stopPropagation()}
                             />
                           </td>
                           <td className="p-3">
                             <div className="flex flex-col gap-0.5">
-                              <Link
-                                to="/admin/orders/$id"
-                                params={{ id: o.id }}
-                                className="font-medium hover:underline"
-                              >
-                                {o.order_number}
-                              </Link>
+                              <div className="flex items-center gap-2">
+                                <Link
+                                  to="/admin/orders/$id"
+                                  params={{ id: o.id }}
+                                  className="font-medium hover:underline"
+                                >
+                                  {o.order_number}
+                                </Link>
+                                {isFocused && (
+                                  <span className="hidden lg:inline-block border border-border bg-white px-1 py-0.2 text-[9px] uppercase tracking-wider text-muted-foreground">
+                                    [M to open]
+                                  </span>
+                                )}
+                              </div>
                               <div className="flex flex-wrap items-center gap-1">
                                 {o.courier === "steadfast" && o.courier_data?.consignment_id && (
                                   <a
@@ -894,14 +1049,17 @@ function OrdersPage() {
                               Slip
                             </a>
                             <button
-                              onClick={() => handleDelete(o)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                requestDelete(o);
+                              }}
                               className="ml-3 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
                             >
                               Delete
                             </button>
                           </td>
                         </tr>
-                      ))}
+                      ); })}
 
                     </tbody>
                   </table>
@@ -911,6 +1069,25 @@ function OrdersPage() {
           })
         )}
       </div>
+
+      <AdminConfirmDialog
+        open={confirmAction !== null}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description}
+        confirmLabel={confirmAction?.confirmLabel ?? "Confirm"}
+        destructive={confirmAction?.destructive}
+        busy={dispatching}
+        onConfirm={async () => {
+          const action = confirmAction?.onConfirm;
+          setConfirmAction(null);
+          if (action) await action();
+        }}
+        onCancel={() => setConfirmAction(null)}
+      />
+      <OrdersKeyboardHelpModal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+      />
     </AdminShell>
   );
 }

@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin-shell";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
+import { AdminConfirmDialog } from "@/components/patterns/admin";
 import {
   AdminSegmentedGroup,
   adminSegmentClass,
@@ -108,6 +109,8 @@ function OrderDetailsPage() {
   const [txn, setTxn] = useState("");
   const [busy, setBusy] = useState(false);
   const [amendOpen, setAmendOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const notesDirty = order != null && internalNotes !== (order.internal_notes ?? "");
   const txnDirty = order != null && txn !== (order.transaction_number ?? "");
@@ -273,21 +276,7 @@ function OrderDetailsPage() {
               <span className="hidden sm:inline">Slip</span>
             </Link>
             <button
-              onClick={async () => {
-                if (
-                  !confirm(
-                    `Permanently delete order ${order.order_number}? This removes the order and all its items. This cannot be undone.`,
-                  )
-                )
-                  return;
-                try {
-                  await del({ data: { id } });
-                  toast.success("Order deleted");
-                  navigate({ to: "/admin/orders" });
-                } catch (e) {
-                  toast.error(e instanceof Error ? e.message : "Delete failed");
-                }
-              }}
+              onClick={() => setDeleteConfirmOpen(true)}
               aria-label="Delete order"
               className="inline-flex h-10 min-w-0 items-center justify-center gap-2 border border-border px-2 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:border-foreground hover:bg-neutral-100 hover:text-foreground sm:h-9 sm:px-3"
             >
@@ -808,6 +797,28 @@ function OrderDetailsPage() {
         order={order}
         onClose={() => setAmendOpen(false)}
         onSaved={refresh}
+      />
+      <AdminConfirmDialog
+        open={deleteConfirmOpen}
+        title={`Delete Order ${order?.order_number ?? ""}`}
+        description={`Permanently delete order ${order?.order_number ?? ""}? This removes the order and all its items. This cannot be undone.`}
+        confirmLabel="Delete Permanently"
+        destructive
+        busy={isDeleting}
+        onConfirm={async () => {
+          setIsDeleting(true);
+          try {
+            await del({ data: { id } });
+            toast.success("Order deleted");
+            navigate({ to: "/admin/orders" });
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : "Delete failed");
+          } finally {
+            setIsDeleting(false);
+            setDeleteConfirmOpen(false);
+          }
+        }}
+        onCancel={() => setDeleteConfirmOpen(false)}
       />
     </AdminShell>
   );
