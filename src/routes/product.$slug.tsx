@@ -12,7 +12,7 @@ import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query"
 import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
 import { pushRecentlyViewed } from "@/lib/recently-viewed";
 import { toast } from "sonner";
-import { Check, Heart, Truck, ShieldCheck, RotateCcw, Sparkles } from "lucide-react";
+import { Check, Heart, Truck, ShieldCheck, RotateCcw, Sparkles, ChevronLeft, ChevronRight, Clock, PackageCheck } from "lucide-react";
 import { useWishlist } from "@/lib/wishlist";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { trackViewItem } from "@/lib/analytics/track";
@@ -237,6 +237,46 @@ function ProductPage() {
   const [justAdded, flashAdded] = useTransientFlag(1800);
   const [wishPulse, flashWish] = useTransientFlag(500);
 
+  // Swipe detection for mobile gallery navigation
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.targetTouches[0].clientX;
+  };
+  const handleTouchMove = (e: React.TouchEvent) => {
+    touchEndX.current = e.targetTouches[0].clientX;
+  };
+  const handleTouchEnd = () => {
+    if (touchStartX.current === null || touchEndX.current === null) return;
+    const distance = touchStartX.current - touchEndX.current;
+    if (distance > 45 && p.images.length > 1) {
+      // swipe left -> next image
+      setActiveImg((i) => (i + 1) % p.images.length);
+    } else if (distance < -45 && p.images.length > 1) {
+      // swipe right -> prev image
+      setActiveImg((i) => (i - 1 + p.images.length) % p.images.length);
+    }
+    touchStartX.current = null;
+    touchEndX.current = null;
+  };
+
+  // Dispatch countdown calculation (cutoff at 4:00 PM local Bangladesh time UTC+6)
+  const dispatchRemaining = useMemo(() => {
+    const now = new Date();
+    // UTC + 6 hours
+    const bdtHours = (now.getUTCHours() + 6) % 24;
+    const bdtMinutes = now.getUTCMinutes();
+    const cutoffHour = 16; // 4:00 PM
+    if (bdtHours < cutoffHour) {
+      const remainingMinutes = (cutoffHour - bdtHours) * 60 - bdtMinutes;
+      const hours = Math.floor(remainingMinutes / 60);
+      const mins = remainingMinutes % 60;
+      return `${hours}h ${mins}m`;
+    }
+    return "next business day";
+  }, []);
+
   useEffect(() => {
     if (p?.id) pushRecentlyViewed(p.id);
   }, [p?.id]);
@@ -430,11 +470,14 @@ function ProductPage() {
           {/* Gallery */}
           <div>
             <div
-              className="relative motion-focus-ring"
+              className="relative motion-focus-ring group"
               role="group"
               aria-roledescription="carousel"
               aria-label={`${p.name} images`}
               tabIndex={p.images.length > 1 ? 0 : -1}
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
               onKeyDown={(e) => {
                 if (p.images.length < 2) return;
                 if (e.key === "ArrowRight") {
@@ -474,6 +517,37 @@ function ProductPage() {
                   />
                 )}
               </div>
+
+              {p.images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveImg((i) => (i - 1 + p.images.length) % p.images.length);
+                    }}
+                    aria-label="Previous image"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center border border-border bg-background/80 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-70 hover:!opacity-100"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveImg((i) => (i + 1) % p.images.length);
+                    }}
+                    aria-label="Next image"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center border border-border bg-background/80 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-70 hover:!opacity-100"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                  <span className="absolute bottom-3 left-3 z-10 border border-border bg-background/90 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground backdrop-blur-sm pointer-events-none">
+                    {activeImg + 1} / {p.images.length}
+                  </span>
+                </>
+              )}
+
               {p.sale_active && p.discount_percent !== null && (
                 <span className="absolute left-4 top-4 bg-foreground px-3 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-background">
                   −{p.discount_percent}% Off
@@ -623,14 +697,54 @@ function ProductPage() {
               )}
 
               {variant && (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {variant.stock > 0
-                    ? variant.stock <= 5 && lowStockEnabled
-                      ? `Only ${variant.stock} left in stock`
-                      : `${variant.stock} in stock`
-                    : "Out of stock"}
-                </p>
+                <div className="mt-4 flex items-center gap-2">
+                  <span
+                    className={`inline-block h-2 w-2 rounded-full ${
+                      variant.stock > 0
+                        ? variant.stock <= 5 && lowStockEnabled
+                          ? "bg-amber-500 animate-pulse"
+                          : "bg-emerald-500"
+                        : "bg-red-500"
+                    }`}
+                  />
+                  <p className="text-xs font-medium">
+                    {variant.stock > 0
+                      ? variant.stock <= 5 && lowStockEnabled
+                        ? `Low Stock: Only ${variant.stock} left in ${variant.size} — order soon`
+                        : `In Stock (${variant.stock} units available)`
+                      : `Out of Stock in ${variant.size}`}
+                  </p>
+                </div>
               )}
+
+              {/* Delivery Estimation & Dispatch Cutoff */}
+              <div className="mt-5 border border-border bg-card p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1.5 font-medium uppercase tracking-[0.1em]">
+                    <Truck size={14} className="text-foreground" />
+                    <span>Nationwide Delivery</span>
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Cash on Delivery
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="border border-border/60 bg-background p-2">
+                    <p className="font-medium text-foreground">Dhaka Metro</p>
+                    <p className="text-[11px] text-muted-foreground">24–48 Hours · ৳70</p>
+                  </div>
+                  <div className="border border-border/60 bg-background p-2">
+                    <p className="font-medium text-foreground">Outside Dhaka</p>
+                    <p className="text-[11px] text-muted-foreground">3–5 Days · ৳130</p>
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-1 border-t border-border/40">
+                  <Clock size={12} className="text-foreground" />
+                  <span>
+                    Order within <strong className="text-foreground font-medium">{dispatchRemaining}</strong> for today's courier dispatch
+                  </span>
+                </p>
+              </div>
 
               {/* Restock waitlist — shown when the chosen option (or the whole
                   product) is sold out. Server re-checks the flag + stock. */}
@@ -867,32 +981,42 @@ function ProductPage() {
 
       {/* Sticky mobile purchase bar — gated by `sticky_add_to_cart` flag */}
       {stickyCtaEnabled && (
-      <div
-        aria-hidden={!showStickyBar}
-        className={`sticky bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-4 py-3 shadow-[0_-4px_16px_-8px_rgba(0,0,0,0.15)] md:hidden transition-all duration-200 ${showStickyBar ? "translate-y-0 opacity-100 pointer-events-auto" : "translate-y-full opacity-0 pointer-events-none"}`}
-      >
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{p.name}</p>
-            <p className="text-xs tabular-nums text-muted-foreground">
-              {formatBDT(p.price_bdt)}
-              {selectedSize ? ` · ${selectedSize}` : ""}
-              {selectedColor ? ` · ${selectedColor}` : ""}
-            </p>
+        <div
+          aria-hidden={!showStickyBar}
+          className={`sticky bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-4 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_-8px_rgba(0,0,0,0.15)] md:hidden transition-all duration-200 ${
+            showStickyBar
+              ? "translate-y-0 opacity-100 pointer-events-auto"
+              : "translate-y-full opacity-0 pointer-events-none"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium">{p.name}</p>
+              <p className="text-[11px] tabular-nums text-muted-foreground">
+                {formatBDT(p.price_bdt)}
+                {selectedSize ? ` · ${selectedSize}` : ""}
+                {selectedColor ? ` · ${selectedColor}` : ""}
+              </p>
+            </div>
+            <button
+              onClick={handleAdd}
+              disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+              className="motion-press motion-focus-ring shrink-0 border border-foreground bg-background px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
+            >
+              <span className="inline-flex items-center justify-center gap-1.5">
+                {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
+                {justAdded ? "Added" : "Add"}
+              </span>
+            </button>
+            <button
+              onClick={handleBuyNow}
+              disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+              className="motion-press motion-focus-ring shrink-0 border border-foreground bg-foreground px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] text-background transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
+            >
+              Buy Now
+            </button>
           </div>
-          <button
-            onClick={handleAdd}
-            disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
-            className="motion-press motion-focus-ring shrink-0 border border-foreground bg-foreground px-5 py-3 text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-85 disabled:opacity-40"
-          >
-            <span className="inline-flex items-center justify-center gap-2">
-              {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
-              {justAdded ? "Added" : "Add to Cart"}
-            </span>
-
-          </button>
         </div>
-      </div>
       )}
 
 

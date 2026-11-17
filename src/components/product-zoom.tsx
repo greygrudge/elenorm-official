@@ -37,17 +37,25 @@ export function ProductZoom({ src, alt, images, index, onIndexChange, children }
     });
   }, []);
 
+  const [scale, setScale] = useState<1 | 2>(1);
+
   const prev = useCallback(() => {
     if (images.length < 2) return;
+    setScale(1);
     onIndexChange((index - 1 + images.length) % images.length);
   }, [images.length, index, onIndexChange]);
+
   const next = useCallback(() => {
     if (images.length < 2) return;
+    setScale(1);
     onIndexChange((index + 1) % images.length);
   }, [images.length, index, onIndexChange]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setScale(1);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
       if (e.key === "ArrowLeft") prev();
@@ -106,25 +114,38 @@ export function ProductZoom({ src, alt, images, index, onIndexChange, children }
           aria-label={`${alt} — enlarged`}
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <p className="truncate text-xs uppercase tracking-[0.15em] text-muted-foreground">
-              {alt}
-              {images.length > 1 ? ` · ${index + 1}/${images.length}` : ""}
-            </p>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close zoom"
-              className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-foreground"
-            >
-              <X size={20} strokeWidth={1.6} />
-            </button>
+            <div className="flex items-center gap-3">
+              <p className="truncate text-xs uppercase tracking-[0.15em] text-foreground font-medium">
+                {alt}
+              </p>
+              {images.length > 1 && (
+                <span className="border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+                  {index + 1} / {images.length}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline-block text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                Click image to {scale === 1 ? "enlarge (2×)" : "reset (1×)"} · Esc to exit
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close zoom"
+                className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <X size={20} strokeWidth={1.6} />
+              </button>
+            </div>
           </div>
-          <div className="relative flex-1 overflow-auto">
+          <div className="relative flex-1 overflow-auto flex items-center justify-center p-4">
             <img
               src={src}
               alt={alt}
-              className="mx-auto h-full w-auto max-w-none cursor-zoom-out object-contain p-4"
-              onClick={() => setOpen(false)}
+              className={`max-h-full max-w-full object-contain cursor-pointer transition-transform duration-200 select-none ${
+                scale === 2 ? "scale-[1.8] sm:scale-[2]" : "scale-100"
+              }`}
+              onClick={() => setScale((s) => (s === 1 ? 2 : 1))}
             />
             {images.length > 1 && (
               <>
@@ -132,7 +153,7 @@ export function ProductZoom({ src, alt, images, index, onIndexChange, children }
                   type="button"
                   onClick={prev}
                   aria-label="Previous image"
-                  className="absolute left-2 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center border border-border bg-background/90"
+                  className="absolute left-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center border border-border bg-background/90 text-foreground transition-colors hover:bg-muted"
                 >
                   <ChevronLeft size={20} strokeWidth={1.6} />
                 </button>
@@ -140,13 +161,35 @@ export function ProductZoom({ src, alt, images, index, onIndexChange, children }
                   type="button"
                   onClick={next}
                   aria-label="Next image"
-                  className="absolute right-2 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center border border-border bg-background/90"
+                  className="absolute right-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center border border-border bg-background/90 text-foreground transition-colors hover:bg-muted"
                 >
                   <ChevronRight size={20} strokeWidth={1.6} />
                 </button>
               </>
             )}
           </div>
+          {images.length > 1 && (
+            <div className="border-t border-border bg-card px-4 py-2.5 flex items-center justify-center gap-2 overflow-x-auto">
+              {images.map((img, i) => (
+                <button
+                  key={img}
+                  type="button"
+                  onClick={() => {
+                    setScale(1);
+                    onIndexChange(i);
+                  }}
+                  className={`h-12 w-12 border transition-all shrink-0 p-0.5 ${
+                    i === index
+                      ? "border-foreground bg-background shadow-sm"
+                      : "border-border opacity-50 hover:opacity-100 hover:border-foreground/50"
+                  }`}
+                  aria-label={`Jump to image ${i + 1}`}
+                >
+                  <img src={img} alt="" className="h-full w-full object-contain" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </>
