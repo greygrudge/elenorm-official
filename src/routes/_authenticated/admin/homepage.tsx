@@ -88,10 +88,15 @@ import {
   PlayCircle,
   Timer,
   AlertTriangle,
-
+  Command,
 } from "lucide-react";
 import { EnterpriseImagePicker } from "@/components/enterprise-image-picker";
 import { AdminModal } from "@/components/patterns/admin/AdminModal";
+import { HomepageLivePreview } from "@/components/admin/homepage/HomepageLivePreview";
+import { CAMPAIGN_BUNDLES, type CampaignBundle } from "@/components/admin/homepage/CampaignBundles";
+import { SectionWireframeIcon } from "@/components/admin/homepage/SectionWireframeIcon";
+import { BatchScheduleModal } from "@/components/admin/homepage/BatchScheduleModal";
+import { KeyboardHelpModal } from "@/components/admin/homepage/KeyboardHelpModal";
 import {
   ANIMATION_LABELS,
   SPACING_LABELS,
@@ -272,6 +277,16 @@ const EMPTY: Draft = {
   },
 };
 
+export type ProductLite = {
+  id: string;
+  name: string;
+  slug: string;
+  thumbnail: string | null;
+  price_bdt: number;
+  compare_at_price_bdt?: number | null;
+  active?: boolean;
+};
+
 type BlockStatus = "live" | "scheduled" | "expired" | "hidden";
 
 function computeStatus(b: HomepageBlockRow, now = Date.now()): BlockStatus {
@@ -413,6 +428,15 @@ function HomepageBlocksAdmin() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
+  // Ergonomic Navigation & Real-Time Viewport Previews
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<{
+    type: HomepageBlockType;
+    config: HomepageBlockConfig;
+  } | null>(null);
+  const [batchScheduleOpen, setBatchScheduleOpen] = useState(false);
+  const [showKeyboardHelp, setShowKeyboardHelp] = useState(false);
+
   const blocks = (q.data ?? []) as HomepageBlockRow[];
   const sorted = useMemo(
     () => [...blocks].sort((a, b) => a.sort_order - b.sort_order),
@@ -442,6 +466,13 @@ function HomepageBlocksAdmin() {
     });
   }, [sorted, filter, typeFilter, statusFilter, now]);
 
+  // Default focus to first item if current focused is gone
+  useEffect(() => {
+    if (filtered.length > 0 && (!focusedId || !filtered.some((b) => b.id === focusedId))) {
+      setFocusedId(filtered[0].id);
+    }
+  }, [filtered, focusedId]);
+
   // Stats
   const stats = useMemo(() => {
     let live = 0, scheduled = 0, hidden = 0, expired = 0;
@@ -455,31 +486,30 @@ function HomepageBlocksAdmin() {
     return { total: blocks.length, live, scheduled, hidden, expired };
   }, [blocks, now]);
 
-  // Keyboard shortcut: N = new
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (editing || creating || confirm) return;
-      const t = e.target as HTMLElement | null;
-      if (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
-      if (t?.isContentEditable) return;
-      if (e.key === "n" || e.key === "N") {
-        e.preventDefault();
-        setCreating(true);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [editing, creating, confirm]);
+  const productList: ProductLite[] = useMemo(() => {
+    return (productsQ.data ?? []).map((p: any) => ({
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      thumbnail: p.product_images?.[0]?.url ?? p.thumbnail ?? null,
+      price_bdt: p.price_bdt,
+      compare_at_price_bdt: p.compare_at_price_bdt ?? null,
+      active: p.active !== false,
+    }));
+  }, [productsQ.data]);
 
-  const productList = (productsQ.data ?? []).map((p: any) => ({
-    id: p.id,
-    name: p.name,
-    slug: p.slug,
-    thumbnail: p.thumbnail ?? null,
-    price_bdt: p.price_bdt,
-  }));
   const productById = useMemo(
     () => new Map(productList.map((p) => [p.id, p])),
+    [productList],
+  );
+
+  // Merchandising qualifying counts
+  const onSaleCount = useMemo(
+    () => productList.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length,
+    [productList],
+  );
+  const activeProductCount = useMemo(
+    () => productList.filter((p) => p.active !== false).length,
     [productList],
   );
 
@@ -505,6 +535,138 @@ function HomepageBlocksAdmin() {
       toast.error(e instanceof Error ? e.message : "Save failed");
     }
   }
+
+  async function insertCampaignBundle(bundle: CampaignBundle) {
+    try {
+      let maxSort = sorted[sorted.length - 1]?.sort_order ?? 0;
+      for (const blk of bundle.blocks) {
+        maxSort += 10;
+        await save({
+          data: {
+            type: blk.type,
+            enabled: true,
+            sort_order: maxSort,
+            config: blk.config,
+            starts_at: null,
+            ends_at: null,
+          },
+        });
+      }
+      toast.success(`Bundle "${bundle.name}" deployed (${bundle.sectionCount} sections added)`);
+      setCreating(false);
+      qc.invalidateQueries({ queryKey: ["admin-homepage-blocks"] });
+      qc.invalidateQueries({ queryKey: ["public-homepage-blocks"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to deploy bundle");
+    }
+  }
+
+  async function batchSchedule(startsAt: string | null, endsAt: string | null) {
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    try {
+      for (const id of ids) {
+        const row = blocks.find((b) => b.id === id);
+        if (!row) continue;
+        await save({
+          data: {
+            id: row.id,
+            type: row.type,
+            enabled: row.enabled,
+            sort_order: row.sort_order,
+            config: row.config,
+            starts_at: startsAt,
+            ends_at: endsAt,
+          },
+        });
+      }
+      toast.success(`Updated schedule for ${ids.length} sections`);
+      setSelected(new Set());
+      qc.invalidateQueries({ queryKey: ["admin-homepage-blocks"] });
+      qc.invalidateQueries({ queryKey: ["public-homepage-blocks"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Schedule update failed");
+    }
+  }
+
+  // Keyboard navigation & power-user shortcuts
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (editing || creating || confirm || previewTarget || batchScheduleOpen || showKeyboardHelp) {
+        if (e.key === "Escape") {
+          if (previewTarget) setPreviewTarget(null);
+          if (batchScheduleOpen) setBatchScheduleOpen(false);
+          if (showKeyboardHelp) setShowKeyboardHelp(false);
+        }
+        return;
+      }
+      const t = e.target as HTMLElement | null;
+      if (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+      if (t?.isContentEditable) return;
+
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        setCreating(true);
+      } else if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+        e.preventDefault();
+        setShowKeyboardHelp(true);
+      } else if (e.key === "j" || (!e.shiftKey && e.key === "ArrowDown")) {
+        e.preventDefault();
+        if (!filtered.length) return;
+        const curIdx = filtered.findIndex((b) => b.id === focusedId);
+        const nextIdx = curIdx < 0 ? 0 : Math.min(filtered.length - 1, curIdx + 1);
+        setFocusedId(filtered[nextIdx].id);
+      } else if (e.key === "k" || (!e.shiftKey && e.key === "ArrowUp")) {
+        e.preventDefault();
+        if (!filtered.length) return;
+        const curIdx = filtered.findIndex((b) => b.id === focusedId);
+        const prevIdx = curIdx <= 0 ? 0 : curIdx - 1;
+        setFocusedId(filtered[prevIdx].id);
+      } else if (focusedId && (e.key === "J" || (e.shiftKey && e.key === "ArrowDown"))) {
+        e.preventDefault();
+        if (!isFiltered) move(focusedId, 1);
+      } else if (focusedId && (e.key === "K" || (e.shiftKey && e.key === "ArrowUp"))) {
+        e.preventDefault();
+        if (!isFiltered) move(focusedId, -1);
+      } else if (focusedId && e.key === " ") {
+        e.preventDefault();
+        const row = blocks.find((b) => b.id === focusedId);
+        if (row) toggle(row);
+      } else if (focusedId && (e.key === "e" || e.key === "E" || e.key === "Enter")) {
+        e.preventDefault();
+        const row = blocks.find((b) => b.id === focusedId);
+        if (row) {
+          setEditing({
+            id: row.id,
+            type: row.type,
+            enabled: row.enabled,
+            sort_order: row.sort_order,
+            config: row.config ?? {},
+            starts_at: row.starts_at,
+            ends_at: row.ends_at,
+          });
+        }
+      } else if (focusedId && (e.key === "p" || e.key === "P")) {
+        e.preventDefault();
+        const row = blocks.find((b) => b.id === focusedId);
+        if (row) setPreviewTarget({ type: row.type, config: row.config ?? {} });
+      } else if (focusedId && (e.key === "d" || e.key === "D")) {
+        e.preventDefault();
+        const row = blocks.find((b) => b.id === focusedId);
+        if (row) duplicate(row);
+      } else if (focusedId && (e.key === "x" || e.key === "X")) {
+        e.preventDefault();
+        setSelected((prev) => {
+          const next = new Set(prev);
+          if (next.has(focusedId)) next.delete(focusedId);
+          else next.add(focusedId);
+          return next;
+        });
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing, creating, confirm, previewTarget, batchScheduleOpen, showKeyboardHelp, focusedId, filtered, blocks, isFiltered]);
 
   async function doDelete(ids: string[]) {
     try {
@@ -684,6 +846,13 @@ function HomepageBlocksAdmin() {
         description="Compose the storefront homepage. Reorder, schedule, and configure every section."
         actions={
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowKeyboardHelp(true)}
+              className="inline-flex items-center gap-1 border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+              title="Keyboard Shortcuts Cheatsheet (?)"
+            >
+              <Command size={12} /> Shortcuts
+            </button>
             <a
               href="/"
               target="_blank"
@@ -766,8 +935,11 @@ function HomepageBlocksAdmin() {
             <button onClick={() => bulkSetEnabled(false)} className="border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100">
               Disable
             </button>
-            <button onClick={bulkDuplicate} className="inline-flex items-center gap-1 border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100">
+            <button onClick={() => bulkDuplicate} className="inline-flex items-center gap-1 border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100">
               <Copy size={11} /> Duplicate
+            </button>
+            <button onClick={() => setBatchScheduleOpen(true)} className="inline-flex items-center gap-1 border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100">
+              <Clock size={11} /> Schedule
             </button>
 
             <button
@@ -847,9 +1019,53 @@ function HomepageBlocksAdmin() {
               const status = computeStatus(b, now);
               const blocker = status === "live" ? renderBlocker(b) : null;
               const isProduct = !!meta?.hasProducts;
+              const isFocused = focusedId === b.id;
 
               const src = b.config?.source?.kind ?? "manual";
               const productCount = (b.config?.product_ids ?? []).length;
+              let inventoryHint: React.ReactNode = null;
+              let emptyWarning: string | null = null;
+
+              if (isProduct) {
+                if (src === "manual") {
+                  inventoryHint = (
+                    <span>
+                      Source: <strong className="text-foreground">manual</strong> · {productCount} picked
+                    </span>
+                  );
+                  if (productCount === 0) {
+                    emptyWarning = "0 items in manual selection";
+                  }
+                } else if (src === "on_sale") {
+                  inventoryHint = (
+                    <span>
+                      Source: <strong className="text-foreground">on_sale</strong> · {onSaleCount} qualify (limit {b.config?.source?.limit ?? 8})
+                    </span>
+                  );
+                  if (onSaleCount === 0) {
+                    emptyWarning = "0 products currently on sale";
+                  }
+                } else if (src === "newest") {
+                  inventoryHint = (
+                    <span>
+                      Source: <strong className="text-foreground">newest</strong> · {activeProductCount} active catalog items (limit {b.config?.source?.limit ?? 8})
+                    </span>
+                  );
+                } else if (src === "bestsellers") {
+                  inventoryHint = (
+                    <span>
+                      Source: <strong className="text-foreground">bestsellers</strong> · {activeProductCount} active items (limit {b.config?.source?.limit ?? 8})
+                    </span>
+                  );
+                }
+              } else if ((b.type === "banner" || b.type === "hero") && !b.config?.image_url) {
+                emptyWarning = "Missing image banner";
+              } else if (b.type === "testimonial" && !b.config?.quote) {
+                emptyWarning = "Missing quote text";
+              } else if (b.type === "announcement" && !b.config?.body) {
+                emptyWarning = "Missing announcement text";
+              }
+
               const cta = b.config?.cta;
               const ctaSummary =
                 !cta || cta.kind === "none" ? null
@@ -876,6 +1092,7 @@ function HomepageBlocksAdmin() {
                 <div
                   key={b.id}
                   draggable={!isFiltered}
+                  onClick={() => setFocusedId(b.id)}
                   onDragStart={(e) => {
                     if (isFiltered) {
                       e.preventDefault();
@@ -900,7 +1117,11 @@ function HomepageBlocksAdmin() {
                   }}
                   onDragEnd={() => { setDragId(null); setDragOverId(null); }}
                   className={`group flex flex-wrap items-center gap-3 border bg-white p-3 transition-colors ${
-                    isDragOver ? "border-foreground bg-neutral-50" : "border-border"
+                    isDragOver
+                      ? "border-foreground bg-neutral-50"
+                      : isFocused
+                        ? "border-foreground ring-2 ring-foreground/20 bg-neutral-50/60"
+                        : "border-border"
                   } ${dragId === b.id ? "opacity-40" : ""} ${selected.has(b.id) ? "ring-2 ring-foreground/40" : ""}`}
                 >
                   {/* Select */}
@@ -969,6 +1190,11 @@ function HomepageBlocksAdmin() {
                         {meta?.label ?? b.type}
                       </span>
                       <StatusChip status={status} />
+                      {isFocused && (
+                        <span className="hidden sm:inline-block border border-foreground/30 bg-neutral-100 px-1 py-0.5 text-[9px] uppercase tracking-widest text-foreground font-mono">
+                          Focused
+                        </span>
+                      )}
                       {blocker && (
                         <span
                           title="This section is enabled but the storefront skips it until this is filled in."
@@ -977,18 +1203,21 @@ function HomepageBlocksAdmin() {
                           <AlertTriangle size={10} /> {blocker}
                         </span>
                       )}
+                      {emptyWarning && (
+                        <span
+                          title="The storefront will skip this section until this requirement is met."
+                          className="inline-flex items-center gap-1 border border-amber-600 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-800"
+                        >
+                          <AlertTriangle size={10} /> {emptyWarning}
+                        </span>
+                      )}
                     </div>
 
                     <div className="mt-0.5 truncate font-medium">
                       {b.config?.title || <span className="text-muted-foreground italic">(untitled section)</span>}
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
-                      {isProduct && (
-                        <span>
-                          Source: <strong className="text-foreground">{src}</strong>
-                          {src === "manual" ? ` · ${productCount} picked` : ` · limit ${b.config?.source?.limit ?? 8}`}
-                        </span>
-                      )}
+                      {inventoryHint}
                       {(b.type === "faq" || b.type === "stats" || b.type === "logo_strip") && (
                         <span>
                           {(b.config?.items ?? []).length}{" "}
@@ -1016,6 +1245,17 @@ function HomepageBlocksAdmin() {
 
                   {/* Actions */}
                   <div className="flex items-center gap-1">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPreviewTarget({ type: b.type, config: b.config ?? {} });
+                      }}
+                      title="Quick Viewport Preview (P)"
+                      aria-label="Quick Viewport Preview"
+                      className="flex h-8 w-8 items-center justify-center border border-border hover:bg-muted"
+                    >
+                      <Monitor size={14} />
+                    </button>
                     <button
                       onClick={() => toggle(b)}
                       title={b.enabled ? "Disable" : "Enable"}
@@ -1070,6 +1310,7 @@ function HomepageBlocksAdmin() {
       {creating && (
         <TypePickerDialog
           onCancel={() => setCreating(false)}
+          onPickBundle={insertCampaignBundle}
           onPick={(type) => {
             const newIsProduct = ["featured", "bestsellers", "new", "flashsale"].includes(type);
             setCreating(false);
@@ -1101,6 +1342,31 @@ function HomepageBlocksAdmin() {
         />
       )}
 
+      {/* Standalone Quick Viewport Preview from Sections Ledger */}
+      {previewTarget && (
+        <HomepageLivePreview
+          open={!!previewTarget}
+          type={previewTarget.type}
+          config={previewTarget.config}
+          products={productList}
+          onClose={() => setPreviewTarget(null)}
+        />
+      )}
+
+      {/* Campaign Batch Scheduling */}
+      <BatchScheduleModal
+        open={batchScheduleOpen}
+        selectedCount={selected.size}
+        onClose={() => setBatchScheduleOpen(false)}
+        onApply={batchSchedule}
+      />
+
+      {/* Keyboard Shortcuts Help */}
+      <KeyboardHelpModal
+        open={showKeyboardHelp}
+        onClose={() => setShowKeyboardHelp(false)}
+      />
+
       <AdminConfirmDialog
         open={!!confirm}
         title={confirm?.kind === "delete-many" ? "Delete sections?" : "Delete section?"}
@@ -1130,10 +1396,13 @@ function HomepageBlocksAdmin() {
 function TypePickerDialog({
   onCancel,
   onPick,
+  onPickBundle,
 }: {
   onCancel: () => void;
   onPick: (t: HomepageBlockType) => void;
+  onPickBundle: (bundle: CampaignBundle) => void;
 }) {
+  const [mainTab, setMainTab] = useState<"single" | "bundles">("single");
   const [term, setTerm] = useState("");
   const [cat, setCat] = useState<BlockCategory | "all" | "recommended">("all");
 
@@ -1165,85 +1434,168 @@ function TypePickerDialog({
       open
       onClose={onCancel}
       title="Add a homepage section"
-      description="Pick a section type — you can change it later in the editor."
+      description="Choose a standalone section layout or deploy a pre-configured multi-block campaign drop."
       size="xl"
     >
       <div className="space-y-4">
-        {/* Search */}
-        <div className="relative">
-          <Search
-            size={14}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
-            autoFocus
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-            placeholder="Search section types…"
-            className="w-full border border-border bg-background py-2 pl-9 pr-3 text-sm"
-          />
+        {/* Main tabs */}
+        <div className="flex border-b border-border text-xs uppercase tracking-[0.18em]">
+          <button
+            type="button"
+            onClick={() => setMainTab("single")}
+            className={`border-b-2 px-4 py-2 font-semibold transition-colors ${
+              mainTab === "single"
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Single Sections
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab("bundles")}
+            className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2 font-semibold transition-colors ${
+              mainTab === "bundles"
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Sparkles size={12} />
+            <span>Campaign Bundles</span>
+            <span className="border border-border bg-neutral-100 px-1 py-0.5 text-[9px] font-normal">
+              4 Drops
+            </span>
+          </button>
         </div>
 
-        {/* Category chips — horizontally scrollable on mobile, never clipped */}
-        <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-          {chips.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setCat(c.id)}
-              className={`shrink-0 border px-3 py-1.5 text-[10px] uppercase tracking-[0.15em] transition-colors ${
-                cat === c.id
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border hover:bg-muted"
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        {mainTab === "bundles" ? (
+          <div className="space-y-4 pt-1">
+            <p className="text-xs text-muted-foreground">
+              Deploy cohesive multi-section campaigns with 1 click. All sections are created enabled and appended in sequence.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {CAMPAIGN_BUNDLES.map((b) => (
+                <div
+                  key={b.id}
+                  className="flex flex-col justify-between border border-border bg-white p-4 transition-colors hover:border-foreground"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-semibold uppercase tracking-wide">{b.name}</h4>
+                      {b.badge && (
+                        <span className="border border-foreground bg-foreground px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-background">
+                          {b.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-neutral-800">{b.tagline}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{b.description}</p>
 
-        {grouped.length === 0 ? (
-          <p className="border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-            No section types match “{term}”.
-          </p>
-        ) : (
-          grouped.map((g) => (
-            <div key={g.category}>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                {CATEGORY_LABELS[g.category]}
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {g.items.map((t) => {
-                  const Icon = t.icon;
-                  return (
+                    {/* Wireframe sequence */}
+                    <div className="mt-3 border-t border-border pt-3">
+                      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                        Included Sections ({b.sectionCount})
+                      </p>
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                        {b.blocks.map((blk, idx) => (
+                          <div key={idx} className="flex items-center gap-1 shrink-0">
+                            <SectionWireframeIcon type={blk.type} className="h-8 w-12" />
+                            {idx < b.blocks.length - 1 && (
+                              <span className="text-[10px] text-muted-foreground">→</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-2">
                     <button
-                      key={t.id}
-                      onClick={() => onPick(t.id)}
-                      className="group flex items-start gap-3 border border-border bg-background p-3 text-left transition-colors hover:border-foreground hover:bg-muted/50"
+                      type="button"
+                      onClick={() => onPickBundle(b)}
+                      className="w-full btn-elenorm py-2 text-xs"
                     >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-muted group-hover:bg-background">
-                        <Icon size={16} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                          {t.label}
-                          {t.recommended && (
-                            <span className="border border-border px-1 py-0.5 text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
-                              Popular
-                            </span>
-                          )}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">{t.desc}</p>
-                        <p className="mt-1 text-[10px] uppercase tracking-[0.13em] text-muted-foreground">
-                          {t.requires.length ? `Needs: ${t.requires.join(", ")}` : "No setup needed"}
-                        </p>
-                      </div>
+                      Deploy Bundle ({b.sectionCount} Sections)
                     </button>
-                  );
-                })}
-              </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))
+          </div>
+        ) : (
+          <>
+            {/* Search */}
+            <div className="relative">
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                autoFocus
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+                placeholder="Search section types…"
+                className="w-full border border-border bg-background py-2 pl-9 pr-3 text-sm"
+              />
+            </div>
+
+            {/* Category chips — horizontally scrollable on mobile, never clipped */}
+            <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+              {chips.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCat(c.id)}
+                  className={`shrink-0 border px-3 py-1.5 text-[10px] uppercase tracking-[0.15em] transition-colors ${
+                    cat === c.id
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border hover:bg-muted"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+
+            {grouped.length === 0 ? (
+              <p className="border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                No section types match “{term}”.
+              </p>
+            ) : (
+              grouped.map((g) => (
+                <div key={g.category}>
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                    {CATEGORY_LABELS[g.category]}
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {g.items.map((t) => (
+                      <button
+                        key={t.id}
+                        onClick={() => onPick(t.id)}
+                        className="group flex items-start gap-3 border border-border bg-background p-3 text-left transition-colors hover:border-foreground hover:bg-muted/50"
+                      >
+                        <SectionWireframeIcon type={t.id} className="group-hover:border-foreground" />
+                        <div className="min-w-0 flex-1">
+                          <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+                            {t.label}
+                            {t.recommended && (
+                              <span className="border border-border px-1 py-0.5 text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                                Popular
+                              </span>
+                            )}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">{t.desc}</p>
+                          <p className="mt-1 text-[10px] uppercase tracking-[0.13em] text-muted-foreground">
+                            {t.requires.length ? `Needs: ${t.requires.join(", ")}` : "No setup needed"}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </>
         )}
       </div>
     </AdminModal>
@@ -1251,14 +1603,6 @@ function TypePickerDialog({
 }
 
 // ---------------- Editor ----------------
-
-type ProductLite = {
-  id: string;
-  name: string;
-  slug: string;
-  thumbnail: string | null;
-  price_bdt: number;
-};
 
 function BlockEditor({
   draft,
@@ -1273,6 +1617,7 @@ function BlockEditor({
 }) {
   const [d, setD] = useState<Draft>(draft);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const initialRef = useRef(JSON.stringify(draft));
   const dirty = useMemo(() => JSON.stringify(d) !== initialRef.current, [d]);
 
@@ -1466,6 +1811,14 @@ function BlockEditor({
       </span>
       <div className="flex items-center gap-2">
         <button
+          type="button"
+          onClick={() => setPreviewOpen(true)}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 border border-border px-3 py-2 text-sm hover:bg-muted sm:flex-none"
+          title="Open real-time viewport preview (Desktop / Tablet / Mobile)"
+        >
+          <Monitor size={14} /> Preview
+        </button>
+        <button
           onClick={handleCancel}
           className="flex-1 border border-border px-4 py-2 text-sm hover:bg-muted sm:flex-none"
         >
@@ -1489,14 +1842,22 @@ function BlockEditor({
       open
       onClose={handleCancel}
       title={
-        <span className="flex items-center gap-2">
-          {d.id ? "Edit section" : "New section"}
+        <div className="flex flex-wrap items-center gap-2">
+          <span>{d.id ? "Edit section" : "New section"}</span>
           {dirty && (
             <span className="text-[10px] font-normal uppercase tracking-[0.18em] text-amber-700">
               · Unsaved
             </span>
           )}
-        </span>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="inline-flex items-center gap-1 border border-border bg-neutral-100 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] hover:bg-neutral-200"
+            title="Preview section across Desktop, Tablet, and Mobile"
+          >
+            <Monitor size={11} /> Live Preview
+          </button>
+        </div>
       }
       meta={typeInfo?.label}
       size="xl"
@@ -2034,6 +2395,32 @@ function BlockEditor({
                 </label>
               </div>
 
+              {/* Dynamic Merchandising Inventory Intel */}
+              {sourceKind === "on_sale" && (
+                <div className={`mt-3 flex items-center gap-2 p-2.5 text-xs border ${
+                  products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length > 0
+                    ? "border-neutral-300 bg-neutral-50 text-foreground"
+                    : "border-amber-500 bg-amber-50 text-amber-900"
+                }`}>
+                  <AlertTriangle size={13} className={products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length > 0 ? "text-neutral-500" : "text-amber-700"} />
+                  <span>
+                    <strong>{products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length}</strong> product{products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length === 1 ? "" : "s"} currently qualify for on-sale (compare_at_price_bdt &gt; price_bdt).
+                  </span>
+                </div>
+              )}
+              {sourceKind === "newest" && (
+                <div className="mt-3 flex items-center gap-2 border border-neutral-300 bg-neutral-50 p-2.5 text-xs text-foreground">
+                  <span className="font-semibold uppercase tracking-[0.12em]">Live Catalog:</span>
+                  <span><strong>{products.filter((p) => p.active !== false).length}</strong> active products in catalog.</span>
+                </div>
+              )}
+              {sourceKind === "bestsellers" && (
+                <div className="mt-3 flex items-center gap-2 border border-neutral-300 bg-neutral-50 p-2.5 text-xs text-foreground">
+                  <span className="font-semibold uppercase tracking-[0.12em]">Live Catalog:</span>
+                  <span>Sourced dynamically from paid orders over the trailing 60 days.</span>
+                </div>
+              )}
+
               {sourceKind === "manual" && (
                 <div className="mt-4">
                   <p className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
@@ -2500,6 +2887,16 @@ function BlockEditor({
           onCancel();
         }}
       />
+
+      {previewOpen && (
+        <HomepageLivePreview
+          open={previewOpen}
+          type={d.type}
+          config={d.config ?? {}}
+          products={products}
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </>
   );
 }
