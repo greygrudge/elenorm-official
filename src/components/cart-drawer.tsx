@@ -46,6 +46,7 @@ export function CartDrawer() {
     <Sheet open={isOpen} onOpenChange={(open) => (!open ? closeCart() : null)}>
       <SheetContent
         side="right"
+        hideCloseButton
         className="flex w-full flex-col justify-between border-l border-border bg-background p-0 sm:max-w-md rounded-none focus:outline-none"
       >
         {/* Drawer Header */}
