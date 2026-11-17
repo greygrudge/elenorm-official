@@ -253,7 +253,7 @@ public.admin_activity_log(           -- immutable staff audit trail
 | System | State |
 | --- | --- |
 | Feature flags | `feature_flags` + `evaluate_feature_flag_v2`, `useFeatureFlag`, admin `/admin/features`; all active flags wired to real logic |
-| Analytics | GA4 + GTM + Meta Pixel (`4037804583143036`) + TikTok + Clarity via `src/lib/analytics/track.ts`; Meta CAPI server mirroring, dedup `metaEventId`, attribution, diagnostics, `/admin/pixel-events` |
+| Analytics | GA4 + GTM + Meta Pixel (`1703586287828171`) + TikTok + Clarity via `src/lib/analytics/track.ts`; Meta CAPI server mirroring, dedup `metaEventId`, attribution, diagnostics, `/admin/pixel-events` |
 | Email | Brevo + Resend with quota governor (`quota.server.ts`, 25% daily reserve for critical mail), circuit breaker, templates, live diagnostics |
 | Documents | Invoice / packing slip engine (`src/lib/documents/*`): A4 / label / thermal, QR + barcode, one-click print & PDF |
 | Support | AI chat widget + admin inbox, human hand-off with admin push notification, staff claim/assign, leaderboard RPCs |
