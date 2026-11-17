@@ -416,7 +416,7 @@ function ReturnsPage() {
       {/* Confirm Bulk Status Dialog */}
       <AdminConfirmDialog
         open={bulkStatusTarget !== null}
-        onOpenChange={(open) => !open && setBulkStatusTarget(null)}
+        onOpenChange={(open: boolean) => !open && setBulkStatusTarget(null)}
         title={`Update ${selected.size} Return Request(s)`}
         description={`Are you sure you want to mark ${selected.size} selected return request(s) as "${bulkStatusTarget}"?`}
         confirmLabel={busy ? "Updating…" : `Mark as ${bulkStatusTarget}`}

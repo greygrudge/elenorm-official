@@ -53,7 +53,7 @@ export function SizeGuideModal({
           <button
             onClick={onClose}
             aria-label="Close size guide"
-            className="flex h-10 w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -mr-2 text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
           >
             <X size={18} />
           </button>

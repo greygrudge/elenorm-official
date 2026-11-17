@@ -264,8 +264,12 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             autoComplete="off"
           />
           {isLoading ? <Loader2 size={16} className="animate-spin text-muted-foreground" /> : null}
-          <button aria-label="Close" onClick={onClose} className="p-1 -mr-1 hover:bg-muted">
-            <X size={16} />
+          <button
+            aria-label="Close"
+            onClick={onClose}
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -mr-2 text-muted-foreground hover:text-foreground touch-manipulation"
+          >
+            <X size={18} />
           </button>
         </div>
 

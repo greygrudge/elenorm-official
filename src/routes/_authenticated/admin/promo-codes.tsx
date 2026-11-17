@@ -511,7 +511,7 @@ function PromosPage() {
       {/* Confirm Delete Dialog */}
       <AdminConfirmDialog
         open={deleteTarget !== null}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onOpenChange={(open: boolean) => !open && setDeleteTarget(null)}
         title="Delete Promo Code"
         description={`Are you sure you want to permanently delete promo code "${deleteTarget?.code}"? Past redemptions and analytics will be preserved.`}
         confirmLabel={isDeleting ? "Deleting…" : "Delete Promo Code"}

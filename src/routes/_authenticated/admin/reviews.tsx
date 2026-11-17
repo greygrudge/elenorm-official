@@ -595,7 +595,7 @@ function ReviewsAdminPage() {
       {/* Confirm Single Delete */}
       <AdminConfirmDialog
         open={confirmDeleteTarget !== null}
-        onOpenChange={(open) => !open && setConfirmDeleteTarget(null)}
+        onOpenChange={(open: boolean) => !open && setConfirmDeleteTarget(null)}
         title="Delete Review Permanently"
         description={`Are you sure you want to permanently delete the review from ${confirmDeleteTarget?.customerName ?? "customer"}? This action cannot be undone.`}
         confirmLabel={isDeleting ? "Deleting…" : "Delete Review"}
@@ -709,7 +709,12 @@ function SocialReviewDialog({ onClose, onSaved }: { onClose: () => void; onSaved
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-medium">Add social-media review</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+            aria-label="Close"
+          >
             <X size={18} />
           </button>
         </div>

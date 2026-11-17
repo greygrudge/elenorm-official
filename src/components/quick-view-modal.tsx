@@ -278,13 +278,13 @@ export function QuickViewModal({
             touchStartY.current = null;
           }}
         >
-          <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-border" />
+          <span aria-hidden="true" className="h-1.5 w-12 rounded-none bg-border" />
         </div>
 
         <button
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-2.5 top-2.5 z-20 grid h-10 w-10 place-items-center bg-background/95 shadow-sm hover:bg-muted sm:right-3 sm:top-3 sm:h-9 sm:w-9"
+          className="absolute right-2.5 top-2.5 z-20 grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center bg-background/95 shadow-sm hover:bg-muted touch-manipulation"
         >
           <X size={18} />
         </button>

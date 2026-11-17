@@ -549,7 +549,7 @@ function AnalyzeModal({ incident, onClose }: { incident: Incident; onClose: () =
           <button
             type="button"
             onClick={onClose}
-            className="border border-border p-1.5 hover:bg-neutral-50"
+            className="flex h-9 w-9 min-h-[38px] min-w-[38px] items-center justify-center border border-border transition-colors hover:bg-muted touch-manipulation"
             aria-label="Close"
           >
             <X size={14} />

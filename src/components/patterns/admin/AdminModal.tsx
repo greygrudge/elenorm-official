@@ -101,7 +101,7 @@ export function AdminModal({
                 </span>
               ) : null}
               <DialogPrimitive.Close
-                className="flex h-9 w-9 shrink-0 items-center justify-center border border-border text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center border border-border text-foreground hover:bg-muted focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground touch-manipulation"
                 aria-label="Close"
               >
                 <X size={16} />

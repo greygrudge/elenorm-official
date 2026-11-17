@@ -326,8 +326,9 @@ function PreviewModal({
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="truncate text-sm font-medium">{subject}</p>
           <button
+            type="button"
             onClick={onClose}
-            className="border border-border px-3 py-1 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
+            className="flex h-9 min-h-[38px] items-center justify-center border border-border px-3 text-xs uppercase tracking-[0.1em] transition-colors hover:bg-muted touch-manipulation"
           >
             Close
           </button>

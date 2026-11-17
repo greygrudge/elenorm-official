@@ -603,7 +603,12 @@ function FlagDrawer({
               <code>{flag.key}</code>
             </p>
           </div>
-          <button onClick={onClose} aria-label="Close" className="p-1">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+          >
             <X size={16} />
           </button>
         </div>
@@ -869,7 +874,12 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium">New feature flag</h2>
-          <button type="button" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+          >
             <X size={16} />
           </button>
         </div>
@@ -1327,7 +1337,12 @@ function SimulatorDialog({
             <FlaskConical size={16} />
             <h2 className="text-sm font-medium uppercase tracking-widest">Simulator</h2>
           </div>
-          <button onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+          >
             <X size={16} />
           </button>
         </div>
@@ -1433,7 +1448,12 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
             <Upload size={16} />
             <h2 className="text-sm font-medium uppercase tracking-widest">Import flags</h2>
           </div>
-          <button onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+          >
             <X size={16} />
           </button>
         </div>

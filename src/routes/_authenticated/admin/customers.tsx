@@ -621,8 +621,8 @@ function CustomersPage() {
               </div>
               <button
                 onClick={() => setActive(null)}
-                className="text-muted-foreground hover:text-foreground"
-                aria-label="Close"
+                className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -mr-2 -mt-2 text-muted-foreground hover:text-foreground touch-manipulation"
+                aria-label="Close customer details"
               >
                 <X size={18} />
               </button>

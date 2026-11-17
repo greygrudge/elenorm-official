@@ -263,8 +263,9 @@ export function AuditPage() {
                 <div className="font-mono text-sm">{selected.action}</div>
               </div>
               <button
+                type="button"
                 onClick={() => setSelected(null)}
-                className="border border-border px-3 py-1 text-xs"
+                className="flex h-8 min-h-[32px] items-center justify-center border border-border px-3 text-xs uppercase tracking-wider transition-colors hover:bg-muted touch-manipulation"
               >
                 Close
               </button>

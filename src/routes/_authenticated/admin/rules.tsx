@@ -284,8 +284,10 @@ function RulesPage() {
               {runResult.dryRun ? "Test result" : "Run result"} · {runResult.rule}
             </p>
             <button
+              type="button"
               onClick={() => setRunResult(null)}
-              className="text-muted-foreground hover:text-foreground"
+              className="flex h-8 w-8 min-h-[32px] min-w-[32px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+              aria-label="Dismiss test result"
             >
               <X size={16} />
             </button>
@@ -305,7 +307,12 @@ function RulesPage() {
           <div className="mt-8 w-full max-w-2xl border border-border bg-white p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-medium">{editing.id ? "Edit rule" : "New rule"}</h2>
-              <button onClick={() => setEditing(null)}>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+                aria-label="Close"
+              >
                 <X size={18} />
               </button>
             </div>
@@ -426,11 +433,13 @@ function RulesPage() {
                         className="border border-border px-2 py-1 text-xs"
                       />
                       <button
+                        type="button"
                         onClick={() => {
                           const nx = editing.conditions.filter((_, j) => j !== i);
                           setEditing({ ...editing, conditions: nx });
                         }}
-                        className="text-muted-foreground hover:text-foreground"
+                        className="flex h-7 w-7 min-h-[28px] min-w-[28px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+                        aria-label="Remove condition"
                       >
                         <X size={14} />
                       </button>
@@ -481,11 +490,13 @@ function RulesPage() {
                         }}
                       />
                       <button
+                        type="button"
                         onClick={() => {
                           const nx = editing.actions.filter((_, j) => j !== i);
                           setEditing({ ...editing, actions: nx });
                         }}
-                        className="text-muted-foreground hover:text-foreground"
+                        className="flex h-7 w-7 min-h-[28px] min-w-[28px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+                        aria-label="Remove action"
                       >
                         <X size={14} />
                       </button>

@@ -413,11 +413,11 @@ export function EnterpriseImagePicker({
           <img src={value} alt="" className="max-h-[95vh] max-w-[95vw] object-contain" />
           <button
             type="button"
-            className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+            className="absolute top-4 right-4 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-none border border-white/20 bg-black/60 text-white transition-colors hover:bg-black/80 touch-manipulation"
             onClick={() => setShowFullscreen(false)}
             aria-label="Close fullscreen"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
       )}
@@ -506,7 +506,12 @@ function MediaLibraryDialog({
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-2">
           <h3 className="text-sm font-medium">Media Library</h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1 hover:bg-muted">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground touch-manipulation"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>

@@ -587,7 +587,11 @@ function RequestStaffAccessModal({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-xs font-semibold uppercase tracking-[0.2em]">Request staff access</p>
-          <button aria-label="Close" onClick={onClose} className="p-1 hover:bg-muted">
+          <button
+            aria-label="Close"
+            onClick={onClose}
+            className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center -mr-2 text-muted-foreground hover:text-foreground touch-manipulation"
+          >
             <X size={16} />
           </button>
         </div>
