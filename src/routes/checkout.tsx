@@ -1087,7 +1087,7 @@ function CheckoutPage() {
                 (termsGateEnabled && !termsAccepted)
               }
               aria-busy={submitting}
-              className="btn-elenorm motion-press motion-focus-ring mt-6 hidden w-full items-center justify-center gap-2 disabled:opacity-50 md:flex"
+              className="btn-elenorm motion-press motion-focus-ring mt-6 hidden w-full items-center justify-center gap-2 disabled:opacity-50 md:flex min-h-[48px]"
             >
               {submitting && <Loader2 size={14} className="animate-spin" strokeWidth={2} />}
               {submitting ? "Securing your order…" : "Place Order"}
@@ -1112,7 +1112,7 @@ function CheckoutPage() {
         </form>
 
         {/* Mobile sticky submit bar */}
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur md:hidden">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <div>
               <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Total</p>
@@ -1125,7 +1125,7 @@ function CheckoutPage() {
                 submitting || mustSignIn || belowMinimum || (termsGateEnabled && !termsAccepted)
               }
               aria-busy={submitting}
-              className="btn-elenorm motion-press motion-focus-ring flex flex-1 items-center justify-center gap-2 disabled:opacity-50"
+              className="btn-elenorm motion-press motion-focus-ring flex flex-1 items-center justify-center gap-2 disabled:opacity-50 min-h-[48px]"
             >
               {submitting && <Loader2 size={14} className="animate-spin" strokeWidth={2} />}
               {submitting ? "Securing…" : "Place Order"}

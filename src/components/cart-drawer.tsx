@@ -57,7 +57,7 @@ export function CartDrawer() {
             <button
               type="button"
               onClick={closeCart}
-              className="grid h-8 w-8 place-items-center text-muted-foreground transition-colors hover:text-foreground focus:outline-none"
+              className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center text-muted-foreground transition-colors hover:text-foreground focus:outline-none"
               aria-label="Close cart drawer"
             >
               <X size={18} />
@@ -145,10 +145,10 @@ export function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => removeItem(idx)}
-                          className="text-muted-foreground transition-colors hover:text-foreground"
+                          className="flex h-8 w-8 min-h-[32px] min-w-[32px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                           aria-label={`Remove ${item.name} from bag`}
                         >
-                          <X size={14} />
+                          <X size={15} />
                         </button>
                       </div>
 
@@ -163,32 +163,37 @@ export function CartDrawer() {
                             {item.color}
                           </span>
                         )}
+                        {item.maxStock > 0 && item.qty >= item.maxStock && (
+                          <span className="text-[10px] text-amber-600 font-medium">
+                            (Max available)
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    <div className="mt-2 flex items-center justify-between">
+                    <div className="mt-2.5 flex items-center justify-between">
                       {/* Quantity Stepper */}
                       <div className="flex items-center border border-border bg-background">
                         <button
                           type="button"
                           onClick={() => updateQty(idx, item.qty - 1)}
                           disabled={item.qty <= 1}
-                          className="grid h-7 w-7 place-items-center text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                          className="grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center text-foreground transition-colors hover:bg-muted disabled:opacity-40"
                           aria-label="Decrease quantity"
                         >
-                          <Minus size={12} />
+                          <Minus size={13} />
                         </button>
-                        <span className="w-8 text-center text-xs font-medium tabular-nums">
+                        <span className="w-9 text-center text-xs font-medium tabular-nums">
                           {item.qty}
                         </span>
                         <button
                           type="button"
                           onClick={() => updateQty(idx, item.qty + 1)}
                           disabled={item.maxStock > 0 && item.qty >= item.maxStock}
-                          className="grid h-7 w-7 place-items-center text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                          className="grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center text-foreground transition-colors hover:bg-muted disabled:opacity-40"
                           aria-label="Increase quantity"
                         >
-                          <Plus size={12} />
+                          <Plus size={13} />
                         </button>
                       </div>
 
@@ -206,7 +211,7 @@ export function CartDrawer() {
 
         {/* Drawer Footer */}
         {items.length > 0 && (
-          <div className="border-t border-border bg-background p-4 sm:p-5">
+          <div className="border-t border-border bg-background p-4 sm:p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
             {/* Reassurance strip */}
             <div className="mb-3 flex items-center justify-center gap-3 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -235,7 +240,7 @@ export function CartDrawer() {
             <button
               type="button"
               onClick={handleCheckout}
-              className="flex w-full items-center justify-center gap-2 border border-foreground bg-foreground py-3 text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-90 active:scale-[0.99]"
+              className="flex w-full items-center justify-center gap-2 border border-foreground bg-foreground py-3.5 min-h-[48px] text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-90 active:scale-[0.99]"
             >
               <span>Proceed to Checkout</span>
               <ArrowRight size={14} />
