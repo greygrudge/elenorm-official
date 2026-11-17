@@ -130,12 +130,13 @@ export function PWAInstallPrompt() {
     <div
       role="dialog"
       aria-label="Install app"
-      className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-md border border-border bg-background p-4 shadow-2xl sm:right-4 sm:left-auto sm:bottom-4 sm:inset-x-auto animate-in slide-in-from-bottom-4 duration-300"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[70] mx-auto max-w-md border border-border bg-background p-5 shadow-2xl sm:right-4 sm:left-auto sm:bottom-4 sm:inset-x-auto animate-in slide-in-from-bottom-4 duration-300"
     >
       <button
+        type="button"
         aria-label="Dismiss"
         onClick={dismiss}
-        className="absolute right-2 top-2 p-1 text-muted-foreground hover:text-foreground"
+        className="absolute right-2 top-2 min-h-[36px] min-w-[36px] grid place-items-center text-muted-foreground hover:text-foreground transition-colors"
       >
         <X size={14} />
       </button>
@@ -154,15 +155,19 @@ export function PWAInstallPrompt() {
           <p className="mt-1 text-sm text-muted-foreground">
             Add {appName} to your home screen for a faster, full-screen experience.
           </p>
-          <div className="mt-3 flex items-center gap-2">
-            <button type="button" onClick={install} className="btn-elenorm inline-flex items-center gap-2">
+          <div className="mt-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={install}
+              className="btn-elenorm min-h-[44px] px-5 py-2.5 text-xs uppercase tracking-[0.15em] font-medium inline-flex items-center gap-2"
+            >
               <Download size={14} aria-hidden="true" />
               Install
             </button>
             <button
               type="button"
               onClick={dismiss}
-              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+              className="inline-flex min-h-[44px] items-center px-4 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground transition-colors"
             >
               Not now
             </button>
