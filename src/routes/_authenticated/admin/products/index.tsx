@@ -4,14 +4,15 @@
  * Admin route file. Only staff can reach it (protected by the
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
-import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { createFileRoute, Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { AdminShell } from "@/components/admin-shell";
 import { useMobileAdminActive } from "@/hooks/use-mobile-admin";
 import { MobileProducts } from "@/components/admin/mobile/mobile-products";
 import { AdminPageHeader } from "@/components/patterns/admin";
+import { AdminConfirmDialog } from "@/components/patterns/admin/AdminConfirmDialog";
 import { MobileAdminSwitch } from "@/components/admin/mobile/mobile-admin-switch";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import {
@@ -74,6 +75,8 @@ const PRODUCT_PRESET_CHIPS = [
 ] as const;
 
 function ProductsPage() {
+  const navigate = useNavigate();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const searchObj = useRouterState({
     select: (s) => (s.location.search as Record<string, string | undefined>) ?? {},
   });
@@ -99,6 +102,10 @@ function ProductsPage() {
 
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [editingPriceVal, setEditingPriceVal] = useState<string>("");
+
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string } | null>(null);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState(-1);
 
   useEffect(() => {
     if (searchObj.status) {
@@ -167,14 +174,17 @@ function ProductsPage() {
   }
   useEffect(refresh, []);
 
-  async function handleDelete(id: string) {
-    if (!confirm("Delete this product? This cannot be undone.")) return;
+  async function performDelete(id: string) {
+    setBusy(true);
     try {
       await del({ data: { id } });
       toast.success("Product deleted");
       refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Delete failed");
+    } finally {
+      setBusy(false);
+      setConfirmDelete(null);
     }
   }
 
@@ -193,11 +203,9 @@ function ProductsPage() {
     }
   }
 
-  async function handleBulkDelete() {
+  async function performBulkDelete() {
     const ids = [...selected];
     if (!ids.length) return;
-    if (!confirm(`Delete ${ids.length} product${ids.length === 1 ? "" : "s"}? This cannot be undone.`))
-      return;
     setBusy(true);
     let ok = 0;
     for (const id of ids) {
@@ -209,6 +217,7 @@ function ProductsPage() {
       }
     }
     setBusy(false);
+    setConfirmBulkDelete(false);
     if (ok === ids.length) toast.success(`Deleted ${ok} product${ok === 1 ? "" : "s"}`);
     else toast.error(`Deleted ${ok} of ${ids.length} — some failed`);
     refresh();
@@ -313,6 +322,64 @@ function ProductsPage() {
     });
   }
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
+        target?.isContentEditable;
+
+      if (e.key === "/" && !isInput) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (isInput) return;
+
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        navigate({ to: "/admin/products/new" });
+        return;
+      }
+
+      if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        refresh();
+        return;
+      }
+
+      if (e.key === "j" || e.key === "J" || e.key === "ArrowDown") {
+        e.preventDefault();
+        setFocusedIndex((prev) => (paged.length ? Math.min(paged.length - 1, prev + 1) : -1));
+        return;
+      }
+
+      if (e.key === "k" || e.key === "K" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setFocusedIndex((prev) => (paged.length ? Math.max(0, prev - 1) : -1));
+        return;
+      }
+
+      if (e.key === " " && focusedIndex >= 0 && focusedIndex < paged.length) {
+        e.preventDefault();
+        toggleOne(paged[focusedIndex].id);
+        return;
+      }
+
+      if ((e.key === "e" || e.key === "E") && focusedIndex >= 0 && focusedIndex < paged.length) {
+        e.preventDefault();
+        navigate({ to: "/admin/products/$id", params: { id: paged[focusedIndex].id } });
+        return;
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [paged, focusedIndex, navigate]);
+
 
   return (
     <AdminShell>
@@ -321,33 +388,35 @@ function ProductsPage() {
         <div className="flex flex-wrap gap-2">
           <button
             onClick={refresh}
-            className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+            title="Refresh list [R]"
+            className="inline-flex min-h-[38px] items-center gap-2 border border-border bg-white px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
           >
             <RefreshCw size={12} /> Refresh
           </button>
           <button
             onClick={handleExport}
-            className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+            className="inline-flex min-h-[38px] items-center gap-2 border border-border bg-white px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
           >
             <Download size={12} /> Export CSV
           </button>
           <Link
             to="/admin/products/import"
-            className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+            className="inline-flex min-h-[38px] items-center gap-2 border border-border bg-white px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
           >
             <Upload size={12} /> Import CSV
           </Link>
           <Link
             to="/admin/products/from-images"
-            className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+            className="inline-flex min-h-[38px] items-center gap-2 border border-border bg-white px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
           >
             <Sparkles size={12} /> AI from images
           </Link>
           <Link
             to="/admin/products/new"
-            className="inline-flex items-center justify-center bg-black text-white hover:bg-neutral-800 px-3 py-2 sm:px-4 sm:py-2 text-[11px] sm:text-xs uppercase tracking-[0.12em] font-medium transition-colors shrink-0"
+            title="Create new product [N]"
+            className="inline-flex min-h-[38px] sm:min-h-[40px] items-center justify-center bg-black text-white hover:bg-neutral-800 px-3 py-2 sm:px-4 sm:py-2 text-[11px] sm:text-xs uppercase tracking-[0.12em] font-medium transition-colors shrink-0"
           >
-            <Plus size={14} className="mr-1.5" /> New Product
+            <Plus size={14} className="mr-1.5" /> New Product <span className="ml-1 text-[10px] opacity-70 hidden sm:inline">[N]</span>
           </Link>
         </div>
       </div>
@@ -382,16 +451,22 @@ function ProductsPage() {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-3">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search name, slug, category…"
-          className="flex-1 min-w-60 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
-        />
+        <div className="relative flex-1 min-w-60">
+          <input
+            ref={searchInputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search name, slug, category… (Press / to focus)"
+            className="w-full min-h-[38px] border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          />
+          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 border border-border bg-neutral-100 px-1.5 py-0.5 text-[10px] uppercase font-mono text-muted-foreground pointer-events-none hidden sm:inline-block">
+            /
+          </span>
+        </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as any)}
-          className="border border-border bg-white px-3 py-2 text-sm"
+          className="min-h-[38px] border border-border bg-white px-3 py-2 text-sm"
         >
           <option value="all">All</option>
           <option value="active">Active</option>
@@ -405,7 +480,7 @@ function ProductsPage() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="border border-border bg-white px-3 py-2 text-sm"
+            className="min-h-[38px] border border-border bg-white px-3 py-2 text-sm"
           >
             <option value="all">All categories</option>
             {categories.map((c) => (
@@ -419,7 +494,7 @@ function ProductsPage() {
         <select
           value={sortKey}
           onChange={(e) => setSortKey(e.target.value as any)}
-          className="border border-border bg-white px-3 py-2 text-sm"
+          className="min-h-[38px] border border-border bg-white px-3 py-2 text-sm"
         >
           <option value="newest">Newest</option>
           <option value="name">Name A→Z</option>
@@ -445,7 +520,7 @@ function ProductsPage() {
             <BulkBtn disabled={busy} onClick={() => handleBulk({ featured: false }, "Unfeatured")}>
               <StarOff size={12} /> Unfeature
             </BulkBtn>
-            <BulkBtn disabled={busy} onClick={handleBulkDelete}>
+            <BulkBtn disabled={busy} onClick={() => setConfirmBulkDelete(true)}>
               <Trash2 size={12} /> Delete
             </BulkBtn>
             <BulkBtn disabled={busy} onClick={() => setSelected(new Set())}>
@@ -513,17 +588,23 @@ function ProductsPage() {
                   <tr
                     key={p.id}
                     style={{ "--mo-i": rowIndex } as CSSProperties}
-                    className={`motion-row motion-row-hover border-b border-border last:border-0 hover:bg-neutral-50 ${selected.has(p.id) ? "bg-neutral-50" : ""}`}
+                    className={`motion-row motion-row-hover border-b border-border last:border-0 hover:bg-neutral-50 transition-colors ${
+                      selected.has(p.id) ? "bg-neutral-50" : ""
+                    } ${
+                      focusedIndex === rowIndex ? "ring-2 ring-inset ring-foreground" : ""
+                    }`}
                   >
 
                     <td className="p-3 align-middle">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${p.name}`}
-                        checked={selected.has(p.id)}
-                        onChange={() => toggleOne(p.id)}
-                        className="h-3.5 w-3.5 accent-black"
-                      />
+                      <label className="flex items-center justify-center min-h-[38px] min-w-[38px] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${p.name}`}
+                          checked={selected.has(p.id)}
+                          onChange={() => toggleOne(p.id)}
+                          className="h-4 w-4 accent-black cursor-pointer"
+                        />
+                      </label>
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">
@@ -561,18 +642,18 @@ function ProductsPage() {
                           <button
                             type="button"
                             onClick={() => handleCommitPrice(p)}
-                            className="h-5 w-5 border border-border bg-foreground text-background grid place-items-center hover:opacity-90"
+                            className="h-6 w-6 border border-border bg-foreground text-background grid place-items-center hover:opacity-90"
                             title="Save price"
                           >
-                            <Check size={11} />
+                            <Check size={12} />
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingPriceId(null)}
-                            className="h-5 w-5 border border-border bg-white text-muted-foreground grid place-items-center hover:text-foreground"
+                            className="h-6 w-6 border border-border bg-white text-muted-foreground grid place-items-center hover:text-foreground"
                             title="Cancel"
                           >
-                            <X size={11} />
+                            <X size={12} />
                           </button>
                         </div>
                       ) : (
@@ -619,12 +700,12 @@ function ProductsPage() {
                             e.stopPropagation();
                             handleQuickStock(p, -1);
                           }}
-                          className="h-5 w-5 border border-border bg-white text-xs font-mono grid place-items-center hover:bg-neutral-100 disabled:opacity-30"
+                          className="h-7 w-7 border border-border bg-white text-xs font-mono grid place-items-center hover:bg-neutral-100 disabled:opacity-30 touch-manipulation"
                           disabled={p.totalStock <= 0}
                         >
                           -
                         </button>
-                        <span className="min-w-6 text-center tabular-nums font-medium text-xs">
+                        <span className="min-w-7 text-center tabular-nums font-semibold text-xs">
                           {p.totalStock}
                         </span>
                         <button
@@ -634,17 +715,17 @@ function ProductsPage() {
                             e.stopPropagation();
                             handleQuickStock(p, 1);
                           }}
-                          className="h-5 w-5 border border-border bg-white text-xs font-mono grid place-items-center hover:bg-neutral-100"
+                          className="h-7 w-7 border border-border bg-white text-xs font-mono grid place-items-center hover:bg-neutral-100 touch-manipulation"
                         >
                           +
                         </button>
                         {p.totalStock === 0 && (
-                          <span className="border border-border bg-white px-1 py-0.2 text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+                          <span className="border border-border bg-white px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
                             out
                           </span>
                         )}
                         {p.totalStock > 0 && p.totalStock <= 10 && (
-                          <span className="border border-foreground bg-foreground px-1 py-0.2 text-[9px] uppercase tracking-[0.1em] text-background">
+                          <span className="border border-foreground bg-foreground px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-background">
                             low
                           </span>
                         )}
@@ -655,7 +736,7 @@ function ProductsPage() {
                         type="button"
                         onClick={() => handleToggleActive(p)}
                         title={`Click to ${p.active ? "hide" : "activate"}`}
-                        className={`inline-block border px-2 py-0.5 text-xs uppercase tracking-[0.1em] transition-colors cursor-pointer ${
+                        className={`inline-block min-h-[32px] border px-2.5 py-1 text-xs uppercase tracking-[0.1em] transition-colors cursor-pointer ${
                           p.active
                             ? "border-foreground bg-white text-foreground hover:bg-neutral-100"
                             : "border-border text-muted-foreground hover:text-foreground"
@@ -673,7 +754,7 @@ function ProductsPage() {
                       <Link
                         to="/admin/products/$id"
                         params={{ id: p.id }}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                        className="inline-flex min-h-[36px] items-center gap-1 border border-border bg-white px-2.5 py-1 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100"
                       >
                         <Pencil size={12} /> Edit
                       </Link>
@@ -682,13 +763,14 @@ function ProductsPage() {
                         target="_blank"
                         rel="noreferrer"
                         title="View on storefront"
-                        className="ml-2 inline-flex items-center gap-1 px-2 py-1 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                        className="ml-1.5 inline-flex min-h-[36px] items-center gap-1 border border-border bg-white px-2.5 py-1 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100"
                       >
                         <ExternalLink size={12} /> View
                       </a>
                       <button
-                        onClick={() => handleDelete(p.id)}
-                        className="ml-2 inline-flex items-center gap-1 px-2 py-1 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                        type="button"
+                        onClick={() => setConfirmDelete({ id: p.id, name: p.name })}
+                        className="ml-1.5 inline-flex min-h-[36px] items-center gap-1 border border-border bg-white px-2.5 py-1 text-xs uppercase tracking-[0.12em] hover:bg-red-50 hover:border-red-300 hover:text-red-700"
                       >
                         <Trash2 size={12} /> Delete
                       </button>
@@ -725,6 +807,32 @@ function ProductsPage() {
           </div>
         </div>
       )}
+
+      <AdminConfirmDialog
+        open={!!confirmDelete}
+        title="Delete Product"
+        description={
+          confirmDelete
+            ? `Are you sure you want to permanently delete "${confirmDelete.name}"? This will remove its images and variants from the catalog.`
+            : ""
+        }
+        confirmLabel="Delete Product"
+        destructive
+        busy={busy}
+        onConfirm={() => confirmDelete && performDelete(confirmDelete.id)}
+        onCancel={() => setConfirmDelete(null)}
+      />
+
+      <AdminConfirmDialog
+        open={confirmBulkDelete}
+        title={`Delete ${selected.size} Products`}
+        description={`Are you sure you want to permanently delete the ${selected.size} selected products? This action cannot be undone.`}
+        confirmLabel="Delete Selected"
+        destructive
+        busy={busy}
+        onConfirm={performBulkDelete}
+        onCancel={() => setConfirmBulkDelete(false)}
+      />
     </AdminShell>
   );
 }
@@ -795,7 +903,7 @@ function BulkBtn({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center gap-1 border border-border bg-white px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-40"
+      className="inline-flex min-h-[38px] items-center gap-1.5 border border-border bg-white px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-40"
     >
       {children}
     </button>

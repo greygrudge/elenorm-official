@@ -737,12 +737,12 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                 }}
                 placeholder="Add size (e.g. M, 32, One Size)"
                 maxLength={40}
-                className="border border-border bg-white px-2 py-1.5 text-xs"
+                className="min-h-[38px] border border-border bg-white px-3 py-1.5 text-xs focus:border-foreground focus:outline-none"
               />
               <button
                 type="button"
                 onClick={addSize}
-                className="inline-flex items-center gap-1 border border-border px-2 py-1.5 text-[11px] uppercase tracking-[0.1em] hover:bg-neutral-100"
+                className="inline-flex min-h-[38px] items-center gap-1 border border-border bg-white px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
               >
                 <Plus size={12} /> Add
               </button>
@@ -759,7 +759,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
               .map((c) => (
                 <span
                   key={c}
-                  className="inline-flex items-center gap-2 border border-border px-3 py-1.5 text-xs"
+                  className="inline-flex min-h-[36px] items-center gap-2 border border-border px-3 py-1.5 text-xs"
                 >
                   {c}
                   <button
@@ -772,7 +772,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                   </button>
                 </span>
               ))}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <input
                 value={newColor}
                 onChange={(e) => setNewColor(e.target.value)}
@@ -784,12 +784,12 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                 }}
                 placeholder="Add color (e.g. Black, White)"
                 maxLength={40}
-                className="border border-border bg-white px-2 py-1.5 text-xs"
+                className="min-h-[38px] border border-border bg-white px-3 py-1.5 text-xs focus:border-foreground focus:outline-none"
               />
               <button
                 type="button"
                 onClick={addColor}
-                className="inline-flex items-center gap-1 border border-border px-2 py-1.5 text-[11px] uppercase tracking-[0.1em] hover:bg-neutral-100"
+                className="inline-flex min-h-[38px] items-center gap-1 border border-border bg-white px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100"
               >
                 <Plus size={12} /> Add
               </button>
@@ -815,24 +815,44 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                 {outOfStockCount > 0 ? ` · ${outOfStockCount} out of stock` : ""}
               </p>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               <input
                 type="number"
                 min={0}
                 value={bulkStock}
                 onChange={(e) => setBulkStock(e.target.value)}
-                placeholder="Set all"
+                placeholder="Stock"
                 aria-label="Set stock for every variant"
-                className="w-24 border border-border bg-white px-2 py-1.5 text-xs focus:border-foreground focus:outline-none"
+                className="min-h-[38px] w-24 border border-border bg-white px-2.5 py-1 text-xs focus:border-foreground focus:outline-none"
               />
               <button
                 type="button"
                 onClick={applyBulkStock}
                 disabled={bulkStock === ""}
-                className="inline-flex items-center gap-1 border border-border px-2 py-1.5 text-[11px] uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-40"
+                className="inline-flex min-h-[38px] items-center gap-1 border border-border bg-white px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-40"
               >
-                Apply to all
+                Set all
               </button>
+              <div className="flex items-center gap-1">
+                {[0, 10, 25, 50, 100].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setBulkStock(String(preset));
+                      setState((st) => ({
+                        ...st,
+                        variants: st.variants.map((v) => ({ ...v, stock: preset })),
+                      }));
+                      toast.success(`Set all variants to ${preset}`);
+                    }}
+                    className="min-h-[38px] border border-border bg-white px-2.5 py-1 text-[11px] uppercase font-mono tracking-wider hover:bg-neutral-100 text-muted-foreground hover:text-foreground"
+                    title={`Set all variants to ${preset}`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -840,13 +860,13 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
             <table className="w-full border border-border text-sm">
               <thead>
                 <tr className="bg-neutral-50">
-                  <th className="border-b border-r border-border p-2 text-left text-xs uppercase tracking-[0.1em]">
+                  <th className="border-b border-r border-border p-2.5 text-left text-xs uppercase tracking-[0.1em]">
                     Size
                   </th>
                   {displayCols.map((c) => (
                     <th
                       key={c || "__"}
-                      className="border-b border-r border-border p-2 text-left text-xs uppercase tracking-[0.1em]"
+                      className="border-b border-r border-border p-2.5 text-left text-xs uppercase tracking-[0.1em]"
                     >
                       {c || "Stock"}
                     </th>
@@ -858,7 +878,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                   .filter((s) => s !== "")
                   .map((s) => (
                     <tr key={s}>
-                      <td className="border-b border-r border-border p-2 text-xs uppercase tracking-[0.1em]">
+                      <td className="border-b border-r border-border p-2.5 text-xs font-medium uppercase tracking-[0.1em]">
                         {s}
                       </td>
                       {displayCols.map((c) => (
@@ -870,7 +890,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                             onChange={(e) =>
                               setCellStock(s, c, Math.max(0, Number(e.target.value) || 0))
                             }
-                            className="w-20 border border-border bg-white px-2 py-1 text-center text-sm focus:border-foreground focus:outline-none"
+                            className="min-h-[38px] w-24 border border-border bg-white px-2.5 py-1 text-center text-sm font-medium focus:border-foreground focus:outline-none"
                           />
                         </td>
                       ))}
@@ -1120,7 +1140,11 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
           {dirty && !busy && (
             <p className="text-[11px] uppercase tracking-[0.15em] text-amber-700">Unsaved changes</p>
           )}
-          <button type="submit" disabled={busy} className="btn-elenorm w-full disabled:opacity-50">
+          <button
+            type="submit"
+            disabled={busy}
+            className="btn-elenorm min-h-[48px] w-full disabled:opacity-50 text-xs uppercase tracking-[0.15em] font-medium"
+          >
             {busy ? "Saving…" : dirty ? "Save changes" : "Save Product"}
           </button>
           <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
