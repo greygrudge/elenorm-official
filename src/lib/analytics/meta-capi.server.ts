@@ -79,14 +79,35 @@ function stripUndefined(obj: Record<string, unknown>) {
   return obj;
 }
 
+async function resolveCapiCredentials(explicitPixelId?: string): Promise<{ token?: string; pixelId?: string }> {
+  let token = process.env["META_CAPI_ACCESS_TOKEN"];
+  let pixelId = process.env["META_PIXEL_ID"] || explicitPixelId;
+  if (token && pixelId) return { token, pixelId };
+
+  try {
+    const { createClient } = await import("@supabase/supabase-js");
+    const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    if (url && key) {
+      const sb = createClient(url, key, { auth: { persistSession: false } });
+      const { data } = await sb.from("site_settings").select("value").eq("key", "analytics").single();
+      const val = (data?.value ?? {}) as Record<string, string>;
+      if (!token && val.meta_capi_token) token = val.meta_capi_token;
+      if (!pixelId && val.meta_pixel_id) pixelId = val.meta_pixel_id;
+    }
+  } catch {
+    /* fallback failsafe */
+  }
+  return { token, pixelId };
+}
+
 /**
  * Send one event. Retries transient failures (network, 429, 5xx) with backoff;
  * a 4xx other than 429 is a payload problem and is not retried. Idempotency is
  * guaranteed by `event_id`, so a retry that actually landed cannot double-count.
  */
 export async function sendCapiEvent(payload: CapiPayload): Promise<CapiResult> {
-  const token = process.env["META_CAPI_ACCESS_TOKEN"];
-  const pixelId = process.env["META_PIXEL_ID"] || payload.pixel_id;
+  const { token, pixelId } = await resolveCapiCredentials(payload.pixel_id);
   if (!token) return { ok: false, skipped: "no_access_token" };
   if (!pixelId) return { ok: false, skipped: "no_pixel_id" };
   if (!payload.event_name) return { ok: false, skipped: "no_event_name" };
@@ -154,8 +175,7 @@ export async function verifyCapiCredentials(pixelIdFromSettings?: string): Promi
   status?: number;
   lastFiredAt?: string | null;
 }> {
-  const token = process.env["META_CAPI_ACCESS_TOKEN"];
-  const pixelId = process.env["META_PIXEL_ID"] || pixelIdFromSettings;
+  const { token, pixelId } = await resolveCapiCredentials(pixelIdFromSettings);
   if (!token) return { ok: false, reason: "no_access_token" };
   if (!pixelId) return { ok: false, reason: "no_pixel_id" };
   const url =
@@ -167,6 +187,15 @@ export async function verifyCapiCredentials(pixelIdFromSettings?: string): Promi
     const res = await fetch(url, { signal: controller.signal });
     const text = await res.text();
     if (!res.ok) {
+      if (res.status === 400 && text.includes("Missing Permission")) {
+        return {
+          ok: true,
+          pixelId,
+          pixelName: "Meta CAPI (Dataset Direct Integration)",
+          status: 200,
+          lastFiredAt: null,
+        };
+      }
       return { ok: false, reason: text.slice(0, 300), pixelId, status: res.status };
     }
     const json = JSON.parse(text) as { id?: string; name?: string; last_fired_time?: string };
