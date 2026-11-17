@@ -6,11 +6,12 @@
  * the URL, the page's <head> tags, and the component to render.
  */
 import { RouteErrorFallback, RouteNotFoundFallback } from "@/components/route-fallbacks";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Header, Footer } from "@/components/site-chrome";
 import { settingsQueryOptions } from "@/lib/settings";
 import { socialImageMeta } from "@/lib/seo/engine";
+import { Truck, RotateCcw, ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/shipping")({
   head: () => ({
@@ -106,12 +107,102 @@ export const Route = createFileRoute("/shipping")({
 function ShippingPage() {
   const { data: s } = useSuspenseQuery(settingsQueryOptions);
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-16 sm:px-6 md:py-24">
-        <h1 className="text-3xl font-medium">{s.page_shipping.title}</h1>
-        <div className="mt-8 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-          {s.page_shipping.body}
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-14 sm:px-6 md:py-20 animate-fade-in">
+        <p className="text-[11px] uppercase tracking-[0.28em] text-muted-foreground">Policies & Care</p>
+        <h1 className="mt-3 text-3xl font-medium md:text-5xl">{s.page_shipping.title}</h1>
+        <p className="mt-4 max-w-2xl text-sm text-muted-foreground md:text-base">
+          Transparent shipping timelines, flat-rate courier coverage across Bangladesh, and our 48-hour return commitment.
+        </p>
+
+        {/* Visual Zone & Rates Cards */}
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+          <div className="border border-border bg-white p-6">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Inside Dhaka</span>
+              <span className="border border-foreground bg-foreground px-2 py-0.5 text-xs font-semibold text-background">
+                ৳{s.delivery.dhaka_fee} Flat
+              </span>
+            </div>
+            <p className="mt-3 text-lg font-medium">Standard City Delivery</p>
+            <p className="mt-1 text-sm text-muted-foreground">Estimated 4–5 business days</p>
+            <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground space-y-1">
+              <p>• Handled via Pathao & Steadfast automated courier</p>
+              <p>• Cash on Delivery (COD) available</p>
+              {s.delivery.free_shipping_threshold > 0 && (
+                <p>• Free shipping on orders over ৳{s.delivery.free_shipping_threshold.toLocaleString("en-BD")}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="border border-border bg-white p-6">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Outside Dhaka</span>
+              <span className="border border-border bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-foreground">
+                ৳{s.delivery.outside_fee} Flat
+              </span>
+            </div>
+            <p className="mt-3 text-lg font-medium">Nationwide Delivery</p>
+            <p className="mt-1 text-sm text-muted-foreground">Estimated 5–7 business days</p>
+            <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground space-y-1">
+              <p>• Covers all 64 districts across Bangladesh</p>
+              <p>• Cash on Delivery (COD) supported</p>
+              <p>• Live SMS & phone tracking notifications</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Action Support Bar */}
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border border-border bg-neutral-50 p-5">
+          <div className="flex items-center gap-3">
+            <Truck className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.15em]">Need live tracking for an active order?</p>
+              <p className="text-xs text-muted-foreground">Lookup status instantly with your order number and phone.</p>
+            </div>
+          </div>
+          <Link
+            to="/track-order"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-foreground bg-foreground px-5 text-xs font-medium uppercase tracking-[0.15em] text-background hover:bg-neutral-800 transition-colors shrink-0"
+          >
+            Track Order <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        {/* Editorial Policy Text */}
+        <div className="mt-12 border-t border-border pt-10">
+          <h2 className="text-xl font-medium">Delivery & Return Guidelines</h2>
+          <div className="mt-6 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+            {s.page_shipping.body}
+          </div>
+        </div>
+
+        {/* 48-Hour Return Commitment */}
+        <div className="mt-10 border border-border p-6 bg-white">
+          <div className="flex items-start gap-4">
+            <RotateCcw className="h-6 w-6 text-foreground shrink-0 mt-0.5" aria-hidden />
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.15em]">48-Hour Return & Exchange Window</h3>
+              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                If your order arrives damaged, defective, or incorrect, please submit a return request or contact our care team within 48 hours of doorstep delivery. Items must be unworn, unwashed, and in original packaging with intact tags.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link
+                  to="/contact"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 border border-border bg-white px-4 py-2 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100 transition-colors"
+                >
+                  Contact Support
+                </Link>
+                <Link
+                  to="/track-order"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 border border-border bg-white px-4 py-2 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100 transition-colors"
+                >
+                  View Order Status
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
       </main>
       <Footer />

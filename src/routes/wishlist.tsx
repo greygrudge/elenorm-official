@@ -61,7 +61,7 @@ function WishlistPage() {
             <button
               type="button"
               onClick={clear}
-              className="border border-border px-3 py-1.5 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+              className="inline-flex min-h-[38px] items-center justify-center border border-border bg-white px-3.5 py-1.5 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-neutral-100"
             >
               Clear wishlist
             </button>
@@ -71,7 +71,7 @@ function WishlistPage() {
         {items.length === 0 ? (
           <div className="mt-16 text-center">
             <p className="text-sm text-muted-foreground">Your wishlist is empty.</p>
-            <Link to="/shop" className="mt-6 inline-block btn-elenorm-outline">
+            <Link to="/shop" className="mt-6 inline-flex min-h-[44px] items-center justify-center btn-elenorm-outline px-6">
               Browse the shop
             </Link>
           </div>
