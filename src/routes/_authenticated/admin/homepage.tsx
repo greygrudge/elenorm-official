@@ -421,6 +421,7 @@ function HomepageBlocksAdmin() {
 
   // Filtered view
   const now = Date.now();
+  const isFiltered = Boolean(filter.trim() || typeFilter !== "all" || statusFilter !== "all");
   const filtered = useMemo(() => {
     const term = filter.trim().toLowerCase();
     return sorted.filter((b) => {
@@ -709,7 +710,9 @@ function HomepageBlocksAdmin() {
         <AdminStatCard label="Live" value={stats.live} hint="Visible now" />
         <AdminStatCard label="Scheduled" value={stats.scheduled} hint="Starts later" />
         <AdminStatCard label="Expired" value={stats.expired} hint="Past end date" />
-        <AdminStatCard label="Hidden" value={stats.hidden} hint="Disabled" />
+        <div className="col-span-2 sm:col-span-1">
+          <AdminStatCard label="Hidden" value={stats.hidden} hint="Disabled" />
+        </div>
       </div>
 
       {/* Toolbar — sticky so search/filters stay reachable on long lists */}
@@ -816,19 +819,26 @@ function HomepageBlocksAdmin() {
       ) : (
         <>
           {/* Select all header */}
-          <div className="mb-2 flex items-center gap-2 border border-border bg-neutral-50 px-3 py-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={allFilteredSelected}
-              onChange={(e) => {
-                const next = new Set(selected);
-                if (e.target.checked) filtered.forEach((b) => next.add(b.id));
-                else filtered.forEach((b) => next.delete(b.id));
-                setSelected(next);
-              }}
-              aria-label="Select all"
-            />
-            <span>Showing {filtered.length} of {blocks.length}</span>
+          <div className="mb-2 flex items-center justify-between gap-2 border border-border bg-neutral-50 px-3 py-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allFilteredSelected}
+                onChange={(e) => {
+                  const next = new Set(selected);
+                  if (e.target.checked) filtered.forEach((b) => next.add(b.id));
+                  else filtered.forEach((b) => next.delete(b.id));
+                  setSelected(next);
+                }}
+                aria-label="Select all"
+              />
+              <span>Showing {filtered.length} of {blocks.length}</span>
+            </label>
+            {isFiltered && (
+              <span className="normal-case tracking-normal text-[11px] text-muted-foreground">
+                Reordering paused while filtered
+              </span>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -865,8 +875,12 @@ function HomepageBlocksAdmin() {
               return (
                 <div
                   key={b.id}
-                  draggable
+                  draggable={!isFiltered}
                   onDragStart={(e) => {
+                    if (isFiltered) {
+                      e.preventDefault();
+                      return;
+                    }
                     setDragId(b.id);
                     e.dataTransfer.effectAllowed = "move";
                   }}
@@ -905,8 +919,12 @@ function HomepageBlocksAdmin() {
 
                   {/* Drag handle */}
                   <div
-                    className="flex cursor-grab flex-col items-center gap-1 text-muted-foreground group-hover:text-foreground"
-                    title="Drag to reorder"
+                    className={`flex flex-col items-center gap-1 ${
+                      isFiltered
+                        ? "cursor-not-allowed opacity-25"
+                        : "cursor-grab text-muted-foreground group-hover:text-foreground"
+                    }`}
+                    title={isFiltered ? "Clear filters to reorder" : "Drag to reorder"}
                     aria-label="Drag handle"
                   >
                     <GripVertical size={14} />
@@ -916,16 +934,18 @@ function HomepageBlocksAdmin() {
                   <div className="flex flex-col items-center gap-1">
                     <button
                       onClick={() => move(b.id, -1)}
-                      disabled={i === 0}
-                      className="flex h-6 w-6 items-center justify-center border border-border hover:bg-muted disabled:opacity-30"
+                      disabled={isFiltered || i === 0}
+                      title={isFiltered ? "Clear filters to reorder" : "Move up"}
+                      className="flex h-7 w-7 sm:h-6 sm:w-6 touch-manipulation items-center justify-center border border-border hover:bg-muted disabled:opacity-30"
                       aria-label="Move up"
                     >
                       <ArrowUp size={12} />
                     </button>
                     <button
                       onClick={() => move(b.id, 1)}
-                      disabled={i === arr.length - 1}
-                      className="flex h-6 w-6 items-center justify-center border border-border hover:bg-muted disabled:opacity-30"
+                      disabled={isFiltered || i === arr.length - 1}
+                      title={isFiltered ? "Clear filters to reorder" : "Move down"}
+                      className="flex h-7 w-7 sm:h-6 sm:w-6 touch-manipulation items-center justify-center border border-border hover:bg-muted disabled:opacity-30"
                       aria-label="Move down"
                     >
                       <ArrowDown size={12} />
@@ -1252,6 +1272,7 @@ function BlockEditor({
   onSave: (d: Draft) => void;
 }) {
   const [d, setD] = useState<Draft>(draft);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const initialRef = useRef(JSON.stringify(draft));
   const dirty = useMemo(() => JSON.stringify(d) !== initialRef.current, [d]);
 
@@ -1427,7 +1448,10 @@ function BlockEditor({
   }
 
   function handleCancel() {
-    if (dirty && !confirm("Discard unsaved changes?")) return;
+    if (dirty) {
+      setConfirmDiscard(true);
+      return;
+    }
     onCancel();
   }
 
@@ -1460,7 +1484,8 @@ function BlockEditor({
 
 
   return (
-    <AdminModal
+    <>
+      <AdminModal
       open
       onClose={handleCancel}
       title={
@@ -2461,7 +2486,20 @@ function BlockEditor({
           </label>
         </div>
 
-    </AdminModal>
+      </AdminModal>
 
+      <AdminConfirmDialog
+        open={confirmDiscard}
+        title="Discard unsaved changes?"
+        description="You have unsaved changes in this section editor. Are you sure you want to discard them?"
+        confirmLabel="Discard"
+        destructive
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => {
+          setConfirmDiscard(false);
+          onCancel();
+        }}
+      />
+    </>
   );
 }
