@@ -189,14 +189,14 @@ function DashboardPage() {
         title="Dashboard"
         actions={
           <>
-            <div className="flex border border-border">
-              {[7, 30, 90].map((d) => (
+            <div className="flex border border-border bg-white">
+              {[1, 7, 14, 30, 90].map((d) => (
                 <button
                   key={d}
                   onClick={() => setDays(d)}
                   aria-pressed={days === d}
-                  className={`px-3 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
-                    days === d ? "bg-foreground text-background" : "hover:bg-neutral-100"
+                  className={`inline-flex min-h-[38px] items-center justify-center px-3 sm:px-3.5 py-2 text-xs uppercase tracking-[0.12em] font-medium transition-colors ${
+                    days === d ? "bg-foreground text-background" : "hover:bg-neutral-100 text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {d}d
@@ -208,13 +208,13 @@ function DashboardPage() {
                 void statsQ.refetch();
                 void opsQ.refetch();
               }}
-              className="border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+              className="inline-flex min-h-[38px] items-center border border-border bg-white px-3.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
             >
               {statsQ.isFetching || opsQ.isFetching ? "Refreshing…" : "Refresh"}
             </button>
             <Link
               to="/admin/backups"
-              className="border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+              className="inline-flex min-h-[38px] items-center border border-border bg-white px-3.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
             >
               Data exports →
             </Link>
@@ -227,7 +227,10 @@ function DashboardPage() {
         {[
           { to: "/admin/products/new", label: "New product" },
           { to: "/admin/orders", label: "Orders" },
+          { to: "/admin/steadfast", label: "Steadfast Courier" },
+          { to: "/admin/pathao", label: "Pathao Courier" },
           { to: "/admin/customers", label: "Customers" },
+          { to: "/admin/returns", label: "Returns" },
           { to: "/admin/promo-codes", label: "Promo codes" },
           { to: "/admin/newsletter", label: "Newsletter" },
           { to: "/admin/support", label: "Support" },
@@ -236,7 +239,7 @@ function DashboardPage() {
           <Link
             key={a.to}
             to={a.to}
-            className="border border-border bg-white px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors hover:border-foreground hover:bg-neutral-50"
+            className="inline-flex min-h-[38px] items-center border border-border bg-white px-3.5 py-2 text-xs uppercase tracking-[0.15em] transition-colors hover:border-foreground hover:bg-neutral-50"
           >
             {a.label}
           </Link>

@@ -297,12 +297,16 @@ function PathaoSettingsPage() {
           </fieldset>
 
           <div className="flex flex-wrap gap-3">
-            <button type="submit" className="btn-elenorm" disabled={saveMut.isPending}>
+            <button
+              type="submit"
+              className="btn-elenorm min-h-[44px] px-6 text-xs uppercase tracking-[0.15em] font-medium"
+              disabled={saveMut.isPending}
+            >
               {saveMut.isPending ? "Saving…" : "Save settings"}
             </button>
             <button
               type="button"
-              className="btn-elenorm-outline"
+              className="btn-elenorm-outline min-h-[44px] px-6 text-xs uppercase tracking-[0.15em] font-medium"
               onClick={() => testMut.mutate()}
               disabled={testMut.isPending}
             >
@@ -341,11 +345,11 @@ function PathaoSettingsPage() {
             <input
               name="consignmentId"
               placeholder="Enter Pathao consignment ID…"
-              className="flex-1 min-w-[180px] border border-border px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+              className="flex-1 min-h-[40px] min-w-[180px] border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 border border-foreground bg-foreground text-background px-4 py-2 text-xs uppercase tracking-[0.15em] hover:opacity-90"
+              className="inline-flex min-h-[40px] items-center gap-1.5 border border-foreground bg-foreground text-background px-5 py-2 text-xs uppercase tracking-[0.15em] hover:opacity-90"
             >
               <ExternalLink size={12} /> Track
             </button>

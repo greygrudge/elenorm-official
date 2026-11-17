@@ -87,10 +87,10 @@ function SteadfastAdminPage() {
                   key={c}
                   type="button"
                   onClick={() => setDefault(c)}
-                  className={`px-4 py-2 text-xs uppercase tracking-[0.15em] border ${
+                  className={`inline-flex min-h-[40px] items-center justify-center px-5 py-2 text-xs uppercase tracking-[0.15em] border transition-colors ${
                     active
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border hover:border-foreground"
+                      ? "border-foreground bg-foreground text-background font-medium"
+                      : "border-border bg-white text-muted-foreground hover:border-foreground hover:text-foreground"
                   }`}
                 >
                   {c}
@@ -100,7 +100,7 @@ function SteadfastAdminPage() {
           </div>
         </section>
 
-        <section className="border border-border p-6">
+        <section className="border border-border p-6 bg-white">
           <div className="flex items-center gap-2">
             <Wallet size={14} />
             <h2 className="text-xs uppercase tracking-[0.15em]">Account balance</h2>
@@ -118,7 +118,7 @@ function SteadfastAdminPage() {
           )}
           <button
             onClick={() => balanceQ.refetch()}
-            className="mt-4 inline-flex items-center gap-1 border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+            className="mt-4 inline-flex min-h-[38px] items-center gap-1.5 border border-border bg-white px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 transition-colors"
           >
             <RefreshCcw size={12} /> Refresh
           </button>
@@ -149,11 +149,11 @@ function SteadfastAdminPage() {
             <input
               name="trackingId"
               placeholder="Enter tracking code or consignment ID…"
-              className="flex-1 min-w-[180px] border border-border px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+              className="flex-1 min-h-[40px] min-w-[180px] border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 border border-foreground bg-foreground text-background px-4 py-2 text-xs uppercase tracking-[0.15em] hover:opacity-90"
+              className="inline-flex min-h-[40px] items-center gap-1.5 border border-foreground bg-foreground text-background px-5 py-2 text-xs uppercase tracking-[0.15em] hover:opacity-90"
             >
               <ExternalLink size={12} /> Track
             </button>
