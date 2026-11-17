@@ -510,7 +510,7 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
                   <button
                     type="submit"
                     disabled={saving}
-                    className="btn-elenorm inline-flex items-center gap-2 disabled:opacity-50"
+                    className="btn-elenorm inline-flex items-center gap-2 min-h-[44px] px-6 disabled:opacity-50"
                   >
                     <Save size={14} /> {saving ? "Saving…" : "Save details"}
                   </button>

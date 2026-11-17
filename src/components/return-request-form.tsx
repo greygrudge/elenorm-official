@@ -226,16 +226,16 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+      <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
         <div className="flex gap-2">
           {(["return", "exchange", "refund"] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setType(t)}
-              className={`flex-1 border px-3 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
+              className={`flex-1 border px-3 py-2.5 min-h-[44px] text-xs uppercase tracking-[0.15em] transition-colors ${
                 type === t
-                  ? "border-foreground bg-foreground text-background"
+                  ? "border-foreground bg-foreground text-background font-medium"
                   : "border-border hover:bg-muted"
               }`}
             >
@@ -248,7 +248,7 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
           onChange={(e) => setContact(e.target.value)}
           maxLength={120}
           placeholder="Email or phone used on this order"
-          className="w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="w-full border border-border bg-card px-3 py-2.5 min-h-[44px] text-sm focus:border-foreground focus:outline-none"
         />
         <textarea
           value={reason}
@@ -256,26 +256,26 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
           rows={4}
           maxLength={2000}
           placeholder="Tell us what went wrong — item, size, and reason."
-          className="w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="w-full border border-border bg-card px-3 py-2.5 text-sm focus:border-foreground focus:outline-none"
         />
 
         {/* Photo evidence upload section */}
-        <div className="space-y-2 border border-border p-3 bg-muted/20">
+        <div className="space-y-2 border border-border p-3.5 bg-muted/20">
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
-              Photos of damaged/defective item ({evidence.length}/5)
+              Photos of item ({evidence.length}/5)
             </span>
             {evidence.length < 5 && (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs uppercase tracking-[0.1em] hover:bg-muted transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 border border-border bg-card px-3 py-2 min-h-[38px] text-xs uppercase tracking-[0.1em] hover:bg-muted transition-colors disabled:opacity-50"
               >
                 {uploading ? (
-                  <Loader2 size={12} className="animate-spin" />
+                  <Loader2 size={13} className="animate-spin" />
                 ) : (
-                  <ImagePlus size={12} />
+                  <ImagePlus size={13} />
                 )}
                 <span>Add photos</span>
               </button>
@@ -297,7 +297,7 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
                   <button
                     type="button"
                     onClick={() => removePhoto(i)}
-                    className="absolute -right-1.5 -top-1.5 bg-foreground text-background p-0.5 hover:opacity-80 transition-opacity"
+                    className="absolute -right-1.5 -top-1.5 bg-foreground text-background p-1 hover:opacity-80 transition-opacity"
                     aria-label="Remove photo"
                   >
                     <X size={12} />
@@ -308,7 +308,7 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
           )}
         </div>
 
-        <button type="submit" disabled={busy || uploading} className="btn-elenorm w-full disabled:opacity-50">
+        <button type="submit" disabled={busy || uploading} className="btn-elenorm w-full min-h-[48px] disabled:opacity-50">
           {busy ? "Submitting…" : "Submit Request"}
         </button>
       </form>

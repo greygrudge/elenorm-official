@@ -528,8 +528,8 @@ function TrackOrderPage() {
                 required
               />
             </label>
-            <button type="submit" className="btn-elenorm" disabled={mutation.isPending}>
-              {mutation.isPending ? "Checking…" : "Track"}
+            <button type="submit" className="btn-elenorm min-h-[44px]" disabled={mutation.isPending}>
+              {mutation.isPending ? "Checking…" : "Track Order"}
             </button>
           </form>
 
