@@ -32,10 +32,10 @@
 
 ### Backend
 
-- **Lovable Cloud (Supabase / PostgreSQL)** — Auth, RLS, Realtime, Data API.
+- **Supabase / PostgreSQL** — Auth, RLS, Realtime, Data API.
 - **No Supabase Edge Functions.** All app logic is **TanStack `createServerFn`** in `src/lib/**.functions.ts` (thin wrappers) delegating to `*.server.ts`.
 - External/webhook/cron HTTP lives in `src/routes/api/public/**` (auth-bypassing prefix, each handler verifies the caller — see `src/lib/cron-auth.server.ts`, `CRON_SECRET_V2`).
-- Auth: Supabase email/password + Google via Lovable broker; protected subtree `src/routes/_authenticated/` (`ssr: false` managed gate). Bearer attached by `functionMiddleware` in `src/start.ts`.
+- Auth: Supabase email/password + Google OAuth; protected subtree `src/routes/_authenticated/` (`ssr: false` managed gate). Bearer attached by `functionMiddleware` in `src/start.ts`.
 - Authorization: role table `user_roles` (`app_role`: `owner|admin|manager|staff|employee|viewer|user`) + `has_role`, `is_staff`, `has_area_access(_user_id,_area,_mode)`. Server guard: `assertCan()` in `src/lib/authz.server.ts`.
 - **Owner role** (`mahathiraleef59@gmail.com`) = admin capabilities + unrestricted API-key read (bypasses `SEALED_API_KEYS`).
 
@@ -284,7 +284,7 @@ public.admin_activity_log(           -- immutable staff audit trail
 - **Owner role:** hardcoded grant, unrestricted API-key read, `staff-audit.server.ts`.
 - **Admin workspaces:** Storage / Platform / Security consolidation with legacy redirects.
 - **Security fixes:** `site_settings` public read restricted, `customer_profiles` owner-scoped, blocked-keyword list sealed, `has_area_access` hardened, `CRON_SECRET_V2` enforced, cart PII scoped.
-- **Ops:** abandoned-cart recovery, back-in-stock, JSON-LD, payment/R2 kill-switches, checkout newsletter opt-in, refreshed legal policies, dependency overrides (`js-yaml`, `hono`, `ip-address`, `fast-uri`, `@lovable.dev/mcp-js`).
+- **Ops:** abandoned-cart recovery, back-in-stock, JSON-LD, payment/R2 kill-switches, checkout newsletter opt-in, refreshed legal policies, dependency overrides (`js-yaml`, `hono`, `ip-address`, `fast-uri`).
 
 ---
 

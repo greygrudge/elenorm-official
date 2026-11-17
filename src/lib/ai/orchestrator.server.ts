@@ -170,30 +170,6 @@ export async function orchestrate(input: OrchestratorInput): Promise<Orchestrato
   const ok = await checkRateLimit(`ai:${input.userId}`, limit, 60);
   if (!ok) throw new Error(`AI rate limit hit (${limit}/min). Try again in a moment.`);
 
-  // Monthly cap for the Lovable AI Gateway. Lovable AI is billed in workspace
-  // credits (with a small free monthly allowance) — once we hit the cap we
-  // pause any call routed to Lovable so the workspace is never billed beyond
-  // the configured budget. Configure the cap in Admin → AI → Settings.
-  const lovableCap = Math.max(0, Number((cfg as any).lovable_monthly_cap ?? 0));
-  async function assertLovableBudget(providerId: string) {
-    if (providerId !== "lovable" || lovableCap === 0) return;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const monthStart = new Date();
-    monthStart.setUTCDate(1);
-    monthStart.setUTCHours(0, 0, 0, 0);
-    const { count } = await supabaseAdmin
-      .from("ai_history")
-      .select("id", { count: "exact", head: true })
-      .eq("provider", "lovable")
-      .eq("status", "ok")
-      .gte("created_at", monthStart.toISOString());
-    if ((count ?? 0) >= lovableCap) {
-      throw new Error(
-        `Lovable AI monthly cap reached (${count}/${lovableCap}). Paused to avoid extra charges — raise the cap in Admin → AI → Settings, or wait for the new month.`,
-      );
-    }
-  }
-
   // Per-feature routing: cfg.feature_routes[input.feature] can override the
   // global active provider/model for a specific feature (e.g. support.chat
   // uses gemini-flash-lite while product.description uses gemini-pro).
@@ -254,9 +230,8 @@ export async function orchestrate(input: OrchestratorInput): Promise<Orchestrato
     // Broad last-resort sweep — every other provider we support. Each hop is
     // skipped when its API key is missing, so this is free when unconfigured.
     for (const hop of [
-      { provider: "lovable" },
-      { provider: "openrouter", model: "google/gemini-2.5-flash" },
       { provider: "gemini", model: "gemini-2.5-flash" },
+      { provider: "openrouter", model: "google/gemini-2.5-flash" },
       { provider: "groq", model: "llama-3.3-70b-versatile" },
       { provider: "huggingface", model: "meta-llama/Llama-3.3-70B-Instruct" },
       { provider: "openai" },
@@ -293,7 +268,6 @@ export async function orchestrate(input: OrchestratorInput): Promise<Orchestrato
       // Non-primary hops must have a key on file; primary reports its own
       // "not configured" error so admins see a precise message.
       if (!isPrimary && !(await isProviderConfigured(hop.provider))) continue;
-      await assertLovableBudget(hop.provider);
       const r = await runWithTimeout(hop.provider, model);
       r.usedFallback = !isPrimary;
       if (runtimeCfg.logging_enabled) {

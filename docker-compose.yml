@@ -25,7 +25,6 @@ services:
       SITE_URL: ${SITE_URL:-http://localhost:3000}
       CRON_SECRET: ${CRON_SECRET:-}
       # Optional integrations — see .env.example
-      LOVABLE_API_KEY: ${LOVABLE_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}

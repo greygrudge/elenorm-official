@@ -6,7 +6,7 @@
 import { useEffect } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { toUserMessage } from "@/lib/errors/app-error";
-import { reportLovableError } from "@/lib/lovable-error-reporting";
+import { reportClientError } from "@/lib/client-error-reporting";
 import { NotFoundMeta } from "@/components/not-found-meta";
 
 export function RouteErrorFallback({ error, reset }: { error: unknown; reset: () => void }) {
@@ -14,7 +14,7 @@ export function RouteErrorFallback({ error, reset }: { error: unknown; reset: ()
   const err = error instanceof Error ? error : new Error(String(error ?? "Unknown error"));
 
   useEffect(() => {
-    reportLovableError(err, { boundary: "router_default_error" });
+    reportClientError(err, { boundary: "router_default_error" });
   }, [err]);
 
   const offline = typeof navigator !== "undefined" && !navigator.onLine;

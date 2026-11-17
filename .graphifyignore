@@ -33,7 +33,6 @@ logs/
 *.log
 .temp/
 supabase/.temp/
-.lovable/
 .idea/
 .vscode/
 coverage/

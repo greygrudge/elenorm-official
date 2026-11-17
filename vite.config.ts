@@ -1,63 +1,37 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - tanstackStart, viteReact, tailwindcss, tsConfigPaths, nitro (build-only using cloudflare as a default target),
-//     componentTagger (dev-only), VITE_* env injection, @ path alias, React/TanStack dedupe,
-//     error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import path from "node:path";
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
+import { defineConfig } from "vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import tsConfigPaths from "vite-tsconfig-paths";
+import { nitro } from "nitro/vite";
 import { lucideIconSplit } from "./vite/lucide-icon-split";
+import { visualizer } from "rollup-plugin-visualizer";
 
 // NITRO_PRESET override — lets Docker/VPS builds emit a Node-runtime server
 // entry (`NITRO_PRESET=node-server bun run build`) without disturbing the
 // default Cloudflare Workers build used by Vercel/Netlify/CF deploys.
-// When unset, @lovable.dev/vite-tanstack-config keeps its `cloudflare-module`
-// default. See docs/DEPLOY.md.
 const nitroPreset = process.env.NITRO_PRESET;
 
-// Wrap mcpPlugin to ensure Windows backslash vs forward slash path compatibility during build
-function crossPlatformMcpPlugin() {
-  const plugin = mcpPlugin();
-  const origConfigResolved = plugin.configResolved;
-  plugin.configResolved = function (config: any) {
-    const origRoot = config.root;
-    config.root = path.resolve(config.root);
-    try {
-      return (origConfigResolved as any)?.call(this, config);
-    } finally {
-      config.root = origRoot;
-    }
-  };
-  return plugin;
-}
-
-import { visualizer } from "rollup-plugin-visualizer";
-
-export default defineConfig({
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
-  ...(nitroPreset ? { nitro: { preset: nitroPreset } } : {}),
-  vite: {
-    // lucideIconSplit runs before Vite's own transforms so per-icon deep
-    // imports reach Rollup and icons land in the chunks that use them.
-    plugins: [
-      lucideIconSplit(),
-      crossPlatformMcpPlugin(),
-      ...(process.env.ANALYZE === "true"
-        ? [
-            visualizer({
-              filename: "dist/bundle-analysis.html",
-              open: false,
-              gzipSize: true,
-              brotliSize: true,
-            }),
-          ]
-        : []),
-    ],
-  },
-});
-
+export default defineConfig(({ command }) => ({
+  plugins: [
+    lucideIconSplit(),
+    tanstackStart({
+      server: { entry: "server" },
+    }),
+    nitroPreset || command === "build"
+      ? nitro({ preset: nitroPreset || "cloudflare-module" })
+      : undefined,
+    viteReact(),
+    tailwindcss(),
+    tsConfigPaths({ projects: ["./tsconfig.json"] }),
+    process.env.ANALYZE === "true"
+      ? visualizer({
+          filename: "dist/bundle-analysis.html",
+          open: false,
+          gzipSize: true,
+          brotliSize: true,
+        })
+      : undefined,
+  ].filter(Boolean),
+}));

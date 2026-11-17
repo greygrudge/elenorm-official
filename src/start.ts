@@ -86,9 +86,7 @@ function isBypassPath(pathname: string): boolean {
   if (pathname.startsWith("/_server/")) return true;
   if (pathname.startsWith("/_serverFn/")) return true;
   if (pathname.startsWith("/__tsr")) return true;
-  if (pathname.startsWith("/.mcp")) return true;
   if (pathname.startsWith("/.well-known")) return true;
-  if (pathname.startsWith("/.lovable")) return true;
   if (pathname === "/favicon.ico") return true;
   if (pathname === "/robots.txt") return true;
   if (pathname === "/sitemap.xml") return true;

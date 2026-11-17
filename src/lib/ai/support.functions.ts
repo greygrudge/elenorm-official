@@ -321,7 +321,7 @@ export const setSupportStatus = createServerFn({ method: "POST" })
   });
 
 // Admin: generate a draft reply for the currently selected conversation.
-// Uses Lovable AI Gateway (no user-provided keys required).
+// Uses AI Orchestrator (configured in Admin → AI → Settings).
 export const draftSupportReply = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) =>

@@ -1016,11 +1016,6 @@
   [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
 
-/* Hide the Lovable "Edit" badge on published deployments. */
-#lovable-badge {
-  display: none !important;
-}
-
 /* ------------------------------------------------------- button theme bridge */
 /*
  * Unlayered rules (they beat every @layer, including Tailwind utilities) that

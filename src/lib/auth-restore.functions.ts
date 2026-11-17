@@ -1,5 +1,5 @@
 /**
- * Auth restore server function - used ONLY in the TARGET Lovable project after remix.
+ * Auth restore server function - used for self-hosted database migrations.
  * Inert in the source project (no callers).
  *
  * Usage in target project:

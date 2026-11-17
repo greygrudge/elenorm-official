@@ -63,7 +63,6 @@ const DESCRIPTIONS: Record<string, string> = {
   BREVO_API_KEY: "Brevo (Sendinblue) — transactional email fallback. app.brevo.com › SMTP & API.",
 
   // AI providers
-  LOVABLE_API_KEY: "Lovable AI Gateway (multi-model with one key). Managed — rotate via platform.",
   GEMINI_API_KEY: "Google Gemini direct API key. aistudio.google.com › API keys.",
   OPENAI_API_KEY: "OpenAI direct API key. platform.openai.com › API keys.",
   GROQ_API_KEY: "Groq direct API key. console.groq.com › Keys.",

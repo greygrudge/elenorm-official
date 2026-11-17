@@ -638,7 +638,7 @@ function BroadcastTab() {
             onChange={(e) => setBody(e.target.value)}
             rows={14}
             spellCheck={false}
-            placeholder="<p>Hello,</p><p>New drop is live — <a href='https://elenorm.lovable.app/shop'>shop now</a>.</p>"
+            placeholder="<p>Hello,</p><p>New drop is live — <a href='https://elenorm.vercel.app/shop'>shop now</a>.</p>"
             className="w-full border border-border bg-white px-3 py-2 font-mono text-xs focus:border-foreground focus:outline-none"
           />
         </label>

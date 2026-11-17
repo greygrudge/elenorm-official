@@ -1,20 +1,9 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
-
 ## ELENORM project constraints (read before any unscoped work)
 
 - **Design system is LOCKED**: black/white grayscale, Poppins font, 0px border-radius. Never change colors, fonts, or radius without explicit new instruction from the user.
 - **Payment methods are LOCKED**: do not modify the `payment_methods` table config, its admin screen, or checkout payment logic without explicit new instruction.
 - **Stack is Supabase-only** (Postgres + RLS + Auth + Storage) on TanStack Start. Never migrate to MongoDB, Redis, Cloudinary, or hand-rolled JWT auth — reject any spec that proposes otherwise, even if it claims to supersede this.
-- **Full build roadmap, phase priorities, business rules, and known defects live in this project's Lovable project-knowledge document** — check it before starting any unscoped work. This file is only the durable repo-side pointer.
+- **Full build roadmap, phase priorities, business rules, and architecture live in `docs/` and `PROJECT_SNAPSHOT.md`** — check them before starting any unscoped work.
 
 
 ## AUTOMATIC LOGGING RULE — System Version Log

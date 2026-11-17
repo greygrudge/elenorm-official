@@ -242,8 +242,8 @@ export const exportSchemaSql = createServerFn({ method: "POST" })
     await requireBackupRead(context.userId);
     return {
       instructions: [
-        "1. Export the repo via Lovable GitHub sync (Project Settings → GitHub).",
-        "2. Clone locally: git clone <your repo>",
+        "1. Clone repository from GitHub: git clone <your-repo>",
+        "2. Install dependencies: npm install",
         "3. Install the Supabase CLI: https://supabase.com/docs/guides/cli",
         "4. Link to your project: supabase link --project-ref YOUR-REF",
         "5. Push all migrations: supabase db push",

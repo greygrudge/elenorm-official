@@ -75,11 +75,10 @@ When running under Docker (`Dockerfile` / `docker-compose.yml`):
 
 ## 3. Optional Integrations
 
-### AI Studio & Gateways (Server-side)
-Enable whichever providers you configure in `/admin/ai/settings`. If `LOVABLE_API_KEY` is omitted, ELENORM automatically falls back to direct providers or gracefully disables AI operations without crashing:
+### AI Studio & Providers (Server-side)
+Enable whichever providers you configure in `/admin/ai/settings`:
 | Variable | Provider |
 | --- | --- |
-| `LOVABLE_API_KEY` | Lovable AI Gateway (multi-model gateway) |
 | `GEMINI_API_KEY` | Google Gemini API direct |
 | `OPENAI_API_KEY` | OpenAI API direct |
 | `GROQ_API_KEY` | Groq high-speed inference API direct |

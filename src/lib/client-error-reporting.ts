@@ -1,29 +1,9 @@
 /**
- * Central error reporter used by error boundaries — sends to both our /api/public/errors and Lovable's error stream.
+ * Central client-side error reporter used by error boundaries — sends to /api/public/errors.
  *
  * Shared TypeScript module.
  */
-type LovableErrorOptions = {
-  mechanism?: "manual" | "onerror" | "unhandledrejection" | "react_error_boundary";
-  handled?: boolean;
-  severity?: "error" | "warning" | "info";
-};
-
-type LovableEvents = {
-  captureException?: (
-    error: unknown,
-    context?: Record<string, unknown>,
-    options?: LovableErrorOptions,
-  ) => void;
-};
-
-declare global {
-  interface Window {
-    __lovableEvents?: LovableEvents;
-  }
-}
-
-export function reportLovableError(error: unknown, context: Record<string, unknown> = {}) {
+export function reportClientError(error: unknown, context: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
   // Stale-chunk errors after a deploy are recovered by an auto-reload in
   // error-capture.ts. Don't log them as critical incidents.
@@ -40,20 +20,8 @@ export function reportLovableError(error: unknown, context: Record<string, unkno
   } catch {
     /* ignore */
   }
-  window.__lovableEvents?.captureException?.(
-    error,
-    {
-      source: "react_error_boundary",
-      route: window.location.pathname,
-      ...context,
-    },
-    {
-      mechanism: "react_error_boundary",
-      handled: false,
-      severity: "error",
-    },
-  );
-  // Also persist to our centralized error store (fire-and-forget).
+
+  // Persist to our centralized in-house error store (fire-and-forget).
   try {
     const msg =
       error instanceof Error
@@ -78,3 +46,6 @@ export function reportLovableError(error: unknown, context: Record<string, unkno
     // ignore
   }
 }
+
+// Backward-compatible alias
+export const reportLovableError = reportClientError;

@@ -23,7 +23,7 @@ import appCss from "../styles.css?url";
 // LCP/FCP on cold visits by ~1 RTT.
 import poppins400Url from "@fontsource/poppins/files/poppins-latin-400-normal.woff2?url";
 import poppins500Url from "@fontsource/poppins/files/poppins-latin-500-normal.woff2?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
+import { reportClientError } from "../lib/client-error-reporting";
 import { CartProvider } from "../lib/cart";
 import { currentIsAdminHost, isAdminHostAllowedPath } from "../lib/admin-host";
 import { DeferredMount } from "../components/deferred-mount";
@@ -83,7 +83,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   const router = useRouter();
   const err = error instanceof Error ? error : new Error(String(error ?? "Unknown error"));
   useEffect(() => {
-    reportLovableError(err, { boundary: "tanstack_root_error_component" });
+    reportClientError(err, { boundary: "tanstack_root_error_component" });
   }, [err]);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">

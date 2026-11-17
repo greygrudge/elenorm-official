@@ -9,7 +9,6 @@ import { z } from "zod";
 import { PROVIDER_LIST, getProvider } from "./providers";
 
 const providerIds = [
-  "lovable",
   "gemini",
   "openai",
   "groq",
@@ -38,7 +37,6 @@ const updateSchema = z.object({
   fallback_provider: z.enum(providerIds).nullable(),
   fallback_model: z.string().max(120).nullable(),
   logging_enabled: z.boolean(),
-  lovable_monthly_cap: z.number().int().min(0).max(1000000).optional().default(500),
   feature_routes: featureRouteSchema.optional().default({}),
 });
 
@@ -69,18 +67,7 @@ export const getAiConfig = createServerFn({ method: "GET" })
         configured: !!(await getApiKey(p.keyEnvVar)),
       })),
     );
-    // Current-month Lovable AI usage — for the "monthly cap" widget.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const monthStart = new Date();
-    monthStart.setUTCDate(1);
-    monthStart.setUTCHours(0, 0, 0, 0);
-    const { count: lovableThisMonth } = await supabaseAdmin
-      .from("ai_history")
-      .select("id", { count: "exact", head: true })
-      .eq("provider", "lovable")
-      .eq("status", "ok")
-      .gte("created_at", monthStart.toISOString());
-    return { config: data, providers, lovableUsageThisMonth: lovableThisMonth ?? 0 };
+    return { config: data, providers };
   });
 
 export const updateAiConfig = createServerFn({ method: "POST" })
@@ -116,7 +103,6 @@ export const updateAiConfig = createServerFn({ method: "POST" })
         fallback_provider: data.fallback_provider,
         fallback_model: data.fallback_model,
         logging_enabled: data.logging_enabled,
-        lovable_monthly_cap: data.lovable_monthly_cap,
         feature_routes: data.feature_routes ?? {},
       } as any)
       .eq("id", "singleton");

@@ -35,8 +35,8 @@ migration, or code reference); nothing is inflated.
 - **Backend:** Supabase Postgres with strict RLS + `createServerFn` RPC.
 - **Storage:** Cloudflare R2 (bucket `elenorm`, public origin
   `https://assets.elenormbd.shop`) behind `StorageService` provider abstraction.
-- **AI:** Multi-provider gateway (Lovable AI default, plus Groq / OpenAI /
-  Gemini / OpenRouter / HuggingFace) — routable per feature in Admin → AI Studio.
+- **AI:** Multi-provider gateway (Google Gemini default, plus Groq / OpenAI /
+  OpenRouter / HuggingFace) — routable per feature in Admin → AI Studio.
 - **Shipping:** Pathao Merchant API v2/v3 + Steadfast fallback.
 - **Payments:** Cash-on-delivery, bKash manual, bank transfer (config-locked).
 - **Email:** Brevo (transactional) + Resend fallback via

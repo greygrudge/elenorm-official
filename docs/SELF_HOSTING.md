@@ -1,9 +1,9 @@
 # Self-Hosting ELENORM
 
 ELENORM is a standard **TanStack Start + Vite + React + TypeScript + Tailwind + Supabase** app.
-Nothing in the code is proprietary to Lovable — the entire source is portable.
+The entire source is 100% standalone and portable.
 
-This guide walks through moving ELENORM to **your own Supabase** and hosting the app anywhere.
+This guide walks through deploying ELENORM to **your own Supabase** and hosting the app anywhere.
 
 ---
 
@@ -16,9 +16,9 @@ This guide walks through moving ELENORM to **your own Supabase** and hosting the
 
 ---
 
-## 1. Export the code
+## 1. Clone the code
 
-In the Lovable editor: **Project Settings → GitHub → Connect project**. Once connected the repo syncs automatically. Clone it locally:
+Clone the repository locally:
 
 ```bash
 git clone <your-repo-url> elenorm

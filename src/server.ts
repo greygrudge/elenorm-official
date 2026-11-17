@@ -46,9 +46,8 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 // (GA4 / GTM, Meta Pixel, TikTok Pixel, Microsoft Clarity). Tag hosts are
 // enumerated per-directive — script (loader), connect (beacons/XHR) and img
 // (tracking pixels / no-JS fallbacks) — because a tag blocked in any one of
-// them silently collects nothing. frame-ancestors intentionally allows Lovable
-// preview hosts; X-Frame-Options is omitted because it conflicts with
-// frame-ancestors and can't be scoped per-origin.
+// them silently collects nothing. frame-ancestors is restricted to 'self';
+// X-Frame-Options is omitted because frame-ancestors supersedes it.
 const TAG_SCRIPT = [
   "https://www.googletagmanager.com",
   "https://www.google-analytics.com",
@@ -118,14 +117,12 @@ const CSP = [
   "default-src 'self'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev",
+  "frame-ancestors 'self'",
   `img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://storage.googleapis.com https://assets.elenormbd.shop https://*.r2.cloudflarestorage.com ${TAG_IMG}`,
-  // cdn.gpteng.co: Lovable badge/widget font (was blocked, logged a console error).
-  "font-src 'self' data: https://fonts.gstatic.com https://cdn.gpteng.co",
-
+  "font-src 'self' data: https://fonts.gstatic.com",
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${TAG_SCRIPT}`,
-  `connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co wss://*.supabase.in https://*.lovable.app https://*.lovable.dev https://assets.elenormbd.shop https://*.r2.cloudflarestorage.com ${TAG_CONNECT}`,
+  `connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co wss://*.supabase.in https://assets.elenormbd.shop https://*.r2.cloudflarestorage.com ${TAG_CONNECT}`,
   // GTM preview/debug and Meta/TikTok tags load helper iframes.
   "frame-src 'self' https://www.googletagmanager.com https://td.doubleclick.net https://www.facebook.com https://analytics.tiktok.com",
   "worker-src 'self' blob:",

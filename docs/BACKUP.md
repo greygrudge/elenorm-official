@@ -62,4 +62,4 @@ Both are opt-in and configured outside the app (Backup Center supports on-demand
 | Accidental data delete            | Restore tab → last backup ZIP → select affected tables only → apply                                |
 | Full DB corruption                | Re-run migrations → apply latest SQL dump                                                          |
 | Moving to a new Supabase project  | See `docs/SELF_HOSTING.md`                                                                         |
-| Lost access to Lovable            | Clone repo from GitHub → apply migrations to any Supabase → load last backup → deploy anywhere     |
+| Disaster recovery / migration     | Clone repo from GitHub → apply migrations to any Supabase → load last backup → deploy anywhere     |

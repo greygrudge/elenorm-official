@@ -20,7 +20,6 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GateRouteImport } from './routes/gate'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
-import { Route as McpRouteImport } from './routes/mcp'
 import { Route as OfflineRouteImport } from './routes/offline'
 import { Route as PixelTestRouteImport } from './routes/pixel-test'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -37,16 +36,12 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrackOrderRouteImport } from './routes/track-order'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 import { Route as WishlistRouteImport } from './routes/wishlist'
-import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
-import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountNotificationsRouteImport } from './routes/account.notifications'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as OrderIdRouteImport } from './routes/order.$id'
 import { Route as PSlugRouteImport } from './routes/p.$slug'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
-import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
-import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminAbandonedCartsRouteImport } from './routes/_authenticated/admin/abandoned-carts'
 import { Route as AuthenticatedAdminAccountRouteImport } from './routes/_authenticated/admin/account'
@@ -190,11 +185,6 @@ const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   path: '/manifest.webmanifest',
   getParentRoute: () => rootRouteImport,
 } as any)
-const McpRoute = McpRouteImport.update({
-  id: '/mcp',
-  path: '/mcp',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OfflineRoute = OfflineRouteImport.update({
   id: '/offline',
   path: '/offline',
@@ -275,18 +265,6 @@ const WishlistRoute = WishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => rootRouteImport,
 } as any)
-const Char91DotmcpChar93ListToolsRoute =
-  Char91DotmcpChar93ListToolsRouteImport.update({
-    id: '/.mcp/list-tools',
-    path: '/.mcp/list-tools',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const Char91DotwellKnownChar93OauthProtectedResourceRoute =
-  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
-    id: '/.well-known/oauth-protected-resource',
-    path: '/.well-known/oauth-protected-resource',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const AccountIndexRoute = AccountIndexRouteImport.update({
   id: '/account/',
   path: '/account/',
@@ -317,17 +295,6 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
   path: '/product/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
-  id: '/.lovable/oauth/consent',
-  path: '/.lovable/oauth/consent',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Char91DotmcpChar93InvokeToolToolRoute =
-  Char91DotmcpChar93InvokeToolToolRouteImport.update({
-    id: '/.mcp/invoke-tool/$tool',
-    path: '/.mcp/invoke-tool/$tool',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
@@ -846,7 +813,6 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/gate': typeof GateRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
-  '/mcp': typeof McpRoute
   '/offline': typeof OfflineRoute
   '/pixel-test': typeof PixelTestRoute
   '/privacy': typeof PrivacyRoute
@@ -863,16 +829,12 @@ export interface FileRoutesByFullPath {
   '/track-order': typeof TrackOrderRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/wishlist': typeof WishlistRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/account/notifications': typeof AccountNotificationsRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/order/$id': typeof OrderIdRouteWithChildren
   '/p/$slug': typeof PSlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account/': typeof AccountIndexRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/abandoned-carts': typeof AuthenticatedAdminAbandonedCartsRoute
   '/admin/account': typeof AuthenticatedAdminAccountRoute
   '/admin/admins': typeof AuthenticatedAdminAdminsRoute
@@ -972,7 +934,6 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/gate': typeof GateRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
-  '/mcp': typeof McpRoute
   '/offline': typeof OfflineRoute
   '/pixel-test': typeof PixelTestRoute
   '/privacy': typeof PrivacyRoute
@@ -989,14 +950,10 @@ export interface FileRoutesByTo {
   '/track-order': typeof TrackOrderRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/wishlist': typeof WishlistRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin/login': typeof AdminLoginRoute
   '/p/$slug': typeof PSlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account': typeof AccountIndexRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/abandoned-carts': typeof AuthenticatedAdminAbandonedCartsRoute
   '/admin/account': typeof AuthenticatedAdminAccountRoute
   '/admin/admins': typeof AuthenticatedAdminAdminsRoute
@@ -1098,7 +1055,6 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/gate': typeof GateRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
-  '/mcp': typeof McpRoute
   '/offline': typeof OfflineRoute
   '/pixel-test': typeof PixelTestRoute
   '/privacy': typeof PrivacyRoute
@@ -1115,16 +1071,12 @@ export interface FileRoutesById {
   '/track-order': typeof TrackOrderRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/wishlist': typeof WishlistRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/account/notifications': typeof AccountNotificationsRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/order/$id': typeof OrderIdRouteWithChildren
   '/p/$slug': typeof PSlugRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account/': typeof AccountIndexRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/abandoned-carts': typeof AuthenticatedAdminAbandonedCartsRoute
   '/_authenticated/admin/account': typeof AuthenticatedAdminAccountRoute
   '/_authenticated/admin/admins': typeof AuthenticatedAdminAdminsRoute
@@ -1226,7 +1178,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/gate'
     | '/manifest.webmanifest'
-    | '/mcp'
     | '/offline'
     | '/pixel-test'
     | '/privacy'
@@ -1243,16 +1194,12 @@ export interface FileRouteTypes {
     | '/track-order'
     | '/unsubscribe'
     | '/wishlist'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
     | '/account/notifications'
     | '/admin/login'
     | '/order/$id'
     | '/p/$slug'
     | '/product/$slug'
     | '/account/'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/admin/abandoned-carts'
     | '/admin/account'
     | '/admin/admins'
@@ -1352,7 +1299,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/gate'
     | '/manifest.webmanifest'
-    | '/mcp'
     | '/offline'
     | '/pixel-test'
     | '/privacy'
@@ -1369,14 +1315,10 @@ export interface FileRouteTypes {
     | '/track-order'
     | '/unsubscribe'
     | '/wishlist'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
     | '/admin/login'
     | '/p/$slug'
     | '/product/$slug'
     | '/account'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/admin/abandoned-carts'
     | '/admin/account'
     | '/admin/admins'
@@ -1477,7 +1419,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/gate'
     | '/manifest.webmanifest'
-    | '/mcp'
     | '/offline'
     | '/pixel-test'
     | '/privacy'
@@ -1494,16 +1435,12 @@ export interface FileRouteTypes {
     | '/track-order'
     | '/unsubscribe'
     | '/wishlist'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
     | '/account/notifications'
     | '/admin/login'
     | '/order/$id'
     | '/p/$slug'
     | '/product/$slug'
     | '/account/'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/abandoned-carts'
     | '/_authenticated/admin/account'
     | '/_authenticated/admin/admins'
@@ -1605,7 +1542,6 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GateRoute: typeof GateRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
-  McpRoute: typeof McpRoute
   OfflineRoute: typeof OfflineRoute
   PixelTestRoute: typeof PixelTestRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -1622,16 +1558,12 @@ export interface RootRouteChildren {
   TrackOrderRoute: typeof TrackOrderRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
   WishlistRoute: typeof WishlistRoute
-  Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
-  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AccountNotificationsRoute: typeof AccountNotificationsRouteWithChildren
   AdminLoginRoute: typeof AdminLoginRoute
   OrderIdRoute: typeof OrderIdRouteWithChildren
   PSlugRoute: typeof PSlugRoute
   ProductSlugRoute: typeof ProductSlugRoute
   AccountIndexRoute: typeof AccountIndexRoute
-  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
-  Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicCxpEventsRoute: typeof ApiPublicCxpEventsRoute
   ApiPublicErrorsRoute: typeof ApiPublicErrorsRoute
   ApiPublicSupportChatRoute: typeof ApiPublicSupportChatRoute
@@ -1729,13 +1661,6 @@ declare module '@tanstack/react-router' {
       path: '/manifest.webmanifest'
       fullPath: '/manifest.webmanifest'
       preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mcp': {
-      id: '/mcp'
-      path: '/mcp'
-      fullPath: '/mcp'
-      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/offline': {
@@ -1850,20 +1775,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WishlistRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/.mcp/list-tools': {
-      id: '/.mcp/list-tools'
-      path: '/.mcp/list-tools'
-      fullPath: '/.mcp/list-tools'
-      preLoaderRoute: typeof Char91DotmcpChar93ListToolsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.well-known/oauth-protected-resource': {
-      id: '/.well-known/oauth-protected-resource'
-      path: '/.well-known/oauth-protected-resource'
-      fullPath: '/.well-known/oauth-protected-resource'
-      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/account/': {
       id: '/account/'
       path: '/account'
@@ -1904,20 +1815,6 @@ declare module '@tanstack/react-router' {
       path: '/product/$slug'
       fullPath: '/product/$slug'
       preLoaderRoute: typeof ProductSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.lovable/oauth/consent': {
-      id: '/.lovable/oauth/consent'
-      path: '/.lovable/oauth/consent'
-      fullPath: '/.lovable/oauth/consent'
-      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.mcp/invoke-tool/$tool': {
-      id: '/.mcp/invoke-tool/$tool'
-      path: '/.mcp/invoke-tool/$tool'
-      fullPath: '/.mcp/invoke-tool/$tool'
-      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -2751,7 +2648,6 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   GateRoute: GateRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
-  McpRoute: McpRoute,
   OfflineRoute: OfflineRoute,
   PixelTestRoute: PixelTestRoute,
   PrivacyRoute: PrivacyRoute,
@@ -2768,17 +2664,12 @@ const rootRouteChildren: RootRouteChildren = {
   TrackOrderRoute: TrackOrderRoute,
   UnsubscribeRoute: UnsubscribeRoute,
   WishlistRoute: WishlistRoute,
-  Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
-  Char91DotwellKnownChar93OauthProtectedResourceRoute:
-    Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AccountNotificationsRoute: AccountNotificationsRouteWithChildren,
   AdminLoginRoute: AdminLoginRoute,
   OrderIdRoute: OrderIdRouteWithChildren,
   PSlugRoute: PSlugRoute,
   ProductSlugRoute: ProductSlugRoute,
   AccountIndexRoute: AccountIndexRoute,
-  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
-  Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicCxpEventsRoute: ApiPublicCxpEventsRoute,
   ApiPublicErrorsRoute: ApiPublicErrorsRoute,
   ApiPublicSupportChatRoute: ApiPublicSupportChatRoute,

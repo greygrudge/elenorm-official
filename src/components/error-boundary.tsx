@@ -3,7 +3,7 @@
 // errorComponent.
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { reportLovableError } from "@/lib/lovable-error-reporting";
+import { reportClientError } from "@/lib/client-error-reporting";
 import { toUserMessage } from "@/lib/errors/app-error";
 
 type Props = {
@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    reportLovableError(error, {
+    reportClientError(error, {
       boundary: this.props.boundary ?? "section_error_boundary",
       componentStack: info.componentStack,
     });

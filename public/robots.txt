@@ -22,9 +22,7 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /unsubscribe
 Disallow: /gate
-Disallow: /.lovable/
 Disallow: /.well-known/
-Disallow: /.mcp/
 Disallow: /api/
 
 Sitemap: https://www.elenormbd.shop/sitemap.xml

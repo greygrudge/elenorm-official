@@ -9,7 +9,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const LOVABLE_GATEWAY = "https://connector-gateway.lovable.dev/google_search_console";
 const GOOGLE_API_BASE = "https://www.googleapis.com";
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
@@ -22,23 +21,19 @@ async function assertAdmin(ctx: { supabase: any; userId: string }) {
 
 async function creds() {
   const { getApiKey } = await import("@/lib/api-keys.server");
-  const lovable = await getApiKey("LOVABLE_API_KEY");
   const conn = (await getApiKey("GOOGLE_SEARCH_CONSOLE_API_KEY")) ?? process.env.GOOGLE_SEARCH_CONSOLE_API_KEY;
-  const isDirectOAuth = Boolean(conn && (conn.startsWith("ya29.") || conn.startsWith("Bearer ")));
-  const isLovableGateway = Boolean(lovable && conn);
+  const isDirectOAuth = Boolean(conn && (conn.startsWith("ya29.") || conn.startsWith("Bearer ") || conn.length > 20));
   return {
-    lovable,
     conn: conn ? conn.replace(/^Bearer\s+/i, "") : null,
     isDirectOAuth,
-    isLovableGateway,
-    ok: isDirectOAuth || isLovableGateway,
+    ok: Boolean(conn),
   };
 }
 
 async function gscFetch(path: string, init?: RequestInit) {
   const c = await creds();
   if (!c.ok) {
-    return { ok: false, status: 400, body: "Google Search Console requires OAuth2 access or connector credentials" };
+    return { ok: false, status: 400, body: "Google Search Console requires OAuth2 access or API credentials" };
   }
 
   const headers: Record<string, string> = {
@@ -46,15 +41,8 @@ async function gscFetch(path: string, init?: RequestInit) {
   };
   if (init?.body) headers["Content-Type"] = "application/json";
 
-  let url: string;
-  if (c.isLovableGateway) {
-    url = `${LOVABLE_GATEWAY}${path}`;
-    headers["Authorization"] = `Bearer ${c.lovable}`;
-    headers["X-Connection-Api-Key"] = c.conn!;
-  } else {
-    url = `${GOOGLE_API_BASE}${path}`;
-    headers["Authorization"] = `Bearer ${c.conn}`;
-  }
+  const url = `${GOOGLE_API_BASE}${path}`;
+  headers["Authorization"] = `Bearer ${c.conn}`;
 
   try {
     const res = await fetch(url, {

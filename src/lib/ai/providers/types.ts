@@ -31,7 +31,6 @@ export type AiCompletionResult = {
 };
 
 export type ProviderId =
-  | "lovable"
   | "gemini"
   | "openai"
   | "groq"

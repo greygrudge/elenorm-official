@@ -549,7 +549,7 @@ function MigrateTab() {
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-700" />
           <div>
             <p className="font-semibold text-amber-900">
-              Migration is a one-way, out-of-Lovable operation.
+              Self-hosting database migration runbook.
             </p>
             <p className="mt-1 text-amber-800">
               This page prepares the artifacts. The switch itself happens when you deploy the
@@ -589,7 +589,7 @@ SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 SUPABASE_SECRET_KEY=sb_secret_...
 # Optional (only if using AI Studio):
-LOVABLE_API_KEY=<or GEMINI_API_KEY / OPENAI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY>
+GEMINI_API_KEY=<or OPENAI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY>
 # Optional (Pathao / push / email — copy from your provider accounts):
 PATHAO_CLIENT_ID=...
 PATHAO_CLIENT_SECRET=...

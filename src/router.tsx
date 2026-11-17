@@ -6,7 +6,7 @@ import { createRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { routeTree } from "./routeTree.gen";
 import { toUserMessage } from "./lib/errors/app-error";
-import { reportLovableError } from "./lib/lovable-error-reporting";
+import { reportClientError } from "./lib/client-error-reporting";
 import { DefaultRouteError, DefaultRouteNotFound } from "./components/route-fallbacks";
 
 function isAbortLike(err: unknown): boolean {
@@ -33,7 +33,7 @@ export const getRouter = () => {
           const msg = toUserMessage(error);
           toast.error(msg);
           if (typeof window !== "undefined") {
-            reportLovableError(error, { boundary: "react_query_mutation" });
+            reportClientError(error, { boundary: "react_query_mutation" });
           }
         },
       },

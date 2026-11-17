@@ -365,17 +365,7 @@ This single prompt now contains:
 
 ✅ Strict production-ready, security, and performance requirements
 
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://elenorm.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/78ac399b-424f-48d4-87e9-ba30b805eb6a).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+**Live app**: https://elenorm.vercel.app
 
 ## Development
 

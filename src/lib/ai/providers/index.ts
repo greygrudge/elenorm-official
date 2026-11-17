@@ -3,7 +3,6 @@
  *
  * Shared TypeScript module.
  */
-import { lovableAdapter } from "./lovable";
 import { geminiAdapter } from "./gemini";
 import { openaiAdapter } from "./openai";
 import { groqAdapter } from "./groq";
@@ -14,7 +13,6 @@ import type { ProviderAdapter, ProviderId } from "./types";
 
 // Plugin-style registry. To add a new provider: create adapter, register here.
 export const PROVIDERS: Record<ProviderId, ProviderAdapter> = {
-  lovable: lovableAdapter,
   gemini: geminiAdapter,
   openai: openaiAdapter,
   groq: groqAdapter,

@@ -43,9 +43,7 @@ export function isAdminHostAllowedPath(pathname: string): boolean {
   if (pathname.startsWith("/admin")) return true;
   // Backend / integration endpoints are host-agnostic and must keep working.
   if (pathname.startsWith("/api/")) return true;
-  if (pathname.startsWith("/.mcp")) return true;
   if (pathname.startsWith("/.well-known")) return true;
-  if (pathname.startsWith("/.lovable")) return true;
   return false;
 }
 

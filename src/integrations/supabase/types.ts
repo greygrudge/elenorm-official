@@ -265,7 +265,7 @@ export type Database = {
           feature_routes: Json
           id: string
           logging_enabled: boolean
-          lovable_monthly_cap: number
+          lovable_monthly_cap?: number
           max_tokens: number
           rate_limit_per_minute: number
           temperature: number

@@ -29,7 +29,6 @@ export const KNOWN_API_KEYS = [
   "BREVO_API_KEY",
 
   // AI providers
-  "LOVABLE_API_KEY",
   "GEMINI_API_KEY",
   "OPENAI_API_KEY",
   "GROQ_API_KEY",

@@ -71,7 +71,6 @@ type Cfg = {
   fallback_provider: string | null;
   fallback_model: string | null;
   logging_enabled: boolean;
-  lovable_monthly_cap: number;
   feature_routes: FeatureRoutes;
 };
 
@@ -116,7 +115,6 @@ function AiSettingsPage() {
         fallback_provider: c.fallback_provider,
         fallback_model: c.fallback_model,
         logging_enabled: !!c.logging_enabled,
-        lovable_monthly_cap: Number(c.lovable_monthly_cap ?? 500),
         feature_routes: (c.feature_routes ?? {}) as FeatureRoutes,
       };
       setDraft(next);
@@ -215,9 +213,6 @@ function AiSettingsPage() {
 
 
 
-  const capUsed = cfgQ.data?.lovableUsageThisMonth ?? 0;
-  const capMax = draft.lovable_monthly_cap;
-  const capPct = capMax > 0 ? Math.min(100, Math.round((capUsed / capMax) * 100)) : 0;
   const readyFeatures = auditQ.data?.features.filter((f: any) => f.enabled).length ?? 0;
   const totalFeatures = auditQ.data?.features.length ?? 0;
 
@@ -308,29 +303,10 @@ function AiSettingsPage() {
           sub={topProvider ? `${topProvider[1].toLocaleString()} calls` : "no traffic"}
         />
         <KpiCard
-          icon={Gauge}
-          label="Lovable cap"
-          value={capMax === 0 ? "Unlimited" : `${capUsed}/${capMax}`}
-          sub={
-            capMax === 0 ? (
-              "no cap"
-            ) : (
-              <span className="mt-1 block">
-                <span className="block h-1 w-full border border-border bg-background">
-                  <span
-                    className={`block h-full ${
-                      capPct >= 90 ? "bg-destructive" : capPct >= 75 ? "bg-foreground" : "bg-foreground/60"
-                    }`}
-                    style={{ width: `${capPct}%` }}
-                  />
-                </span>
-                <span className="mt-1 block text-[10px] uppercase tracking-[0.15em]">
-                  {capPct}% used
-                </span>
-              </span>
-            )
-          }
-          tone={capMax > 0 && capPct >= 90 ? "bad" : capMax > 0 && capPct >= 75 ? "warn" : undefined}
+          icon={Cpu}
+          label="Active model"
+          value={draft.active_model || "—"}
+          sub={`via ${draft.active_provider}`}
         />
       </div>
 
@@ -389,27 +365,6 @@ function AiSettingsPage() {
                     className="w-28 border border-border bg-background px-3 py-2 text-sm"
                   />
                   <span className="text-xs text-muted-foreground">req / min / user</span>
-                </div>
-              </Row>
-              <Row
-                label="Lovable AI monthly cap"
-                hint={`Pauses Lovable AI once this many successful requests happen this month, keeping the workspace inside its free credit allowance. 0 = no cap.`}
-              >
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    max={1000000}
-                    step={50}
-                    value={draft.lovable_monthly_cap}
-                    onChange={(e) => set("lovable_monthly_cap", Number(e.target.value))}
-                    className="w-28 border border-border bg-background px-3 py-2 text-sm"
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    {capMax === 0
-                      ? "unlimited (charges possible)"
-                      : `${capUsed} / ${capMax} used this month`}
-                  </span>
                 </div>
               </Row>
             </Section>
