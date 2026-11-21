@@ -55,6 +55,128 @@ export const CLASSIC_APPEARANCE: AppearanceDefinition = {
   static: true,
 };
 
+/**
+ * Astryx Enterprise — Meta Astryx-inspired tactile micro-interactions,
+ * high-density grid rhythm, strict 0px border radius, and crisp monochrome contrast.
+ */
+export const ASTRYX_APPEARANCE: AppearanceDefinition = {
+  id: "astryx",
+  name: "Astryx Enterprise",
+  description:
+    "Meta Astryx-inspired tactile micro-interactions, high-density grid rhythm, and crisp monochrome contrast.",
+  philosophy:
+    "Enterprise-grade polish engineered for high-velocity commerce: tactile 150ms press states, double-ring focus states, hairline borders, and zero-shift layout geometry.",
+  industries: ["Luxury fashion", "High-end retail", "Modern streetwear", "Enterprise commerce"],
+  swatch: ["#ffffff", "#f4f4f5", "#71717a", "#18181b", "#09090b"],
+  surfaces: ["site", "admin"],
+  static: false,
+  tokens: {
+    colors: {
+      background: "#ffffff",
+      foreground: "#09090b",
+      card: "#ffffff",
+      "card-foreground": "#09090b",
+      popover: "#ffffff",
+      "popover-foreground": "#09090b",
+      primary: "#09090b",
+      "primary-foreground": "#fafafa",
+      secondary: "#f4f4f5",
+      "secondary-foreground": "#18181b",
+      muted: "#f4f4f5",
+      "muted-foreground": "#71717a",
+      accent: "#f4f4f5",
+      "accent-foreground": "#18181b",
+      destructive: "#ef4444",
+      "destructive-foreground": "#fafafa",
+      border: "#e4e4e7",
+      input: "#e4e4e7",
+      ring: "#09090b",
+      radius: "0px",
+    },
+    radius: {
+      none: "0px",
+      xs: "0px",
+      sm: "0px",
+      md: "0px",
+      lg: "0px",
+      xl: "0px",
+      pill: "0px",
+    },
+    spacing: {
+      unit: "4px",
+      "section-y": "5rem",
+      "container-max": "80rem",
+    },
+    shadow: {
+      none: "none",
+      xs: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+      sm: "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+      md: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+      lg: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+      overlay: "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+    },
+    border: {
+      width: "1px",
+      color: "#e4e4e7",
+      strong: "#09090b",
+      "divider-color": "#e4e4e7",
+    },
+    typography: {
+      "font-display": '"Poppins", "Poppins Fallback", ui-sans-serif, system-ui, sans-serif',
+      "font-body": '"Poppins", "Poppins Fallback", ui-sans-serif, system-ui, sans-serif',
+      "font-ui": '"Poppins", "Poppins Fallback", ui-sans-serif, system-ui, sans-serif',
+      "font-mono": 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+      "display-weight": "600",
+      "display-tracking": "-0.02em",
+      "display-transform": "none",
+      "body-weight": "400",
+      "body-tracking": "0em",
+      "body-leading": "1.5",
+      "eyebrow-tracking": "0.15em",
+      "eyebrow-transform": "uppercase",
+    },
+    motion: {
+      "duration-fast": "100ms",
+      "duration-base": "150ms",
+      "duration-slow": "250ms",
+      ease: "cubic-bezier(0.16, 1, 0.3, 1)",
+      "hover-lift": "0px",
+      "image-zoom": "1.03",
+    },
+    components: {
+      "card-radius": "0px",
+      "card-bg": "#ffffff",
+      "card-border": "#e4e4e7",
+      "card-shadow": "0 1px 3px 0 rgb(0 0 0 / 0.05)",
+      "card-padding": "1.25rem",
+      "button-radius": "0px",
+      "button-height": "2.75rem",
+      "button-padding-x": "1.25rem",
+      "button-weight": "500",
+      "button-tracking": "0.025em",
+      "button-transform": "none",
+      "button-shadow": "none",
+      "input-radius": "0px",
+      "input-height": "2.75rem",
+      "input-bg": "#ffffff",
+      "input-border": "#e4e4e7",
+      "input-shadow": "none",
+      "badge-radius": "0px",
+      "badge-tracking": "0.05em",
+      "modal-radius": "0px",
+      "modal-shadow": "0 20px 25px -5px rgb(0 0 0 / 0.1)",
+      "overlay-bg": "rgba(9, 9, 11, 0.6)",
+      "table-header-bg": "#f4f4f5",
+      "table-row-hover": "rgba(244, 244, 245, 0.6)",
+      "product-card-radius": "0px",
+      "product-media-ratio": "4 / 5",
+      "product-media-fit": "cover",
+      "product-media-pad": "0px",
+      "product-media-bg": "#f4f4f5",
+    },
+  },
+};
+
 export const SOFT_APPEARANCE: AppearanceDefinition = {
   id: "soft",
   name: "Soft Premium",
@@ -345,6 +467,7 @@ export const BOLD_APPEARANCE: AppearanceDefinition = {
 /** Ordered catalogue. New presets are appended in later phases. */
 export const APPEARANCES: AppearanceDefinition[] = [
   CLASSIC_APPEARANCE,
+  ASTRYX_APPEARANCE,
   SOFT_APPEARANCE,
   LUXURY_APPEARANCE,
   EDITORIAL_APPEARANCE,
@@ -362,5 +485,5 @@ export function appearancesForSurface(surface: AppearanceSurface): AppearanceDef
 
 /** Narrowing helper for the currently persisted `ThemeMode` union. */
 export function isLegacyThemeMode(id: string): id is ThemeMode {
-  return id === "classic" || id === "soft";
+  return id === "classic" || id === "soft" || id === "astryx";
 }

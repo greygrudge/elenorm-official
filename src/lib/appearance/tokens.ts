@@ -173,8 +173,15 @@ export function tokensToCssVars(tokens: AppearanceTokens): Record<string, string
     }
   }
   push(out, "--ap-space-", tokens.spacing);
+  if (tokens.spacing) {
+    if (tokens.spacing["section-y"]) out["--ap-section-y"] = tokens.spacing["section-y"];
+    if (tokens.spacing["container-max"]) out["--ap-container-max"] = tokens.spacing["container-max"];
+  }
   push(out, "--ap-shadow-", tokens.shadow);
   push(out, "--ap-border-", tokens.border);
+  if (tokens.border && tokens.border["divider-color"]) {
+    out["--ap-divider-color"] = tokens.border["divider-color"];
+  }
   push(out, "--ap-", tokens.typography);
   push(out, "--ap-", tokens.motion);
   push(out, "--ap-", tokens.components);

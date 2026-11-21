@@ -291,6 +291,124 @@
   --ap-hover-lift: -2px;
 }
 
+/* ===========================================================================
+   ASTRYX ENTERPRISE THEME (Meta Astryx-inspired tactile micro-interactions)
+   ---------------------------------------------------------------------------
+   Active exclusively when <html data-theme="astryx">.
+   Classic Monochrome (<html data-theme="classic"> or without attribute)
+   remains completely untouched and byte-identical.
+   =========================================================================== */
+[data-theme="astryx"] {
+  /* Strict 0px geometric lock across all primitives */
+  --radius: 0px !important;
+  --ap-radius-none: 0px !important;
+  --ap-radius-xs: 0px !important;
+  --ap-radius-sm: 0px !important;
+  --ap-radius-md: 0px !important;
+  --ap-radius-lg: 0px !important;
+  --ap-radius-xl: 0px !important;
+  --ap-radius-pill: 0px !important;
+  --ap-radius-ui-sm: 0px !important;
+  --ap-radius-ui-md: 0px !important;
+  --ap-radius-ui-lg: 0px !important;
+  --ap-radius-ui-xl: 0px !important;
+  --ap-radius-ui-2xl: 0px !important;
+  --ap-card-radius: 0px !important;
+  --ap-button-radius: 0px !important;
+  --ap-input-radius: 0px !important;
+  --ap-badge-radius: 0px !important;
+  --ap-modal-radius: 0px !important;
+  --ap-product-card-radius: 0px !important;
+}
+
+/* 1. Tactile Button & Link Feedback */
+[data-theme="astryx"] button,
+[data-theme="astryx"] [role="button"],
+[data-theme="astryx"] a[class*="btn"] {
+  border-radius: 0px !important;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 150ms ease-out,
+              border-color 150ms ease-out,
+              box-shadow 150ms ease-out;
+}
+
+[data-theme="astryx"] button:active:not(:disabled),
+[data-theme="astryx"] [role="button"]:active:not([aria-disabled="true"]),
+[data-theme="astryx"] a[class*="btn"]:active {
+  transform: scale(0.98);
+}
+
+/* Double-ring focus state: square 0px accessibility outline */
+[data-theme="astryx"] :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #09090b !important;
+  outline-offset: 2px !important;
+  border-radius: 0px !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #09090b !important;
+}
+
+/* 2. Surface Rhythm & Scrim: Sticky navigation with backdrop scrim blur */
+[data-theme="astryx"] header.sticky,
+[data-theme="astryx"] header[class*="sticky"] {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-bottom: 1px solid #e4e4e7 !important;
+}
+
+/* Zero-shift skeleton blocks with smooth pulse animation and strict 0px geometry */
+[data-theme="astryx"] .skeleton-shimmer,
+[data-theme="astryx"] [class*="skeleton"] {
+  border-radius: 0px !important;
+  background-color: #f4f4f5 !important;
+  animation: astryx-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+}
+
+@keyframes astryx-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* 3. High-Density Product & Table Polish */
+[data-theme="astryx"] .group:hover .relative.overflow-hidden {
+  box-shadow: 0 0 0 1px #09090b;
+}
+
+[data-theme="astryx"] .tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* High-density admin tables */
+[data-theme="astryx"] thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: #f4f4f5 !important;
+}
+
+[data-theme="astryx"] th {
+  border-radius: 0px !important;
+  font-size: 0.6875rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  font-weight: 600 !important;
+  color: #71717a !important;
+  border-bottom: 1px solid #e4e4e7 !important;
+}
+
+[data-theme="astryx"] td {
+  border-radius: 0px !important;
+  border-bottom: 1px solid #f4f4f5;
+}
+
+[data-theme="astryx"] tr[data-state="selected"] {
+  background-color: rgba(9, 9, 11, 0.04) !important;
+}
+
 /* Respect reduced-motion at the token level so every preset inherits it. */
 @media (prefers-reduced-motion: reduce) {
   :root {
