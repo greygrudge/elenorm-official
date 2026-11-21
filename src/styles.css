@@ -292,40 +292,94 @@
 }
 
 /* ===========================================================================
-   ASTRYX ENTERPRISE THEME (Meta Astryx-inspired tactile micro-interactions)
+   ASTRYX ENTERPRISE THEME (Meta Astryx-inspired fluid continuous curvature)
    ---------------------------------------------------------------------------
    Active exclusively when <html data-theme="astryx">.
    Classic Monochrome (<html data-theme="classic"> or without attribute)
-   remains completely untouched and byte-identical.
+   remains completely untouched and byte-identical (strict 0px, Poppins).
    =========================================================================== */
 [data-theme="astryx"] {
-  /* Strict 0px geometric lock across all primitives */
-  --radius: 0px !important;
-  --ap-radius-none: 0px !important;
-  --ap-radius-xs: 0px !important;
-  --ap-radius-sm: 0px !important;
-  --ap-radius-md: 0px !important;
-  --ap-radius-lg: 0px !important;
-  --ap-radius-xl: 0px !important;
-  --ap-radius-pill: 0px !important;
-  --ap-radius-ui-sm: 0px !important;
-  --ap-radius-ui-md: 0px !important;
-  --ap-radius-ui-lg: 0px !important;
-  --ap-radius-ui-xl: 0px !important;
-  --ap-radius-ui-2xl: 0px !important;
-  --ap-card-radius: 0px !important;
-  --ap-button-radius: 0px !important;
-  --ap-input-radius: 0px !important;
-  --ap-badge-radius: 0px !important;
-  --ap-modal-radius: 0px !important;
-  --ap-product-card-radius: 0px !important;
+  /* Continuous curvature scale */
+  --radius: 8px;
+  --ap-radius-none: 0px;
+  --ap-radius-xs: 4px;
+  --ap-radius-sm: 6px;
+  --ap-radius-md: 8px;
+  --ap-radius-lg: 12px;
+  --ap-radius-xl: 16px;
+  --ap-radius-pill: 9999px;
+  --ap-radius-ui-sm: 6px;
+  --ap-radius-ui-md: 8px;
+  --ap-radius-ui-lg: 12px;
+  --ap-radius-ui-xl: 16px;
+  --ap-radius-ui-2xl: 16px;
+  --ap-card-radius: 12px;
+  --ap-button-radius: 8px;
+  --ap-input-radius: 8px;
+  --ap-badge-radius: 9999px;
+  --ap-modal-radius: 16px;
+  --ap-product-card-radius: 12px;
+
+  /* Ambient elevation ramp */
+  --ap-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  --ap-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+  --ap-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.04);
+  --ap-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.04);
+  --ap-shadow-overlay: 0 20px 25px -5px rgb(0 0 0 / 0.12), 0 8px 10px -6px rgb(0 0 0 / 0.06);
+  --ap-card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 10px 25px -5px rgb(0 0 0 / 0.04);
+
+  /* Typography roles */
+  --ap-font-display: "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --ap-font-body: "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --ap-font-ui: "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --ap-display-weight: 600;
+  --ap-display-tracking: -0.025em;
+  --ap-body-weight: 400;
+  --ap-body-tracking: -0.015em;
+  --ap-body-leading: 1.6;
+
+  /* Motion physics */
+  --ap-duration-fast: 100ms;
+  --ap-duration-base: 150ms;
+  --ap-duration-slow: 250ms;
+  --ap-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ap-hover-lift: -2px;
+  --ap-image-zoom: 1.04;
 }
 
-/* 1. Tactile Button & Link Feedback */
+/* Dark mode ground & obsidian surface layering */
+[data-theme="astryx"].dark,
+.dark[data-theme="astryx"],
+[data-theme="astryx"] .dark {
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --card: #121215;
+  --card-foreground: #f4f4f5;
+  --popover: #121215;
+  --popover-foreground: #f4f4f5;
+  --primary: #f4f4f5;
+  --primary-foreground: #09090b;
+  --secondary: #18181b;
+  --secondary-foreground: #f4f4f5;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #18181b;
+  --accent-foreground: #f4f4f5;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #f4f4f5;
+  --ap-border-color: #27272a;
+  --ap-border-strong: #f4f4f5;
+  --ap-divider-color: #27272a;
+  --ap-table-header-bg: #18181b;
+  --ap-table-row-hover: rgba(255, 255, 255, 0.04);
+}
+
+/* 1. Kinetic Micro-Interactions & Form Controls */
 [data-theme="astryx"] button,
 [data-theme="astryx"] [role="button"],
 [data-theme="astryx"] a[class*="btn"] {
-  border-radius: 0px !important;
+  border-radius: var(--ap-button-radius, 8px) !important;
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
               background-color 150ms ease-out,
               border-color 150ms ease-out,
@@ -335,31 +389,41 @@
 [data-theme="astryx"] button:active:not(:disabled),
 [data-theme="astryx"] [role="button"]:active:not([aria-disabled="true"]),
 [data-theme="astryx"] a[class*="btn"]:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
-/* Double-ring focus state: square 0px accessibility outline */
+[data-theme="astryx"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="astryx"] select,
+[data-theme="astryx"] textarea {
+  border-radius: var(--ap-input-radius, 8px) !important;
+}
+
+[data-theme="astryx"] input[type="checkbox"] {
+  border-radius: var(--ap-radius-sm, 6px) !important;
+}
+
+/* Focus Outlines: Astryx 2px accessible focus ring with titanium/indigo aura */
 [data-theme="astryx"] :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #09090b !important;
+  outline: 2px solid var(--ring, #09090b) !important;
   outline-offset: 2px !important;
-  border-radius: 0px !important;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #09090b !important;
+  border-radius: var(--radius-sm, 6px) !important;
+  box-shadow: 0 0 0 2px var(--background, #ffffff), 0 0 0 4px var(--ring, #09090b), 0 0 14px 0 rgba(99, 102, 241, 0.25) !important;
 }
 
-/* 2. Surface Rhythm & Scrim: Sticky navigation with backdrop scrim blur */
+/* 2. Glassmorphism Navigation Scrim & Structural Rhythm */
 [data-theme="astryx"] header.sticky,
 [data-theme="astryx"] header[class*="sticky"] {
-  background-color: rgba(255, 255, 255, 0.85) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  border-bottom: 1px solid #e4e4e7 !important;
+  background-color: color-mix(in srgb, var(--background) 80%, transparent) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent) !important;
 }
 
-/* Zero-shift skeleton blocks with smooth pulse animation and strict 0px geometry */
+/* Zero-shift skeleton blocks with smooth pulse animation */
 [data-theme="astryx"] .skeleton-shimmer,
 [data-theme="astryx"] [class*="skeleton"] {
-  border-radius: 0px !important;
-  background-color: #f4f4f5 !important;
+  border-radius: var(--radius-sm, 6px) !important;
+  background-color: var(--muted, #f4f4f5) !important;
   animation: astryx-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
 }
 
@@ -368,13 +432,22 @@
     opacity: 1;
   }
   50% {
-    opacity: 0.4;
+    opacity: 0.45;
   }
 }
 
-/* 3. High-Density Product & Table Polish */
+/* 3. High-Density Product Card Polish & Commerce Data */
+[data-theme="astryx"] .group:has(.relative.overflow-hidden),
+[data-theme="astryx"] .group .relative.overflow-hidden {
+  border-radius: var(--ap-product-card-radius, 12px) !important;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 200ms ease-out;
+}
+
 [data-theme="astryx"] .group:hover .relative.overflow-hidden {
-  box-shadow: 0 0 0 1px #09090b;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
 }
 
 [data-theme="astryx"] .tabular-nums {
@@ -382,12 +455,37 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* High-density admin tables */
+/* 4. Semantic Pill Badges */
+[data-theme="astryx"] .badge-success,
+[data-theme="astryx"] [data-badge="success"] {
+  background-color: rgb(16 185 129 / 0.1) !important;
+  color: rgb(5 150 105) !important;
+  border: 1px solid rgb(16 185 129 / 0.2) !important;
+  border-radius: 9999px !important;
+}
+
+[data-theme="astryx"] .badge-warning,
+[data-theme="astryx"] [data-badge="warning"] {
+  background-color: rgb(245 158 11 / 0.1) !important;
+  color: rgb(217 119 6) !important;
+  border: 1px solid rgb(245 158 11 / 0.2) !important;
+  border-radius: 9999px !important;
+}
+
+[data-theme="astryx"] .badge-info,
+[data-theme="astryx"] [data-badge="info"] {
+  background-color: rgb(14 165 233 / 0.1) !important;
+  color: rgb(2 132 199) !important;
+  border: 1px solid rgb(14 165 233 / 0.2) !important;
+  border-radius: 9999px !important;
+}
+
+/* 5. High-Density Admin Tables */
 [data-theme="astryx"] thead {
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: #f4f4f5 !important;
+  background-color: var(--ap-table-header-bg, #f4f4f5) !important;
 }
 
 [data-theme="astryx"] th {
@@ -396,13 +494,12 @@
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
   font-weight: 600 !important;
-  color: #71717a !important;
-  border-bottom: 1px solid #e4e4e7 !important;
+  color: var(--muted-foreground, #71717a) !important;
+  border-bottom: 1px solid var(--border, #e4e4e7) !important;
 }
 
 [data-theme="astryx"] td {
-  border-radius: 0px !important;
-  border-bottom: 1px solid #f4f4f5;
+  border-bottom: 1px solid color-mix(in srgb, var(--border, #e4e4e7) 50%, transparent);
 }
 
 [data-theme="astryx"] tr[data-state="selected"] {
