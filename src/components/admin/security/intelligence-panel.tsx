@@ -25,6 +25,9 @@ import {
   secIntelIpIntelligence,
   secIntelGlobalSearch,
   secIntelOrderVerification,
+  adminListBlockedIps,
+  adminBlockIp,
+  adminUnblockIp,
 } from "@/lib/security-intelligence.functions";
 
 const searchSchema = z.object({
@@ -108,6 +111,30 @@ export function IntelligencePanel() {
   const searchFn = useServerFn(secIntelGlobalSearch);
   const [q, setQ] = useState(params.q ?? "");
   const searchMut = useMutation({ mutationFn: (v: string) => searchFn({ data: { q: v } }) });
+
+  // ── Blocked IPs ───────────────────────────────────────────────────────
+  const listBlockedFn = useServerFn(adminListBlockedIps);
+  const blockFn = useServerFn(adminBlockIp);
+  const unblockFn = useServerFn(adminUnblockIp);
+  const blockedQ = useQuery({
+    queryKey: ["admin-blocked-ips"],
+    queryFn: () => listBlockedFn(),
+  });
+  const [blockIpInput, setBlockIpInput] = useState("");
+  const [blockReasonInput, setBlockReasonInput] = useState("");
+  const blockMut = useMutation({
+    mutationFn: (data: { ip_address: string; reason: string; risk_score?: number }) =>
+      blockFn({ data }),
+    onSuccess: () => {
+      blockedQ.refetch();
+      setBlockIpInput("");
+      setBlockReasonInput("");
+    },
+  });
+  const unblockMut = useMutation({
+    mutationFn: (id: string) => unblockFn({ data: { id } }),
+    onSuccess: () => blockedQ.refetch(),
+  });
 
   const loadIp = (v: string) => {
     setIp(v);
@@ -507,9 +534,119 @@ export function IntelligencePanel() {
                     ))
                   )}
                 </ul>
+                <div className="mt-3 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBlockIpInput(ip);
+                      setBlockReasonInput("Suspicious traffic / manual admin block");
+                    }}
+                    className="border border-destructive px-3 py-1 text-xs text-destructive hover:bg-destructive hover:text-destructive-foreground uppercase tracking-wider font-semibold"
+                  >
+                    Block This IP
+                  </button>
+                </div>
               </div>
             </div>
           )}
+        </Card>
+      </div>
+
+      {/* Firewall & Blocked IPs */}
+      <div className="mt-6">
+        <Card title={`Active IP Blocklist (${(blockedQ.data ?? []).filter((b: any) => b.is_active).length})`}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (blockIpInput.trim() && blockReasonInput.trim()) {
+                blockMut.mutate({
+                  ip_address: blockIpInput.trim(),
+                  reason: blockReasonInput.trim(),
+                });
+              }
+            }}
+            className="flex flex-col sm:flex-row gap-2"
+          >
+            <input
+              value={blockIpInput}
+              onChange={(e) => setBlockIpInput(e.target.value)}
+              placeholder="IP address (e.g. 192.168.1.1)"
+              required
+              className="flex-1 border border-border bg-background px-3 py-2 text-xs outline-none focus:border-foreground font-mono"
+            />
+            <input
+              value={blockReasonInput}
+              onChange={(e) => setBlockReasonInput(e.target.value)}
+              placeholder="Reason (e.g. Brute-force login attempts)"
+              required
+              className="flex-1 border border-border bg-background px-3 py-2 text-xs outline-none focus:border-foreground"
+            />
+            <button
+              type="submit"
+              disabled={blockMut.isPending}
+              className="border border-destructive bg-destructive px-4 py-2 text-xs font-semibold uppercase tracking-wider text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
+            >
+              {blockMut.isPending ? "Blocking…" : "Add to Blocklist"}
+            </button>
+          </form>
+
+          <div className="mt-4 overflow-x-auto border border-border">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-border bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground font-mono">
+                <tr>
+                  <th className="px-3 py-2">IP Address</th>
+                  <th className="px-3 py-2">Reason</th>
+                  <th className="px-3 py-2">Risk Score</th>
+                  <th className="px-3 py-2">Blocked At</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border font-mono text-[11px]">
+                {(blockedQ.data ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground font-sans text-xs">
+                      No blocked IP addresses currently recorded.
+                    </td>
+                  </tr>
+                ) : (
+                  (blockedQ.data ?? []).map((b: any) => (
+                    <tr key={b.id} className="hover:bg-muted/20">
+                      <td className="px-3 py-2 font-bold text-foreground">{b.ip_address}</td>
+                      <td className="px-3 py-2 text-muted-foreground font-sans">{b.reason}</td>
+                      <td className="px-3 py-2 text-destructive font-bold">{b.risk_score}</td>
+                      <td className="px-3 py-2 text-muted-foreground font-sans">
+                        {new Date(b.created_at).toLocaleString()}
+                      </td>
+                      <td className="px-3 py-2 font-sans">
+                        {b.is_active ? (
+                          <span className="bg-destructive/10 text-destructive border border-destructive/20 px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                            Blocked
+                          </span>
+                        ) : (
+                          <span className="bg-muted text-muted-foreground px-1.5 py-0.5 text-[10px] uppercase">
+                            Unblocked
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right font-sans">
+                        {b.is_active && (
+                          <button
+                            type="button"
+                            disabled={unblockMut.isPending}
+                            onClick={() => unblockMut.mutate(b.id)}
+                            className="text-xs text-foreground underline hover:text-destructive"
+                          >
+                            Unblock
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </Card>
       </div>
 

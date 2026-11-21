@@ -19,6 +19,8 @@ import {
   adminUpdatePwaSettings,
   adminPublishPwa,
   adminVerifyPwaManifest,
+  adminBroadcastPushNotification,
+  adminBumpPwaCacheVersion,
   type PwaSettingsInput,
 } from "@/lib/pwa.functions";
 
@@ -103,6 +105,8 @@ function PwaAdminPage() {
   const saveFn = useServerFn(adminUpdatePwaSettings);
   const publishFn = useServerFn(adminPublishPwa);
   const verifyFn = useServerFn(adminVerifyPwaManifest);
+  const broadcastPushFn = useServerFn(adminBroadcastPushNotification);
+  const bumpCacheVersionFn = useServerFn(adminBumpPwaCacheVersion);
 
   const q = useQuery({
     queryKey: ["admin-pwa-settings"],
@@ -114,6 +118,12 @@ function PwaAdminPage() {
   const [verifying, setVerifying] = useState(false);
   const [report, setReport] = useState<any>(null);
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
+  const [bumpingVersion, setBumpingVersion] = useState(false);
+  const [broadcasting, setBroadcasting] = useState(false);
+  const [pushTitle, setPushTitle] = useState("");
+  const [pushBody, setPushBody] = useState("");
+  const [pushUrl, setPushUrl] = useState("/");
+  const [pushTarget, setPushTarget] = useState<"all" | "customers" | "admins">("all");
 
   useEffect(() => {
     if (!q.data) return;
@@ -201,6 +211,49 @@ function PwaAdminPage() {
       toast.success("Cached PWA assets cleared");
     } catch (e: any) {
       toast.error(e?.message ?? "Failed to clear cache");
+    }
+  }
+
+  async function handleBumpCacheVersion() {
+    setBumpingVersion(true);
+    try {
+      const res = await bumpCacheVersionFn();
+      toast.success(`Service worker cache version bumped to ${res.version}`);
+      await qc.invalidateQueries({ queryKey: ["admin-pwa-settings"] });
+      await qc.invalidateQueries({ queryKey: ["pwa-settings"] });
+      if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "ELENORM_PWA_REFRESH" });
+      }
+    } catch (e: any) {
+      toast.error(e?.message ?? "Failed to bump cache version");
+    } finally {
+      setBumpingVersion(false);
+    }
+  }
+
+  async function handleBroadcastPush(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pushTitle.trim() || !pushBody.trim()) {
+      toast.error("Please enter both title and body");
+      return;
+    }
+    setBroadcasting(true);
+    try {
+      const res = await broadcastPushFn({
+        data: {
+          title: pushTitle.trim(),
+          body: pushBody.trim(),
+          url: pushUrl.trim() || "/",
+          target: pushTarget,
+        },
+      });
+      toast.success(`Push notification sent to ${res.sent} devices (${res.failed} failed, ${res.total} total)`);
+      setPushTitle("");
+      setPushBody("");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Failed to broadcast push notification");
+    } finally {
+      setBroadcasting(false);
     }
   }
 
@@ -671,6 +724,14 @@ function PwaAdminPage() {
             <button type="button" onClick={clearCache} className="btn-elenorm-outline">
               Clear cached PWA assets
             </button>
+            <button
+              type="button"
+              onClick={handleBumpCacheVersion}
+              className="btn-elenorm-outline"
+              disabled={bumpingVersion}
+            >
+              {bumpingVersion ? "Bumping version…" : "Bump cache version"}
+            </button>
             {publishedAt && (
               <span className="text-xs text-muted-foreground">
                 Last published {new Date(publishedAt).toLocaleString()}
@@ -686,6 +747,74 @@ function PwaAdminPage() {
             changes.
           </div>
           {report && <VerificationReport report={report} />}
+        </AdminSection>
+
+        {/* ------- Web Push Notification Broadcast Console ------- */}
+        <AdminSection
+          title="Web Push Notification Broadcast Console"
+          description="Broadcast real-time web push notifications to subscribed customers and staff admin devices using the Web Push Protocol."
+        >
+          <form onSubmit={handleBroadcastPush} className="grid max-w-2xl gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Recipient Audience">
+                <select
+                  className="admin-input"
+                  value={pushTarget}
+                  onChange={(e) => setPushTarget(e.target.value as any)}
+                  disabled={broadcasting}
+                >
+                  <option value="all">All Subscribers (Customers & Staff)</option>
+                  <option value="customers">Customers Only</option>
+                  <option value="admins">Staff Admins Only</option>
+                </select>
+              </Field>
+              <Field label="Target Click URL">
+                <input
+                  className="admin-input"
+                  value={pushUrl}
+                  onChange={(e) => setPushUrl(e.target.value)}
+                  placeholder="/"
+                  disabled={broadcasting}
+                />
+              </Field>
+            </div>
+            <Field label="Notification Title">
+              <input
+                className="admin-input"
+                value={pushTitle}
+                onChange={(e) => setPushTitle(e.target.value)}
+                placeholder="e.g. New Seasonal Drop Available"
+                required
+                disabled={broadcasting}
+              />
+            </Field>
+            <Field label="Message Body">
+              <textarea
+                className="admin-input min-h-[80px]"
+                value={pushBody}
+                onChange={(e) => setPushBody(e.target.value)}
+                placeholder="e.g. Explore our latest minimalist drop online now. Limited quantities."
+                required
+                disabled={broadcasting}
+              />
+            </Field>
+            <div>
+              <button
+                type="submit"
+                className="btn-elenorm inline-flex items-center gap-2"
+                disabled={broadcasting}
+              >
+                {broadcasting ? (
+                  <>
+                    <span className="inline-block h-3 w-3 animate-spin border-2 border-white border-t-transparent" />
+                    Broadcasting Push Notification…
+                  </>
+                ) : (
+                  "Send Push Broadcast"
+                )}
+              </button>
+            </div>
+          </form>
         </AdminSection>
       </div>
     </AdminShell>

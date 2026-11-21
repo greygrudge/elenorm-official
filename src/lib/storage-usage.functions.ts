@@ -24,6 +24,24 @@ function topFolder(key: string): string {
   return slash === -1 ? "(root)" : key.slice(0, slash);
 }
 
+function mimeOfKey(key: string): string {
+  const ext = (key.split(".").pop() || "").toLowerCase();
+  switch (ext) {
+    case "webp": return "image/webp";
+    case "jpg":
+    case "jpeg": return "image/jpeg";
+    case "png": return "image/png";
+    case "svg": return "image/svg+xml";
+    case "avif": return "image/avif";
+    case "gif": return "image/gif";
+    case "mp4": return "video/mp4";
+    case "webm": return "video/webm";
+    case "pdf": return "application/pdf";
+    case "json": return "application/json";
+    default: return `application/octet-stream (.${ext})`;
+  }
+}
+
 /** Coarse asset class used by the Storage overview breakdown. */
 function classify(key: string): string {
   const ext = (key.split(".").pop() || "").toLowerCase();
@@ -53,6 +71,7 @@ export const getStorageUsage = createServerFn({ method: "GET" })
 
     const folders = new Map<string, { files: number; bytes: number }>();
     const types = new Map<string, { files: number; bytes: number }>();
+    const mimes = new Map<string, { files: number; bytes: number }>();
     const largest: { key: string; size: number; lastModified?: string }[] = [];
     let totalBytes = 0;
     let totalFiles = 0;
@@ -82,6 +101,12 @@ export const getStorageUsage = createServerFn({ method: "GET" })
           t.files += 1;
           t.bytes += size;
           types.set(cls, t);
+
+          const mime = mimeOfKey(obj.key);
+          const m = mimes.get(mime) ?? { files: 0, bytes: 0 };
+          m.files += 1;
+          m.bytes += size;
+          mimes.set(mime, m);
 
           const ts = obj.lastModified ? Date.parse(obj.lastModified) : 0;
           if (ts) {
@@ -135,6 +160,9 @@ export const getStorageUsage = createServerFn({ method: "GET" })
         .sort((a, b) => b.bytes - a.bytes),
       types: Array.from(types.entries())
         .map(([name, v]) => ({ name, files: v.files, bytes: v.bytes }))
+        .sort((a, b) => b.bytes - a.bytes),
+      mimeDistribution: Array.from(mimes.entries())
+        .map(([mime, v]) => ({ mime, files: v.files, bytes: v.bytes }))
         .sort((a, b) => b.bytes - a.bytes),
       largest,
       growth: { bytes7d, files7d, bytes30d, files30d, daysToQuota },

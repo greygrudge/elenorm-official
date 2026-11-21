@@ -1,7 +1,7 @@
 type Json = string | number | boolean | null | { [k: string]: Json } | Json[];
 /**
- * Phase 3 — Security Intelligence server functions.
- * Thin wrappers around staff-gated SQL RPCs (SECURITY DEFINER + is_staff check).
+ * Security Intelligence server functions — enterprise threat analytics,
+ * global risk search, customer and order risk scoring, and IP blocklist CRUD.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -9,6 +9,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 async function assertStaff(ctx: { supabase: any; userId: string }) {
   const { data } = await ctx.supabase.rpc("is_staff" as any, { _user_id: ctx.userId });
+  if (!data) throw new Response("Forbidden", { status: 403 });
+}
+
+async function assertAdmin(ctx: { supabase: any; userId: string }) {
+  const { data } = await ctx.supabase.rpc("has_role" as any, { _user_id: ctx.userId, _role: "admin" });
   if (!data) throw new Response("Forbidden", { status: 403 });
 }
 
@@ -154,4 +159,104 @@ export const secIntelGlobalSearch = createServerFn({ method: "POST" })
         last_seen: string | null;
       }>;
     };
+  });
+
+// ---------- Blocked IPs Enforcement & Management ----------
+
+export const adminListBlockedIps = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data, error } = await supabaseAdmin
+      .from("blocked_ips")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const adminBlockIp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        ip_address: z.string().min(1).max(80),
+        reason: z.string().min(2).max(500),
+        risk_score: z.number().int().min(0).max(100).default(80),
+        threat_type: z.string().default("malicious_traffic"),
+        blocked_days: z.number().int().min(1).max(365).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const blockedUntil = data.blocked_days
+      ? new Date(Date.now() + data.blocked_days * 24 * 3600 * 1000).toISOString()
+      : null;
+
+    const { data: record, error } = await supabaseAdmin
+      .from("blocked_ips")
+      .upsert({
+        ip_address: data.ip_address.trim(),
+        reason: data.reason.trim(),
+        risk_score: data.risk_score,
+        threat_type: data.threat_type,
+        blocked_by: (context as any).userId,
+        blocked_until: blockedUntil,
+        is_active: true,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "ip_address" })
+      .select("*")
+      .single();
+
+    if (error) throw new Error(error.message);
+
+    try {
+      const { logAdminActivity } = await import("./admin-log.server");
+      await logAdminActivity({
+        user_id: (context as any).userId,
+        action: "security.block_ip",
+        entity: "blocked_ips",
+        entity_id: record.id,
+        meta: { ip: data.ip_address, reason: data.reason },
+      });
+    } catch {
+      // ignore
+    }
+
+    return { success: true, record };
+  });
+
+export const adminUnblockIp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { error } = await supabaseAdmin
+      .from("blocked_ips")
+      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .eq("id", data.id);
+
+    if (error) throw new Error(error.message);
+
+    try {
+      const { logAdminActivity } = await import("./admin-log.server");
+      await logAdminActivity({
+        user_id: (context as any).userId,
+        action: "security.unblock_ip",
+        entity: "blocked_ips",
+        entity_id: data.id,
+      });
+    } catch {
+      // ignore
+    }
+
+    return { success: true };
   });

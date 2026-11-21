@@ -31,6 +31,7 @@ function classifyLatency(status: CheckStatus, ms: number, degradedMs = 1500, dow
 function baseUrl(): string {
   const env = process.env.PUBLIC_SITE_URL || process.env.SITE_URL;
   if (env) return env.replace(/\/$/, "");
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   const port = process.env.PORT || "3000";
   return `http://localhost:${port}`;
 }

@@ -646,3 +646,171 @@ export const adminGetPwaAnalytics = createServerFn({ method: "GET" })
     };
   });
 
+// ── Web Push Broadcast Engine ───────────────────────────────────────────────
+
+const broadcastSchema = z.object({
+  title: z.string().min(1).max(80),
+  body: z.string().min(1).max(250),
+  url: z.string().max(300).optional(),
+  target: z.enum(["all", "customers", "admins"]).default("all"),
+});
+
+export const adminBroadcastPushNotification = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => broadcastSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: isStaffUser } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
+    if (!isStaffUser) throw new Error("Forbidden");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getApiKey } = await import("./api-keys.server");
+    const { normalizeVapidPrivateKey } = await import("./push.server");
+    const { buildPushPayload } = await import("@block65/webcrypto-web-push");
+    const { fetchWithTimeout } = await import("./http.server");
+
+    const pub = await getApiKey("VAPID_PUBLIC_KEY");
+    const priv = normalizeVapidPrivateKey(await getApiKey("VAPID_PRIVATE_KEY"));
+    const subject = (await getApiKey("VAPID_SUBJECT")) ?? "mailto:hello@elenormbd.shop";
+
+    if (!pub || !priv) {
+      throw new Error("VAPID keys are not configured in api_keys or environment.");
+    }
+
+    const vapid = { subject, publicKey: pub, privateKey: priv };
+    const subscriptions: Array<{ endpoint: string; p256dh: string; auth: string }> = [];
+
+    if (data.target === "all" || data.target === "customers") {
+      const { data: custSubs } = await supabaseAdmin
+        .from("customer_push_subscriptions")
+        .select("endpoint, p256dh, auth")
+        .limit(1000);
+      if (custSubs) subscriptions.push(...(custSubs as any[]));
+    }
+
+    if (data.target === "all" || data.target === "admins") {
+      const { data: adminSubs } = await supabaseAdmin
+        .from("admin_push_subscriptions")
+        .select("endpoint, p256dh, auth")
+        .limit(200);
+      if (adminSubs) subscriptions.push(...(adminSubs as any[]));
+    }
+
+    let sent = 0;
+    let failed = 0;
+
+    const payload = JSON.stringify({
+      title: data.title,
+      body: data.body,
+      url: data.url || "/",
+      icon: "/pwa/icon-192.png",
+      badge: "/pwa/badge.png",
+    });
+
+    for (const sub of subscriptions) {
+      try {
+        const pushSub = {
+          endpoint: sub.endpoint,
+          keys: { p256dh: sub.p256dh, auth: sub.auth },
+          expirationTime: null,
+        };
+        const built = await buildPushPayload(
+          { data: payload, options: { ttl: 60 } },
+          pushSub,
+          vapid,
+        );
+        const res = await fetchWithTimeout(
+          sub.endpoint,
+          {
+            method: built.method,
+            headers: built.headers as any,
+            body: built.body as BodyInit,
+          },
+          8000,
+          "pwa.broadcast_push",
+        );
+        if (res.ok || res.status === 201) {
+          sent++;
+        } else {
+          failed++;
+        }
+      } catch {
+        failed++;
+      }
+    }
+
+    await supabaseAdmin.from("pwa_push_events").insert({
+      event: "sent",
+      meta: {
+        title: data.title,
+        body: data.body,
+        target: data.target,
+        sent,
+        failed,
+        total: subscriptions.length,
+      },
+    });
+
+    try {
+      const { logAdminActivity } = await import("@/lib/admin-log.server");
+      await logAdminActivity({
+        user_id: context.userId,
+        action: "pwa.push_broadcast",
+        entity: "pwa_push_events",
+        meta: { title: data.title, target: data.target, sent, failed },
+      });
+    } catch {}
+
+    return { sent, failed, total: subscriptions.length };
+  });
+
+export const adminBumpPwaCacheVersion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: ok } = await context.supabase.rpc("has_area_access", {
+      _user_id: context.userId,
+      _area: "settings",
+      _mode: "write",
+    });
+    if (!ok) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: current } = await supabaseAdmin
+      .from("pwa_settings")
+      .select("version")
+      .eq("id", "singleton")
+      .maybeSingle();
+
+    const currentVer = current?.version || "1.0.0";
+    const parts = currentVer.split(".");
+    let nextVer = "";
+    if (parts.length >= 3 && !isNaN(Number(parts[2]))) {
+      nextVer = `${parts[0]}.${parts[1]}.${Number(parts[2]) + 1}`;
+    } else {
+      nextVer = `${currentVer}.${Date.now().toString().slice(-4)}`;
+    }
+
+    const { error } = await supabaseAdmin
+      .from("pwa_settings")
+      .update({
+        version: nextVer,
+        last_published_at: new Date().toISOString(),
+        updated_by: context.userId,
+      })
+      .eq("id", "singleton");
+
+    if (error) throw new Error(error.message);
+
+    try {
+      const { logAdminActivity } = await import("@/lib/admin-log.server");
+      await logAdminActivity({
+        user_id: context.userId,
+        action: "pwa.cache_version_bump",
+        entity: "pwa_settings",
+        entity_id: "singleton",
+        meta: { previous: currentVer, next: nextVer },
+      });
+    } catch {}
+
+    return { success: true, version: nextVer };
+  });
+

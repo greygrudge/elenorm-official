@@ -16,6 +16,8 @@ import { useAdminCaps } from "@/hooks/use-admin-caps";
 import {
   listErrorEvents,
   resolveErrorEvent,
+  batchResolveIncident,
+  assignIncidentStaff,
   errorEventStats,
   analyzeErrorIncident,
   type ErrorEvent,
@@ -139,6 +141,7 @@ function ErrorsPage() {
   const caps = useAdminCaps();
   const list = useServerFn(listErrorEvents);
   const resolve = useServerFn(resolveErrorEvent);
+  const batchResolve = useServerFn(batchResolveIncident);
   const stats = useServerFn(errorEventStats);
   const qc = useQueryClient();
 
@@ -194,15 +197,33 @@ function ErrorsPage() {
 
   async function markResolved(inc: Incident, resolved: boolean) {
     try {
-      const targets = resolved
-        ? inc.events.filter((e) => !e.resolved)
-        : inc.events.filter((e) => e.resolved);
-      await Promise.all(targets.map((ev) => resolve({ data: { id: ev.id, resolved } })));
+      await batchResolve({
+        data: {
+          fingerprint: inc.fingerprint,
+          status: resolved ? "resolved" : "unresolved",
+        },
+      });
       toast.success(resolved ? "Incident resolved" : "Incident reopened");
       qc.invalidateQueries({ queryKey: ["error-events"] });
       qc.invalidateQueries({ queryKey: ["error-events-stats"] });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to update incident");
+    }
+  }
+
+  async function markIgnored(inc: Incident) {
+    try {
+      await batchResolve({
+        data: {
+          fingerprint: inc.fingerprint,
+          status: "ignored",
+        },
+      });
+      toast.success("Incident ignored");
+      qc.invalidateQueries({ queryKey: ["error-events"] });
+      qc.invalidateQueries({ queryKey: ["error-events-stats"] });
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to ignore incident");
     }
   }
 
@@ -440,6 +461,15 @@ function ErrorsPage() {
                     >
                       {inc.hasUnresolved ? "Resolve" : "Reopen"}
                     </button>
+                    {inc.hasUnresolved && (
+                      <button
+                        type="button"
+                        onClick={() => markIgnored(inc)}
+                        className="border border-border px-3 py-1 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:bg-neutral-50 hover:text-foreground"
+                      >
+                        Ignore
+                      </button>
+                    )}
                   </div>
                 </div>
                 {open && (

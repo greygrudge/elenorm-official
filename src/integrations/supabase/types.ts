@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
@@ -265,7 +265,7 @@ export type Database = {
           feature_routes: Json
           id: string
           logging_enabled: boolean
-          lovable_monthly_cap?: number
+          lovable_monthly_cap: number
           max_tokens: number
           rate_limit_per_minute: number
           temperature: number
@@ -700,6 +700,48 @@ export type Database = {
           restore_ok?: boolean | null
           size_bytes?: number | null
           status?: string
+        }
+        Relationships: []
+      }
+      blocked_ips: {
+        Row: {
+          blocked_by: string | null
+          blocked_until: string | null
+          created_at: string
+          id: string
+          ip_address: string
+          is_active: boolean
+          metadata: Json
+          reason: string
+          risk_score: number
+          threat_type: string
+          updated_at: string
+        }
+        Insert: {
+          blocked_by?: string | null
+          blocked_until?: string | null
+          created_at?: string
+          id?: string
+          ip_address: string
+          is_active?: boolean
+          metadata?: Json
+          reason: string
+          risk_score?: number
+          threat_type?: string
+          updated_at?: string
+        }
+        Update: {
+          blocked_by?: string | null
+          blocked_until?: string | null
+          created_at?: string
+          id?: string
+          ip_address?: string
+          is_active?: boolean
+          metadata?: Json
+          reason?: string
+          risk_score?: number
+          threat_type?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1464,6 +1506,54 @@ export type Database = {
         }
         Relationships: []
       }
+      database_backups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          filename: string
+          format: string
+          id: string
+          metadata: Json
+          row_count: number
+          sha256_checksum: string
+          size_bytes: number
+          storage_path: string | null
+          table_count: number
+          tables: string[]
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          filename: string
+          format?: string
+          id?: string
+          metadata?: Json
+          row_count?: number
+          sha256_checksum: string
+          size_bytes?: number
+          storage_path?: string | null
+          table_count?: number
+          tables?: string[]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          filename?: string
+          format?: string
+          id?: string
+          metadata?: Json
+          row_count?: number
+          sha256_checksum?: string
+          size_bytes?: number
+          storage_path?: string | null
+          table_count?: number
+          tables?: string[]
+        }
+        Relationships: []
+      }
       deleted_order_archive: {
         Row: {
           address: string | null
@@ -1847,10 +1937,15 @@ export type Database = {
       }
       error_events: {
         Row: {
+          assigned_to: string | null
           created_at: string
+          fingerprint: string | null
+          first_seen: string
           id: string
+          last_seen: string
           message: string
           meta: Json
+          occurrences: number
           resolved: boolean
           resolved_at: string | null
           resolved_by: string | null
@@ -1858,13 +1953,19 @@ export type Database = {
           severity: string
           source: string
           stack: string | null
+          status: string
           user_id: string | null
         }
         Insert: {
+          assigned_to?: string | null
           created_at?: string
+          fingerprint?: string | null
+          first_seen?: string
           id?: string
+          last_seen?: string
           message: string
           meta?: Json
+          occurrences?: number
           resolved?: boolean
           resolved_at?: string | null
           resolved_by?: string | null
@@ -1872,13 +1973,19 @@ export type Database = {
           severity?: string
           source?: string
           stack?: string | null
+          status?: string
           user_id?: string | null
         }
         Update: {
+          assigned_to?: string | null
           created_at?: string
+          fingerprint?: string | null
+          first_seen?: string
           id?: string
+          last_seen?: string
           message?: string
           meta?: Json
+          occurrences?: number
           resolved?: boolean
           resolved_at?: string | null
           resolved_by?: string | null
@@ -1886,6 +1993,7 @@ export type Database = {
           severity?: string
           source?: string
           stack?: string | null
+          status?: string
           user_id?: string | null
         }
         Relationships: []
@@ -3019,9 +3127,12 @@ export type Database = {
         Row: {
           address: string | null
           area: string | null
+          avatar_url: string | null
           created_at: string
           display_name: string | null
           district: string | null
+          first_name: string | null
+          last_name: string | null
           pathao_area_id: number | null
           pathao_area_name: string | null
           pathao_city_id: number | null
@@ -3037,9 +3148,12 @@ export type Database = {
         Insert: {
           address?: string | null
           area?: string | null
+          avatar_url?: string | null
           created_at?: string
           display_name?: string | null
           district?: string | null
+          first_name?: string | null
+          last_name?: string | null
           pathao_area_id?: number | null
           pathao_area_name?: string | null
           pathao_city_id?: number | null
@@ -3055,9 +3169,12 @@ export type Database = {
         Update: {
           address?: string | null
           area?: string | null
+          avatar_url?: string | null
           created_at?: string
           display_name?: string | null
           district?: string | null
+          first_name?: string | null
+          last_name?: string | null
           pathao_area_id?: number | null
           pathao_area_name?: string | null
           pathao_city_id?: number | null
@@ -4754,6 +4871,7 @@ export type Database = {
         Returns: Json
       }
       generate_unique_username: { Args: { _seed: string }; Returns: string }
+      get_rls_posture: { Args: never; Returns: Json }
       has_area_access: {
         Args: { _area: string; _mode: string; _user_id: string }
         Returns: boolean

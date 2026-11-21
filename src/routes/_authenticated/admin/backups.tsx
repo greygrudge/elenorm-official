@@ -1,5 +1,5 @@
 /**
- * Create and download database backups; restore from a previous snapshot.
+ * Create, download, and manage database backups; automated snapshots & manifests; restore from a previous snapshot.
  *
  * Admin route file. Only staff can reach it (protected by the
  * _authenticated layout at src/routes/_authenticated/route.tsx).
@@ -19,6 +19,11 @@ import {
   Upload,
   AlertTriangle,
   Loader2,
+  Database,
+  CheckCircle2,
+  ShieldCheck,
+  Trash2,
+  RotateCcw,
 } from "lucide-react";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
@@ -30,6 +35,9 @@ import {
   restorePreview,
   restoreApply,
   listBackupTables,
+  createDatabaseSnapshot,
+  listDatabaseSnapshots,
+  deleteDatabaseSnapshot,
 } from "@/lib/backup.functions";
 import { adminListOrders, adminListProducts } from "@/lib/admin.functions";
 import { adminListCustomers } from "@/lib/customers.functions";
@@ -45,7 +53,7 @@ export const Route = createFileRoute("/_authenticated/admin/backups")({
   notFoundComponent: AdminNotFound,
 });
 
-type Tab = "exports" | "export" | "storage" | "migrate" | "restore";
+type Tab = "snapshots" | "exports" | "export" | "storage" | "migrate" | "restore";
 
 async function sha256Hex(input: string): Promise<string> {
   const buf = new TextEncoder().encode(input);
@@ -65,34 +73,42 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 function BackupsPage() {
-  const [tab, setTab] = useState<Tab>("exports");
+  const [tab, setTab] = useState<Tab>("snapshots");
+  const [injectedPayload, setInjectedPayload] = useState<{ payload: string; name: string } | null>(null);
+
+  function handleSelectSnapshotForRestore(payload: string, name: string) {
+    setInjectedPayload({ payload, name });
+    setTab("restore");
+  }
+
   return (
     <AdminShell>
       <div className="p-4 md:p-8 max-w-6xl">
         <AdminPageHeader
           className="mb-6"
-          eyebrow="Operations"
-          title="Backup Center"
-          description="Export, restore, and migrate your entire ELENORM installation."
+          eyebrow="Operations & Reliability"
+          title="Backup & Snapshot Center"
+          description="Automated snapshot manifests, deterministic SHA-256 integrity checks, selective restores, and full-database exports."
         />
 
         <div className="mb-6 flex flex-wrap gap-2 border-b border-border">
           {(
             [
+              ["snapshots", "Database Snapshots"],
               ["exports", "Data Exports"],
               ["export", "Full Backup"],
               ["storage", "Storage & Media"],
-              ["migrate", "Migrate to my Supabase"],
-              ["restore", "Restore"],
+              ["migrate", "Migrate to Supabase"],
+              ["restore", "Restore Engine"],
             ] as const
           ).map(([id, label]) => (
             <button
               key={id}
-              onClick={() => setTab(id)}
-              className={`border-b-2 px-3 py-2 text-xs uppercase tracking-[0.14em] ${
+              onClick={() => setTab(id as Tab)}
+              className={`border-b-2 px-3 py-2 text-xs uppercase tracking-[0.14em] font-medium transition-colors ${
                 tab === id
                   ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               {label}
@@ -100,13 +116,172 @@ function BackupsPage() {
           ))}
         </div>
 
+        {tab === "snapshots" && <SnapshotsTab onSelectForRestore={handleSelectSnapshotForRestore} />}
         {tab === "exports" && <DataExportsTab />}
         {tab === "export" && <ExportTab />}
         {tab === "storage" && <StorageTab />}
         {tab === "migrate" && <MigrateTab />}
-        {tab === "restore" && <RestoreTab />}
+        {tab === "restore" && (
+          <RestoreTab
+            injectedPayload={injectedPayload}
+            onClearInjected={() => setInjectedPayload(null)}
+          />
+        )}
       </div>
     </AdminShell>
+  );
+}
+
+// ============ Snapshots tab (public.database_backups) ============
+
+function SnapshotsTab({
+  onSelectForRestore,
+}: {
+  onSelectForRestore: (payload: string, name: string) => void;
+}) {
+  const runCreate = useServerFn(createDatabaseSnapshot);
+  const runList = useServerFn(listDatabaseSnapshots);
+  const runDelete = useServerFn(deleteDatabaseSnapshot);
+
+  const [snapshots, setSnapshots] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    loadSnapshots();
+  }, []);
+
+  async function loadSnapshots() {
+    setLoading(true);
+    try {
+      const data = await runList();
+      setSnapshots(data ?? []);
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to load database snapshots");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleCreateSnapshot() {
+    setCreating(true);
+    try {
+      const res = await runCreate();
+      toast.success("Snapshot created and recorded in database_backups");
+      downloadBlob(
+        new Blob([res.payload_json], { type: "application/json" }),
+        res.snapshot.filename,
+      );
+      await loadSnapshots();
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to create database snapshot");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm("Are you sure you want to delete this snapshot manifest record?")) return;
+    try {
+      await runDelete({ data: { id } });
+      toast.success("Snapshot record deleted");
+      setSnapshots((prev) => prev.filter((s) => s.id !== id));
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to delete snapshot");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-border bg-card p-5">
+        <div>
+          <div className="flex items-center gap-2">
+            <Database className="h-4 w-4 text-foreground" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+              Automated Snapshots & Manifests
+            </h3>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Snapshot records tracked in <code className="bg-muted px-1">public.database_backups</code> with SHA-256 integrity checksums.
+          </p>
+        </div>
+        <button
+          onClick={handleCreateSnapshot}
+          disabled={creating}
+          className="inline-flex items-center gap-2 border border-foreground bg-foreground px-4 py-2 text-xs font-semibold uppercase tracking-wider text-background hover:bg-foreground/90 disabled:opacity-50"
+        >
+          {creating ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
+          {creating ? "Creating Snapshot…" : "Create Database Snapshot"}
+        </button>
+      </div>
+
+      <div className="border border-border bg-card">
+        <header className="border-b border-border bg-muted/40 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em]">
+          Recorded Snapshots ({snapshots.length})
+        </header>
+
+        {loading ? (
+          <div className="p-8 text-center text-xs text-muted-foreground">
+            <Loader2 size={16} className="mx-auto mb-2 animate-spin" />
+            Loading snapshot history…
+          </div>
+        ) : snapshots.length === 0 ? (
+          <div className="p-8 text-center text-xs text-muted-foreground">
+            No snapshots recorded yet. Click &ldquo;Create Database Snapshot&rdquo; to generate your first manifest.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-border bg-muted/20 text-[10px] uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Filename & Date</th>
+                  <th className="px-4 py-2 font-medium">Tables / Rows</th>
+                  <th className="px-4 py-2 font-medium">Size</th>
+                  <th className="px-4 py-2 font-medium">SHA-256 Checksum</th>
+                  <th className="px-4 py-2 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border font-mono text-[11px]">
+                {snapshots.map((s) => (
+                  <tr key={s.id} className="hover:bg-muted/30">
+                    <td className="px-4 py-2.5">
+                      <div className="font-semibold text-foreground">{s.filename}</div>
+                      <div className="text-[10px] text-muted-foreground font-sans">
+                        {new Date(s.created_at).toLocaleString()}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-muted-foreground font-sans">
+                      <span className="font-semibold text-foreground">{s.table_count}</span> tables &bull;{" "}
+                      <span className="font-semibold text-foreground">{s.row_count}</span> rows
+                    </td>
+                    <td className="px-4 py-2.5 text-muted-foreground font-sans">
+                      {Math.round(s.size_bytes / 1024)} KB
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="truncate inline-block max-w-[140px] text-[10px] text-muted-foreground" title={s.sha256_checksum}>
+                        {s.sha256_checksum}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-sans">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(s.id)}
+                          className="border border-destructive/40 p-1.5 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                          title="Delete snapshot manifest"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -260,7 +435,7 @@ function DataExportsTab() {
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
         Download a single collection as CSV. For a full-database snapshot, use the{" "}
-        <strong>Full Backup</strong> tab.
+        <strong>Full Backup</strong> or <strong>Database Snapshots</strong> tab.
       </p>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {items.map((it) => (
@@ -298,14 +473,14 @@ function ExportTab() {
   async function doJson() {
     setBusy("json");
     try {
-      const { payload_json, stats } = await runJson();
-      setLastStats(stats);
-      setHash(await sha256Hex(payload_json));
+      const res = await runJson();
+      setLastStats(res.stats);
+      setHash(res.sha256_checksum);
       downloadBlob(
-        new Blob([payload_json], { type: "application/json" }),
+        new Blob([res.payload_json], { type: "application/json" }),
         `elenorm-data-${dateStamp()}.json`,
       );
-      toast.success(`Exported ${stats.length} tables`);
+      toast.success(`Exported ${res.stats.length} tables with verified SHA-256`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Export failed");
     } finally {
@@ -316,11 +491,11 @@ function ExportTab() {
   async function doSql() {
     setBusy("sql");
     try {
-      const { sql, stats } = await runSql();
-      setLastStats(stats);
-      setHash(await sha256Hex(sql));
-      downloadBlob(new Blob([sql], { type: "application/sql" }), `elenorm-data-${dateStamp()}.sql`);
-      toast.success(`SQL dump generated (${stats.reduce((s, x) => s + x.rows, 0)} rows)`);
+      const res = await runSql();
+      setLastStats(res.stats);
+      setHash(res.sha256_checksum);
+      downloadBlob(new Blob([res.sql], { type: "application/sql" }), `elenorm-data-${dateStamp()}.sql`);
+      toast.success(`SQL dump generated (${res.stats.reduce((s, x) => s + x.rows, 0)} rows)`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Export failed");
     } finally {
@@ -331,7 +506,7 @@ function ExportTab() {
   async function doZip() {
     setBusy("zip");
     try {
-      const { payload_json, stats } = await runJson();
+      const { payload_json, stats, sha256_checksum } = await runJson();
       const envelope = JSON.parse(payload_json) as {
         exported_at: string;
         data: Record<string, Record<string, unknown>[]>;
@@ -343,16 +518,15 @@ function ExportTab() {
         zip.file(`tables/${table}.csv`, toCsv(rows));
       }
       const totalRows = stats.reduce((s, x) => s + Math.max(0, x.rows), 0);
-      const hashHex = await sha256Hex(payload_json);
       zip.file(
         "README.md",
-        `# ELENORM backup — ${envelope.exported_at}\n\n- ${stats.length} tables\n- ${totalRows} total rows\n- SHA-256 (elenorm-data.json): ${hashHex}\n\nSee docs/BACKUP.md and docs/SELF_HOSTING.md in the repo for restore instructions.\n`,
+        `# ELENORM backup — ${envelope.exported_at}\n\n- ${stats.length} tables\n- ${totalRows} total rows\n- Deterministic SHA-256: ${sha256_checksum}\n\nSee docs/BACKUP.md and docs/SELF_HOSTING.md in the repo for restore instructions.\n`,
       );
       const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
       downloadBlob(blob, `elenorm-backup-${dateStamp()}.zip`);
       setLastStats(stats);
-      setHash(hashHex);
-      toast.success("Backup ZIP ready");
+      setHash(sha256_checksum);
+      toast.success("Backup ZIP ready with integrity manifest");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "ZIP failed");
     } finally {
@@ -366,7 +540,7 @@ function ExportTab() {
         <ExportCard
           icon={<FileJson size={18} />}
           title="Full backup ZIP"
-          desc="Every table as JSON + CSV, plus README with SHA-256. Recommended."
+          desc="Every table as JSON + CSV, plus README with deterministic SHA-256. Recommended."
           disabled={busy !== null}
           onClick={doZip}
           loading={busy === "zip"}
@@ -374,7 +548,7 @@ function ExportTab() {
         <ExportCard
           icon={<FileJson size={18} />}
           title="JSON only"
-          desc="Single .json with every table. Fast, machine-readable."
+          desc="Single .json with every table and integrity checksum. Fast, machine-readable."
           disabled={busy !== null}
           onClick={doJson}
           loading={busy === "json"}
@@ -382,43 +556,44 @@ function ExportTab() {
         <ExportCard
           icon={<FileCode2 size={18} />}
           title="SQL data dump"
-          desc="INSERT statements. Apply with: psql <db-url> < file.sql"
+          desc="INSERT statements with replica role wrapper. Apply with: psql <db-url> < file.sql"
           disabled={busy !== null}
           onClick={doSql}
           loading={busy === "sql"}
         />
       </div>
 
+      {hash && (
+        <div className="flex items-center gap-2 border border-border bg-muted/30 p-3 text-xs font-mono">
+          <ShieldCheck className="h-4 w-4 text-green-600 shrink-0" />
+          <span className="font-sans font-semibold text-foreground">SHA-256 Checksum:</span>
+          <span className="truncate select-all">{hash}</span>
+        </div>
+      )}
+
       {lastStats && (
         <section className="border border-border">
           <header className="border-b border-border bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]">
-            Last export
+            Last export stats
           </header>
           <div className="grid grid-cols-2 gap-x-6 gap-y-1 p-4 text-xs md:grid-cols-3">
             {lastStats.map((s) => (
               <div key={s.table} className="flex justify-between border-b border-neutral-100 py-1">
                 <span className="font-mono text-muted-foreground">{s.table}</span>
-                <span className={s.rows < 0 ? "text-red-600" : ""}>
-                  {s.rows < 0 ? "error" : `${s.rows} rows`}
-                </span>
+                <span className="font-mono">{s.rows >= 0 ? s.rows : "error"}</span>
               </div>
             ))}
           </div>
-          {hash && (
-            <div className="border-t border-border bg-neutral-50 px-4 py-2 font-mono text-[10px] text-muted-foreground">
-              SHA-256: {hash}
-            </div>
-          )}
         </section>
       )}
     </div>
   );
 }
 
-// ============ Storage tab ============
+// ============ Storage & Media tab ============
 
 function StorageTab() {
-  const run = useServerFn(exportStorageManifest);
+  const runManifest = useServerFn(exportStorageManifest);
   const [busy, setBusy] = useState(false);
   const [manifest, setManifest] = useState<Awaited<
     ReturnType<typeof exportStorageManifest>
@@ -427,9 +602,9 @@ function StorageTab() {
   async function generate() {
     setBusy(true);
     try {
-      const m = await run();
+      const m = await runManifest();
       setManifest(m);
-      toast.success(`${m.total_files} files across ${Object.keys(m.buckets).length} buckets`);
+      toast.success(`Manifest generated: ${m.total_files} files`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Manifest failed");
     } finally {
@@ -437,66 +612,47 @@ function StorageTab() {
     }
   }
 
-  async function downloadZip() {
+  function downloadJson() {
     if (!manifest) return;
-    setBusy(true);
-    try {
-      const zip = new JSZip();
-      let done = 0;
-      for (const [bucket, files] of Object.entries(manifest.buckets)) {
-        for (const f of files) {
-          if (!f.signed_url) continue;
-          try {
-            const res = await fetch(f.signed_url);
-            if (!res.ok) continue;
-            const blob = await res.blob();
-            zip.file(`${bucket}/${f.path}`, blob);
-            done += 1;
-          } catch {
-            /* skip individual file failures */
-          }
-        }
-      }
-      zip.file("manifest.json", JSON.stringify(manifest, null, 2));
-      const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
-      downloadBlob(blob, `elenorm-media-${dateStamp()}.zip`);
-      toast.success(`Downloaded ${done} files`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Download failed");
-    } finally {
-      setBusy(false);
-    }
+    downloadBlob(
+      new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" }),
+      `elenorm-storage-manifest-${dateStamp()}.json`,
+    );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="border border-border p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm">
-            <HardDrive size={16} /> Storage buckets: product-images, review-images, custom-designs
-          </div>
-          <div className="flex gap-2">
+        <p className="text-sm font-medium">Cloudflare R2 / Supabase Storage Manifest</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Lists every object in the product, review, custom designs, and avatar buckets, with presigned download URLs valid for 6 hours.
+        </p>
+        <div className="mt-4 flex gap-2">
+          <button
+            onClick={generate}
+            disabled={busy}
+            className="flex items-center gap-2 border border-border px-4 py-2 text-[11px] uppercase tracking-[0.14em] hover:bg-neutral-50 disabled:opacity-50"
+          >
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <HardDrive size={14} />}
+            {busy ? "Scanning buckets…" : "Generate storage manifest"}
+          </button>
+          {manifest && (
             <button
-              onClick={generate}
-              disabled={busy}
-              className="border border-border px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] hover:bg-neutral-50 disabled:opacity-50"
+              onClick={downloadJson}
+              className="flex items-center gap-2 border border-border px-4 py-2 text-[11px] uppercase tracking-[0.14em] hover:bg-neutral-50"
             >
-              {busy && !manifest ? "Generating…" : "Generate manifest"}
+              <Download size={14} /> Download manifest JSON
             </button>
-            <button
-              onClick={downloadZip}
-              disabled={busy || !manifest}
-              className="border border-foreground bg-foreground px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] text-background hover:bg-neutral-800 disabled:opacity-50"
-            >
-              <Download size={12} className="mr-1 inline" />
-              Download ZIP
-            </button>
-          </div>
+          )}
         </div>
       </div>
 
       {manifest && (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          <div className="text-xs text-muted-foreground">
+            Total files: <span className="font-semibold text-foreground">{manifest.total_files}</span> &bull; Generated:{" "}
+            {new Date(manifest.generated_at).toLocaleString()}
+          </div>
           {Object.entries(manifest.buckets).map(([bucket, files]) => (
             <details key={bucket} className="border border-border">
               <summary className="cursor-pointer border-b border-border bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]">
@@ -606,25 +762,61 @@ RESEND_API_KEY=...
 
 // ============ Restore tab ============
 
-function RestoreTab() {
+function RestoreTab({
+  injectedPayload,
+  onClearInjected,
+}: {
+  injectedPayload: { payload: string; name: string } | null;
+  onClearInjected: () => void;
+}) {
   const preview = useServerFn(restorePreview);
   const apply = useServerFn(restoreApply);
   const [file, setFile] = useState<File | null>(null);
   const [payloadJson, setPayloadJson] = useState<string | null>(null);
-  const [diff, setDiff] = useState<Awaited<ReturnType<typeof restorePreview>>["diff"] | null>(null);
+  const [diff, setDiff] = useState<any[] | null>(null);
+  const [checksumStatus, setChecksumStatus] = useState<{ declared: string | null; valid: boolean | null } | null>(null);
+  const [dependencyWarnings, setDependencyWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [result, setResult] = useState<Awaited<ReturnType<typeof restoreApply>>["results"] | null>(
-    null,
-  );
+  const [result, setResult] = useState<Awaited<ReturnType<typeof restoreApply>>["results"] | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  async function onFile(f: File) {
-    setFile(f);
+  useEffect(() => {
+    if (injectedPayload) {
+      processPayload(injectedPayload.payload, injectedPayload.name);
+    }
+  }, [injectedPayload]);
+
+  async function processPayload(text: string, displayName: string) {
     setDiff(null);
     setResult(null);
     setBusy(true);
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      const envelope =
+        parsed && typeof parsed === "object" && "data" in (parsed as Record<string, unknown>)
+          ? (parsed as { data: unknown; sha256_checksum?: string })
+          : { data: parsed };
+      const normalized = JSON.stringify(envelope);
+      setPayloadJson(normalized);
+      const p = await preview({ data: { payload_json: normalized } });
+      setDiff(p.diff);
+      setChecksumStatus({ declared: p.checksum_declared, valid: p.checksum_valid });
+      setDependencyWarnings(p.dependency_warnings || []);
+      setSelected(new Set(p.diff.filter((d: any) => d.incoming > 0).map((d: any) => d.table)));
+      toast.success(`Parsed backup: ${displayName}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Parse failed");
+      setPayloadJson(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onFile(f: File) {
+    setFile(f);
+    onClearInjected();
     try {
       let text: string;
       if (f.name.endsWith(".zip")) {
@@ -635,22 +827,9 @@ function RestoreTab() {
       } else {
         text = await f.text();
       }
-      // Support both a raw dump ({tableName: [...]}) and a full envelope ({data: {...}})
-      const parsed = JSON.parse(text) as unknown;
-      const envelope =
-        parsed && typeof parsed === "object" && "data" in (parsed as Record<string, unknown>)
-          ? (parsed as { data: unknown })
-          : { data: parsed };
-      const normalized = JSON.stringify(envelope);
-      setPayloadJson(normalized);
-      const p = await preview({ data: { payload_json: normalized } });
-      setDiff(p.diff);
-      setSelected(new Set(p.diff.filter((d) => d.incoming > 0).map((d) => d.table)));
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Parse failed");
-      setPayloadJson(null);
-    } finally {
-      setBusy(false);
+      await processPayload(text, f.name);
+    } catch (e: any) {
+      toast.error(e?.message || "File read failed");
     }
   }
 
@@ -672,18 +851,26 @@ function RestoreTab() {
     }
   }
 
+  function handleToggleAll(check: boolean) {
+    if (!diff) return;
+    if (check) {
+      setSelected(new Set(diff.filter((d) => d.incoming > 0).map((d) => d.table)));
+    } else {
+      setSelected(new Set());
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div className="border border-red-400 bg-red-50 p-4 text-sm">
+      <div className="border border-destructive/60 bg-destructive/5 p-4 text-sm">
         <div className="flex items-start gap-2">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-700" />
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-destructive" />
           <div>
-            <p className="font-semibold text-red-900">
+            <p className="font-semibold text-foreground">
               Restore replaces data in the selected tables.
             </p>
-            <p className="mt-1 text-red-800">
-              Export a full backup first. Auth users, storage files, and RLS policies are NOT
-              touched by restore — only row data.
+            <p className="mt-1 text-xs text-muted-foreground">
+              Export a full backup first. Auth users and storage buckets are NOT wiped by restore — only table rows.
             </p>
           </div>
         </div>
@@ -709,14 +896,60 @@ function RestoreTab() {
 
       {busy && !diff && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 size={14} className="animate-spin" /> Parsing…
+          <Loader2 size={14} className="animate-spin" /> Verifying backup & dependency pre-flight…
+        </div>
+      )}
+
+      {/* Checksum & Dependency Alerts */}
+      {checksumStatus && checksumStatus.declared && (
+        <div className="flex items-center gap-2 border border-border bg-card p-3 text-xs">
+          {checksumStatus.valid ? (
+            <span className="flex items-center gap-1.5 text-green-600 font-semibold">
+              <CheckCircle2 size={14} /> Deterministic SHA-256 Verified
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 text-destructive font-semibold">
+              <AlertTriangle size={14} /> Checksum Mismatch: Payload modified since export
+            </span>
+          )}
+          <span className="font-mono text-muted-foreground truncate select-all">
+            {checksumStatus.declared}
+          </span>
+        </div>
+      )}
+
+      {dependencyWarnings.length > 0 && (
+        <div className="border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 space-y-1">
+          <div className="font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <AlertTriangle size={13} /> Foreign Key Dependency Notice:
+          </div>
+          {dependencyWarnings.map((w, idx) => (
+            <div key={idx}>&bull; {w}</div>
+          ))}
         </div>
       )}
 
       {diff && (
         <section className="border border-border">
-          <header className="border-b border-border bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]">
-            Diff preview — select tables to restore
+          <header className="flex items-center justify-between border-b border-border bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]">
+            <span>Diff preview — select tables to restore</span>
+            <div className="flex items-center gap-2 font-normal lowercase tracking-normal text-xs">
+              <button
+                type="button"
+                onClick={() => handleToggleAll(true)}
+                className="underline hover:text-foreground"
+              >
+                select all ({diff.filter((d) => d.incoming > 0).length})
+              </button>
+              <span>&bull;</span>
+              <button
+                type="button"
+                onClick={() => handleToggleAll(false)}
+                className="underline hover:text-foreground"
+              >
+                clear all
+              </button>
+            </div>
           </header>
           <div className="max-h-96 overflow-y-auto p-4 text-xs">
             <table className="w-full">
@@ -731,7 +964,7 @@ function RestoreTab() {
               </thead>
               <tbody>
                 {diff.map((d) => (
-                  <tr key={d.table} className="border-b border-neutral-100">
+                  <tr key={d.table} className="border-b border-neutral-100 hover:bg-muted/20">
                     <td className="py-1">
                       <input
                         type="checkbox"
@@ -748,7 +981,7 @@ function RestoreTab() {
                     <td className="py-1 text-right">{d.existing}</td>
                     <td className="py-1 text-right">{d.incoming}</td>
                     <td
-                      className={`py-1 text-right ${d.delta > 0 ? "text-green-700" : d.delta < 0 ? "text-red-700" : ""}`}
+                      className={`py-1 text-right ${d.delta > 0 ? "text-green-700 font-semibold" : d.delta < 0 ? "text-red-700" : ""}`}
                     >
                       {d.delta > 0 ? `+${d.delta}` : d.delta}
                     </td>
@@ -757,21 +990,21 @@ function RestoreTab() {
               </tbody>
             </table>
           </div>
-          <div className="space-y-3 border-t border-border p-4">
+          <div className="space-y-3 border-t border-border p-4 bg-muted/10">
             <label className="block text-xs">
-              Type <code className="bg-neutral-100 px-1 font-mono">REPLACE-DATA</code> to enable
+              Type <code className="bg-neutral-200 px-1 font-mono font-bold">REPLACE-DATA</code> to enable
               Apply:
             </label>
             <input
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
-              className="w-64 border border-border px-2 py-1 font-mono text-xs"
+              className="w-64 border border-border px-2 py-1 font-mono text-xs focus:border-foreground focus:outline-none"
               placeholder="REPLACE-DATA"
             />
             <button
               onClick={doApply}
               disabled={busy || confirm !== "REPLACE-DATA" || selected.size === 0}
-              className="border border-red-700 bg-red-700 px-4 py-2 text-[11px] uppercase tracking-[0.14em] text-white hover:bg-red-800 disabled:opacity-50"
+              className="border border-destructive bg-destructive px-4 py-2 text-[11px] uppercase tracking-[0.14em] text-white hover:bg-destructive/90 disabled:opacity-50"
             >
               {busy ? "Applying…" : `Apply restore (${selected.size} tables)`}
             </button>
@@ -784,12 +1017,12 @@ function RestoreTab() {
           <header className="border-b border-border bg-neutral-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]">
             Restore result
           </header>
-          <div className="p-4 text-xs">
+          <div className="p-4 text-xs divide-y divide-border">
             {result.map((r) => (
-              <div key={r.table} className="flex justify-between border-b border-neutral-100 py-1">
+              <div key={r.table} className="flex justify-between py-1.5">
                 <span className="font-mono">{r.table}</span>
-                <span className={r.status === "ok" ? "text-green-700" : "text-red-700"}>
-                  {r.status === "ok" ? `✓ ${r.rows} rows` : `✗ ${r.error}`}
+                <span className={r.status === "ok" ? "text-green-700 font-medium" : "text-destructive font-medium"}>
+                  {r.status === "ok" ? `✓ ${r.rows} rows restored` : `✗ ${r.error}`}
                 </span>
               </div>
             ))}

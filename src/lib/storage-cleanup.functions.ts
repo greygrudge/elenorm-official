@@ -13,14 +13,15 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertCan } from "./authz.server";
 import { logAdminActivity } from "./admin-log.server";
 
-export type BucketName = "product-images" | "review-images" | "custom-designs";
-export const BUCKETS: BucketName[] = ["product-images", "review-images", "custom-designs"];
+export type BucketName = "product-images" | "review-images" | "custom-designs" | "avatars";
+export const BUCKETS: BucketName[] = ["product-images", "review-images", "custom-designs", "avatars"];
 
 // Logical bucket → R2 key prefix.
 const BUCKET_PREFIX: Record<BucketName, string> = {
   "product-images": "products/",
   "review-images": "reviews/",
   "custom-designs": "custom-designs/",
+  "avatars": "avatars/",
 };
 
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -139,6 +140,12 @@ async function collectReferencedPaths(admin: any, bucket: BucketName): Promise<S
       addFromUrl(cfg.image_url);
       addFromUrl(cfg.avatar_url);
     }
+    const { data: cmsBlocks } = await admin.from("cms_page_blocks").select("content");
+    for (const b of cmsBlocks ?? []) {
+      const cnt = (b as any).content || {};
+      addFromUrl(cnt.image_url);
+      addFromUrl(cnt.banner_url);
+    }
   }
 
   if (bucket === "review-images") {
@@ -156,6 +163,13 @@ async function collectReferencedPaths(admin: any, bucket: BucketName): Promise<S
     for (const i of items ?? []) {
       addPath((i as any).custom_design_file_path);
       addPath((i as any).custom_design_nobg_path);
+    }
+  }
+
+  if (bucket === "avatars") {
+    const { data: profiles } = await admin.from("profiles").select("avatar_url");
+    for (const p of profiles ?? []) {
+      addFromUrl((p as any).avatar_url);
     }
   }
 

@@ -19,6 +19,12 @@ export type ErrorEvent = {
   resolved: boolean;
   resolved_at: string | null;
   resolved_by: string | null;
+  fingerprint?: string | null;
+  status?: string | null;
+  assigned_to?: string | null;
+  occurrences?: number | null;
+  first_seen?: string | null;
+  last_seen?: string | null;
   created_at: string;
 };
 
@@ -46,7 +52,7 @@ export const listErrorEvents = createServerFn({ method: "POST" })
     let q = supabase
       .from("error_events")
       .select(
-        "id,severity,source,route,user_id,message,stack,meta,resolved,resolved_at,resolved_by,created_at",
+        "id,severity,source,route,user_id,message,stack,meta,resolved,resolved_at,resolved_by,fingerprint,status,assigned_to,occurrences,first_seen,last_seen,created_at",
       )
       .order("created_at", { ascending: false })
       .limit(data.limit ?? 100);
@@ -70,12 +76,67 @@ export const resolveErrorEvent = createServerFn({ method: "POST" })
       .from("error_events")
       .update({
         resolved: data.resolved,
+        status: data.resolved ? "resolved" : "unresolved",
         resolved_at: data.resolved ? new Date().toISOString() : null,
         resolved_by: data.resolved ? userId : null,
       })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+export const batchResolveIncident = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        fingerprint: z.string().min(4),
+        status: z.enum(["resolved", "ignored", "unresolved"]),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as any;
+    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Forbidden");
+
+    const isResolved = data.status === "resolved";
+    const { error } = await supabase
+      .from("error_events")
+      .update({
+        resolved: isResolved,
+        status: data.status,
+        resolved_at: isResolved ? new Date().toISOString() : null,
+        resolved_by: isResolved ? userId : null,
+      })
+      .eq("fingerprint", data.fingerprint);
+
+    if (error) throw new Error(error.message);
+    return { success: true, count: 1 };
+  });
+
+export const assignIncidentStaff = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        fingerprint: z.string().min(4),
+        assigned_to: z.string().uuid().nullable(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as any;
+    const { data: isStaff } = await supabase.rpc("is_staff", { _user_id: userId });
+    if (!isStaff) throw new Error("Forbidden");
+
+    const { error } = await supabase
+      .from("error_events")
+      .update({ assigned_to: data.assigned_to })
+      .eq("fingerprint", data.fingerprint);
+
+    if (error) throw new Error(error.message);
+    return { success: true };
   });
 
 export const errorEventStats = createServerFn({ method: "GET" })

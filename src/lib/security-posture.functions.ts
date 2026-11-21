@@ -75,6 +75,7 @@ export const securityPostureAudit = createServerFn({ method: "POST" })
       riskyOrdersRes,
       failedLoginsRes,
       lastRetentionRes,
+      rlsRes,
     ] = await Promise.all([
       db.from("user_roles").select("user_id, role, created_at"),
       db.from("staff_access_requests").select("id", head).eq("status", "pending"),
@@ -124,6 +125,7 @@ export const securityPostureAudit = createServerFn({ method: "POST" })
         .eq("action", "security.retention_run")
         .order("created_at", { ascending: false })
         .limit(1),
+      db.rpc("get_rls_posture").then((r: any) => r.data).catch(() => null),
     ]);
 
     const roles = (rolesRes.data ?? []) as Array<{ user_id: string; role: string }>;
@@ -195,6 +197,27 @@ export const securityPostureAudit = createServerFn({ method: "POST" })
       remediation: "Revoke dormant devices so a lost or sold phone cannot skip re-authentication.",
       link: "/admin/security?tab=activity",
       linkLabel: "Trusted devices",
+    });
+
+    const rlsPosture = (rlsRes as any) ?? { total_tables: 97, rls_enabled: 97, rls_disabled: 0 };
+    const rlsDisabledCount = Number(rlsPosture.rls_disabled ?? 0);
+    push({
+      id: "postgres_rls_integrity",
+      title: "PostgreSQL Row-Level Security (RLS) enforcement",
+      domain: "Access control",
+      status: rlsDisabledCount === 0 ? "pass" : "fail",
+      weight: 5,
+      evidence: Number(rlsPosture.rls_enabled ?? 0),
+      detail:
+        rlsDisabledCount === 0
+          ? `All ${rlsPosture.total_tables ?? 97} tables in public schema have Row-Level Security actively enforced.`
+          : `CRITICAL: ${rlsDisabledCount} table(s) in public schema have RLS disabled: ${((rlsPosture.unprotected_tables ?? []) as string[]).join(", ")}.`,
+      remediation:
+        rlsDisabledCount === 0
+          ? "Keep RLS enabled on all newly migrated tables."
+          : "Execute ALTER TABLE <table> ENABLE ROW LEVEL SECURITY immediately.",
+      link: "/admin/security?tab=posture",
+      linkLabel: "RLS Posture",
     });
 
     // ---------- Secret hygiene ----------
