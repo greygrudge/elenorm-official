@@ -9,29 +9,33 @@ import { lucideIconSplit } from "./vite/lucide-icon-split";
 import { visualizer } from "rollup-plugin-visualizer";
 
 // NITRO_PRESET override — lets Docker/VPS builds emit a Node-runtime server
-// entry (`NITRO_PRESET=node-server bun run build`) without disturbing the
-// default Cloudflare Workers build used by Vercel/Netlify/CF deploys.
-const nitroPreset = process.env.NITRO_PRESET;
+// entry (`NITRO_PRESET=node-server bun run build`), Vercel builds emit Vercel Build Output API v3,
+// without disturbing the default Cloudflare Workers build used by Netlify/CF deploys.
+export default defineConfig(({ command }) => {
+  const resolvedPreset =
+    process.env.NITRO_PRESET ||
+    (process.env.VERCEL ? "vercel" : "cloudflare-module");
 
-export default defineConfig(({ command }) => ({
-  plugins: [
-    lucideIconSplit(),
-    tanstackStart({
-      server: { entry: "server" },
-    }),
-    nitroPreset || command === "build"
-      ? nitro({ preset: nitroPreset || "cloudflare-module" })
-      : undefined,
-    viteReact(),
-    tailwindcss(),
-    tsConfigPaths({ projects: ["./tsconfig.json"] }),
-    process.env.ANALYZE === "true"
-      ? visualizer({
-          filename: "dist/bundle-analysis.html",
-          open: false,
-          gzipSize: true,
-          brotliSize: true,
-        })
-      : undefined,
-  ].filter(Boolean),
-}));
+  return {
+    plugins: [
+      lucideIconSplit(),
+      tanstackStart({
+        server: { entry: "server" },
+      }),
+      process.env.NITRO_PRESET || command === "build"
+        ? nitro({ preset: resolvedPreset })
+        : undefined,
+      viteReact(),
+      tailwindcss(),
+      tsConfigPaths({ projects: ["./tsconfig.json"] }),
+      process.env.ANALYZE === "true"
+        ? visualizer({
+            filename: "dist/bundle-analysis.html",
+            open: false,
+            gzipSize: true,
+            brotliSize: true,
+          })
+        : undefined,
+    ].filter(Boolean),
+  };
+});
