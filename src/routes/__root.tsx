@@ -116,6 +116,7 @@ interface RootLoaderData {
   meta_pixel_id?: string;
   meta_tracking_implied?: boolean;
   same_as: string[];
+  theme: string;
   pwa: {
     app_name: string;
     short_name: string;
@@ -168,6 +169,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         bing_verification: "",
         fb_domain_verification: "",
         same_as: [] as string[],
+        theme: "classic",
         pwa: adminPwa,
       };
 
@@ -196,6 +198,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         ? new Date(publishedAt).getTime().toString(36)
         : "0";
       const withV = (u: string) => (u ? (u.includes("?") ? `${u}&v=${v}` : `${u}?v=${v}`) : "");
+      const sLayout = (s as any)?.layout;
+      const theme = (sLayout?.theme as string) || "classic";
       return {
         google_verification: (s as any)?.seo?.google_verification ?? "",
         bing_verification: (s as any)?.seo?.bing_verification ?? "",
@@ -205,6 +209,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           (s as any)?.cookie_consent?.tracking_policy === "implied" ||
           (s as any)?.cookie_consent?.enabled !== true,
         same_as,
+        theme,
 
         pwa: {
           app_name: p.app_name ?? "ELENORM",
@@ -231,6 +236,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         meta_pixel_id: "",
         meta_tracking_implied: false,
         same_as: [] as string[],
+        theme: "classic",
 
         pwa: {
           app_name: "ELENORM",
@@ -391,14 +397,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const loaderData = Route.useLoaderData();
+  const theme = loaderData?.theme || "classic";
   const rawPixelId = loaderData?.meta_pixel_id ?? "";
   const metaPixelId = /^\d{5,30}$/.test(rawPixelId) ? rawPixelId : "";
   const metaBootstrap = metaPixelId
     ? `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.__elenormMetaPixelId='${metaPixelId}';${loaderData?.meta_tracking_implied ? "" : "fbq('consent','revoke');"}fbq('init','${metaPixelId}');var _elnPv='pv.'+((window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10));window.__elenormMetaPageViewId=_elnPv;fbq('track','PageView',{},{eventID:_elnPv});`
     : "";
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme}>
       <head>
+        <script
+          id="elenorm-theme-init"
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem('elenorm_theme')||'${theme}';document.documentElement.setAttribute('data-theme',t||'classic');}catch(e){}`,
+          }}
+        />
         <HeadContent />
         {metaBootstrap ? (
           <script

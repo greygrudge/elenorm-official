@@ -102,8 +102,10 @@ export function applyAppearanceTheme(
   installAppearanceStyles();
   const appearance = getAppearance(id);
   const html = document.documentElement;
-  if (appearance.id === "classic") html.removeAttribute("data-theme");
-  else html.setAttribute("data-theme", appearance.id);
+  html.setAttribute("data-theme", appearance.id);
+  try {
+    localStorage.setItem("elenorm_theme", appearance.id);
+  } catch {}
   applyOverrideLayer(override);
 }
 

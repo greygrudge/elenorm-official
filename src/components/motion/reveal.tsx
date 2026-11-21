@@ -81,7 +81,15 @@ export function Reveal({
   // work is scheduled on the compositor and nothing can ever stay hidden.
   if (disabled || reduced) {
     return (
-      <Tag className={className} style={style}>
+      <Tag
+        className={className}
+        style={{
+          ...style,
+          opacity: 1,
+          transform: "none",
+          transition: "none",
+        }}
+      >
         {children}
       </Tag>
     );

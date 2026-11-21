@@ -60,6 +60,17 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(
       setInView(true);
       return;
     }
+
+    // Fast initial viewport check: if already visible on mount, trigger immediately
+    // to prevent artificial delay on above-the-fold or near-the-fold elements.
+    try {
+      const rect = node.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      if (rect.top < vh && rect.bottom > 0) {
+        setInView(true);
+        if (once) return;
+      }
+    } catch {}
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {

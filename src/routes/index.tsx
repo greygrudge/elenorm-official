@@ -12,7 +12,7 @@ import { ProductCard } from "@/components/product-card";
 import { seoFlagsOpts } from "@/lib/seo-flags";
 import { settingsQueryOptions } from "@/lib/settings";
 import { RecentlyViewedSection } from "@/components/recently-viewed-section";
-import { TrustBadges } from "@/components/trust-badges";
+import { TrustBadges, trustBadgesQueryOptions } from "@/components/trust-badges";
 import { NewsletterForm } from "@/components/newsletter-form";
 import {
   listPublicHomepageBlocks,
@@ -137,9 +137,10 @@ export const Route = createFileRoute("/")({
     };
   },
   loader: async ({ context }) => {
-    const [blocks, settings, , , seo] = await Promise.all([
+    const [blocks, settings, , , , seo] = await Promise.all([
       context.queryClient.ensureQueryData(blocksOpts),
       context.queryClient.ensureQueryData(settingsQueryOptions),
+      context.queryClient.ensureQueryData(trustBadgesQueryOptions("homepage")).catch(() => []),
       // Warm CXP home + feature flags cache in parallel so the correct
       // storefront variant renders on the very first paint (no flash).
       context.queryClient.ensureQueryData(cmsHomeOpts).catch(() => null),
@@ -205,9 +206,9 @@ function HomePage() {
         {useV2 ? (
           <>
             <TrustBadges location="homepage" />
-            {blocks.map((b) => (
+            {blocks.map((b, idx) => (
               <HomepageSectionShellWrapper key={b.id} block={b}>
-                <HomepageBlockSection block={b} v2 />
+                <HomepageBlockSection block={b} v2 isAboveFold={idx === 0} />
               </HomepageSectionShellWrapper>
             ))}
             <RecentlyViewedSection />
@@ -216,9 +217,9 @@ function HomePage() {
           <>
             <TrustBadges location="homepage" />
 
-            {blocks.map((b) => (
+            {blocks.map((b, idx) => (
               <HomepageSectionShellWrapper key={b.id} block={b}>
-                <HomepageBlockSection block={b} />
+                <HomepageBlockSection block={b} isAboveFold={idx === 0} />
               </HomepageSectionShellWrapper>
             ))}
 
@@ -252,7 +253,15 @@ function HomepageSectionShellWrapper({
   );
 }
 
-function HomepageBlockSection({ block, v2 }: { block: HomepageBlockPublic; v2?: boolean }) {
+function HomepageBlockSection({
+  block,
+  v2,
+  isAboveFold = false,
+}: {
+  block: HomepageBlockPublic;
+  v2?: boolean;
+  isAboveFold?: boolean;
+}) {
   const cfg = block.config ?? {};
   const products = block.products ?? [];
   const isProductBlock = ["featured", "bestsellers", "new", "flashsale"].includes(block.type);
@@ -286,7 +295,7 @@ function HomepageBlockSection({ block, v2 }: { block: HomepageBlockPublic; v2?: 
   // per-section "Carousel" choice made by the admin.
   if (isProductBlock && railsEnabled && (v2 || isRailLayout(cfg.layout))) {
     return (
-      <section className={`${style.sectionClass} animate-fade-in py-12 md:py-20`}>
+      <section className={`${style.sectionClass} ${isAboveFold ? "" : "animate-fade-in"} py-12 md:py-20`}>
         <ProductRailBlock
           initialProducts={products as any}
           cfg={{
@@ -470,7 +479,7 @@ function HomepageBlockSection({ block, v2 }: { block: HomepageBlockPublic; v2?: 
   if (block.type === "countdown") return <CountdownSection cfg={cfg} cta={cta} />;
 
   return (
-    <section className={`${style.sectionClass} animate-fade-in`}>
+    <section className={`${style.sectionClass} ${isAboveFold ? "" : "animate-fade-in"}`}>
       <div className={`${style.containerClass} py-16 md:py-24 ${style.alignClass}`}>
         <div className={style.headingClass}>
           <SectionHeader
@@ -493,7 +502,7 @@ function HomepageBlockSection({ block, v2 }: { block: HomepageBlockPublic; v2?: 
         {isProductBlock ? (
           <div className={`mt-10 ${gridCols}`}>
             {products.map((p, i) => (
-              <ProductCard key={p.id} product={p} priority={i < 2} />
+              <ProductCard key={p.id} product={p} priority={isAboveFold ? i < 4 : i < 2} />
             ))}
           </div>
         ) : (

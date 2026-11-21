@@ -95,7 +95,7 @@ export function ProductCard({
   // Pointer-fine only: avoids burning mobile data on hover-style events
   // synthesised by touch scrolling.
   function prefetch() {
-    if (!modern || prefetched) return;
+    if (prefetched) return;
     if (typeof window !== "undefined" && !window.matchMedia?.("(pointer: fine)").matches) return;
     setPrefetched(true);
     queryClient.prefetchQuery({
@@ -129,7 +129,7 @@ export function ProductCard({
               src={product.image}
               alt={product.name}
               appearance
-              priority={modern && priority}
+              priority={priority}
             />
             {saleBadgesEnabled && product.sale_active && product.discount_percent !== null ? (
               <span

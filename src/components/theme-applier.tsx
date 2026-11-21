@@ -34,10 +34,14 @@ export function ThemeApplier() {
 
   useEffect(() => {
     if (!layout) return;
+    const active = (isAdmin ? layout.admin_theme : layout.theme) ?? "classic";
     applyAppearanceTheme(
-      (isAdmin ? layout.admin_theme : layout.theme) ?? "classic",
+      active,
       isAdmin ? layout.admin_appearance_overrides : layout.appearance_overrides,
     );
+    try {
+      localStorage.setItem("elenorm_theme", active);
+    } catch {}
   }, [
     isAdmin,
     layout?.theme,

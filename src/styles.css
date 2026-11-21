@@ -95,7 +95,8 @@
 }
 
 /* CLASSIC (default): original black & white, Poppins, 0px radius. Round pill buttons kept. */
-:root {
+:root,
+[data-theme="classic"] {
   --background: #ffffff;
   --foreground: #000000;
   --card: #ffffff;
