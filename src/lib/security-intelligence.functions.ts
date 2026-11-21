@@ -260,3 +260,54 @@ export const adminUnblockIp = createServerFn({ method: "POST" })
 
     return { success: true };
   });
+
+// ---------- High-Speed Rust WASM Security Threat Analysis ----------
+
+export const adminAnalyzeThreatBatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Fetch recent audit logs and security activity
+    const { data: logs } = await supabaseAdmin
+      .from("admin_activity_log")
+      .select("ip_address, action, created_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    const { data: errors } = await supabaseAdmin
+      .from("error_events")
+      .select("message, status, created_at, meta")
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    const rawEvents: Array<{
+      ip_address?: string | null;
+      action?: string | null;
+      created_at?: string | null;
+      status?: string | null;
+    }> = [];
+
+    for (const l of logs ?? []) {
+      rawEvents.push({
+        ip_address: l.ip_address,
+        action: l.action,
+        created_at: l.created_at,
+        status: "ok",
+      });
+    }
+
+    for (const e of errors ?? []) {
+      const metaIp = (e.meta as any)?.ip || (e.meta as any)?.ip_address;
+      rawEvents.push({
+        ip_address: metaIp ?? null,
+        action: e.message,
+        created_at: e.created_at,
+        status: e.status ?? "error",
+      });
+    }
+
+    const { analyzeSecurityEvents } = await import("@/lib/rust/engine");
+    return await analyzeSecurityEvents(rawEvents);
+  });

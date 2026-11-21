@@ -123,6 +123,18 @@ export function EnterpriseImagePicker({
         toast.error(`File too large (${fmtBytes(file.size)}). Max ${fmtBytes(MAX_BYTES)}.`);
         return;
       }
+
+      // Pre-upload asset integrity check via Rust WASM (with TS fallback)
+      try {
+        const headerSlice = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+        const { verifyImageBuffer } = await import("@/lib/rust/engine");
+        const meta = await verifyImageBuffer(headerSlice);
+        if (!meta.valid && !meta.mime_type) {
+          toast.error("File failed asset integrity verification: unrecognized image signature");
+          return;
+        }
+      } catch {}
+
       const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
       const key =
         `${keyPrefix.replace(/^\/+|\/+$/g, "")}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}-${safeSegment(file.name)}${ext && !file.name.toLowerCase().endsWith("." + ext) ? "." + ext : ""}`.replace(

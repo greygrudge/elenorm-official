@@ -1,0 +1,15 @@
+{
+  "name": "elenorm-core",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "elenorm_core_bg.wasm",
+    "elenorm_core.js",
+    "elenorm_core.d.ts"
+  ],
+  "main": "elenorm_core.js",
+  "types": "elenorm_core.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

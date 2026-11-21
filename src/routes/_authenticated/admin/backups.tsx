@@ -10,6 +10,7 @@ import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import JSZip from "jszip";
+import { createBackupArchive } from "@/lib/rust/engine";
 import { toast } from "sonner";
 import {
   Download,
@@ -511,18 +512,20 @@ function ExportTab() {
         exported_at: string;
         data: Record<string, Record<string, unknown>[]>;
       };
-      const zip = new JSZip();
-      zip.file("elenorm-data.json", payload_json);
+      const entries: Array<{ name: string; content: string }> = [
+        { name: "elenorm-data.json", content: payload_json },
+      ];
       for (const [table, rows] of Object.entries(envelope.data)) {
-        zip.file(`tables/${table}.json`, JSON.stringify(rows, null, 2));
-        zip.file(`tables/${table}.csv`, toCsv(rows));
+        entries.push({ name: `tables/${table}.json`, content: JSON.stringify(rows, null, 2) });
+        entries.push({ name: `tables/${table}.csv`, content: toCsv(rows) });
       }
       const totalRows = stats.reduce((s, x) => s + Math.max(0, x.rows), 0);
-      zip.file(
-        "README.md",
-        `# ELENORM backup — ${envelope.exported_at}\n\n- ${stats.length} tables\n- ${totalRows} total rows\n- Deterministic SHA-256: ${sha256_checksum}\n\nSee docs/BACKUP.md and docs/SELF_HOSTING.md in the repo for restore instructions.\n`,
-      );
-      const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+      entries.push({
+        name: "README.md",
+        content: `# ELENORM backup — ${envelope.exported_at}\n\n- ${stats.length} tables\n- ${totalRows} total rows\n- Deterministic SHA-256: ${sha256_checksum}\n\nSee docs/BACKUP.md and docs/SELF_HOSTING.md in the repo for restore instructions.\n`,
+      });
+      const archiveBytes = await createBackupArchive(entries);
+      const blob = new Blob([archiveBytes as any], { type: "application/zip" });
       downloadBlob(blob, `elenorm-backup-${dateStamp()}.zip`);
       setLastStats(stats);
       setHash(sha256_checksum);

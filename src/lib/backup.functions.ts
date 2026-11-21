@@ -126,8 +126,9 @@ async function requireAdmin(userId: string) {
   if (!roles.includes("admin")) throw new Error("Forbidden — admin only");
 }
 
-function calculateSha256(content: string): string {
-  return createHash("sha256").update(content, "utf8").digest("hex");
+async function calculateSha256(content: string): Promise<string> {
+  const { computeSha256 } = await import("@/lib/rust/engine");
+  return await computeSha256(content);
 }
 
 // ---------- 1. Data export as JSON (with deterministic SHA-256) ----------
@@ -156,7 +157,7 @@ export const exportAllDataJson = createServerFn({ method: "POST" })
 
     const exportedAt = new Date().toISOString();
     const rawDataForHash = JSON.stringify(dump);
-    const checksum = calculateSha256(rawDataForHash);
+    const checksum = await calculateSha256(rawDataForHash);
 
     const envelope = {
       exported_at: exportedAt,
@@ -242,7 +243,7 @@ export const exportAllDataSql = createServerFn({ method: "POST" })
     lines.push(`COMMIT;`);
 
     const fullSql = lines.join("\n");
-    const checksum = calculateSha256(fullSql);
+    const checksum = await calculateSha256(fullSql);
     const sqlWithHeader = `-- SHA-256 Checksum: ${checksum}\n` + fullSql;
 
     void logAdminActivity({
@@ -351,7 +352,7 @@ export const createDatabaseSnapshot = createServerFn({ method: "POST" })
     }
 
     const serialized = JSON.stringify(dump);
-    const checksum = calculateSha256(serialized);
+    const checksum = await calculateSha256(serialized);
     const sizeBytes = Buffer.byteLength(serialized, "utf8");
     const dateStr = new Date().toISOString().replace(/[:.]/g, "-");
     const filename = `elenorm-snapshot-${dateStr}.json`;
@@ -468,7 +469,7 @@ export const restorePreview = createServerFn({ method: "POST" })
     let checksumValid: boolean | null = null;
 
     if (declaredChecksum) {
-      const computed = calculateSha256(JSON.stringify(rows));
+      const computed = await calculateSha256(JSON.stringify(rows));
       checksumValid = computed === declaredChecksum;
     }
 

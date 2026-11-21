@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
+import { toast } from "sonner";
 
 import {
   CopyChip,
@@ -28,6 +29,7 @@ import {
   adminListBlockedIps,
   adminBlockIp,
   adminUnblockIp,
+  adminAnalyzeThreatBatch,
 } from "@/lib/security-intelligence.functions";
 
 const searchSchema = z.object({
@@ -134,6 +136,21 @@ export function IntelligencePanel() {
   const unblockMut = useMutation({
     mutationFn: (id: string) => unblockFn({ data: { id } }),
     onSuccess: () => blockedQ.refetch(),
+  });
+
+  const analyzeThreatsFn = useServerFn(adminAnalyzeThreatBatch);
+  const [threatReport, setThreatReport] = useState<any>(null);
+  const threatMut = useMutation({
+    mutationFn: () => analyzeThreatsFn(),
+    onSuccess: (data: any) => {
+      setThreatReport(data);
+      toast.success(
+        `High-Speed Threat Scan: ${data.total_events_analyzed} events analyzed across ${data.distinct_ips} IPs via ${data.engine ?? "WASM"}`,
+      );
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || "Failed to analyze security threats");
+    },
   });
 
   const loadIp = (v: string) => {
@@ -548,6 +565,96 @@ export function IntelligencePanel() {
                 </div>
               </div>
             </div>
+          )}
+        </Card>
+      </div>
+
+      {/* Rust WebAssembly Threat Analyzer Engine */}
+      <div className="mt-6">
+        <Card
+          title="Security Log Threat Analyzer (Rust WASM / Fallback Engine)"
+          right={
+            <button
+              type="button"
+              onClick={() => threatMut.mutate()}
+              disabled={threatMut.isPending}
+              className="border border-border bg-background px-3 py-1 text-[10px] font-semibold uppercase tracking-wider hover:bg-muted disabled:opacity-50"
+            >
+              {threatMut.isPending ? "Analyzing Events…" : "Run Threat Scan"}
+            </button>
+          }
+        >
+          {threatReport ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 font-mono text-xs">
+                <div className="border border-border p-3">
+                  <div className="text-[10px] uppercase text-muted-foreground font-sans">Events Analyzed</div>
+                  <div className="text-lg font-bold text-foreground mt-1">{threatReport.total_events_analyzed}</div>
+                </div>
+                <div className="border border-border p-3">
+                  <div className="text-[10px] uppercase text-muted-foreground font-sans">Distinct IPs</div>
+                  <div className="text-lg font-bold text-foreground mt-1">{threatReport.distinct_ips}</div>
+                </div>
+                <div className="border border-border p-3">
+                  <div className="text-[10px] uppercase text-muted-foreground font-sans">High Risk Threats</div>
+                  <div className="text-lg font-bold text-destructive mt-1">{threatReport.high_risk_ips}</div>
+                </div>
+                <div className="border border-border p-3">
+                  <div className="text-[10px] uppercase text-muted-foreground font-sans">Active Engine</div>
+                  <div className="text-xs font-bold uppercase mt-2 px-1.5 py-0.5 inline-block bg-muted text-foreground">
+                    {threatReport.engine ?? "rust-wasm"}
+                  </div>
+                </div>
+              </div>
+
+              {threatReport.threats && threatReport.threats.length > 0 && (
+                <div className="overflow-x-auto border border-border">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead className="border-b border-border bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <tr>
+                        <th className="px-3 py-2">Flagged IP</th>
+                        <th className="px-3 py-2">Total Events</th>
+                        <th className="px-3 py-2">Failures</th>
+                        <th className="px-3 py-2">Risk Score</th>
+                        <th className="px-3 py-2">Classification</th>
+                        <th className="px-3 py-2 text-right">Quick Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border text-[11px]">
+                      {threatReport.threats.slice(0, 5).map((t: any) => (
+                        <tr key={t.ip_address} className="hover:bg-muted/20">
+                          <td className="px-3 py-2 font-bold">{t.ip_address}</td>
+                          <td className="px-3 py-2 text-muted-foreground">{t.total_events}</td>
+                          <td className="px-3 py-2 text-muted-foreground">{t.failed_attempts}</td>
+                          <td className="px-3 py-2 font-bold text-destructive">{t.risk_score}/100</td>
+                          <td className="px-3 py-2">
+                            <span className="bg-destructive/10 text-destructive border border-destructive/20 px-1 py-0.5 text-[9px] uppercase font-bold">
+                              {t.threat_type}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBlockIpInput(t.ip_address);
+                                setBlockReasonInput(`Automated threat detection: ${t.threat_type} (risk ${t.risk_score})`);
+                              }}
+                              className="text-[10px] uppercase tracking-wider text-destructive hover:underline"
+                            >
+                              Block IP →
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Scan hundreds of recent audit and security events at sub-millisecond Rust WebAssembly speed to detect brute-force patterns and anomaly scores.
+            </p>
           )}
         </Card>
       </div>

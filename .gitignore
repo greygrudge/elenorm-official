@@ -29,6 +29,11 @@ dist-ssr
 # Supabase CLI temp files
 supabase/.temp/
 
+# Rust / Cargo build artifacts
+crates/**/target/
+target/
+**/*.rs.bk
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -31,7 +31,7 @@ function detectRuntime(): ReleaseInfo["runtime"] {
 
 export const getReleaseInfo = createServerFn({ method: "GET" }).handler(
   (): ReleaseInfo => ({
-    version: process.env.APP_VERSION ?? "v2.1.8",
+    version: process.env.APP_VERSION ?? "v2.4.7",
     build_sha: process.env.APP_BUILD_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? null,
     build_time: process.env.APP_BUILD_TIME ?? null,
     region: process.env.CF_REGION ?? process.env.VERCEL_REGION ?? null,
