@@ -16,8 +16,14 @@ function publicClient() {
   });
 }
 
+let cachedSiteSettings: { data: SiteSettings; expiresAt: number } | null = null;
+
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(
   async (): Promise<SiteSettings> => {
+    const now = Date.now();
+    if (cachedSiteSettings && cachedSiteSettings.expiresAt > now) {
+      return cachedSiteSettings.data;
+    }
     const sb = publicClient();
     const { data, error } = await sb.from("site_settings").select("key, value");
     if (error) throw new Error(error.message);
@@ -25,7 +31,9 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(
     for (const row of data ?? []) {
       out[row.key] = { ...(out[row.key] ?? {}), ...(row.value as any) };
     }
-    return out as SiteSettings;
+    const settings = out as SiteSettings;
+    cachedSiteSettings = { data: settings, expiresAt: now + 60_000 };
+    return settings;
   },
 );
 
@@ -88,6 +96,8 @@ export const adminUpdateSetting = createServerFn({ method: "POST" })
       .from("site_settings")
       .upsert({ key: data.key, value }, { onConflict: "key" });
     if (error) throw new Error(error.message);
+
+    cachedSiteSettings = null; // Bust in-memory server cache
 
 
     // System push: settings changed. Debounced per-key over 10 min so a burst

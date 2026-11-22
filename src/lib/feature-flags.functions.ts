@@ -83,9 +83,19 @@ const SELECT_COLS =
 
 const ADMIN_SELECT_COLS = `${SELECT_COLS},allowlist_user_ids,blocklist_user_ids,allowlist_emails,blocklist_emails`;
 
+let cachedFeatureFlags: { data: FeatureFlag[]; expiresAt: number } | null = null;
+
+export function invalidateFeatureFlagsCache(): void {
+  cachedFeatureFlags = null;
+}
+
 // Public: list all flags. Anon-safe (no targeting lists).
 export const listFeatureFlags = createServerFn({ method: "GET" }).handler(
   async (): Promise<FeatureFlag[]> => {
+    const now = Date.now();
+    if (cachedFeatureFlags && cachedFeatureFlags.expiresAt > now) {
+      return cachedFeatureFlags.data;
+    }
     const { createClient } = await import("@supabase/supabase-js");
     const supabase = createClient(
       process.env.SUPABASE_URL!,
@@ -98,7 +108,9 @@ export const listFeatureFlags = createServerFn({ method: "GET" }).handler(
       .order("category")
       .order("key");
     if (error) throw new Error(error.message);
-    return (data ?? []) as unknown as FeatureFlag[];
+    const flags = (data ?? []) as unknown as FeatureFlag[];
+    cachedFeatureFlags = { data: flags, expiresAt: now + 60_000 };
+    return flags;
   },
 );
 
@@ -268,6 +280,7 @@ export const setFeatureFlag = createServerFn({ method: "POST" })
     // instead of waiting for the 30s TTL to expire.
     const { invalidateFlagCache } = await import("./feature-flags.server");
     invalidateFlagCache(data.key);
+    invalidateFeatureFlagsCache();
 
     const { logAdminActivity } = await import("./admin-log.server");
     await logAdminActivity({
@@ -299,6 +312,7 @@ export const bulkSetFeatureFlags = createServerFn({ method: "POST" })
       .update({ enabled: data.enabled, updated_by: userId })
       .in("key", data.keys);
     if (error) throw new Error(error.message);
+    invalidateFeatureFlagsCache();
     const { logAdminActivity } = await import("./admin-log.server");
     await logAdminActivity({
       user_id: userId,
@@ -340,6 +354,7 @@ export const createFeatureFlag = createServerFn({ method: "POST" })
       updated_by: userId,
     });
     if (error) throw new Error(error.message);
+    invalidateFeatureFlagsCache();
     const { logAdminActivity } = await import("./admin-log.server");
     await logAdminActivity({
       user_id: userId,
@@ -404,6 +419,7 @@ export const deleteFeatureFlag = createServerFn({ method: "POST" })
       .delete()
       .eq("key", data.key);
     if (error) throw new Error(error.message);
+    invalidateFeatureFlagsCache();
     const { logAdminActivity } = await import("./admin-log.server");
     await logAdminActivity({
       user_id: userId,

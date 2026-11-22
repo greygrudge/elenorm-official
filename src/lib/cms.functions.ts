@@ -95,23 +95,40 @@ const versionsTable = (client: any) => client.from("cms_page_versions" as any);
 // PUBLIC — get a published page + its blocks by slug
 // ------------------------------------------------------------------
 
+const cachedPages = new Map<string, { data: { page: CmsPageRow; blocks: CmsBlockRow[] } | null; expiresAt: number }>();
+const CMS_CACHE_TTL = 60_000;
+
+export function invalidateCmsCache(slug?: string) {
+  if (slug) cachedPages.delete(slug);
+  else cachedPages.clear();
+}
+
 export const getPageBySlug = createServerFn({ method: "GET" })
   .validator((d: unknown) => z.object({ slug: slugSchema }).parse(d))
   .handler(async ({ data }): Promise<{ page: CmsPageRow; blocks: CmsBlockRow[] } | null> => {
+    const now = Date.now();
+    const hit = cachedPages.get(data.slug);
+    if (hit && hit.expiresAt > now) {
+      return hit.data;
+    }
     const supabase = getSupabasePublicServer();
     const { data: page } = await pagesTable(supabase)
       .select(
         "id, slug, title, status, seo_title, seo_description, og_image_url, canonical_url, custom_head, publish_at, unpublish_at, published_at, is_global_section, og_title, og_description, og_type, twitter_card, twitter_image_url, robots_index, robots_follow, keywords, author, jsonld_schemas, created_at, updated_at",
-
       )
       .eq("slug", data.slug)
       .maybeSingle();
-    if (!page) return null;
+    if (!page) {
+      cachedPages.set(data.slug, { data: null, expiresAt: now + CMS_CACHE_TTL });
+      return null;
+    }
     const { data: blocks } = await blocksTable(supabase)
       .select("*")
       .eq("page_id", (page as CmsPageRow).id)
       .order("sort_order", { ascending: true });
-    return { page: page as CmsPageRow, blocks: (blocks ?? []) as CmsBlockRow[] };
+    const result = { page: page as CmsPageRow, blocks: (blocks ?? []) as CmsBlockRow[] };
+    cachedPages.set(data.slug, { data: result, expiresAt: now + CMS_CACHE_TTL });
+    return result;
   });
 
 // ------------------------------------------------------------------
@@ -278,6 +295,7 @@ export const upsertPage = createServerFn({ method: "POST" })
       : pagesTable(context.supabase).update(payload).eq("id", data.id).select("*").single();
     const { data: saved, error } = await query;
     if (error) throw new Error(error.message);
+    invalidateCmsCache();
 
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
@@ -307,6 +325,7 @@ export const publishPage = createServerFn({ method: "POST" })
       : { status: "draft" };
     const { error } = await pagesTable(context.supabase).update(patch).eq("id", data.id);
     if (error) throw new Error(error.message);
+    invalidateCmsCache();
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
       await logAdminActivity({
@@ -329,6 +348,7 @@ export const archivePage = createServerFn({ method: "POST" })
       .update({ status: "archived" })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
+    invalidateCmsCache();
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
       await logAdminActivity({
@@ -349,6 +369,7 @@ export const deletePage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await pagesTable(context.supabase).delete().eq("id", data.id);
     if (error) throw new Error(error.message);
+    invalidateCmsCache();
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
       await logAdminActivity({
@@ -403,6 +424,7 @@ export const duplicatePage = createServerFn({ method: "POST" })
       }));
       await blocksTable(context.supabase).insert(toInsert);
     }
+    invalidateCmsCache();
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
       await logAdminActivity({
@@ -461,6 +483,7 @@ export const insertBlock = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
+    invalidateCmsCache();
     return saved as CmsBlockRow;
   });
 
@@ -489,6 +512,7 @@ export const updateBlock = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
+    invalidateCmsCache();
     return saved as CmsBlockRow;
   });
 
@@ -498,6 +522,7 @@ export const deleteBlock = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await blocksTable(context.supabase).delete().eq("id", data.id);
     if (error) throw new Error(error.message);
+    invalidateCmsCache();
     return { ok: true as const };
   });
 
@@ -519,6 +544,7 @@ export const reorderBlocks = createServerFn({ method: "POST" })
         .eq("page_id", data.page_id);
       if (error) throw new Error(error.message);
     }
+    invalidateCmsCache();
     return { ok: true as const };
   });
 
@@ -631,6 +657,7 @@ export const restoreVersion = createServerFn({ method: "POST" })
       }));
       await blocksTable(context.supabase).insert(toInsert);
     }
+    invalidateCmsCache();
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
       await logAdminActivity({
@@ -794,6 +821,7 @@ export const importPageBundle = createServerFn({ method: "POST" })
     if (toInsert.length > 0) {
       await blocksTable(context.supabase).insert(toInsert);
     }
+    invalidateCmsCache();
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
       await logAdminActivity({

@@ -296,8 +296,18 @@ async function resolveCta(
 
 // ---------- Public ----------
 
+let cachedPublicBlocks: { data: HomepageBlockPublic[]; expiresAt: number } | null = null;
+
+export function invalidateHomepageBlocksCache(): void {
+  cachedPublicBlocks = null;
+}
+
 export const listPublicHomepageBlocks = createServerFn({ method: "GET" }).handler(
   async (): Promise<HomepageBlockPublic[]> => {
+    const nowMs = Date.now();
+    if (cachedPublicBlocks && cachedPublicBlocks.expiresAt > nowMs) {
+      return cachedPublicBlocks.data;
+    }
     const sb = publicClient();
     const { data, error } = await sb
       .from("homepage_blocks")
@@ -305,7 +315,6 @@ export const listPublicHomepageBlocks = createServerFn({ method: "GET" }).handle
       .eq("enabled", true)
       .order("sort_order", { ascending: true });
     if (error) throw new Error(error.message);
-    const nowMs = Date.now();
     const rows = ((data ?? []) as HomepageBlockRow[]).filter((r) => {
       const s = r.starts_at ? Date.parse(r.starts_at) : null;
       const e = r.ends_at ? Date.parse(r.ends_at) : null;
@@ -341,6 +350,7 @@ export const listPublicHomepageBlocks = createServerFn({ method: "GET" }).handle
         });
       }
     }
+    cachedPublicBlocks = { data: out, expiresAt: nowMs + 60_000 };
     return out;
   },
 );
@@ -505,6 +515,7 @@ export const adminUpsertHomepageBlock = createServerFn({ method: "POST" })
         .update(payload)
         .eq("id", data.id);
       if (error) throw new Error(error.message);
+      invalidateHomepageBlocksCache();
       return { id: data.id };
     }
     const { data: row, error } = await supabaseAdmin
@@ -513,6 +524,7 @@ export const adminUpsertHomepageBlock = createServerFn({ method: "POST" })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
+    invalidateHomepageBlocksCache();
     return { id: row.id };
   });
 
@@ -524,6 +536,7 @@ export const adminDeleteHomepageBlock = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("homepage_blocks").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
+    invalidateHomepageBlocksCache();
     return { ok: true };
   });
 
@@ -544,6 +557,7 @@ export const adminReorderHomepageBlocks = createServerFn({ method: "POST" })
         .eq("id", row.id);
       if (error) throw new Error(error.message);
     }
+    invalidateHomepageBlocksCache();
     return { ok: true };
   });
 
@@ -619,5 +633,6 @@ export const adminSetProductBlockMembership = createServerFn({ method: "POST" })
         .eq("id", r.id);
       if (uerr) throw new Error(uerr.message);
     }
+    invalidateHomepageBlocksCache();
     return { ok: true };
   });

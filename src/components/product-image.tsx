@@ -4,7 +4,7 @@
  * UI component. Import it from anywhere with:
  *   import { ... } from "@/components/product-image";
  */
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 
 type Props = {
@@ -53,7 +53,6 @@ export function ProductImage({
   rounded = false,
   appearance = false,
 }: Props) {
-  const [loaded, setLoaded] = useState(priority);
   const [errored, setErrored] = useState(false);
   // `image_lazy_loading` OFF forces every product image to load eagerly
   // (useful when debugging a CDN/caching issue or for print-style pages).
@@ -64,12 +63,7 @@ export function ProductImage({
 
   useEffect(() => {
     setErrored(false);
-    setLoaded(priority);
-  }, [src, priority]);
-
-  const refCb = useCallback((node: HTMLImageElement | null) => {
-    if (node && node.complete && node.naturalWidth > 0) setLoaded(true);
-  }, []);
+  }, [src]);
 
   return (
     <div
@@ -78,35 +72,24 @@ export function ProductImage({
       } ${rounded ? "" : ""} ${className}`}
     >
       {show ? (
-        <>
-          {!loaded && (
-            <div
-              className="skeleton-shimmer absolute inset-0 bg-foreground/10"
-              aria-hidden
-            />
-          )}
-          <img
-            ref={refCb}
-            src={src!}
-            alt={alt}
-            width={800}
-            height={ratio === "1/1" ? 800 : ratio === "3/4" ? 1067 : 1000}
-            loading={lazy ? "lazy" : "eager"}
-            decoding={lazy ? "async" : "sync"}
-            {...(priority ? { fetchPriority: "high" as const } : {})}
-            sizes={sizes}
-            onLoad={() => setLoaded(true)}
-            onError={() => setErrored(true)}
-            style={{ willChange: loaded ? "auto" : "opacity" }}
-            className={`absolute inset-0 h-full w-full ${
-              appearance
-                ? "ap-product-media-img object-center p-2"
-                : fit === "contain"
-                  ? "object-contain p-2"
-                  : "object-cover object-center"
-            } transition-opacity duration-500 ease-out ${loaded ? "opacity-100" : "opacity-0"} ${imgClassName}`}
-          />
-        </>
+        <img
+          src={src!}
+          alt={alt}
+          width={800}
+          height={ratio === "1/1" ? 800 : ratio === "3/4" ? 1067 : 1000}
+          loading={lazy ? "lazy" : "eager"}
+          decoding={lazy ? "async" : "sync"}
+          {...(priority ? { fetchPriority: "high" as const } : {})}
+          sizes={sizes}
+          onError={() => setErrored(true)}
+          className={`absolute inset-0 h-full w-full ${
+            appearance
+              ? "ap-product-media-img object-center p-2"
+              : fit === "contain"
+                ? "object-contain p-2"
+                : "object-cover object-center"
+          } ${imgClassName}`}
+        />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
           ELENORM

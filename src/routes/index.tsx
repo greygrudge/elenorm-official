@@ -502,7 +502,7 @@ function HomepageBlockSection({
         {isProductBlock ? (
           <div className={`mt-10 ${gridCols}`}>
             {products.map((p, i) => (
-              <ProductCard key={p.id} product={p} priority={isAboveFold ? i < 4 : i < 2} />
+              <ProductCard key={p.id} product={p} priority={isAboveFold && i === 0} />
             ))}
           </div>
         ) : (

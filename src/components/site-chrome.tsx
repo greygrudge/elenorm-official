@@ -234,7 +234,7 @@ export function Header() {
               aria-label="Open menu"
               aria-expanded={open}
               aria-haspopup="dialog"
-              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center hover:bg-muted transition-colors"
+              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center hover:bg-muted transition-colors md:hidden"
               onClick={openMenu}
             >
               <Menu size={22} aria-hidden="true" />

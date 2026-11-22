@@ -11,10 +11,8 @@ import { settingsQueryOptions } from "@/lib/settings";
 import { setCurrencySymbol } from "@/lib/format";
 import {
   APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID,
-  APPEARANCE_STYLE_ELEMENT_ID,
   applyAppearanceTheme,
   buildAppearanceOverrideCss,
-  buildAppearanceStylesheet,
 } from "@/lib/appearance/engine";
 
 /**
@@ -62,11 +60,6 @@ export function ThemeApplier() {
   );
   return (
     <>
-      <style
-        id={APPEARANCE_STYLE_ELEMENT_ID}
-        // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: buildAppearanceStylesheet() }}
-      />
       <style
         id={APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID}
         // eslint-disable-next-line react/no-danger

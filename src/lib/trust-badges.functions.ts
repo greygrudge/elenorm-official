@@ -32,18 +32,32 @@ export type TrustBadge = {
 
 // ---------- Public read ----------
 
+let cachedTrustBadges: { data: TrustBadge[]; expiresAt: number } | null = null;
+const TRUST_BADGES_CACHE_TTL = 60_000; // 60s in-memory server cache
+
+export function invalidateTrustBadgesCache() {
+  cachedTrustBadges = null;
+}
+
 export const listTrustBadges = createServerFn({ method: "GET" })
   .validator((data: { location?: TrustBadgeLocation } = {}) => data)
   .handler(async ({ data }): Promise<TrustBadge[]> => {
-    const sb = publicClient();
-    const { data: rows, error } = await sb
-      .from("trust_badges")
-      .select("*")
-      .eq("enabled", true)
-      .order("display_order", { ascending: true })
-      .order("created_at", { ascending: true });
-    if (error) throw new Error(error.message);
-    const all = (rows ?? []) as TrustBadge[];
+    const now = Date.now();
+    let all: TrustBadge[];
+    if (cachedTrustBadges && cachedTrustBadges.expiresAt > now) {
+      all = cachedTrustBadges.data;
+    } else {
+      const sb = publicClient();
+      const { data: rows, error } = await sb
+        .from("trust_badges")
+        .select("*")
+        .eq("enabled", true)
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: true });
+      if (error) throw new Error(error.message);
+      all = (rows ?? []) as TrustBadge[];
+      cachedTrustBadges = { data: all, expiresAt: now + TRUST_BADGES_CACHE_TTL };
+    }
     if (!data.location) return all;
     return all.filter((b) => b.locations.includes(data.location as string));
   });
@@ -113,6 +127,7 @@ export const adminUpsertTrustBadge = createServerFn({ method: "POST" })
     if (data.id) {
       const { error } = await supabaseAdmin.from("trust_badges").update(payload).eq("id", data.id);
       if (error) throw new Error(error.message);
+      invalidateTrustBadgesCache();
       return { ok: true, id: data.id };
     }
     const { data: inserted, error } = await supabaseAdmin
@@ -121,6 +136,7 @@ export const adminUpsertTrustBadge = createServerFn({ method: "POST" })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
+    invalidateTrustBadgesCache();
     return { ok: true, id: inserted.id };
   });
 
@@ -132,6 +148,7 @@ export const adminDeleteTrustBadge = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("trust_badges").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
+    invalidateTrustBadgesCache();
     return { ok: true };
   });
 
@@ -149,5 +166,6 @@ export const adminReorderTrustBadges = createServerFn({ method: "POST" })
         .eq("id", data.ids[i]);
       if (error) throw new Error(error.message);
     }
+    invalidateTrustBadgesCache();
     return { ok: true };
   });

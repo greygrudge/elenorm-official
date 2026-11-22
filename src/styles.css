@@ -300,6 +300,27 @@
    remains completely untouched and byte-identical (strict 0px, Poppins).
    =========================================================================== */
 [data-theme="astryx"] {
+  /* Astryx Enterprise Color System */
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --primary: #09090b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #09090b;
+  --destructive: #ef4444;
+  --destructive-foreground: #fafafa;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #09090b;
+
   /* Continuous curvature scale */
   --radius: 8px;
   --ap-radius-none: 0px;
@@ -411,13 +432,11 @@
   box-shadow: 0 0 0 2px var(--background, #ffffff), 0 0 0 4px var(--ring, #09090b), 0 0 14px 0 rgba(99, 102, 241, 0.25) !important;
 }
 
-/* 2. Glassmorphism Navigation Scrim & Structural Rhythm */
+/* 2. Opaque Navigation Surface & Structural Rhythm */
 [data-theme="astryx"] header.sticky,
 [data-theme="astryx"] header[class*="sticky"] {
-  background-color: color-mix(in srgb, var(--background) 80%, transparent) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent) !important;
+  background-color: var(--background, #ffffff) !important;
+  border-bottom: 1px solid var(--border, #e4e4e7) !important;
 }
 
 /* Zero-shift skeleton blocks with smooth pulse animation */

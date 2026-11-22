@@ -23,6 +23,12 @@ import appCss from "../styles.css?url";
 // LCP/FCP on cold visits by ~1 RTT.
 import poppins400Url from "@fontsource/poppins/files/poppins-latin-400-normal.woff2?url";
 import poppins500Url from "@fontsource/poppins/files/poppins-latin-500-normal.woff2?url";
+import inter400Url from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
+import inter600Url from "@fontsource/inter/files/inter-latin-600-normal.woff2?url";
+import {
+  APPEARANCE_STYLE_ELEMENT_ID,
+  buildAppearanceStylesheet,
+} from "../lib/appearance/engine";
 import { reportClientError } from "../lib/client-error-reporting";
 import { CartProvider } from "../lib/cart";
 import { currentIsAdminHost, isAdminHostAllowedPath } from "../lib/admin-host";
@@ -315,20 +321,39 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      {
-        rel: "preload",
-        as: "font",
-        type: "font/woff2",
-        href: poppins400Url,
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "preload",
-        as: "font",
-        type: "font/woff2",
-        href: poppins500Url,
-        crossOrigin: "anonymous",
-      },
+      ...(loaderData?.theme === "astryx"
+        ? [
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: inter400Url,
+              crossOrigin: "anonymous" as const,
+            },
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: inter600Url,
+              crossOrigin: "anonymous" as const,
+            },
+          ]
+        : [
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: poppins400Url,
+              crossOrigin: "anonymous" as const,
+            },
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: poppins500Url,
+              crossOrigin: "anonymous" as const,
+            },
+          ]),
       { rel: "preconnect", href: "https://assets.elenormbd.shop", crossOrigin: "anonymous" },
       { rel: "dns-prefetch", href: "https://assets.elenormbd.shop" },
       ...(import.meta.env.VITE_SUPABASE_URL
@@ -413,6 +438,10 @@ function RootShell({ children }: { children: ReactNode }) {
           }}
         />
         <HeadContent />
+        <style
+          id={APPEARANCE_STYLE_ELEMENT_ID}
+          dangerouslySetInnerHTML={{ __html: buildAppearanceStylesheet() }}
+        />
         {metaBootstrap ? (
           <script
             id="elenorm-meta-pixel"

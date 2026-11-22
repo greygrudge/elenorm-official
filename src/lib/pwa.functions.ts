@@ -66,8 +66,14 @@ const updateSchema = z.object({
 
 export type PwaSettingsInput = z.infer<typeof updateSchema>;
 
+let cachedPwaSettings: { data: any; expiresAt: number } | null = null;
+
 /** Public read — used by the manifest route, offline page, install prompt. */
 export const getPwaSettings = createServerFn({ method: "GET" }).handler(async () => {
+  const now = Date.now();
+  if (cachedPwaSettings && cachedPwaSettings.expiresAt > now) {
+    return cachedPwaSettings.data;
+  }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("pwa_settings" as any)
@@ -75,6 +81,7 @@ export const getPwaSettings = createServerFn({ method: "GET" }).handler(async ()
     .eq("id", "singleton")
     .maybeSingle();
   if (error) throw new Error(error.message);
+  cachedPwaSettings = { data, expiresAt: now + 60_000 };
   return data as any;
 });
 
@@ -113,6 +120,7 @@ export const adminUpdatePwaSettings = createServerFn({ method: "POST" })
       .update({ ...data, updated_by: context.userId })
       .eq("id", "singleton");
     if (error) throw new Error(error.message);
+    cachedPwaSettings = null;
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
       await logAdminActivity({
@@ -383,6 +391,7 @@ export const adminRollbackPwa = createServerFn({ method: "POST" })
       .update({ ...snap, updated_by: context.userId, last_published_at: new Date().toISOString() })
       .eq("id", "singleton");
     if (error) throw new Error(error.message);
+    cachedPwaSettings = null;
     try {
       const { logAdminActivity } = await import("@/lib/admin-log.server");
       await logAdminActivity({
