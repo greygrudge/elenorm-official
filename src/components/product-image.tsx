@@ -100,7 +100,7 @@ export function ProductImage({
             style={{ willChange: loaded ? "auto" : "opacity" }}
             className={`absolute inset-0 h-full w-full ${
               appearance
-                ? "ap-product-media-img object-center p-[var(--ap-product-media-pad,0.5rem)]"
+                ? "ap-product-media-img object-center p-2"
                 : fit === "contain"
                   ? "object-contain p-2"
                   : "object-cover object-center"
