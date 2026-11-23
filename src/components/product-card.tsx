@@ -217,7 +217,7 @@ export function ProductCard({
         <button
           type="button"
           onClick={handleBuyNow}
-          className="motion-press motion-focus-ring mt-3 w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-all duration-200 hover:opacity-85 active:scale-[0.98] sm:mt-4 sm:text-xs"
+          className="motion-press motion-focus-ring mt-3 w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-transform duration-120 hover:opacity-85 active:scale-[0.97] sm:mt-4 sm:text-xs"
         >
           Buy Now
         </button>

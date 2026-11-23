@@ -19,20 +19,22 @@
  */
 
 export const DURATION = {
-  /** Micro-feedback: press, checkbox, toggle knob. */
-  instant: 90,
-  /** Hover, focus ring, colour swaps. */
+  /** Micro-feedback: press, checkbox, toggle knob (120ms). */
+  instant: 120,
+  /** Fast hover, focus ring, colour swaps (160ms). */
   fast: 160,
-  /** Default element transition: reveal, fade, small translate. */
+  /** Default UI transition: reveal, dropdowns, popovers (240ms). */
   base: 240,
-  /** Panels, popovers, image zoom. */
-  slow: 360,
-  /** Sheets, drawers, route transitions. */
-  slower: 480,
+  /** Panels, image zoom, quick-view sheets (380ms). */
+  slow: 380,
+  /** Large sheets, cart drawer with spring recoil (450ms). */
+  slower: 450,
+  /** Continuous atmospheric motion: ticker, marquee, ambient drifts (15s). */
+  atmospheric: 15000,
 } as const;
 
 export const EASE = {
-  std: "cubic-bezier(0.4, 0, 0.2, 1)",
+  std: "cubic-bezier(0.16, 1, 0.3, 1)",
   out: "cubic-bezier(0.16, 1, 0.3, 1)",
   in: "cubic-bezier(0.4, 0, 1, 1)",
   spring: "cubic-bezier(0.22, 1.2, 0.36, 1)",

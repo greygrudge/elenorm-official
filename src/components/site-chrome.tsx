@@ -219,7 +219,7 @@ export function Header() {
       <AnnouncementBar announcement={s.announcement} />
       <CampaignBanner />
       <header
-        className={`sticky top-0 z-50 bg-background transition-shadow duration-200 ${scrolled ? "border-b border-border shadow-[0_1px_0_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
+        className={`sticky top-0 z-50 bg-background transition-[background-color,border-color,box-shadow] duration-200 ${scrolled ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
       >
         {/*
           True 3-column header on all sizes.
@@ -227,26 +227,29 @@ export function Header() {
           Right: action cluster (search, bell, account, cart) with even 20-24px gaps.
         */}
         <div className="mx-auto grid h-[68px] w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6">
-          {/* Left: mobile menu / desktop nav */}
-          <div className="flex items-center justify-start gap-3">
+          {/* Left: menu trigger & desktop nav with luxury divider */}
+          <div className="flex items-center justify-start gap-3 sm:gap-4">
             <button
               ref={menuButtonRef}
-              aria-label="Open menu"
+              aria-label="Open navigation menu"
+              title="Menu"
               aria-expanded={open}
               aria-haspopup="dialog"
-              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center hover:bg-muted transition-colors"
+              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center text-foreground hover:bg-muted transition-colors"
               onClick={openMenu}
             >
               <Menu size={22} aria-hidden="true" />
             </button>
 
-            <nav className="hidden items-center gap-7 md:flex">
+            <span className="hidden h-4 w-[1px] bg-border/80 md:inline-block" aria-hidden="true" />
+
+            <nav className="hidden items-center gap-6 md:flex lg:gap-8">
               {navLinks.map((l) => (
                 <Link
                   key={l.to}
                   to={l.to}
-                  className="text-xs uppercase tracking-[0.15em] text-foreground/80 hover:text-foreground"
-                  activeProps={{ className: "text-xs uppercase tracking-[0.15em] text-foreground" }}
+                  className="motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground/80 transition-colors duration-160 hover:text-foreground"
+                  activeProps={{ className: "motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground font-semibold" }}
                 >
                   {l.label}
                 </Link>
@@ -271,7 +274,7 @@ export function Header() {
             {signedIn && <CustomerNotificationBell />}
             <Link
               to="/account"
-              className="inline-flex h-11 w-10 items-center justify-center"
+              className="motion-press inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground transition-colors"
               aria-label="Account"
             >
               <User size={20} aria-hidden="true" />
@@ -279,7 +282,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => openCart()}
-              className="relative inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-80 focus:outline-none"
+              className="motion-press relative inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-80 focus:outline-none"
               aria-label={count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"}
             >
               <ShoppingBag size={20} aria-hidden="true" />

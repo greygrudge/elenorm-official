@@ -120,7 +120,11 @@ export function CartDrawer() {
           ) : (
             <ul className="divide-y divide-border">
               {items.map((item, idx) => (
-                <li key={`${item.variantId}-${idx}`} className="flex gap-3 py-4 sm:gap-4">
+                <li
+                  key={`${item.variantId}-${idx}`}
+                  className="motion-stagger-item flex gap-3 py-4 sm:gap-4"
+                  style={{ animationDelay: `${Math.min(idx * 50, 300)}ms` }}
+                >
                   {/* Thumbnail */}
                   <div className="relative h-20 w-16 shrink-0 overflow-hidden border border-border bg-muted">
                     <ProductImage
@@ -146,7 +150,7 @@ export function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => removeItem(idx)}
-                          className="flex h-8 w-8 min-h-[32px] min-w-[32px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                          className="motion-press flex h-8 w-8 min-h-[32px] min-w-[32px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                           aria-label={`Remove ${item.name} from bag`}
                         >
                           <X size={15} />
@@ -179,7 +183,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => updateQty(idx, item.qty - 1)}
                           disabled={item.qty <= 1}
-                          className="grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                          className="motion-press grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center text-foreground transition-colors hover:bg-muted active:scale-95 disabled:opacity-40"
                           aria-label="Decrease quantity"
                         >
                           <Minus size={13} />
@@ -191,7 +195,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => updateQty(idx, item.qty + 1)}
                           disabled={item.maxStock > 0 && item.qty >= item.maxStock}
-                          className="grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                          className="motion-press grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center text-foreground transition-colors hover:bg-muted active:scale-95 disabled:opacity-40"
                           aria-label="Increase quantity"
                         >
                           <Plus size={13} />
@@ -241,7 +245,7 @@ export function CartDrawer() {
             <button
               type="button"
               onClick={handleCheckout}
-              className="flex w-full items-center justify-center gap-2 border border-foreground bg-foreground py-3.5 min-h-[48px] text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-90 active:scale-[0.99]"
+              className="motion-press flex w-full items-center justify-center gap-2 border border-foreground bg-foreground py-3.5 min-h-[48px] text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-90 active:scale-[0.97]"
             >
               <span>Proceed to Checkout</span>
               <ArrowRight size={14} />

@@ -432,11 +432,25 @@
   box-shadow: 0 0 0 2px var(--background, #ffffff), 0 0 0 4px var(--ring, #09090b), 0 0 14px 0 rgba(99, 102, 241, 0.25) !important;
 }
 
-/* 2. Opaque Navigation Surface & Structural Rhythm */
+/* 2. Universal Opaque Navigation Surface & Structural Rhythm (Zero Bleed-Through) */
+header.sticky,
+header[class*="sticky"],
 [data-theme="astryx"] header.sticky,
-[data-theme="astryx"] header[class*="sticky"] {
+[data-theme="astryx"] header[class*="sticky"],
+[data-theme="classic"] header.sticky,
+[data-theme="soft"] header.sticky {
   background-color: var(--background, #ffffff) !important;
-  border-bottom: 1px solid var(--border, #e4e4e7) !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 50 !important;
+}
+
+.dark header.sticky,
+.dark header[class*="sticky"],
+[data-theme="astryx"].dark header.sticky,
+.dark[data-theme="astryx"] header.sticky {
+  background-color: var(--background, #09090b) !important;
+  border-bottom-color: var(--border, #27272a) !important;
 }
 
 /* Zero-shift skeleton blocks with smooth pulse animation */
@@ -739,9 +753,9 @@
 @utility ap-product-media-img {
   object-fit: var(--ap-product-media-fit, contain);
   padding: var(--ap-product-media-pad, 0.5rem);
-  transition: transform var(--ap-duration-slow) var(--ap-ease);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
   .group:hover & {
-    transform: scale(var(--ap-image-zoom, 1.02));
+    transform: scale(var(--ap-image-zoom, 1.04));
   }
 }
 
@@ -1034,16 +1048,54 @@
    selector is redefined.
    ========================================================================== */
 :root {
-  --mo-instant: 90ms;
+  --mo-instant: 120ms;
   --mo-fast: 160ms;
   --mo-base: 240ms;
-  --mo-slow: 360ms;
-  --mo-slower: 480ms;
+  --mo-slow: 380ms;
+  --mo-slower: 450ms;
 
-  --mo-ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+  --mo-ease-std: cubic-bezier(0.16, 1, 0.3, 1);
   --mo-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --mo-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --mo-ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+/* Animated hairline underline expanding from center on hover */
+@utility motion-link-underline {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: -3px;
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    background-color: currentColor;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform var(--mo-fast) var(--mo-ease-out);
+  }
+  &:hover::after,
+  &[data-status="active"]::after,
+  &[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mo-fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Staggered line item entrance */
+@utility motion-stagger-item {
+  animation: mo-fade-slide-up var(--mo-base) var(--mo-ease-out) both;
 }
 
 /* Reveal fallback: if JS never runs (or fails), content must still be visible. */
@@ -1249,6 +1301,8 @@
   .motion-press:active,
   .motion-press-subtle:active { transform: none; }
   .motion-swap { animation: none; }
+  .motion-stagger-item { animation: none !important; transform: none !important; }
+  .motion-link-underline::after { display: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
 
