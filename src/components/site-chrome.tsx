@@ -219,7 +219,8 @@ export function Header() {
       <AnnouncementBar announcement={s.announcement} />
       <CampaignBanner />
       <header
-        className={`sticky top-0 z-50 bg-background transition-[background-color,border-color,box-shadow] duration-200 ${scrolled ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
+        style={{ backgroundColor: "var(--background, #ffffff)" }}
+        className={`sticky top-0 z-50 bg-background isolate transition-[background-color,border-color,box-shadow] duration-200 ${scrolled ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
       >
         {/*
           True 3-column header on all sizes.

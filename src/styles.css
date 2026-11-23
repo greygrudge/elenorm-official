@@ -443,6 +443,9 @@ header[class*="sticky"],
   position: sticky !important;
   top: 0 !important;
   z-index: 50 !important;
+  isolation: isolate !important;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .dark header.sticky,
@@ -451,6 +454,9 @@ header[class*="sticky"],
 .dark[data-theme="astryx"] header.sticky {
   background-color: var(--background, #09090b) !important;
   border-bottom-color: var(--border, #27272a) !important;
+  isolation: isolate !important;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 /* Zero-shift skeleton blocks with smooth pulse animation */
