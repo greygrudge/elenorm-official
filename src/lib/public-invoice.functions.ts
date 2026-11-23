@@ -39,12 +39,44 @@ export const getPublicOrderInvoice = createServerFn({ method: "GET" })
     const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
     await enforcePublicRateLimit("public-invoice", 30, 600);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const req = getRequest();
+
+    // Authenticate caller if token or cookie is present
+    let callerId: string | null = null;
+    let isStaff = false;
+    try {
+      const authHeader = req.headers.get("authorization") || "";
+      const cookieHeader = req.headers.get("cookie") || "";
+      let token = authHeader.toLowerCase().startsWith("bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+      if (!token && cookieHeader) {
+        const match = cookieHeader.match(/sb-[a-z0-9]+-auth-token=([^;]+)/);
+        if (match) {
+          try {
+            const parsed = JSON.parse(decodeURIComponent(match[1]));
+            token = parsed?.[0] || parsed?.access_token || "";
+          } catch {}
+        }
+      }
+      if (token) {
+        const { data: u } = await supabaseAdmin.auth.getUser(token);
+        if (u?.user) {
+          callerId = u.user.id;
+          const { data: staffOk } = await supabaseAdmin.rpc("is_staff", { _user_id: u.user.id });
+          isStaff = !!staffOk;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
 
     const [{ data: order, error }, { data: settingRows }] = await Promise.all([
       supabaseAdmin
         .from("orders")
         .select(
-          "id, order_number, created_at, status, customer_name, email, phone, address, area, district, city, postal_code, pathao_city_name, pathao_zone_name, pathao_area_name, courier, subtotal_bdt, discount_bdt, delivery_fee_bdt, total_bdt, payment_method, payment_status, transaction_number, customer_notes, promo_snapshot, order_items(id, product_id, name_snapshot, size_snapshot, color_snapshot, sku_snapshot, image_snapshot, price_snapshot, qty)",
+          "id, user_id, order_number, created_at, status, customer_name, email, phone, address, area, district, city, postal_code, pathao_city_name, pathao_zone_name, pathao_area_name, courier, subtotal_bdt, discount_bdt, delivery_fee_bdt, total_bdt, payment_method, payment_status, transaction_number, customer_notes, promo_snapshot, order_items(id, product_id, name_snapshot, size_snapshot, color_snapshot, sku_snapshot, image_snapshot, price_snapshot, qty)",
         )
         .eq("id", data.id)
         .maybeSingle(),
@@ -56,6 +88,11 @@ export const getPublicOrderInvoice = createServerFn({ method: "GET" })
 
     if (error) throw new Error(error.message);
     if (!order) return null;
+
+    // Strict IDOR ownership check: registered customer's invoice requires matching session or staff
+    if (order.user_id && !isStaff && callerId !== order.user_id) {
+      return null;
+    }
 
     const street = (order.address ?? "").trim();
     // Mask contact PII the same way the street address is masked — a leaked

@@ -153,6 +153,10 @@ export const validatePromoCode = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }): Promise<PromoValidationResult> => {
+    const { assertPromoRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const ip = clientIpFromRequest(getRequest());
+    await assertPromoRateLimit(ip);
     return validatePromoInternal(data);
   });
 

@@ -6,18 +6,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { validatePromoInternal } from "./promo.functions";
+import { stripHtmlTags } from "./sanitize";
 
 const checkoutSchema = z.object({
-  customer_name: z.string().trim().min(2).max(120),
+  customer_name: z.string().trim().min(2).max(120).transform(stripHtmlTags),
   email: z.string().trim().email().max(160),
   phone: z.string().trim().min(10).max(20),
-  address: z.string().trim().min(8).max(500),
+  address: z.string().trim().min(8).max(500).transform(stripHtmlTags),
   area: z.enum(["dhaka", "outside"]),
-  district: z.string().trim().max(80).optional(),
-  postal_code: z.string().trim().max(20).optional(),
-  notes: z.string().trim().max(500).optional(),
+  district: z.string().trim().max(80).optional().transform((v) => (v ? stripHtmlTags(v) : v)),
+  postal_code: z.string().trim().max(20).optional().transform((v) => (v ? stripHtmlTags(v) : v)),
+  notes: z.string().trim().max(500).optional().transform((v) => (v ? stripHtmlTags(v) : v)),
   payment_method: z.string().trim().min(2).max(40).default("cod"),
-  transaction_number: z.string().trim().max(80).optional(),
+  transaction_number: z.string().trim().max(80).optional().transform((v) => (v ? stripHtmlTags(v) : v)),
   promo_code: z.string().trim().max(60).optional(),
   // Per-attempt submission key. Makes order placement idempotent: a retried or
   // double-fired request with the same key returns the original order instead
@@ -55,9 +56,18 @@ function effectivePrice(p: {
   sale_starts_at: string | null;
   sale_ends_at: string | null;
 }): number {
-  // price_bdt is always the active selling price; compare_at is the strike-through.
-  // If a sale window is set but we're outside it, ignore compare_at (still use price_bdt).
-  // Therefore price_bdt is always authoritative; compare_at only affects display.
+  const now = Date.now();
+  // Enforce authoritative sale time windows
+  if (p.sale_starts_at && new Date(p.sale_starts_at).getTime() > now) {
+    return p.compare_at_price_bdt && p.compare_at_price_bdt > p.price_bdt
+      ? p.compare_at_price_bdt
+      : p.price_bdt;
+  }
+  if (p.sale_ends_at && new Date(p.sale_ends_at).getTime() < now) {
+    return p.compare_at_price_bdt && p.compare_at_price_bdt > p.price_bdt
+      ? p.compare_at_price_bdt
+      : p.price_bdt;
+  }
   return p.price_bdt;
 }
 
@@ -68,10 +78,13 @@ export const createOrder = createServerFn({ method: "POST" })
     const { assertWritesAllowed } = await import("./maintenance.server");
     await assertWritesAllowed();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { checkRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
+    const { assertCheckoutRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
     const { getRequest } = await import("@tanstack/react-start/server");
     const req = getRequest();
     const ip = clientIpFromRequest(req);
+
+    // 5 checkout attempts per IP per 10 minutes (returns HTTP 429 when exceeded)
+    await assertCheckoutRateLimit(ip);
 
     // Best-effort: identify signed-in customer via optional bearer token
     let userId: string | null = null;
@@ -100,14 +113,6 @@ export const createOrder = createServerFn({ method: "POST" })
       if (existing) return { id: existing.id, order_number: existing.order_number };
     }
 
-    // 5 checkout attempts per IP per minute, 20 per hour (checked concurrently).
-    const [okMinute, okHour] = await Promise.all([
-      checkRateLimit(`checkout:ip:${ip}:60`, 5, 60),
-      checkRateLimit(`checkout:ip:${ip}:3600`, 20, 3600),
-    ]);
-    if (!okMinute || !okHour) {
-      throw new Error("Too many checkout attempts. Please wait a moment and try again.");
-    }
 
     // Consolidated site settings read: fetch all relevant config keys in a single round-trip
     const { data: settingsRows } = await supabaseAdmin
@@ -587,25 +592,62 @@ export const createOrder = createServerFn({ method: "POST" })
   });
 
 // Public order confirmation lookup by UUID.
-// The order UUID is a bearer-capability shown to the customer immediately after
-// placing an order; anyone who guesses/finds it should NOT get contact PII.
-// We strip email, phone, postal_code, transaction_number entirely and mask the
-// street address the same way lookupOrder does.
+// IDOR-protected:
+// - If placed by a registered customer (user_id IS NOT NULL), caller MUST be the owner or staff.
+// - If guest order (user_id IS NULL), strictly masks address and exposes first name only with rate limiting.
 export const getOrder = createServerFn({ method: "GET" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
     await enforcePublicRateLimit("order-lookup", 30, 600);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const req = getRequest();
+
+    // Authenticate caller if token or cookie is present
+    let callerId: string | null = null;
+    let isStaff = false;
+    try {
+      const authHeader = req.headers.get("authorization") || "";
+      const cookieHeader = req.headers.get("cookie") || "";
+      let token = authHeader.toLowerCase().startsWith("bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+      if (!token && cookieHeader) {
+        const match = cookieHeader.match(/sb-[a-z0-9]+-auth-token=([^;]+)/);
+        if (match) {
+          try {
+            const parsed = JSON.parse(decodeURIComponent(match[1]));
+            token = parsed?.[0] || parsed?.access_token || "";
+          } catch {}
+        }
+      }
+      if (token) {
+        const { data: u } = await supabaseAdmin.auth.getUser(token);
+        if (u?.user) {
+          callerId = u.user.id;
+          const { data: staffOk } = await supabaseAdmin.rpc("is_staff", { _user_id: u.user.id });
+          isStaff = !!staffOk;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+
     const { data: order, error } = await supabaseAdmin
       .from("orders")
       .select(
-        "id, order_number, customer_name, address, area, district, subtotal_bdt, delivery_fee_bdt, discount_bdt, total_bdt, status, payment_method, payment_status, created_at, courier, courier_data, pathao_consignment_id, pathao_city_name, pathao_zone_name, pathao_area_name, pathao_status, pathao_tracking_url, order_items(name_snapshot, size_snapshot, color_snapshot, sku_snapshot, image_snapshot, price_snapshot, qty, product_id, custom_design_url, products(slug))",
+        "id, order_number, user_id, customer_name, address, area, district, subtotal_bdt, delivery_fee_bdt, discount_bdt, total_bdt, status, payment_method, payment_status, created_at, courier, courier_data, pathao_consignment_id, pathao_city_name, pathao_zone_name, pathao_area_name, pathao_status, pathao_tracking_url, order_items(name_snapshot, size_snapshot, color_snapshot, sku_snapshot, image_snapshot, price_snapshot, qty, product_id, custom_design_url, products(slug))",
       )
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!order) return null;
+
+    // Strict IDOR ownership check: registered user's order requires matching session or staff
+    if (order.user_id && !isStaff && callerId !== order.user_id) {
+      return null;
+    }
 
     // Mask the street address so a leaked link doesn't reveal it.
     const street = (order.address ?? "").trim();
@@ -652,12 +694,12 @@ export const lookupOrder = createServerFn({ method: "POST" })
   .validator((data: unknown) => lookupSchema.parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { checkRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
+    const { assertTrackOrderRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
     const { getRequest } = await import("@tanstack/react-start/server");
     const ip = clientIpFromRequest(getRequest());
 
-    const ok = await checkRateLimit(`track_order:ip:${ip}`, 10, 60);
-    if (!ok) return { found: false as const };
+    // 15 requests per 5 minutes per IP (returns HTTP 429 when exceeded)
+    await assertTrackOrderRateLimit(ip);
 
     const { data: order } = await supabaseAdmin
       .from("orders")

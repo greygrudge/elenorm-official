@@ -65,18 +65,42 @@ export const listProductReviews = createServerFn({ method: "GET" })
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+import { stripHtmlTags } from "./sanitize";
+
 // ---------- Submit (guest + signed-in) ----------
 
 const submitSchema = z.object({
   productId: z.string().uuid(),
   // Guest-only fields; ignored when a signed-in user submits with orderId
-  orderRef: z.string().trim().min(3).max(60).optional(),
-  customerContact: z.string().trim().min(3).max(120).optional(),
+  orderRef: z
+    .string()
+    .trim()
+    .min(3)
+    .max(60)
+    .optional()
+    .transform((v) => (v ? stripHtmlTags(v) : v)),
+  customerContact: z
+    .string()
+    .trim()
+    .min(3)
+    .max(120)
+    .optional()
+    .transform((v) => (v ? stripHtmlTags(v) : v)),
   // Signed-in fast path: pre-selected delivered order id
   orderId: z.string().uuid().optional(),
-  customerName: z.string().trim().min(1).max(80),
+  customerName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .transform(stripHtmlTags),
   rating: z.number().int().min(1).max(5),
-  body: z.string().trim().min(4).max(2000),
+  body: z
+    .string()
+    .trim()
+    .min(4)
+    .max(2000)
+    .transform(stripHtmlTags),
   images: z.array(z.string().url()).max(4).optional(),
 });
 
