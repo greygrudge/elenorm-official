@@ -12,7 +12,18 @@ import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query"
 import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
 import { pushRecentlyViewed } from "@/lib/recently-viewed";
 import { toast } from "sonner";
-import { Check, Heart, Truck, ShieldCheck, RotateCcw, Sparkles, ChevronLeft, ChevronRight, Clock, PackageCheck } from "lucide-react";
+import {
+  Check,
+  Heart,
+  Truck,
+  ShieldCheck,
+  RotateCcw,
+  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  PackageCheck,
+} from "lucide-react";
 import { useWishlist } from "@/lib/wishlist";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { trackViewItem } from "@/lib/analytics/track";
@@ -104,9 +115,7 @@ export const Route = createFileRoute("/product/$slug")({
     links: loaderData
       ? [
           { rel: "canonical", href: `https://www.elenormbd.shop/product/${loaderData.slug}` },
-          ...(loaderData.image
-            ? [{ rel: "preload", as: "image", href: loaderData.image }]
-            : []),
+          ...(loaderData.image ? [{ rel: "preload", as: "image", href: loaderData.image }] : []),
           // SSR hreflang alternates (query-param locale scheme).
           ...(loaderData.__languageCodes ?? []).map((code) => ({
             rel: "alternate",
@@ -127,62 +136,63 @@ export const Route = createFileRoute("/product/$slug")({
             : []),
         ]
       : [],
-    scripts: loaderData && loaderData.__jsonLd !== false
-      ? [
-          {
-            type: "application/ld+json",
-            children: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Product",
-              inLanguage: "en",
-              name: loaderData.name,
-              description:
-                loaderData.description ||
-                `${loaderData.name} — Premium minimalist t-shirt from ELENORM.`,
-              image:
-                loaderData.images && loaderData.images.length > 0 ? loaderData.images : undefined,
-              sku: loaderData.slug,
-              brand: { "@type": "Brand", name: "ELENORM" },
-              offers: {
-                "@type": "Offer",
-                url: `https://www.elenormbd.shop/product/${loaderData.slug}`,
-                priceCurrency: "BDT",
-                price: loaderData.price_bdt,
-                availability: loaderData.variants?.some((v: any) => v.stock > 0)
-                  ? "https://schema.org/InStock"
-                  : "https://schema.org/OutOfStock",
-              },
-            }),
-          },
-          {
-            type: "application/ld+json",
-            children: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "BreadcrumbList",
-              itemListElement: [
-                {
-                  "@type": "ListItem",
-                  position: 1,
-                  name: "Home",
-                  item: "https://www.elenormbd.shop/",
+    scripts:
+      loaderData && loaderData.__jsonLd !== false
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Product",
+                inLanguage: "en",
+                name: loaderData.name,
+                description:
+                  loaderData.description ||
+                  `${loaderData.name} — Premium minimalist t-shirt from ELENORM.`,
+                image:
+                  loaderData.images && loaderData.images.length > 0 ? loaderData.images : undefined,
+                sku: loaderData.slug,
+                brand: { "@type": "Brand", name: "ELENORM" },
+                offers: {
+                  "@type": "Offer",
+                  url: `https://www.elenormbd.shop/product/${loaderData.slug}`,
+                  priceCurrency: "BDT",
+                  price: loaderData.price_bdt,
+                  availability: loaderData.variants?.some((v: any) => v.stock > 0)
+                    ? "https://schema.org/InStock"
+                    : "https://schema.org/OutOfStock",
                 },
-                {
-                  "@type": "ListItem",
-                  position: 2,
-                  name: "Shop",
-                  item: "https://www.elenormbd.shop/shop",
-                },
-                {
-                  "@type": "ListItem",
-                  position: 3,
-                  name: loaderData.name,
-                  item: `https://www.elenormbd.shop/product/${loaderData.slug}`,
-                },
-              ],
-            }),
-          },
-        ]
-      : [],
+              }),
+            },
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  {
+                    "@type": "ListItem",
+                    position: 1,
+                    name: "Home",
+                    item: "https://www.elenormbd.shop/",
+                  },
+                  {
+                    "@type": "ListItem",
+                    position: 2,
+                    name: "Shop",
+                    item: "https://www.elenormbd.shop/shop",
+                  },
+                  {
+                    "@type": "ListItem",
+                    position: 3,
+                    name: loaderData.name,
+                    item: `https://www.elenormbd.shop/product/${loaderData.slug}`,
+                  },
+                ],
+              }),
+            },
+          ]
+        : [],
   }),
   component: ProductPage,
   pendingComponent: ProductPageSkeleton,
@@ -322,10 +332,6 @@ function ProductPage() {
   const imageZoomEnabled = useFeatureFlag("pdp_image_zoom").enabled;
   const specsTableEnabled = useFeatureFlag("pdp_specs_table").enabled;
 
-
-
-
-
   // `custom_design_upload` is the storefront kill-switch for artwork uploads.
   // With it OFF the product stays purchasable but the upload block disappears
   // and the "design required" gate is lifted (the server also rejects uploads).
@@ -385,11 +391,7 @@ function ProductPage() {
           productSlug: p.slug,
           filename: file.name,
           contentType: file.type as
-            | "image/jpeg"
-            | "image/png"
-            | "image/webp"
-            | "image/gif"
-            | "application/pdf",
+            "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf",
           dataBase64,
         },
       });
@@ -436,7 +438,6 @@ function ProductPage() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-
 
   function handleAdd() {
     if (!variant)
@@ -571,7 +572,9 @@ function ProductPage() {
                     onPointerEnter={() => setActiveImg(i)}
                     aria-current={i === activeImg}
                     className={`motion-press motion-focus-ring border transition-opacity ${
-                      i === activeImg ? "border-foreground" : "border-border opacity-70 hover:opacity-100"
+                      i === activeImg
+                        ? "border-foreground"
+                        : "border-border opacity-70 hover:opacity-100"
                     }`}
                     aria-label={`View image ${i + 1} of ${p.images.length}`}
                   >
@@ -581,7 +584,6 @@ function ProductPage() {
               </div>
             )}
           </div>
-
 
           {/* Info */}
           <div>
@@ -748,7 +750,9 @@ function ProductPage() {
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-1 border-t border-border/40">
                   <Clock size={12} className="text-foreground" />
                   <span>
-                    Order within <strong className="text-foreground font-medium">{dispatchRemaining}</strong> for today's courier dispatch
+                    Order within{" "}
+                    <strong className="text-foreground font-medium">{dispatchRemaining}</strong> for
+                    today's courier dispatch
                   </span>
                 </p>
               </div>
@@ -760,14 +764,11 @@ function ProductPage() {
                   productId={p.id}
                   variantId={variant?.id ?? null}
                   variantLabel={
-                    variant
-                      ? [variant.size, variant.color].filter(Boolean).join(" · ")
-                      : null
+                    variant ? [variant.size, variant.color].filter(Boolean).join(" · ") : null
                   }
                 />
               )}
             </div>
-
 
             {requiresDesign && (
               <div className="mt-8 border border-border bg-muted p-4">
@@ -807,10 +808,7 @@ function ProductPage() {
 
             {specialNotesEnabled && (
               <div className="mt-8">
-                <label
-                  htmlFor="product-note"
-                  className="text-xs uppercase tracking-[0.15em]"
-                >
+                <label htmlFor="product-note" className="text-xs uppercase tracking-[0.15em]">
                   Special requests <span className="text-muted-foreground">(optional)</span>
                 </label>
                 <textarea
@@ -825,7 +823,6 @@ function ProductPage() {
                 <p className="mt-1 text-[11px] text-muted-foreground">{note.length}/500</p>
               </div>
             )}
-
 
             <div ref={primaryCtaRef} className="mt-8 flex flex-wrap items-stretch gap-3">
               <button
@@ -904,29 +901,47 @@ function ProductPage() {
                 <div className="flex items-start gap-2.5 border border-border p-3">
                   <Sparkles size={16} className="mt-0.5 shrink-0 text-foreground" />
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">Heavyweight Fabric</h4>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">100% Combed Compact Cotton (220+ GSM). Bio-washed for soft touch and zero shrinkage.</p>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                      Heavyweight Fabric
+                    </h4>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                      100% Combed Compact Cotton (220+ GSM). Bio-washed for soft touch and zero
+                      shrinkage.
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5 border border-border p-3">
                   <ShieldCheck size={16} className="mt-0.5 shrink-0 text-foreground" />
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">Open-Box Inspection</h4>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Check your parcel in front of the courier rider before paying Cash on Delivery.</p>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                      Open-Box Inspection
+                    </h4>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                      Check your parcel in front of the courier rider before paying Cash on
+                      Delivery.
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5 border border-border p-3">
                   <Truck size={16} className="mt-0.5 shrink-0 text-foreground" />
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">Fast Nationwide Shipping</h4>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Inside Dhaka: 24–48 hours (৳70). Outside Dhaka: 3–5 days (৳130).</p>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                      Fast Nationwide Shipping
+                    </h4>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                      Inside Dhaka: 24–48 hours (৳70). Outside Dhaka: 3–5 days (৳130).
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5 border border-border p-3">
                   <RotateCcw size={16} className="mt-0.5 shrink-0 text-foreground" />
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">7-Day Easy Exchange</h4>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Hassle-free size or product exchange if the fit isn't completely perfect.</p>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                      7-Day Easy Exchange
+                    </h4>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                      Hassle-free size or product exchange if the fit isn't completely perfect.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1029,9 +1044,6 @@ function ProductPage() {
           </div>
         </div>
       )}
-
-
-
 
       {sizeGuideOpen && (
         <Suspense fallback={null}>

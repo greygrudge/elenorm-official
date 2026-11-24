@@ -13,7 +13,17 @@ import { useMemo, useState } from "react";
 import { Header, Footer } from "@/components/site-chrome";
 import { settingsQueryOptions } from "@/lib/settings";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
-import { Mail, Phone, MessageCircle, MapPin, Clock, Truck, ShieldCheck, HelpCircle, Send } from "lucide-react";
+import {
+  Mail,
+  Phone,
+  MessageCircle,
+  MapPin,
+  Clock,
+  Truck,
+  ShieldCheck,
+  HelpCircle,
+  Send,
+} from "lucide-react";
 import { socialImageMeta } from "@/lib/seo/engine";
 
 export const Route = createFileRoute("/contact")({
@@ -125,9 +135,8 @@ function ContactPage() {
               We're here to help.
             </h1>
             <p className="mt-4 max-w-2xl text-sm text-muted-foreground md:text-base">
-              Questions about an order, sizing, returns, or a piece you have your eye on?
-              Reach out and a real person from our team will reply — typically within one
-              business day.
+              Questions about an order, sizing, returns, or a piece you have your eye on? Reach out
+              and a real person from our team will reply — typically within one business day.
             </p>
           </div>
         </section>
@@ -194,8 +203,8 @@ function ContactPage() {
               </p>
               <h2 className="mt-3 text-2xl font-medium md:text-3xl">Tell us what you need.</h2>
               <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-                Fill in the details below and we'll open your mail app with everything ready
-                to send. Prefer chat? Use WhatsApp for a faster back-and-forth.
+                Fill in the details below and we'll open your mail app with everything ready to
+                send. Prefer chat? Use WhatsApp for a faster back-and-forth.
               </p>
 
               <form
@@ -303,11 +312,31 @@ function ContactPage() {
                   Quick help
                 </p>
                 <ul className="mt-4 divide-y divide-border text-sm">
-                  <QuickLink to="/shipping" label="Shipping & returns" icon={<Truck className="h-4 w-4" aria-hidden />} />
-                  <QuickLink to="/track-order" label="Track my order" icon={<HelpCircle className="h-4 w-4" aria-hidden />} />
-                  <QuickLink to="/shipping" label="Return policy (48 hours)" icon={<ShieldCheck className="h-4 w-4" aria-hidden />} />
-                  <QuickLink to="/about" label="About ELENORM" icon={<HelpCircle className="h-4 w-4" aria-hidden />} />
-                  <QuickLink to="/privacy" label="Privacy policy" icon={<ShieldCheck className="h-4 w-4" aria-hidden />} />
+                  <QuickLink
+                    to="/shipping"
+                    label="Shipping & returns"
+                    icon={<Truck className="h-4 w-4" aria-hidden />}
+                  />
+                  <QuickLink
+                    to="/track-order"
+                    label="Track my order"
+                    icon={<HelpCircle className="h-4 w-4" aria-hidden />}
+                  />
+                  <QuickLink
+                    to="/shipping"
+                    label="Return policy (48 hours)"
+                    icon={<ShieldCheck className="h-4 w-4" aria-hidden />}
+                  />
+                  <QuickLink
+                    to="/about"
+                    label="About ELENORM"
+                    icon={<HelpCircle className="h-4 w-4" aria-hidden />}
+                  />
+                  <QuickLink
+                    to="/privacy"
+                    label="Privacy policy"
+                    icon={<ShieldCheck className="h-4 w-4" aria-hidden />}
+                  />
                 </ul>
               </div>
 
@@ -391,18 +420,12 @@ function ChannelCard({
       </a>
     );
   }
-  return <div className={cls.replace(" hover:bg-foreground hover:text-background", "")}>{inner}</div>;
+  return (
+    <div className={cls.replace(" hover:bg-foreground hover:text-background", "")}>{inner}</div>
+  );
 }
 
-function TrustItem({
-  icon,
-  title,
-  body,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-}) {
+function TrustItem({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
     <div className="flex items-start gap-3">
       <span className="mt-0.5 shrink-0 text-foreground">{icon}</span>
@@ -434,15 +457,7 @@ function Field({
   );
 }
 
-function QuickLink({
-  to,
-  label,
-  icon,
-}: {
-  to: string;
-  label: string;
-  icon: React.ReactNode;
-}) {
+function QuickLink({ to, label, icon }: { to: string; label: string; icon: React.ReactNode }) {
   return (
     <li>
       <Link

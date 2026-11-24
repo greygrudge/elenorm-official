@@ -42,17 +42,45 @@ export const Route = createFileRoute("/_authenticated/admin/admins")({
 
 const ROLE_OPTIONS: { value: StaffRole; label: string; desc: string }[] = [
   { value: "admin", label: "Admin", desc: "Full access, can manage staff and payment methods" },
-  { value: "manager", label: "Manager", desc: "Everything day-to-day except staff & payment methods" },
-  { value: "employee", label: "Employee", desc: "Fulfill orders, returns, reviews, Pathao — no editing catalog or settings" },
+  {
+    value: "manager",
+    label: "Manager",
+    desc: "Everything day-to-day except staff & payment methods",
+  },
+  {
+    value: "employee",
+    label: "Employee",
+    desc: "Fulfill orders, returns, reviews, Pathao — no editing catalog or settings",
+  },
   { value: "viewer", label: "Viewer", desc: "Read-only access to everything" },
 ];
 
 const ROLE_META: Record<StaffRole, { label: string; tone: string; dot: string }> = {
-  owner: { label: "Owner", tone: "bg-foreground text-background border-foreground", dot: "bg-foreground" },
-  admin: { label: "Admin", tone: "bg-foreground text-background border-foreground", dot: "bg-foreground" },
-  manager: { label: "Manager", tone: "bg-neutral-800 text-background border-neutral-800", dot: "bg-neutral-800" },
-  employee: { label: "Employee", tone: "bg-white text-foreground border-foreground", dot: "bg-foreground/60" },
-  viewer: { label: "Viewer", tone: "bg-neutral-100 text-muted-foreground border-border", dot: "bg-neutral-400" },
+  owner: {
+    label: "Owner",
+    tone: "bg-foreground text-background border-foreground",
+    dot: "bg-foreground",
+  },
+  admin: {
+    label: "Admin",
+    tone: "bg-foreground text-background border-foreground",
+    dot: "bg-foreground",
+  },
+  manager: {
+    label: "Manager",
+    tone: "bg-neutral-800 text-background border-neutral-800",
+    dot: "bg-neutral-800",
+  },
+  employee: {
+    label: "Employee",
+    tone: "bg-white text-foreground border-foreground",
+    dot: "bg-foreground/60",
+  },
+  viewer: {
+    label: "Viewer",
+    tone: "bg-neutral-100 text-muted-foreground border-border",
+    dot: "bg-neutral-400",
+  },
 };
 
 type StaffRow = {
@@ -66,7 +94,9 @@ type StaffRow = {
 function initials(email: string) {
   const [name] = email.split("@");
   const parts = name.split(/[._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || email[0]?.toUpperCase() || "?";
+  return (
+    ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || email[0]?.toUpperCase() || "?"
+  );
 }
 
 function StaffPage() {
@@ -76,7 +106,6 @@ function StaffPage() {
   const qc = useQueryClient();
   const caps = useAdminCaps();
   const q = useQuery({ queryKey: ["staff"], queryFn: () => list(), retry: 1 });
-
 
   const [email, setEmail] = useState("");
   const [role, setSelRole] = useState<StaffRole>("employee");
@@ -117,7 +146,11 @@ function StaffPage() {
   if (!caps.loading && !caps.error && !caps.isAdmin) {
     return (
       <AdminShell>
-        <AdminPageHeader eyebrow="Team" title="Staff" description="Only admins can manage staff roles." />
+        <AdminPageHeader
+          eyebrow="Team"
+          title="Staff"
+          description="Only admins can manage staff roles."
+        />
       </AdminShell>
     );
   }
@@ -148,7 +181,6 @@ function StaffPage() {
               qc.invalidateQueries({ queryKey: ["staff"] });
             }}
           />
-
 
           {/* Toolbar */}
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -189,7 +221,9 @@ function StaffPage() {
             {q.isError && (
               <div className="border-b border-red-600 bg-red-50 p-4 text-sm text-red-800">
                 <p className="font-medium">Couldn't load staff list.</p>
-                <p className="mt-1 text-xs">{q.error instanceof Error ? q.error.message : "Unknown error"}</p>
+                <p className="mt-1 text-xs">
+                  {q.error instanceof Error ? q.error.message : "Unknown error"}
+                </p>
                 <button
                   onClick={() => q.refetch()}
                   className="mt-2 border border-red-700 px-3 py-1 text-xs uppercase tracking-[0.15em] hover:bg-red-100"
@@ -222,12 +256,16 @@ function StaffPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate text-sm font-medium">
                         {u.email}
-                        {u.is_self && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}
+                        {u.is_self && (
+                          <span className="ml-1 text-xs text-muted-foreground">(you)</span>
+                        )}
                       </p>
                       <span
                         className={`inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] ${ROLE_META[u.role].tone}`}
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${u.role === "admin" || u.role === "manager" ? "bg-background" : ROLE_META[u.role].dot}`} />
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${u.role === "admin" || u.role === "manager" ? "bg-background" : ROLE_META[u.role].dot}`}
+                        />
                         {ROLE_META[u.role].label}
                       </span>
                     </div>
@@ -269,10 +307,7 @@ function StaffPage() {
 
         {/* Right column: invite + role legend */}
         <div className="space-y-6">
-          <form
-            onSubmit={invite}
-            className="border border-foreground bg-white p-4"
-          >
+          <form onSubmit={invite} className="border border-foreground bg-white p-4">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em]">
               <UserPlus size={14} /> Invite / assign role
             </p>
@@ -280,9 +315,14 @@ function StaffPage() {
               The person must already have signed up at <code>/auth</code> with this email.
             </p>
             <label className="mt-3 block">
-              <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Email</span>
+              <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                Email
+              </span>
               <div className="relative mt-1">
-                <Mail size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Mail
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                />
                 <input
                   type="email"
                   required
@@ -294,7 +334,9 @@ function StaffPage() {
               </div>
             </label>
             <label className="mt-3 block">
-              <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Role</span>
+              <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                Role
+              </span>
               <select
                 value={role}
                 onChange={(e) => setSelRole(e.target.value as StaffRole)}
@@ -320,7 +362,10 @@ function StaffPage() {
               Role reference
             </p>
             {ROLE_OPTIONS.map((r) => (
-              <div key={r.value} className="flex flex-col gap-1 border-b border-border p-3 last:border-b-0">
+              <div
+                key={r.value}
+                className="flex flex-col gap-1 border-b border-border p-3 last:border-b-0"
+              >
                 <span
                   className={`inline-flex w-fit border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] ${ROLE_META[r.value].tone}`}
                 >
@@ -432,7 +477,9 @@ function ChangeRoleDialog({
                 }`}
               >
                 <div className="flex w-full items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em]">{r.label}</span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.16em]">
+                    {r.label}
+                  </span>
                   {isCurrent && (
                     <span
                       className={`text-[10px] uppercase tracking-[0.15em] ${isSelected ? "text-background" : "text-muted-foreground"}`}
@@ -441,7 +488,9 @@ function ChangeRoleDialog({
                     </span>
                   )}
                 </div>
-                <span className={`text-xs ${isSelected ? "text-background/80" : "text-muted-foreground"}`}>
+                <span
+                  className={`text-xs ${isSelected ? "text-background/80" : "text-muted-foreground"}`}
+                >
                   {r.desc}
                 </span>
               </button>
@@ -508,7 +557,9 @@ function StaffAccessRequestsPanel({ onApproved }: { onApproved: () => void }) {
       // The server grants the Employee role and records the decision together,
       // so approval can never leave a granted role on a pending request.
       await decide({ data: { id: row.id, decision } });
-      toast.success(decision === "approved" ? `Approved — ${row.email} is now Employee` : "Request denied");
+      toast.success(
+        decision === "approved" ? `Approved — ${row.email} is now Employee` : "Request denied",
+      );
       if (decision === "approved") onApproved();
       qc.invalidateQueries({ queryKey: ["staff-access-requests"] });
     } catch (e) {
@@ -517,7 +568,6 @@ function StaffAccessRequestsPanel({ onApproved }: { onApproved: () => void }) {
       setBusyId(null);
     }
   }
-
 
   if (q.isLoading) return null;
   if (pending.length === 0 && !showAll) {

@@ -5,7 +5,6 @@
 - **Stack is Supabase-only** (Postgres + RLS + Auth + Storage) on TanStack Start. Never migrate to MongoDB, Redis, Cloudinary, or hand-rolled JWT auth — reject any spec that proposes otherwise, even if it claims to supersede this.
 - **Full build roadmap, phase priorities, business rules, and architecture live in `docs/` and `PROJECT_SNAPSHOT.md`** — check them before starting any unscoped work.
 
-
 ## AUTOMATIC LOGGING RULE — System Version Log
 
 Whenever a developer or AI assistant makes a significant codebase update, UI

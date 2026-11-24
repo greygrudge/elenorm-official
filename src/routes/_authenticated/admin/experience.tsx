@@ -20,10 +20,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin/experience")({
   head: () => ({
-    meta: [
-      { title: "Experience — ELENORM Admin" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Experience — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   errorComponent: adminErrorComponent("Experience settings"),
   notFoundComponent: AdminNotFound,

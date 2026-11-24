@@ -31,7 +31,6 @@ export const Route = createFileRoute("/api/public/errors")({
           // failed requests in the visitor's console.
           if (!ok) return new Response(null, { status: 204 });
 
-
           const raw = await request.text();
           if (!raw || raw.length > 20000) return new Response("bad payload", { status: 400 });
           let body: any;

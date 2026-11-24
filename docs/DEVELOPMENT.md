@@ -54,6 +54,7 @@ supabase db push       # apply to linked project
 ```
 
 Every `CREATE TABLE` in `public` MUST be followed by:
+
 ```sql
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.<t> TO authenticated;
 GRANT ALL ON public.<t> TO service_role;

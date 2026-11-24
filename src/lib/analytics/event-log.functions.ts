@@ -79,7 +79,12 @@ function warningsFor(row: any): string[] {
 }
 
 const listSchema = z.object({
-  windowHours: z.number().int().min(1).max(24 * 30).default(24),
+  windowHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 30)
+    .default(24),
   event: z.string().max(60).optional(),
   dedup: z.enum(["deduplicated", "pixel_only", "capi_only", "lost", "unknown"]).optional(),
   onlyProblems: z.boolean().default(false),
@@ -146,7 +151,12 @@ export type MetaEventLogSummary = {
 };
 
 const summarySchema = z.object({
-  windowHours: z.number().int().min(1).max(24 * 30).default(24),
+  windowHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 30)
+    .default(24),
 });
 
 export const metaEventLogSummary = createServerFn({ method: "POST" })
@@ -179,19 +189,17 @@ export const metaEventLogSummary = createServerFn({ method: "POST" })
       const v = verdict(r);
       dedup[v] += 1;
       const key = (r.meta_event as string) || "(unmapped)";
-      const bucket =
-        map.get(key) ??
-        {
-          event: key,
-          total: 0,
-          deduplicated: 0,
-          pixelOnly: 0,
-          capiOnly: 0,
-          lost: 0,
-          withIds: 0,
-          withValue: 0,
-          value: 0,
-        };
+      const bucket = map.get(key) ?? {
+        event: key,
+        total: 0,
+        deduplicated: 0,
+        pixelOnly: 0,
+        capiOnly: 0,
+        lost: 0,
+        withIds: 0,
+        withValue: 0,
+        value: 0,
+      };
       bucket.total += 1;
       if (v === "deduplicated") bucket.deduplicated += 1;
       if (v === "pixel_only") bucket.pixelOnly += 1;
@@ -361,7 +369,12 @@ export type PixelBucket = {
 };
 
 const seriesSchema = z.object({
-  windowHours: z.number().int().min(1).max(24 * 30).default(24),
+  windowHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 30)
+    .default(24),
 });
 
 export const metaEventTimeseries = createServerFn({ method: "POST" })

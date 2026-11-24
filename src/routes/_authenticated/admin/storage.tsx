@@ -39,7 +39,6 @@ import {
   Download,
 } from "lucide-react";
 
-
 const TABS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "upload", label: "Upload", icon: Upload },
@@ -89,7 +88,6 @@ function StorageWorkspace() {
         {tab === "r2" && <R2InfraPanel />}
         {tab === "migration" && <MigrationPanel />}
       </div>
-
     </AdminShell>
   );
 }
@@ -190,11 +188,7 @@ function StorageOverview() {
             disabled={refreshing}
             className="inline-flex items-center gap-1.5 border border-foreground px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-foreground hover:text-background disabled:opacity-50"
           >
-            {refreshing ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <RefreshCcw size={13} />
-            )}
+            {refreshing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCcw size={13} />}
             Refresh
           </button>
         </div>
@@ -216,7 +210,9 @@ function StorageOverview() {
         />
         <Metric
           label="In quarantine"
-          value={h ? `${Number(h.quarantined).toLocaleString()} · ${fmtBytes(h.quarantineBytes)}` : "—"}
+          value={
+            h ? `${Number(h.quarantined).toLocaleString()} · ${fmtBytes(h.quarantineBytes)}` : "—"
+          }
           tone={h?.expired ? "bad" : "muted"}
         />
       </div>
@@ -224,11 +220,19 @@ function StorageOverview() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metric
           label="Added last 7 days"
-          value={growth ? `${Number(growth.files7d).toLocaleString()} · ${fmtBytes(growth.bytes7d)}` : "—"}
+          value={
+            growth
+              ? `${Number(growth.files7d).toLocaleString()} · ${fmtBytes(growth.bytes7d)}`
+              : "—"
+          }
         />
         <Metric
           label="Added last 30 days"
-          value={growth ? `${Number(growth.files30d).toLocaleString()} · ${fmtBytes(growth.bytes30d)}` : "—"}
+          value={
+            growth
+              ? `${Number(growth.files30d).toLocaleString()} · ${fmtBytes(growth.bytes30d)}`
+              : "—"
+          }
         />
         <Metric
           label="Quota runway"
@@ -255,7 +259,8 @@ function StorageOverview() {
               Bucket capacity
             </span>
             <span className="text-muted-foreground">
-              {fmtBytes(u.totalBytes)} of {fmtBytes(u.quotaBytes)} · {fmtBytes(u.remainingBytes)} free
+              {fmtBytes(u.totalBytes)} of {fmtBytes(u.quotaBytes)} · {fmtBytes(u.remainingBytes)}{" "}
+              free
             </span>
           </div>
           <div className="mt-3 h-2 w-full bg-neutral-100">
@@ -409,7 +414,6 @@ function StorageOverview() {
     </div>
   );
 }
-
 
 function Row({ k, v, alert }: { k: string; v: string; alert?: boolean }) {
   return (

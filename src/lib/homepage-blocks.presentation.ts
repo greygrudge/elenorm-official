@@ -297,10 +297,7 @@ const DESKTOP_COLS: Record<2 | 3 | 4, string> = {
  * setting; the mobile/tablet/gap knobs are new and default to the values the
  * storefront already used (2 up on mobile, desktop count on tablet, md gap).
  */
-export function productGridClass(
-  columns: 2 | 3 | 4,
-  layout?: BlockLayoutSettings | null,
-): string {
+export function productGridClass(columns: 2 | 3 | 4, layout?: BlockLayoutSettings | null): string {
   const mobile = layout?.cols_mobile ?? 2;
   const tablet = layout?.cols_tablet;
   const gap = layout?.gap ?? "md";

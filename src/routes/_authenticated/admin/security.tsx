@@ -55,7 +55,6 @@ const TABS = [
   { id: "audit", label: "Audit Log", icon: ScrollText },
 ] as const;
 
-
 type TabId = (typeof TABS)[number]["id"];
 
 const WINDOWS = [
@@ -72,7 +71,12 @@ const searchSchema = z.object({
   order: z.string().optional(),
   q: z.string().optional(),
   /** Shared time window (hours) for Overview + Activity. */
-  w: z.coerce.number().int().min(1).max(24 * 90).optional(),
+  w: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 90)
+    .optional(),
 });
 
 type SecuritySearch = z.infer<typeof searchSchema> & { tab?: TabId };
@@ -95,7 +99,8 @@ function SecurityWorkspace() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   // Deep links carrying an intelligence lookup land on the Intelligence tab.
-  const implied = search.ip || search.user || search.order || search.q ? "intelligence" : "overview";
+  const implied =
+    search.ip || search.user || search.order || search.q ? "intelligence" : "overview";
   const tab = (search.tab ?? implied) as TabId;
   const windowHours = search.w ?? 24;
   const consoleOn = useFeatureFlag("admin_security_dashboard").enabled;
@@ -126,7 +131,6 @@ function SecurityWorkspace() {
   }
 
   return (
-
     <AdminShell>
       <AdminPageHeader
         className="mb-4"
@@ -135,11 +139,7 @@ function SecurityWorkspace() {
         description="Live activity, fraud intelligence and the immutable admin audit trail in one console."
         actions={
           showWindow ? (
-            <div
-              className="inline-flex border border-border"
-              role="group"
-              aria-label="Time window"
-            >
+            <div className="inline-flex border border-border" role="group" aria-label="Time window">
               {WINDOWS.map((w) => (
                 <button
                   key={w.h}
@@ -174,10 +174,12 @@ function SecurityWorkspace() {
         {tab === "intelligence" && <IntelligencePanel />}
         {tab === "authenticity" && <AuthenticityPanel />}
         {tab === "audit" &&
-          (auditOn ? <AuditPage /> : <AdminModuleDisabled flag="admin_audit_log_ui" title="Audit log" />)}
+          (auditOn ? (
+            <AuditPage />
+          ) : (
+            <AdminModuleDisabled flag="admin_audit_log_ui" title="Audit log" />
+          ))}
       </div>
-
-
     </AdminShell>
   );
 }
@@ -290,7 +292,6 @@ function SecurityOverview({ windowHours }: { windowHours: number }) {
     void postureQ.refetch();
   };
 
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
@@ -333,7 +334,9 @@ function SecurityOverview({ windowHours }: { windowHours: number }) {
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             Live threat {threatScore}/100
-            {controlScore !== null ? ` · platform controls ${controlScore}/100 (grade ${posturePayload.grade ?? "—"})` : ""}
+            {controlScore !== null
+              ? ` · platform controls ${controlScore}/100 (grade ${posturePayload.grade ?? "—"})`
+              : ""}
             {" — "}
             {posture >= 85 && openControls.length === 0
               ? `no material threats detected in the last ${label}.`
@@ -387,16 +390,25 @@ function SecurityOverview({ windowHours }: { windowHours: number }) {
         )}
       </section>
 
-
       {/* KPI grid */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metric label={`Unique visitors (${label})`} value={num(t.unique_ips)} hint={`${num(t.unique_sessions)} sessions`} />
-        <Metric label={`Page views (${label})`} value={num(t.page_views)} hint={`${num(t.unique_users)} signed in`} />
+        <Metric
+          label={`Unique visitors (${label})`}
+          value={num(t.unique_ips)}
+          hint={`${num(t.unique_sessions)} sessions`}
+        />
+        <Metric
+          label={`Page views (${label})`}
+          value={num(t.page_views)}
+          hint={`${num(t.unique_users)} signed in`}
+        />
         <Metric
           label={`Failed logins (${label})`}
           value={num(t.login_fail)}
           tone={loginFail > 0 ? "bad" : "good"}
-          hint={successRate === null ? "no attempts" : `${Math.round(successRate * 100)}% success rate`}
+          hint={
+            successRate === null ? "no attempts" : `${Math.round(successRate * 100)}% success rate`
+          }
         />
         <Metric
           label="Open fraud alerts"
@@ -409,9 +421,18 @@ function SecurityOverview({ windowHours }: { windowHours: number }) {
           value={num(t.high_risk)}
           tone={highRisk > 0 ? "bad" : "good"}
         />
-        <Metric label="Suspicious orders" value={String(suspiciousOrders)} tone={suspiciousOrders > 0 ? "bad" : "good"} hint="risk ≥ 60" />
+        <Metric
+          label="Suspicious orders"
+          value={String(suspiciousOrders)}
+          tone={suspiciousOrders > 0 ? "bad" : "good"}
+          hint="risk ≥ 60"
+        />
         <Metric label="High-risk customers (30d)" value={String(highRiskCustomers)} />
-        <Metric label={`Admin actions (${label})`} value={num(t.admin_actions)} hint={`${num(t.orders)} orders placed`} />
+        <Metric
+          label={`Admin actions (${label})`}
+          value={num(t.admin_actions)}
+          hint={`${num(t.orders)} orders placed`}
+        />
       </div>
 
       {/* Traffic + geography */}
@@ -487,7 +508,10 @@ function SecurityOverview({ windowHours }: { windowHours: number }) {
         ) : (
           <ul className="divide-y divide-border">
             {alerts.slice(0, 6).map((a, idx) => (
-              <li key={`${a.kind}-${a.ip}-${idx}`} className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs">
+              <li
+                key={`${a.kind}-${a.ip}-${idx}`}
+                className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs"
+              >
                 <span
                   className={`border px-2 py-[2px] text-[10px] uppercase tracking-[0.2em] ${
                     a.severity === "critical"

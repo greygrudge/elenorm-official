@@ -154,10 +154,15 @@ export const adminDecideStaffAccessRequest = createServerFn({ method: "POST" })
 
     await auditStaffAction(
       userId,
-      data.decision === "approved" ? "staff.access_request.approved" : "staff.access_request.denied",
+      data.decision === "approved"
+        ? "staff.access_request.approved"
+        : "staff.access_request.denied",
       req.user_id,
-      { request_id: req.id, email: req.email, granted_role: data.decision === "approved" ? "employee" : null },
+      {
+        request_id: req.id,
+        email: req.email,
+        granted_role: data.decision === "approved" ? "employee" : null,
+      },
     );
     return { ok: true };
   });
-

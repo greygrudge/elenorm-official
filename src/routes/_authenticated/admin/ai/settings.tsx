@@ -48,13 +48,34 @@ export const Route = createFileRoute("/_authenticated/admin/ai/settings")({
 
 // Every feature that calls orchestrate(). Keep in sync with AI_FEATURES on the server.
 const ROUTABLE_FEATURES: { id: string; label: string; hint?: string; vision?: boolean }[] = [
-  { id: "support.chat", label: "Customer Support Chat", hint: "Public chat widget on the storefront" },
-  { id: "product.description", label: "Product Description", hint: "Admin → generate product body copy" },
+  {
+    id: "support.chat",
+    label: "Customer Support Chat",
+    hint: "Public chat widget on the storefront",
+  },
+  {
+    id: "product.description",
+    label: "Product Description",
+    hint: "Admin → generate product body copy",
+  },
   { id: "product.seo", label: "Product SEO", hint: "Admin → product meta title/description" },
-  { id: "product.assistant", label: "Product Content Pack", hint: "Admin → full product content pack" },
-  { id: "product.image_analysis", label: "Products from Images", hint: "Admin → extract product from photos", vision: true },
+  {
+    id: "product.assistant",
+    label: "Product Content Pack",
+    hint: "Admin → full product content pack",
+  },
+  {
+    id: "product.image_analysis",
+    label: "Products from Images",
+    hint: "Admin → extract product from photos",
+    vision: true,
+  },
   { id: "site.seo", label: "Site SEO", hint: "Admin → site-wide SEO copy" },
-  { id: "errors.analyze", label: "Error Incident Analysis", hint: "Admin → Errors → Analyze & Suggest Fix" },
+  {
+    id: "errors.analyze",
+    label: "Error Incident Analysis",
+    hint: "Admin → Errors → Analyze & Suggest Fix",
+  },
   { id: "system.test", label: "Playground / Test", hint: "Admin → test connection" },
 ];
 
@@ -84,9 +105,17 @@ function AiSettingsPage() {
   const audit = useServerFn(getAiFeatureAudit);
   const qc = useQueryClient();
 
-  const cfgQ = useQuery({ queryKey: ["ai-config"], queryFn: () => fetchCfg(), refetchOnWindowFocus: true });
+  const cfgQ = useQuery({
+    queryKey: ["ai-config"],
+    queryFn: () => fetchCfg(),
+    refetchOnWindowFocus: true,
+  });
   const statsQ = useQuery({ queryKey: ["ai-stats"], queryFn: () => stats() });
-  const auditQ = useQuery({ queryKey: ["ai-audit"], queryFn: () => audit(), refetchOnWindowFocus: true });
+  const auditQ = useQuery({
+    queryKey: ["ai-audit"],
+    queryFn: () => audit(),
+    refetchOnWindowFocus: true,
+  });
 
   const [tab, setTab] = useState<Tab>("overview");
   const [draft, setDraft] = useState<Cfg | null>(null);
@@ -211,8 +240,6 @@ function AiSettingsPage() {
   const successRate24 =
     s24 && s24.requests > 0 ? Math.round((s24.ok / s24.requests) * 1000) / 10 : null;
 
-
-
   const readyFeatures = auditQ.data?.features.filter((f: any) => f.enabled).length ?? 0;
   const totalFeatures = auditQ.data?.features.length ?? 0;
 
@@ -288,7 +315,11 @@ function AiSettingsPage() {
           icon={Zap}
           label="Tokens 24h"
           value={((s24?.tokens_in ?? 0) + (s24?.tokens_out ?? 0)).toLocaleString()}
-          sub={s24 ? `${(s24.tokens_in ?? 0).toLocaleString()} in / ${(s24.tokens_out ?? 0).toLocaleString()} out` : "—"}
+          sub={
+            s24
+              ? `${(s24.tokens_in ?? 0).toLocaleString()} in / ${(s24.tokens_out ?? 0).toLocaleString()} out`
+              : "—"
+          }
         />
         <KpiCard
           icon={Sparkles}
@@ -349,7 +380,10 @@ function AiSettingsPage() {
                 label="Log every request"
                 hint="Store prompts + responses in AI History for review and reuse."
               >
-                <Toggle checked={draft.logging_enabled} onChange={(v) => set("logging_enabled", v)} />
+                <Toggle
+                  checked={draft.logging_enabled}
+                  onChange={(v) => set("logging_enabled", v)}
+                />
               </Row>
               <Row
                 label="Rate limit"
@@ -472,7 +506,10 @@ function AiSettingsPage() {
               </select>
             </Row>
 
-            <Row label="Temperature" hint="0 = deterministic, 2 = wild. 0.6–0.8 is typical for copy.">
+            <Row
+              label="Temperature"
+              hint="0 = deterministic, 2 = wild. 0.6–0.8 is typical for copy."
+            >
               <input
                 type="number"
                 min={0}
@@ -612,7 +649,10 @@ function AiSettingsPage() {
                         value={route?.model ?? ""}
                         onChange={(e) => {
                           if (!route) return;
-                          setFeatureRoute(f.id, { provider: route.provider, model: e.target.value });
+                          setFeatureRoute(f.id, {
+                            provider: route.provider,
+                            model: e.target.value,
+                          });
                         }}
                       >
                         {!route && <option value="">—</option>}
@@ -792,7 +832,11 @@ function AiSettingsPage() {
               disabled={!isDirty || saving}
               className="inline-flex items-center gap-1.5 bg-foreground px-5 py-2 text-xs uppercase tracking-[0.2em] text-background hover:opacity-90 disabled:opacity-40"
             >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+              {saving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
               Save settings
             </button>
           </div>
@@ -830,9 +874,7 @@ function KpiCard({
         <Icon className="h-3.5 w-3.5 text-muted-foreground" />
       </div>
       <p className={`mt-2 text-2xl font-medium ${toneClass}`}>{value}</p>
-      {sub != null && (
-        <div className="mt-1 text-[11px] text-muted-foreground">{sub}</div>
-      )}
+      {sub != null && <div className="mt-1 text-[11px] text-muted-foreground">{sub}</div>}
     </div>
   );
 }

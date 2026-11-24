@@ -27,4 +27,3 @@ export {
   ADMIN_SEGMENT_BASE,
   type AdminSegmentedGroupProps,
 } from "./AdminSegmented";
-

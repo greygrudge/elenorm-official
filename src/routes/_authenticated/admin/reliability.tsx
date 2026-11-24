@@ -6,6 +6,9 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/admin/reliability")({
   beforeLoad: ({ search }) => {
-    throw redirect({ to: "/admin/platform", search: { ...(search as object), tab: "reliability" } });
+    throw redirect({
+      to: "/admin/platform",
+      search: { ...(search as object), tab: "reliability" },
+    });
   },
 });

@@ -44,18 +44,27 @@ function ProbeRow({ p }: { p: Probe }) {
         </td>
         <td className="px-3 py-2 text-xs tabular-nums align-top">{p.latency_ms ?? "—"} ms</td>
         <td className="px-3 py-2 text-xs text-neutral-600 max-w-[420px] align-top">
-          <div className="truncate" title={p.detail}>{p.detail ?? "—"}</div>
+          <div className="truncate" title={p.detail}>
+            {p.detail ?? "—"}
+          </div>
           {p.breakdown && p.breakdown.length > 0 && (
             <ul className="mt-2 space-y-1">
               {p.breakdown.map((b) => (
                 <li key={b.id} className="flex items-start gap-2">
-                  <span className={`mt-0.5 inline-block h-2 w-2 shrink-0 rounded-full ${b.healthy ? "bg-emerald-500" : b.configured ? "bg-amber-500" : "bg-red-500"}`} />
+                  <span
+                    className={`mt-0.5 inline-block h-2 w-2 shrink-0 rounded-full ${b.healthy ? "bg-emerald-500" : b.configured ? "bg-amber-500" : "bg-red-500"}`}
+                  />
                   <span className="flex-1">
                     <span className="font-semibold uppercase tracking-wider text-[10px]">
-                      {b.id}{b.is_primary ? " (primary)" : ""}
+                      {b.id}
+                      {b.is_primary ? " (primary)" : ""}
                     </span>
                     <span className="ml-2 text-neutral-500">
-                      {b.configured ? (b.healthy ? "healthy" : `runtime failure: ${b.detail || "unknown"}`) : `not configured: ${b.detail || "missing secret"}`}
+                      {b.configured
+                        ? b.healthy
+                          ? "healthy"
+                          : `runtime failure: ${b.detail || "unknown"}`
+                        : `not configured: ${b.detail || "missing secret"}`}
                     </span>
                   </span>
                 </li>
@@ -118,7 +127,12 @@ export function HealthPage() {
   function exportCsv() {
     const rows = [
       ["probe", "status", "latency_ms", "detail"],
-      ...visible.map((p) => [p.name, p.status, String(p.latency_ms ?? ""), (p.detail ?? "").replace(/"/g, "'")]),
+      ...visible.map((p) => [
+        p.name,
+        p.status,
+        String(p.latency_ms ?? ""),
+        (p.detail ?? "").replace(/"/g, "'"),
+      ]),
     ];
     const csv = rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -192,11 +206,14 @@ export function HealthPage() {
           <div>
             <div className="text-[10px] uppercase tracking-widest text-neutral-500">Breakdown</div>
             <div className="mt-1 font-mono text-xs">
-              {counts.ok} ok · {counts.degraded} degraded · {counts.down} down · {counts.unknown} unknown
+              {counts.ok} ok · {counts.degraded} degraded · {counts.down} down · {counts.unknown}{" "}
+              unknown
             </div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-widest text-neutral-500">Slowest probe</div>
+            <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+              Slowest probe
+            </div>
             <div className="mt-1 font-mono text-xs">
               {slowest ? `${slowest.name} · ${slowest.latency_ms} ms` : "—"}
             </div>
@@ -220,7 +237,9 @@ export function HealthPage() {
               type="button"
               onClick={() => setFilter(f)}
               className={`border px-2 py-1 text-[10px] uppercase tracking-widest ${
-                filter === f ? "border-black bg-black text-white" : "border-neutral-300 text-neutral-600"
+                filter === f
+                  ? "border-black bg-black text-white"
+                  : "border-neutral-300 text-neutral-600"
               }`}
             >
               {f}
@@ -466,8 +485,13 @@ function AlertChannelsPanel() {
                 {deliveries.slice(0, 10).map((d) => (
                   <tr key={d.id} className="border-b border-neutral-100 last:border-b-0">
                     <td className="px-2 py-1.5 font-mono uppercase">{d.channel}</td>
-                    <td className="px-2 py-1.5 uppercase">{d.status}{d.error ? ` (${d.error})` : ""}</td>
-                    <td className="px-2 py-1.5">[{d.severity}] {d.title}</td>
+                    <td className="px-2 py-1.5 uppercase">
+                      {d.status}
+                      {d.error ? ` (${d.error})` : ""}
+                    </td>
+                    <td className="px-2 py-1.5">
+                      [{d.severity}] {d.title}
+                    </td>
                     <td className="px-2 py-1.5 tabular-nums">{d.latency_ms ?? 0} ms</td>
                     <td className="px-2 py-1.5 text-neutral-500">
                       {new Date(d.created_at).toLocaleString()}

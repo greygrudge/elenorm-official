@@ -338,45 +338,45 @@ function AuthPage() {
                     />
                   </label>
                   {usernameLoginEnabled && (
-                  <label className="block">
-                    <span className="flex items-center justify-between text-xs uppercase tracking-[0.15em]">
-                      <span>
-                        Username{" "}
-                        <span className="text-muted-foreground normal-case">
-                          (optional — we'll generate one if empty)
+                    <label className="block">
+                      <span className="flex items-center justify-between text-xs uppercase tracking-[0.15em]">
+                        <span>
+                          Username{" "}
+                          <span className="text-muted-foreground normal-case">
+                            (optional — we'll generate one if empty)
+                          </span>
                         </span>
+                        <button
+                          type="button"
+                          onClick={fillSuggestion}
+                          className="text-[10px] underline"
+                        >
+                          Suggest
+                        </button>
                       </span>
-                      <button
-                        type="button"
-                        onClick={fillSuggestion}
-                        className="text-[10px] underline"
-                      >
-                        Suggest
-                      </button>
-                    </span>
-                    <input
-                      type="text"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                      autoComplete="username"
-                      maxLength={30}
-                      placeholder="e.g. john.doe"
-                      className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
-                    />
-                    {username && (
-                      <p
-                        className={`mt-1 text-xs ${unameState.status === "ok" ? "text-emerald-700" : unameState.status === "bad" ? "text-red-600" : "text-muted-foreground"}`}
-                      >
-                        {unameState.status === "checking"
-                          ? "Checking…"
-                          : unameState.status === "ok"
-                            ? "✓ Available"
-                            : unameState.status === "bad"
-                              ? (unameState.msg ?? "Unavailable")
-                              : ""}
-                      </p>
-                    )}
-                  </label>
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                        autoComplete="username"
+                        maxLength={30}
+                        placeholder="e.g. john.doe"
+                        className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                      />
+                      {username && (
+                        <p
+                          className={`mt-1 text-xs ${unameState.status === "ok" ? "text-emerald-700" : unameState.status === "bad" ? "text-red-600" : "text-muted-foreground"}`}
+                        >
+                          {unameState.status === "checking"
+                            ? "Checking…"
+                            : unameState.status === "ok"
+                              ? "✓ Available"
+                              : unameState.status === "bad"
+                                ? (unameState.msg ?? "Unavailable")
+                                : ""}
+                        </p>
+                      )}
+                    </label>
                   )}
                 </>
               )}

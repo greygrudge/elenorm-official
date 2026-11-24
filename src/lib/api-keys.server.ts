@@ -134,9 +134,7 @@ export function invalidateApiKeyCache(name?: string) {
   if (name) cache.delete(name);
   else cache.clear();
   if (!name || name.startsWith("R2_")) {
-    import("./storage/r2.server")
-      .then((m) => m.resetStorageClient?.())
-      .catch(() => {});
+    import("./storage/r2.server").then((m) => m.resetStorageClient?.()).catch(() => {});
   }
 }
 

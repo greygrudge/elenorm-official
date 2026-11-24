@@ -75,7 +75,6 @@ async function assertMediaUploadsEnabled() {
   }
 }
 
-
 // ----- Presign upload (admin, product images / reviews / generic) -----
 export const presignAdminUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -245,7 +244,9 @@ export const presignObjectRead = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertArea(context.supabase, context.userId, "settings", "read");
     const { getStorage } = await import("./storage/r2.server");
-    const url = await (await getStorage()).presignRead({
+    const url = await (
+      await getStorage()
+    ).presignRead({
       key: safeKey(data.key),
       expiresIn: data.expiresIn ?? 600,
     });
@@ -295,7 +296,6 @@ export const moveStorageObject = createServerFn({ method: "POST" })
     });
     return { ok: true, key: to, publicUrl: storage.getPublicUrl(to) };
   });
-
 
 // ----- Health check (admin) -----
 // Uploads a tiny probe object via presigned PUT, reads via presigned GET,

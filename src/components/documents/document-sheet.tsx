@@ -95,7 +95,6 @@ export function DocumentSheet({ paper, theme, className, children }: DocumentShe
     // Column flow lets the page counter stick to the bottom of a fixed sheet.
     display: "flex",
     flexDirection: "column",
-
   };
   return (
     <section
@@ -204,7 +203,6 @@ export function DocumentZoom({
   const fitScale = containerWidth > 0 ? Math.min(1, containerWidth / sheetPx) : 0.28;
   const scale = zoom === "fit" ? fitScale : zoom;
 
-
   useEffect(() => {
     const el = inner.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -256,8 +254,6 @@ export function DocumentZoom({
     </div>
   );
 }
-
-
 
 /* ------------------------------------------------------------- primitives */
 
@@ -420,7 +416,6 @@ export type ItemsTableColumns = {
   pick?: boolean;
 };
 
-
 /**
  * Item titles are clamped to two printed lines. Product names can be very
  * long; without a clamp a single row can grow tall enough to push the totals
@@ -432,7 +427,6 @@ const CLAMP_2: CSSProperties = {
   WebkitLineClamp: 2,
   overflow: "hidden",
 };
-
 
 export function ItemsTable({
   lines,
@@ -461,7 +455,12 @@ export function ItemsTable({
   if (!lines.length) {
     return (
       <div
-        style={{ border: `0.5pt solid ${theme.muted}`, padding: "6mm", textAlign: "center", color: theme.muted }}
+        style={{
+          border: `0.5pt solid ${theme.muted}`,
+          padding: "6mm",
+          textAlign: "center",
+          color: theme.muted,
+        }}
       >
         No items on this document.
       </div>
@@ -482,9 +481,10 @@ export function ItemsTable({
               <th style={{ ...th, textAlign: "right", width: "24mm" }}>Amount</th>
             </>
           ) : null}
-          {columns.pick ? <th style={{ ...th, textAlign: "center", width: "14mm" }}>Picked</th> : null}
+          {columns.pick ? (
+            <th style={{ ...th, textAlign: "center", width: "14mm" }}>Picked</th>
+          ) : null}
         </tr>
-
       </thead>
       <tbody>
         {lines.map((l) => (
@@ -573,7 +573,6 @@ export function ItemsTable({
               </td>
             ) : null}
           </tr>
-
         ))}
       </tbody>
     </table>
@@ -676,8 +675,7 @@ export function CodesBlock({
 }) {
   const codes = settings.codes;
   const qrOn = showQr && codes.qr_enabled && Boolean(model.codes.qr_value);
-  const barOn =
-    showBarcode && codes.barcode !== "none" && Boolean(model.codes.barcode_value);
+  const barOn = showBarcode && codes.barcode !== "none" && Boolean(model.codes.barcode_value);
   const [qr, setQr] = useState("");
   const [bar, setBar] = useState("");
 
@@ -707,7 +705,13 @@ export function CodesBlock({
         showText: codes.barcode_show_text,
       }),
     );
-  }, [barOn, model.codes.barcode_value, codes.barcode, codes.barcode_height_mm, codes.barcode_show_text]);
+  }, [
+    barOn,
+    model.codes.barcode_value,
+    codes.barcode,
+    codes.barcode_height_mm,
+    codes.barcode_show_text,
+  ]);
 
   if (!qrOn && !barOn) return null;
 
@@ -739,7 +743,9 @@ export function CodesBlock({
       ) : null}
       {barOn ? (
         <div
-          style={{ minHeight: `${(codes.barcode_height_mm || 12) + (codes.barcode_show_text ? 5 : 0)}mm` }}
+          style={{
+            minHeight: `${(codes.barcode_height_mm || 12) + (codes.barcode_show_text ? 5 : 0)}mm`,
+          }}
           dangerouslySetInnerHTML={{ __html: bar }}
         />
       ) : null}
@@ -858,7 +864,6 @@ export function SignatureBlock({ name, theme }: { name: string; theme: DocumentT
     </div>
   );
 }
-
 
 export function DocumentFooter({
   model,

@@ -29,9 +29,7 @@ export function CartIssuesNotice({
   // Signature of the cart we last validated — prevents a validate/apply loop.
   const lastChecked = useRef<string>("");
 
-  const signature = items
-    .map((i) => `${i.variantId}:${i.qty}:${i.price}`)
-    .join("|");
+  const signature = items.map((i) => `${i.variantId}:${i.qty}:${i.price}`).join("|");
 
   const run = useCallback(async () => {
     if (!hydrated || items.length === 0) {

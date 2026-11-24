@@ -59,7 +59,6 @@ export const listPaymentMethods = createServerFn({ method: "GET" }).handler(
   },
 );
 
-
 export const adminListPaymentMethods = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

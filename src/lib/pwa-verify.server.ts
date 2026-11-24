@@ -47,19 +47,22 @@ const REQUIRED_ICON_SIZES = ["192x192", "512x512"];
 
 async function probeIcon(url: string): Promise<IconProbe> {
   try {
-    const r = await fetch(url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(8000) });
+    const r = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(8000),
+    });
     const ct = r.headers.get("content-type");
     return {
       url,
       ok: r.ok && !!ct && ct.toLowerCase().startsWith("image/png"),
       status: r.status,
       contentType: ct,
-      note:
-        !r.ok
-          ? `HTTP ${r.status}`
-          : ct && !ct.toLowerCase().startsWith("image/png")
-            ? `Content-Type is ${ct}, expected image/png`
-            : undefined,
+      note: !r.ok
+        ? `HTTP ${r.status}`
+        : ct && !ct.toLowerCase().startsWith("image/png")
+          ? `Content-Type is ${ct}, expected image/png`
+          : undefined,
     };
   } catch (e: any) {
     return {
@@ -155,7 +158,7 @@ export async function verifyManifest(origin: string): Promise<VerifyReport> {
     if (!haveAny.has(size)) errors.push(`Missing "any" icon at ${size}.`);
   }
   if (haveMaskable.size === 0)
-    warnings.push('No maskable icon declared — Android adaptive icons will fall back.');
+    warnings.push("No maskable icon declared — Android adaptive icons will fall back.");
 
   for (const c of checks) {
     if (!c.ok) errors.push(`Icon check failed for ${c.url}: ${c.note ?? "unknown"}`);

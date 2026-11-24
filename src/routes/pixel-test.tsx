@@ -192,7 +192,10 @@ function PixelTest() {
 
       <section className="mt-6 grid gap-3">
         {actions.map((a) => (
-          <div key={a.label} className="flex items-center justify-between gap-4 border border-border p-4">
+          <div
+            key={a.label}
+            className="flex items-center justify-between gap-4 border border-border p-4"
+          >
             <div className="min-w-0">
               <p className="text-sm font-medium">{a.label}</p>
               <p className="text-xs text-muted-foreground">{a.hint}</p>
@@ -281,7 +284,6 @@ function PixelTest() {
           ))}
         </div>
       </section>
-
 
       <section className="mt-6 grid gap-4 sm:grid-cols-2">
         <div className="border border-border p-4">

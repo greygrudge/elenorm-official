@@ -40,7 +40,9 @@ export function normalizeVapidPrivateKey(raw: string | undefined): string | unde
       if (idx !== -1 && idx + 2 + 32 <= buf.length) {
         return buf.subarray(idx + 2, idx + 2 + 32).toString("base64url");
       }
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
   }
   return clean;
 }

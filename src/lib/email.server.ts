@@ -306,7 +306,6 @@ export async function sendEmail(args: SendArgs): Promise<SendResult> {
     body_snapshot: args.html,
   });
 
-
   if (result.status === "sent") return { status: "sent", id: result.id };
   return { status: "failed", error: result.error };
 }
@@ -732,7 +731,6 @@ export async function renderTemplate(
       ? { subject: draft.subject, body_md: draft.body_md }
       : null
     : await loadOverride(key, opts?.locale ?? null);
-
 
   // Build the flat variable map + a default (subject, innerHtml) pair per key.
   let vars: Record<string, string> = {};

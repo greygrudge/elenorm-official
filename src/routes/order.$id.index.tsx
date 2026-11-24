@@ -229,9 +229,7 @@ function OrderConfirmPage() {
             {delivered ? "Order Delivered" : "Order Confirmed"}
           </p>
 
-          <h1 className="mt-2 text-2xl font-medium sm:text-3xl tracking-tight">
-            {heroTitle}
-          </h1>
+          <h1 className="mt-2 text-2xl font-medium sm:text-3xl tracking-tight">{heroTitle}</h1>
 
           <p className="mx-auto mt-3 max-w-md text-xs sm:text-sm text-muted-foreground leading-relaxed">
             {heroSubtitle}
@@ -250,7 +248,10 @@ function OrderConfirmPage() {
               >
                 {copied ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} />}
               </button>
-              <span aria-live="polite" className="text-[10px] uppercase tracking-[0.15em] text-foreground font-medium">
+              <span
+                aria-live="polite"
+                className="text-[10px] uppercase tracking-[0.15em] text-foreground font-medium"
+              >
                 {copied ? "Copied" : ""}
               </span>
             </div>
@@ -275,7 +276,8 @@ function OrderConfirmPage() {
               <span>Need help or instant changes? Chat on WhatsApp</span>
             </a>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Direct access to our Dhaka concierge for size tweaks, address changes, or live dispatch updates.
+              Direct access to our Dhaka concierge for size tweaks, address changes, or live
+              dispatch updates.
             </p>
           </div>
         </div>
@@ -373,7 +375,8 @@ function OrderConfirmPage() {
                   Courier Consignment Tracking
                 </p>
                 <p className="mt-1 text-xs font-medium text-foreground">
-                  {courierName} Tracking: <span className="font-mono">{trackingCode || "In Transit"}</span>
+                  {courierName} Tracking:{" "}
+                  <span className="font-mono">{trackingCode || "In Transit"}</span>
                 </p>
               </div>
               <a
@@ -402,7 +405,9 @@ function OrderConfirmPage() {
         {/* 3. Actionable Official Invoice & Receipt Bar */}
         <div className="mt-8 flex flex-col gap-4 border border-border bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Official Documentation</p>
+            <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
+              Official Documentation
+            </p>
             <p className="mt-1 text-sm font-medium text-foreground">
               Tax Invoice &amp; Payment Receipt
             </p>
@@ -435,9 +440,12 @@ function OrderConfirmPage() {
         <div className="mt-8 border border-border bg-white">
           <div className="border-b border-border p-5">
             <div className="flex items-center justify-between">
-              <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Items in this order</p>
+              <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
+                Items in this order
+              </p>
               <span className="text-xs text-muted-foreground tabular-nums">
-                {(order.order_items ?? []).reduce((sum: number, it: any) => sum + (it.qty || 1), 0)} piece(s)
+                {(order.order_items ?? []).reduce((sum: number, it: any) => sum + (it.qty || 1), 0)}{" "}
+                piece(s)
               </span>
             </div>
 
@@ -445,7 +453,12 @@ function OrderConfirmPage() {
               {order.order_items?.map((i: any, idx: number) => (
                 <li key={idx} className="flex items-center gap-3.5">
                   <div className="w-14 shrink-0 border border-border bg-neutral-50">
-                    <ProductImage src={i.image_snapshot} alt={i.name_snapshot} ratio="4/5" fit="contain" />
+                    <ProductImage
+                      src={i.image_snapshot}
+                      alt={i.name_snapshot}
+                      ratio="4/5"
+                      fit="contain"
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-foreground">{i.name_snapshot}</p>
@@ -504,7 +517,8 @@ function OrderConfirmPage() {
             </p>
           )}
           <p className="mt-3 text-[11px] text-muted-foreground">
-            Contact phone and email are masked for privacy. Use the tracking portal to view full details.
+            Contact phone and email are masked for privacy. Use the tracking portal to view full
+            details.
           </p>
         </div>
 
@@ -541,7 +555,8 @@ function OrderConfirmPage() {
                     1. Cold Wash Inside Out
                   </p>
                   <p className="mt-1 leading-relaxed">
-                    Wash in cold water (≤30°C) with like dark colours. Turning inside out protects the combed face and preserves dense weave depth.
+                    Wash in cold water (≤30°C) with like dark colours. Turning inside out protects
+                    the combed face and preserves dense weave depth.
                   </p>
                 </div>
                 <div className="border border-border p-3.5 bg-neutral-50">
@@ -549,7 +564,8 @@ function OrderConfirmPage() {
                     2. Do Not Bleach or Soak
                   </p>
                   <p className="mt-1 leading-relaxed">
-                    Avoid chlorine, harsh detergents, and extended soaking. Pure combed yarns retain natural resilience when washed gently.
+                    Avoid chlorine, harsh detergents, and extended soaking. Pure combed yarns retain
+                    natural resilience when washed gently.
                   </p>
                 </div>
                 <div className="border border-border p-3.5 bg-neutral-50">
@@ -557,7 +573,8 @@ function OrderConfirmPage() {
                     3. Hang Dry in Shade
                   </p>
                   <p className="mt-1 leading-relaxed">
-                    Avoid high-heat tumble dryers to eliminate shrinkage. Hang or lay flat in shade to preserve structured dropshoulder drape.
+                    Avoid high-heat tumble dryers to eliminate shrinkage. Hang or lay flat in shade
+                    to preserve structured dropshoulder drape.
                   </p>
                 </div>
                 <div className="border border-border p-3.5 bg-neutral-50">
@@ -565,7 +582,8 @@ function OrderConfirmPage() {
                     4. Cool Iron Reverse Side
                   </p>
                   <p className="mt-1 leading-relaxed">
-                    Iron inside out on low heat. Never apply hot iron plates directly over screen prints, transfers, or silicone branded tags.
+                    Iron inside out on low heat. Never apply hot iron plates directly over screen
+                    prints, transfers, or silicone branded tags.
                   </p>
                 </div>
               </div>
@@ -700,7 +718,10 @@ function OrderConfirmPage() {
         )}
 
         <div className="mt-12 flex justify-center gap-3">
-          <Link to="/shop" className="btn-elenorm-outline min-h-[44px] py-3 px-8 text-xs uppercase tracking-[0.15em] inline-flex items-center justify-center touch-manipulation">
+          <Link
+            to="/shop"
+            className="btn-elenorm-outline min-h-[44px] py-3 px-8 text-xs uppercase tracking-[0.15em] inline-flex items-center justify-center touch-manipulation"
+          >
             Continue Shopping
           </Link>
         </div>

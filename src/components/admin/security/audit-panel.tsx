@@ -52,7 +52,16 @@ export function AuditPage() {
   }
 
   function exportCsv() {
-    const header = ["created_at", "user_email", "action", "entity", "entity_id", "ip", "country", "city"];
+    const header = [
+      "created_at",
+      "user_email",
+      "action",
+      "entity",
+      "entity_id",
+      "ip",
+      "country",
+      "city",
+    ];
     const escape = csvCell;
     const csv = [header.join(",")]
       .concat(

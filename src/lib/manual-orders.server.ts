@@ -135,9 +135,7 @@ export async function createManualOrder(userId: string, data: ManualOrderInput) 
     // Staff may override the unit price for a counter sale; fall back to the
     // product's current selling price.
     const price =
-      item.price_bdt != null && item.price_bdt >= 0
-        ? item.price_bdt
-        : (v.products?.price_bdt ?? 0);
+      item.price_bdt != null && item.price_bdt >= 0 ? item.price_bdt : (v.products?.price_bdt ?? 0);
     subtotal += price * item.qty;
     lineItems.push({ variant: v, qty: item.qty, price });
   }
@@ -272,8 +270,6 @@ export async function createManualOrder(userId: string, data: ManualOrderInput) 
       });
     }
   }
-
-
 
   try {
     const { logSecurityEvent } = await import("./audit/logger.server");

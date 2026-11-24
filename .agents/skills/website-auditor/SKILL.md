@@ -8,13 +8,16 @@ description: Specialized automated auditing skill for the ELENORM e-commerce pla
 This skill provides an automated, zero-cost auditing protocol for the ELENORM e-commerce application.
 
 ## 1. Quick Audit Commands
+
 Run any of the following commands in the terminal:
+
 - `npm run audit`: Runs complete zero-trust audit (TypeScript + runtime secrets + Supabase REST + Cloudflare R2 + production routes + analytics).
 - `npm run audit:types`: Verifies zero TypeScript compilation regressions (`tsc --noEmit`).
 - `npm run audit:system`: Executes live health checks across Supabase DB, R2 CDN, live endpoints, and webhooks.
 - `npm run build:analyze`: Builds production bundle and emits visual treemap audit to `dist/bundle-analysis.html`.
 
 ## 2. Mandatory Audit Checkpoints
+
 Whenever performing a system audit, verify the following 6 pillars:
 
 1. **Storefront Performance & CWV**:

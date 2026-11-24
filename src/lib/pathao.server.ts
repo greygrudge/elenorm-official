@@ -44,8 +44,10 @@ async function loadSettings(): Promise<{ base: string; s: PathaoSettings }> {
     .maybeSingle();
   const s = (data?.value as PathaoSettings) ?? {};
   const { getApiKey } = await import("./api-keys.server");
-  if (!s.client_id) s.client_id = (await getApiKey("PATHAO_CLIENT_ID")) || process.env.PATHAO_CLIENT_ID;
-  if (!s.client_secret) s.client_secret = (await getApiKey("PATHAO_CLIENT_SECRET")) || process.env.PATHAO_CLIENT_SECRET;
+  if (!s.client_id)
+    s.client_id = (await getApiKey("PATHAO_CLIENT_ID")) || process.env.PATHAO_CLIENT_ID;
+  if (!s.client_secret)
+    s.client_secret = (await getApiKey("PATHAO_CLIENT_SECRET")) || process.env.PATHAO_CLIENT_SECRET;
   const base = s.sandbox ? SANDBOX_BASE : PROD_BASE;
   return { base, s };
 }
@@ -71,17 +73,22 @@ async function fetchNewToken(base: string, s: PathaoSettings): Promise<CachedTok
   if (!s.client_id || !s.client_secret || !s.username || !s.password) {
     throw new Error("Pathao credentials are not configured. Add them under Admin → Pathao.");
   }
-  const res = await fetchWithTimeout(`${base}/aladdin/api/v1/issue-token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      client_id: s.client_id,
-      client_secret: s.client_secret,
-      username: s.username,
-      password: s.password,
-      grant_type: "password",
-    }),
-  }, PATHAO_TIMEOUT_MS, "pathao.issue-token");
+  const res = await fetchWithTimeout(
+    `${base}/aladdin/api/v1/issue-token`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        client_id: s.client_id,
+        client_secret: s.client_secret,
+        username: s.username,
+        password: s.password,
+        grant_type: "password",
+      }),
+    },
+    PATHAO_TIMEOUT_MS,
+    "pathao.issue-token",
+  );
   const body: any = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(

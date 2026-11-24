@@ -22,7 +22,14 @@ async function assertAdmin(context: { supabase: any; userId: string }) {
   if (!ok) throw new Response("Forbidden", { status: 403 });
 }
 
-const windowSchema = z.object({ windowHours: z.number().int().min(1).max(24 * 90).default(24 * 7) });
+const windowSchema = z.object({
+  windowHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 90)
+    .default(24 * 7),
+});
 
 // ============================================================
 // Trigger a run manually
@@ -71,7 +78,7 @@ export const getHealthSummary = createServerFn({ method: "GET" })
       }
     >();
 
-    for (const r of ((rows ?? []) as any[])) {
+    for (const r of (rows ?? []) as any[]) {
       let g = byTarget.get(r.target);
       if (!g) {
         g = {
@@ -307,9 +314,21 @@ export const getIncidentTimeline = createServerFn({ method: "GET" })
 
     const events: any[] = [];
     for (const d of (deps.data ?? []) as any[])
-      events.push({ kind: "deployment", severity: "info", at: d.created_at, title: `Deploy ${d.version}`, meta: d });
+      events.push({
+        kind: "deployment",
+        severity: "info",
+        at: d.created_at,
+        title: `Deploy ${d.version}`,
+        meta: d,
+      });
     for (const a of (alerts.data ?? []) as any[])
-      events.push({ kind: "alert", severity: a.severity, at: a.created_at, title: a.title, meta: a });
+      events.push({
+        kind: "alert",
+        severity: a.severity,
+        at: a.created_at,
+        title: a.title,
+        meta: a,
+      });
     for (const h of (downs.data ?? []) as any[])
       events.push({
         kind: "health",
@@ -350,10 +369,18 @@ const maintenanceSchema = z.object({
 });
 
 export const getMaintenanceState = createServerFn({ method: "GET" }).handler(async () => {
-  const sb = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data } = await sb.from("site_settings").select("value").eq("key", "maintenance").maybeSingle();
+  const sb = createClient<Database>(
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+    },
+  );
+  const { data } = await sb
+    .from("site_settings")
+    .select("value")
+    .eq("key", "maintenance")
+    .maybeSingle();
   const v = (data?.value ?? {}) as any;
   return {
     enabled: !!v.enabled,
@@ -382,30 +409,35 @@ export const setMaintenanceState = createServerFn({ method: "POST" })
 // Public status (no auth) — aggregate only
 // ============================================================
 export const getPublicStatus = createServerFn({ method: "GET" }).handler(async () => {
-  const sb = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const h = new Headers(init?.headers);
-        const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-        h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+  const sb = createClient<Database>(
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) => {
+          const h = new Headers(init?.headers);
+          const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
+          if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
+            h.delete("Authorization");
+          h.set("apikey", key);
+          return fetch(input, { ...init, headers: h });
+        },
       },
     },
-  });
+  );
   // Public status page reads maintenance + last dependency snapshot from a locked-down aggregate.
   // We expose ONE public row via site_settings.public_status which is written by the reliability
   // runner (see below) — no internal metrics are ever returned directly.
-  const { data } = await sb.from("site_settings").select("value").eq("key", "public_status").maybeSingle();
+  const { data } = await sb
+    .from("site_settings")
+    .select("value")
+    .eq("key", "public_status")
+    .maybeSingle();
   const v = (data?.value ?? {}) as any;
   return {
     overall: (v.overall ?? "operational") as
-      | "operational"
-      | "degraded"
-      | "partial_outage"
-      | "major_outage"
-      | "maintenance",
+      "operational" | "degraded" | "partial_outage" | "major_outage" | "maintenance",
     updated_at: v.updated_at ?? null,
     components: (v.components ?? []) as Array<{ name: string; status: string }>,
     message: v.message ?? null,

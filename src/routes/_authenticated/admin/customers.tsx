@@ -311,7 +311,11 @@ function CustomersPage() {
       />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <AdminStatCard label="Customers" value={kpis.total} hint={`${kpis.withAccount} with account`} />
+        <AdminStatCard
+          label="Customers"
+          value={kpis.total}
+          hint={`${kpis.withAccount} with account`}
+        />
         <AdminStatCard label="Lifetime revenue" value={formatBDT(kpis.revenue)} />
         <AdminStatCard label="Avg lifetime value" value={formatBDT(kpis.ltv)} />
         <AdminStatCard label="Repeat rate" value={`${kpis.repeatRate}%`} hint="2+ orders" />
@@ -398,7 +402,10 @@ function CustomersPage() {
             {/* Mobile Customer Cards (< md) */}
             <div className="divide-y divide-border block md:hidden">
               {filtered.map((r) => (
-                <div key={`m-${(r.email || r.phone) + r.name}`} className="p-4 bg-white space-y-2.5">
+                <div
+                  key={`m-${(r.email || r.phone) + r.name}`}
+                  className="p-4 bg-white space-y-2.5"
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium text-sm truncate">{r.name}</p>
@@ -926,7 +933,10 @@ function CustomersPage() {
                   ) : (
                     <ul className="mt-3 divide-y divide-border text-sm">
                       {activeDetail.flags.map((f: any) => (
-                        <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <li
+                          key={f.id}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2"
+                        >
                           <span>
                             <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
                               {f.kind}

@@ -57,7 +57,10 @@ const entrySchema = z.object({
     .max(24)
     .regex(/^v?\d+\.\d+\.\d+([-.\w]*)?$/, "Use semantic versioning, e.g. v1.4.0"),
   title: z.string().trim().min(3).max(160),
-  release_date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
+  release_date: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
   category: z.enum(VERSION_CATEGORIES),
   author: z.string().trim().min(2).max(80).default("Mahathir Alif (Builder & Owner)"),
   impact_level: z.enum(VERSION_IMPACTS),
@@ -144,9 +147,7 @@ export const adminCreateVersionLog = createServerFn({ method: "POST" })
 
 export const adminUpdateVersionLog = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) =>
-    entrySchema.partial().extend({ id: z.string().uuid() }).parse(d),
-  )
+  .validator((d: unknown) => entrySchema.partial().extend({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdminWrite(context.supabase, context.userId);
     const { id, ...patch } = data;

@@ -79,7 +79,6 @@ export function isCustomerFacingRoute(route: string | null): boolean {
     r.startsWith("/order") ||
     r.startsWith("/track-order") ||
     r.startsWith("/product") ||
-    
     r.startsWith("/shop") ||
     r.startsWith("/search") ||
     r.startsWith("/account") ||

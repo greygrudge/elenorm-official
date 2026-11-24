@@ -140,7 +140,6 @@ function EditPage() {
           jsonld_schemas: (meta.jsonld_schemas as unknown as Record<string, unknown>[]) ?? [],
         },
       });
-
     },
 
     onSuccess: () => {
@@ -376,7 +375,6 @@ function EditPage() {
 
           <SeoPanel meta={meta} setMeta={setMeta} pageId={id} slug={(meta.slug as string) || ""} />
 
-
           <div className="border border-border p-4">
             <h3 className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">
               Schedule
@@ -589,7 +587,6 @@ function BlockEditor({
   }, [def]);
 
   if (!def) return null;
-
 
   async function save() {
     setSaving(true);
@@ -839,9 +836,7 @@ function BlockEditor({
           <input
             type="text"
             value={vis.fallback_block_id ?? ""}
-            onChange={(e) =>
-              setVis({ ...vis, fallback_block_id: e.target.value.trim() || null })
-            }
+            onChange={(e) => setVis({ ...vis, fallback_block_id: e.target.value.trim() || null })}
             placeholder="UUID of another block on this page"
             className="w-full border border-input bg-background px-3 py-2 text-sm font-mono"
           />
@@ -1036,8 +1031,6 @@ function GlobalSectionPicker({
   );
 }
 
-
-
 function SelectField({
   label,
   value,
@@ -1133,8 +1126,6 @@ function NumField({
     </label>
   );
 }
-
-
 
 function VersionHistoryDialog({
   open,

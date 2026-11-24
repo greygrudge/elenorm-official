@@ -50,6 +50,7 @@ docker compose up --build
 Uses `Dockerfile` + `docker-compose.yml`. Exposes port 3000.
 
 Fly.io:
+
 ```bash
 fly launch --dockerfile Dockerfile
 fly secrets set SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... # etc
@@ -74,6 +75,7 @@ pm2 start ".output/server/index.mjs" --name elenorm
 ```
 
 Nginx config:
+
 ```nginx
 server {
   listen 80;

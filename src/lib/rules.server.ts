@@ -20,11 +20,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type RuleTrigger =
-  | "product.created"
-  | "product.updated"
-  | "stock.changed"
-  | "order.placed"
-  | "manual";
+  "product.created" | "product.updated" | "stock.changed" | "order.placed" | "manual";
 
 export type RuleCondition = {
   field: string; // e.g. "name", "category", "price_bdt", "total_stock"

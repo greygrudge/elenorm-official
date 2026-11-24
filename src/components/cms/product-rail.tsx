@@ -20,9 +20,14 @@ type Cfg = Record<string, unknown>;
 const s = (v: unknown, d = "") => (typeof v === "string" ? v : d);
 const n = (v: unknown, d: number) => (typeof v === "number" && isFinite(v) ? v : d);
 const b = (v: unknown, d = false) => (typeof v === "boolean" ? v : d);
-const arr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+const arr = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
 
-const GAP: Record<string, string> = { sm: "gap-2 sm:gap-3", md: "gap-3 sm:gap-5", lg: "gap-4 sm:gap-8" };
+const GAP: Record<string, string> = {
+  sm: "gap-2 sm:gap-3",
+  md: "gap-3 sm:gap-5",
+  lg: "gap-4 sm:gap-8",
+};
 
 export function ProductRailBlock({
   cfg,
@@ -68,7 +73,10 @@ export function ProductRailBlock({
     staleTime: hasInitial ? 5 * 60_000 : 60_000,
     enabled: !hasInitial && (source !== "recently_viewed" || productIds.length > 0),
     initialData: hasInitial
-      ? { products: initialProducts as ProductListItem[], total: (initialProducts as ProductListItem[]).length }
+      ? {
+          products: initialProducts as ProductListItem[],
+          total: (initialProducts as ProductListItem[]).length,
+        }
       : undefined,
   });
 
@@ -156,7 +164,7 @@ export function ProductRailBlock({
 
   return (
     <div className="mx-auto w-full max-w-7xl">
-      {(cfg.eyebrow || cfg.title || cfg.cta_label) ? (
+      {cfg.eyebrow || cfg.title || cfg.cta_label ? (
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-2 px-4 sm:px-6">
           <div className="min-w-0">
             {cfg.eyebrow ? (
@@ -169,7 +177,9 @@ export function ProductRailBlock({
                 <h2 className="truncate text-2xl font-medium tracking-tight md:text-3xl">
                   {s(cfg.title)}
                 </h2>
-              ) : <span />}
+              ) : (
+                <span />
+              )}
               {cfg.cta_label && cfg.cta_href ? (
                 <a
                   href={s(cfg.cta_href)}
@@ -209,7 +219,6 @@ export function ProductRailBlock({
         </div>
       ) : null}
 
-
       <div
         ref={scrollerRef}
         className={`rail-scroller mt-4 flex overflow-x-auto scroll-smooth pb-4 pl-4 pr-4 sm:mt-6 sm:pl-6 sm:pr-6 ${gap} ${
@@ -246,8 +255,6 @@ export function ProductRailBlock({
           />
         </div>
       )}
-
     </div>
   );
 }
-

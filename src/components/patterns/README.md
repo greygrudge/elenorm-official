@@ -5,7 +5,13 @@ project. Import from the barrel files:
 
 ```ts
 import { AdminPageHeader, AdminSection, AdminDataTable } from "@/components/patterns/admin";
-import { PageHero, SectionHeader, ProductGrid, PriceDisplay, QuantityStepper } from "@/components/patterns/shop";
+import {
+  PageHero,
+  SectionHeader,
+  ProductGrid,
+  PriceDisplay,
+  QuantityStepper,
+} from "@/components/patterns/shop";
 import { CheckoutStep, OrderSummary, LineItemRow } from "@/components/patterns/checkout";
 ```
 

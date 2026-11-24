@@ -92,9 +92,26 @@ export function amountInWords(nRaw: number, unit = "Taka"): string {
   const n = Math.abs(rounded);
   if (n === 0) return `Zero ${unit} Only`;
   const a = [
-    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
-    "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen",
-    "Eighteen", "Nineteen",
+    "",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
   ];
   const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
   const two = (x: number): string =>
@@ -122,7 +139,6 @@ export function amountInWords(nRaw: number, unit = "Taka"): string {
   const body = words(n).replace(/\s+/g, " ").trim();
   return `${negative ? "Minus " : ""}${body} ${unit} Only`;
 }
-
 
 const PAYMENT_LABELS: Record<string, string> = {
   cod: "Cash on Delivery",
@@ -153,7 +169,6 @@ function payloadValue(payload: CodePayload, order: OrderRow, origin: string): st
       return `${(origin ?? "").replace(/\/+$/, "")}/order/${order.id}`;
   }
 }
-
 
 function computeTotals(order: OrderRow, settings: SiteSettings): DocumentTotals {
   const subtotal = int(order.subtotal_bdt);
@@ -304,7 +319,6 @@ export function emitOrderDocument({
       // The PAID stamp must agree with the balance-due figure, so an unpaid
       // COD order is never stamped as settled.
       paid: paymentStatus === "verified",
-
     },
     seller: {
       label: "From",
@@ -353,6 +367,9 @@ export function emitOrderDocument({
       qr_value: payloadValue(documents.codes.qr_payload, order, origin),
       barcode_value: payloadValue(documents.codes.barcode_payload, order, origin),
     },
-    amount_in_words: amountInWords(totals.total, clean(store.currency) === "BDT" ? "Taka" : clean(store.currency) || "Taka"),
+    amount_in_words: amountInWords(
+      totals.total,
+      clean(store.currency) === "BDT" ? "Taka" : clean(store.currency) || "Taka",
+    ),
   };
 }

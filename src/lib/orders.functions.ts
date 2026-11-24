@@ -14,11 +14,31 @@ const checkoutSchema = z.object({
   phone: z.string().trim().min(10).max(20),
   address: z.string().trim().min(8).max(500).transform(stripHtmlTags),
   area: z.enum(["dhaka", "outside"]),
-  district: z.string().trim().max(80).optional().transform((v) => (v ? stripHtmlTags(v) : v)),
-  postal_code: z.string().trim().max(20).optional().transform((v) => (v ? stripHtmlTags(v) : v)),
-  notes: z.string().trim().max(500).optional().transform((v) => (v ? stripHtmlTags(v) : v)),
+  district: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .transform((v) => (v ? stripHtmlTags(v) : v)),
+  postal_code: z
+    .string()
+    .trim()
+    .max(20)
+    .optional()
+    .transform((v) => (v ? stripHtmlTags(v) : v)),
+  notes: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .transform((v) => (v ? stripHtmlTags(v) : v)),
   payment_method: z.string().trim().min(2).max(40).default("cod"),
-  transaction_number: z.string().trim().max(80).optional().transform((v) => (v ? stripHtmlTags(v) : v)),
+  transaction_number: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .transform((v) => (v ? stripHtmlTags(v) : v)),
   promo_code: z.string().trim().max(60).optional(),
   // Per-attempt submission key. Makes order placement idempotent: a retried or
   // double-fired request with the same key returns the original order instead
@@ -113,7 +133,6 @@ export const createOrder = createServerFn({ method: "POST" })
     } catch {
       /* ignore — order remains a guest order */
     }
-
 
     // Consolidated site settings read: fetch all relevant config keys in a single round-trip
     const { data: settingsRows } = await supabaseAdmin
@@ -249,7 +268,6 @@ export const createOrder = createServerFn({ method: "POST" })
       throw new Error("Transaction number is required for this payment method.");
     }
 
-
     const { orderContextColumns } = await import("./audit/logger.server");
     const auditCols = await orderContextColumns();
 
@@ -284,7 +302,6 @@ export const createOrder = createServerFn({ method: "POST" })
         idempotency_key: submissionKey,
         device_fingerprint: data.device_fingerprint ?? null,
         ...auditCols,
-
       } as any)
       .select("id, order_number")
       .single();
@@ -452,16 +469,16 @@ export const getOrder = createServerFn({ method: "GET" })
     try {
       const authHeader = req.headers.get("authorization") || "";
       const cookieHeader = req.headers.get("cookie") || "";
-      let token = authHeader.toLowerCase().startsWith("bearer ")
-        ? authHeader.slice(7).trim()
-        : "";
+      let token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
       if (!token && cookieHeader) {
         const match = cookieHeader.match(/sb-[a-z0-9]+-auth-token=([^;]+)/);
         if (match) {
           try {
             const parsed = JSON.parse(decodeURIComponent(match[1]));
             token = parsed?.[0] || parsed?.access_token || "";
-          } catch { /* best-effort */ }
+          } catch {
+            /* best-effort */
+          }
         }
       }
       if (token) {

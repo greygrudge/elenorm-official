@@ -90,15 +90,7 @@ function EmailsAdminPage() {
         actions={
           <div className="flex flex-wrap gap-1 border border-border">
             {(
-              [
-                "log",
-                "templates",
-                "broadcast",
-                "providers",
-                "quota",
-                "test",
-                "settings",
-              ] as Tab[]
+              ["log", "templates", "broadcast", "providers", "quota", "test", "settings"] as Tab[]
             ).map((t) => (
               <button
                 key={t}
@@ -120,7 +112,6 @@ function EmailsAdminPage() {
       {tab === "quota" && <QuotaTab />}
       {tab === "test" && <TestTab />}
       {tab === "settings" && <SettingsTab />}
-
     </AdminShell>
   );
 }
@@ -389,7 +380,6 @@ function TemplatesTab() {
     }, 250);
     return () => clearTimeout(t);
   }, [active?.key, subject, body, enabled]);
-
 
   const saveMut = useMutation({
     mutationFn: () => save({ data: { key: active!.key as any, subject, body_md: body, enabled } }),
@@ -997,11 +987,7 @@ function SettingsTab() {
       label: "Providers healthy",
       value: `${healthyCount}/${providers.length}`,
       tone:
-        healthyCount === 0
-          ? "danger"
-          : healthyCount === providers.length
-            ? "success"
-            : "warning",
+        healthyCount === 0 ? "danger" : healthyCount === providers.length ? "success" : "warning",
     },
     {
       label: "Providers enabled",
@@ -1208,7 +1194,9 @@ function SettingsTab() {
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(fromAddress).then(() => toast.success("Copied"));
+                      navigator.clipboard
+                        .writeText(fromAddress)
+                        .then(() => toast.success("Copied"));
                     }}
                     className="border border-border px-3 py-2 text-[11px] uppercase tracking-[0.15em] hover:bg-neutral-100"
                   >
@@ -1435,7 +1423,9 @@ function SettingsTab() {
             </button>
             <button
               onClick={() => save.mutate()}
-              disabled={save.isPending || !dirty || (fromAddress.trim() !== "" && !fromValid) || !replyValid}
+              disabled={
+                save.isPending || !dirty || (fromAddress.trim() !== "" && !fromValid) || !replyValid
+              }
               className="btn-elenorm disabled:opacity-50"
             >
               {save.isPending ? "Saving…" : "Save settings"}
@@ -1867,7 +1857,9 @@ function ConnectivityPanel() {
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-muted-foreground">Latency</dt>
-                    <dd className="text-right">{p.latency_ms !== null ? `${p.latency_ms} ms` : "—"}</dd>
+                    <dd className="text-right">
+                      {p.latency_ms !== null ? `${p.latency_ms} ms` : "—"}
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-muted-foreground">Circuit</dt>
@@ -1877,7 +1869,8 @@ function ConnectivityPanel() {
                     <div className="flex justify-between gap-2">
                       <dt className="text-muted-foreground">30d delivered / bounced</dt>
                       <dd className="text-right">
-                        {p.stats.delivered ?? 0} / {(p.stats.hard_bounces ?? 0) + (p.stats.soft_bounces ?? 0)}
+                        {p.stats.delivered ?? 0} /{" "}
+                        {(p.stats.hard_bounces ?? 0) + (p.stats.soft_bounces ?? 0)}
                       </dd>
                     </div>
                   )}

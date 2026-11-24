@@ -12,10 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
-import {
-  AdminSegmentedGroup,
-  adminSegmentClass,
-} from "@/components/patterns/admin/AdminSegmented";
+import { AdminSegmentedGroup, adminSegmentClass } from "@/components/patterns/admin/AdminSegmented";
 import {
   listSupportConversations,
   getSupportMessages,
@@ -199,7 +196,6 @@ function SupportPage() {
   const unclaimedEscalated = s?.unclaimed ?? 0;
   const longestWait = (s?.longest_wait_seconds ?? 0) * 1000;
 
-
   const lbQ = useQuery({
     queryKey: ["support-leaderboard"],
     queryFn: () => leaderboard({ data: { days: 30 } }),
@@ -244,7 +240,6 @@ function SupportPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
 
   async function toggleClaim(release: boolean, force = false) {
     if (!selectedConv || claiming) return;
@@ -298,7 +293,6 @@ function SupportPage() {
     }
   }
 
-
   const kpis = [
     { label: "Waiting for human", value: escalatedCount },
     { label: "Unclaimed", value: unclaimedEscalated },
@@ -306,12 +300,9 @@ function SupportPage() {
     { label: "Assigned to me", value: s?.mine ?? 0 },
     {
       label: "Longest wait",
-      value: longestWait
-        ? (since(new Date(Date.now() - longestWait).toISOString()) ?? "—")
-        : "—",
+      value: longestWait ? (since(new Date(Date.now() - longestWait).toISOString()) ?? "—") : "—",
     },
   ];
-
 
   return (
     <AdminShell>
@@ -350,7 +341,6 @@ function SupportPage() {
           </div>
         ))}
       </div>
-
 
       <div className="mt-6 grid gap-6 md:grid-cols-[320px_1fr]">
         <aside
@@ -518,7 +508,6 @@ function SupportPage() {
                 : `Load 50 more (${orderedConversations.length} shown)`}
             </button>
           )}
-
         </aside>
 
         <section className="flex min-h-[70vh] flex-col border border-border bg-white p-4">
@@ -696,7 +685,9 @@ function SupportPage() {
                       key={q.label}
                       type="button"
                       onClick={() => {
-                        setDraftText((prev) => (prev.trim() ? `${prev.trim()}\n\n${q.text}` : q.text));
+                        setDraftText((prev) =>
+                          prev.trim() ? `${prev.trim()}\n\n${q.text}` : q.text,
+                        );
                         composerRef.current?.focus();
                       }}
                       className="border border-border bg-white px-2 py-1 text-[10px] uppercase tracking-[0.15em] hover:bg-neutral-50"
@@ -781,7 +772,6 @@ function SupportPage() {
                       " · Tip: claim the chat so teammates don't double-reply."}
                   </p>
                 </div>
-
               </div>
             </>
           )}

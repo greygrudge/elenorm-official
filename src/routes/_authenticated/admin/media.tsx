@@ -30,10 +30,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin/media")({
   head: () => ({
-    meta: [
-      { title: "Media Library — ELENORM Admin" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Media Library — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   errorComponent: adminErrorComponent("Media library"),
   notFoundComponent: AdminNotFound,

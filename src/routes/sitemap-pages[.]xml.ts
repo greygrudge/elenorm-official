@@ -36,7 +36,6 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
               priority: "0.6",
             });
           }
-
         } catch (e) {
           console.warn("[sitemap-pages] fetch failed", e);
         }

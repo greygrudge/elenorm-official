@@ -46,7 +46,6 @@ export type GroupedResults = {
   latency_ms: number;
 };
 
-
 // -------------------------------------------------------------
 // Server-only publishable-key client (RLS as anon)
 // -------------------------------------------------------------
@@ -157,7 +156,6 @@ export const searchAll = createServerFn({ method: "GET" })
       latency_ms: Date.now() - started,
     };
   });
-
 
 // -------------------------------------------------------------
 // Log a query (fire-and-forget from client). Server-role writes.

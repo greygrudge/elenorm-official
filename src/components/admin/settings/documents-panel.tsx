@@ -288,11 +288,7 @@ function SelectIn<T extends string>({
 }) {
   return (
     <Field label={label} hint={hint}>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        className={inputCls}
-      >
+      <select value={value} onChange={(e) => onChange(e.target.value as T)} className={inputCls}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -401,8 +397,7 @@ export function DocumentsPanel({
         order: SAMPLE_ORDER,
         settings: siteSettings,
         documents: settings,
-        origin:
-          typeof window !== "undefined" ? window.location.origin : "https://elenormbd.shop",
+        origin: typeof window !== "undefined" ? window.location.origin : "https://elenormbd.shop",
       });
     } catch {
       return null;
@@ -709,9 +704,7 @@ export function DocumentsPanel({
                             : "border-border text-muted-foreground hover:border-foreground/40"
                         }`}
                       >
-                        <span className="block text-xs uppercase tracking-[0.18em]">
-                          {t.label}
-                        </span>
+                        <span className="block text-xs uppercase tracking-[0.18em]">{t.label}</span>
                         <span className="mt-1 block text-xs text-muted-foreground">{t.hint}</span>
                       </button>
                     );
@@ -824,8 +817,8 @@ export function DocumentsPanel({
               </div>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Rendered with sample order data through the real print template —{" "}
-              {previewPaper.label}.
+              Rendered with sample order data through the real print template — {previewPaper.label}
+              .
             </p>
           </aside>
         )}

@@ -22,10 +22,7 @@ import { Header, Footer } from "@/components/site-chrome";
 import { cn } from "@/lib/utils";
 
 /** A single decorative placeholder shape. Never announced. */
-export function SkeletonBlock({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+export function SkeletonBlock({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       aria-hidden="true"

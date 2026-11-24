@@ -185,7 +185,6 @@ export function getSessionId(): string | null {
       `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
     sessionStorage.setItem(SESSION_KEY, id);
     return id;
-
   } catch {
     return null;
   }

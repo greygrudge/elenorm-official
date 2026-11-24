@@ -28,10 +28,7 @@ import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/
 
 export const Route = createFileRoute("/_authenticated/admin/pwa/screenshots")({
   head: () => ({
-    meta: [
-      { title: "PWA Screenshots — ELENORM Admin" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "PWA Screenshots — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: Page,
   errorComponent: adminErrorComponent("PWA screenshots"),

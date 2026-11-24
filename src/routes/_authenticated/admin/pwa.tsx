@@ -26,10 +26,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin/pwa")({
   head: () => ({
-    meta: [
-      { title: "PWA — ELENORM Admin" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "PWA — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: PwaAdminPage,
   errorComponent: ({ error, reset }) => (
@@ -180,7 +177,6 @@ function PwaAdminPage() {
     }
   }
 
-
   async function runVerify() {
     setVerifying(true);
     try {
@@ -195,7 +191,6 @@ function PwaAdminPage() {
       setVerifying(false);
     }
   }
-
 
   async function clearCache() {
     if (typeof caches === "undefined") {
@@ -247,7 +242,9 @@ function PwaAdminPage() {
           target: pushTarget,
         },
       });
-      toast.success(`Push notification sent to ${res.sent} devices (${res.failed} failed, ${res.total} total)`);
+      toast.success(
+        `Push notification sent to ${res.sent} devices (${res.failed} failed, ${res.total} total)`,
+      );
       setPushTitle("");
       setPushBody("");
     } catch (e: any) {
@@ -327,7 +324,6 @@ function PwaAdminPage() {
           }
         />
         <PwaAdminTabs />
-
 
         {publishedAt && (
           <p className="text-xs text-muted-foreground">

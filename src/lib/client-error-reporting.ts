@@ -8,8 +8,7 @@ export function reportClientError(error: unknown, context: Record<string, unknow
   // Stale-chunk errors after a deploy are recovered by an auto-reload in
   // error-capture.ts. Don't log them as critical incidents.
   try {
-    const msg =
-      error instanceof Error ? error.message : typeof error === "string" ? error : "";
+    const msg = error instanceof Error ? error.message : typeof error === "string" ? error : "";
     if (
       /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(
         msg,

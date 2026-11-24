@@ -82,7 +82,10 @@ function itemProblems(items: EcomItem[]): Problem[] {
     }
     if (typeof item.price === "number" && (!Number.isFinite(item.price) || item.price < 0))
       out.push(`items[${i}].price invalid (${item.price})`);
-    if (typeof item.quantity === "number" && (!Number.isInteger(item.quantity) || item.quantity < 1))
+    if (
+      typeof item.quantity === "number" &&
+      (!Number.isInteger(item.quantity) || item.quantity < 1)
+    )
       out.push(`items[${i}].quantity invalid (${item.quantity})`);
   });
   return out;

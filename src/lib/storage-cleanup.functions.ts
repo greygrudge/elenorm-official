@@ -14,14 +14,19 @@ import { assertCan } from "./authz.server";
 import { logAdminActivity } from "./admin-log.server";
 
 export type BucketName = "product-images" | "review-images" | "custom-designs" | "avatars";
-export const BUCKETS: BucketName[] = ["product-images", "review-images", "custom-designs", "avatars"];
+export const BUCKETS: BucketName[] = [
+  "product-images",
+  "review-images",
+  "custom-designs",
+  "avatars",
+];
 
 // Logical bucket → R2 key prefix.
 const BUCKET_PREFIX: Record<BucketName, string> = {
   "product-images": "products/",
   "review-images": "reviews/",
   "custom-designs": "custom-designs/",
-  "avatars": "avatars/",
+  avatars: "avatars/",
 };
 
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -104,7 +109,10 @@ async function collectReferencedPaths(admin: any, bucket: BucketName): Promise<S
     // Legacy Supabase public URL
     const idx = u.indexOf(legacyNeedle);
     if (idx !== -1) {
-      let p = u.slice(idx + legacyNeedle.length).split("?")[0].split("#")[0];
+      let p = u
+        .slice(idx + legacyNeedle.length)
+        .split("?")[0]
+        .split("#")[0];
       try {
         p = decodeURIComponent(p);
       } catch {
@@ -115,7 +123,10 @@ async function collectReferencedPaths(admin: any, bucket: BucketName): Promise<S
     }
     // R2 CDN public URL
     if (r2PublicBase && u.startsWith(r2PublicBase + "/")) {
-      let p = u.slice(r2PublicBase.length + 1).split("?")[0].split("#")[0];
+      let p = u
+        .slice(r2PublicBase.length + 1)
+        .split("?")[0]
+        .split("#")[0];
       try {
         p = decodeURIComponent(p);
       } catch {
@@ -223,7 +234,6 @@ async function analyzeBucket(admin: any, bucket: BucketName): Promise<AnalysisSu
     skippedRecent,
   };
 }
-
 
 // ---------- Public server functions ----------
 
@@ -401,7 +411,6 @@ export const runCleanup = createServerFn({ method: "POST" })
           }
         }
       }
-
 
       perBucket.push({
         bucket,

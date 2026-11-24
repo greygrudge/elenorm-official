@@ -11,7 +11,14 @@
  * - Compositor-only properties (opacity + transform), so it stays at 60fps.
  * - `will-change` is dropped after the animation ends to free GPU memory.
  */
-import { useEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ElementType,
+  type ReactNode,
+} from "react";
 import { cn } from "@/lib/utils";
 import { DURATION, EASE, staggerDelay } from "@/lib/motion";
 import { useInView, useReducedMotion } from "@/hooks/use-motion";
@@ -70,11 +77,15 @@ export function Reveal({
   }, [inView, settled, resolvedDelay, duration]);
 
   const offset =
-    from === "up" ? `translate3d(0, ${distance}px, 0)`
-    : from === "down" ? `translate3d(0, -${distance}px, 0)`
-    : from === "left" ? `translate3d(${distance}px, 0, 0)`
-    : from === "right" ? `translate3d(-${distance}px, 0, 0)`
-    : "translate3d(0, 0, 0)";
+    from === "up"
+      ? `translate3d(0, ${distance}px, 0)`
+      : from === "down"
+        ? `translate3d(0, -${distance}px, 0)`
+        : from === "left"
+          ? `translate3d(${distance}px, 0, 0)`
+          : from === "right"
+            ? `translate3d(-${distance}px, 0, 0)`
+            : "translate3d(0, 0, 0)";
 
   // `disabled` is a caller opt-out (LCP content); `reduced` is the OS setting.
   // In both cases we render the final state with no transition at all, so no
@@ -114,4 +125,3 @@ export function Reveal({
     </Tag>
   );
 }
-

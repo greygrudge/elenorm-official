@@ -99,7 +99,8 @@ export async function resolveCampaignAudience(
       .is("unsubscribed_at", null);
     const accounts = await authUsers();
     const byEmail = new Map(accounts.map((a) => [a.email, a.id]));
-    for (const r of subs ?? []) addUser(byEmail.get(String(r.email).toLowerCase()) ?? null, r.email);
+    for (const r of subs ?? [])
+      addUser(byEmail.get(String(r.email).toLowerCase()) ?? null, r.email);
     // Accounts that opted in via checkout are already in newsletter_signups;
     // registered accounts are additionally reachable on push.
     for (const a of accounts) if (wantPush) userIds.add(a.id);

@@ -66,7 +66,12 @@ export const listNotificationsLog = createServerFn({ method: "GET" })
         event_type: z.string().trim().max(80).optional(),
         status: z.enum(["delivered", "partial", "failed", "skipped"]).optional(),
         search: z.string().trim().max(120).optional(),
-        since_hours: z.number().int().min(1).max(24 * 60).optional(),
+        since_hours: z
+          .number()
+          .int()
+          .min(1)
+          .max(24 * 60)
+          .optional(),
         limit: z.number().int().min(1).max(500).optional(),
         offset: z.number().int().min(0).max(10000).optional(),
       })
@@ -139,7 +144,15 @@ export const listNotificationsLog = createServerFn({ method: "GET" })
         acc.failed_devices += r.failed_count ?? 0;
         return acc;
       },
-      { total: 0, delivered: 0, partial: 0, failed: 0, skipped: 0, sent_devices: 0, failed_devices: 0 },
+      {
+        total: 0,
+        delivered: 0,
+        partial: 0,
+        failed: 0,
+        skipped: 0,
+        sent_devices: 0,
+        failed_devices: 0,
+      },
     );
 
     const eventTypeCounts: Record<string, number> = {};

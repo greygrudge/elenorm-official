@@ -25,10 +25,7 @@ import { createOrder } from "@/lib/orders.functions";
 import { CartIssuesNotice } from "@/components/cart-issues";
 import { captureAbandonedCart } from "@/lib/abandoned-cart.functions";
 import { subscribeNewsletter } from "@/lib/newsletter.functions";
-import {
-  reportDeviceSignals,
-  getDeviceFingerprint,
-} from "@/lib/security/device-signals";
+import { reportDeviceSignals, getDeviceFingerprint } from "@/lib/security/device-signals";
 
 /** Bangladesh phone number sanitization and live validation */
 function sanitizeBDPhone(val: string): string {
@@ -52,7 +49,10 @@ function getBDPhoneValidation(num: string): { isValid: boolean; message?: string
   if (trimmed.length === 11) {
     const op = trimmed[2];
     if (!["3", "4", "5", "6", "7", "8", "9"].includes(op)) {
-      return { isValid: false, message: "Invalid mobile prefix: must be 013–019 (GP, Robi, BL, Teletalk)" };
+      return {
+        isValid: false,
+        message: "Invalid mobile prefix: must be 013–019 (GP, Robi, BL, Teletalk)",
+      };
     }
     return { isValid: true };
   }
@@ -176,7 +176,6 @@ function CheckoutPage() {
     void reportDeviceSignals();
   }, []);
 
-
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -227,7 +226,6 @@ function CheckoutPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abandonedCartEnabled, email, name, phone, activeItems, submitting]);
-
 
   // Instant autofill from localStorage — works for guests and signed-in users alike
   useEffect(() => {
@@ -353,7 +351,12 @@ function CheckoutPage() {
   // Hydrate validated promo code carried over from Cart Drawer and re-verify server-side.
   const pendingPromoHydratedRef = useRef(false);
   useEffect(() => {
-    if (!hydrated || !promoCodesEnabled || pendingPromoHydratedRef.current || activeItems.length === 0) {
+    if (
+      !hydrated ||
+      !promoCodesEnabled ||
+      pendingPromoHydratedRef.current ||
+      activeItems.length === 0
+    ) {
       return;
     }
     pendingPromoHydratedRef.current = true;
@@ -365,7 +368,8 @@ function CheckoutPage() {
     })
       .then((res) => {
         setPromo(res);
-        if (res.ok) writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
+        if (res.ok)
+          writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
         else writePendingPromo(null);
       })
       .catch(() => {
@@ -421,11 +425,7 @@ function CheckoutPage() {
     const key = `${area}:${pathaoAddr.city_id}:${pathaoAddr.zone_id}`;
     if (shipRef.current === key) return;
     shipRef.current = key;
-    trackAddShippingInfo(
-      activeItems,
-      area === "dhaka" ? "Inside Dhaka" : "Outside Dhaka",
-      total,
-    );
+    trackAddShippingInfo(activeItems, area === "dhaka" ? "Inside Dhaka" : "Outside Dhaka", total);
   }, [activeItems, area, pathaoAddr.city_id, pathaoAddr.zone_id, total]);
 
   // Minimum order value is admin-configurable (Settings → Store & Invoicing).
@@ -476,7 +476,9 @@ function CheckoutPage() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) errs.email = "Please enter a valid email address.";
     const phoneCheck = getBDPhoneValidation(phone);
     if (!phoneCheck.isValid) {
-      errs.phone = phoneCheck.message || "Please enter a valid 11-digit Bangladesh phone number (01XXXXXXXXX).";
+      errs.phone =
+        phoneCheck.message ||
+        "Please enter a valid 11-digit Bangladesh phone number (01XXXXXXXXX).";
     }
     if (address.trim().length < 8) errs.address = "Please enter your full delivery address.";
     if (!pathaoAddr.city_id || !pathaoAddr.zone_id)
@@ -551,7 +553,9 @@ function CheckoutPage() {
           postal_code: postal.trim() || undefined,
           notes: (() => {
             const itemNotes = activeItems
-              .map((i) => (i.note ? `• ${i.name} (${i.size}${i.color ? "/" + i.color : ""}): ${i.note}` : ""))
+              .map((i) =>
+                i.note ? `• ${i.name} (${i.size}${i.color ? "/" + i.color : ""}): ${i.note}` : "",
+              )
               .filter(Boolean)
               .join("\n");
             const combined = [notes.trim(), itemNotes].filter(Boolean).join("\n\n");
@@ -664,7 +668,10 @@ function CheckoutPage() {
         <h1 className="mt-3 text-3xl font-medium">Delivery details</h1>
         <CheckoutSteps current="details" />
 
-        <CartIssuesNotice className="mt-8" onResolved={() => setSubmissionKey(newSubmissionKey())} />
+        <CartIssuesNotice
+          className="mt-8"
+          onResolved={() => setSubmissionKey(newSubmissionKey())}
+        />
 
         <form
           id="checkout-form"
@@ -710,7 +717,12 @@ function CheckoutPage() {
                 />
               </Field>
             </div>
-            <Field label="Phone number (Bangladesh)" required error={errors.phone} htmlFor="checkout-phone">
+            <Field
+              label="Phone number (Bangladesh)"
+              required
+              error={errors.phone}
+              htmlFor="checkout-phone"
+            >
               <div className="relative">
                 <input
                   id="checkout-phone"
@@ -779,9 +791,10 @@ function CheckoutPage() {
                   }}
                   showArea={areaAutocompleteEnabled}
                 />
-
               </div>
-              {errors.destination && <FieldError id="checkout-destination-error" message={errors.destination} />}
+              {errors.destination && (
+                <FieldError id="checkout-destination-error" message={errors.destination} />
+              )}
 
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field label="Postal code">
@@ -825,7 +838,6 @@ function CheckoutPage() {
                 </p>
               )}
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-
                 {payments.map((m) => {
                   const active = paymentCode === m.code;
                   return (
@@ -946,7 +958,6 @@ function CheckoutPage() {
                         />
                       </Field>
                     )}
-
                   </div>
                 )}
             </div>
@@ -981,7 +992,10 @@ function CheckoutPage() {
             {promoCodesEnabled && (
               <div className="mt-6 border-t border-border pt-4" aria-live="polite">
                 {promo?.ok ? (
-                  <div className="motion-swap flex items-center justify-between text-sm" role="status">
+                  <div
+                    className="motion-swap flex items-center justify-between text-sm"
+                    role="status"
+                  >
                     <div>
                       <p className="flex items-center gap-1.5 font-medium">
                         <Check size={13} strokeWidth={2.2} />
@@ -1024,14 +1038,15 @@ function CheckoutPage() {
                         aria-busy={promoBusy}
                         className="motion-press motion-focus-ring flex items-center gap-1.5 border border-foreground px-4 text-xs uppercase tracking-[0.15em] disabled:opacity-40"
                       >
-                        {promoBusy && <Loader2 size={12} className="animate-spin" strokeWidth={2} />}
+                        {promoBusy && (
+                          <Loader2 size={12} className="animate-spin" strokeWidth={2} />
+                        )}
                         {promoBusy ? "Checking" : "Apply"}
                       </button>
                     </div>
                     {promo && !promo.ok && <FieldError message={promo.message} />}
                   </>
                 )}
-
               </div>
             )}
 
@@ -1129,10 +1144,7 @@ function CheckoutPage() {
             <button
               type="submit"
               disabled={
-                submitting ||
-                mustSignIn ||
-                belowMinimum ||
-                (termsGateEnabled && !termsAccepted)
+                submitting || mustSignIn || belowMinimum || (termsGateEnabled && !termsAccepted)
               }
               aria-busy={submitting}
               className="btn-elenorm motion-press motion-focus-ring mt-6 hidden w-full items-center justify-center gap-2 disabled:opacity-50 md:flex min-h-[48px]"
@@ -1140,7 +1152,6 @@ function CheckoutPage() {
               {submitting && <Loader2 size={14} className="animate-spin" strokeWidth={2} />}
               {submitting ? "Securing your order…" : "Place Order"}
             </button>
-
 
             <ul className="mt-6 space-y-2.5 border-t border-border pt-5 text-xs text-muted-foreground">
               <li className="flex items-center gap-2">
@@ -1178,7 +1189,6 @@ function CheckoutPage() {
               {submitting && <Loader2 size={14} className="animate-spin" strokeWidth={2} />}
               {submitting ? "Securing…" : "Place Order"}
             </button>
-
           </div>
         </div>
 
@@ -1198,7 +1208,8 @@ function CheckoutPage() {
                 Securing your order…
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                Reserving items from inventory and finalizing your order confirmation. Please do not refresh or close this window.
+                Reserving items from inventory and finalizing your order confirmation. Please do not
+                refresh or close this window.
               </p>
               <div className="mt-6 border-t border-border pt-4">
                 <div className="flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
@@ -1278,4 +1289,3 @@ function FieldError({ id, message }: { id?: string; message: string }) {
     </p>
   );
 }
-

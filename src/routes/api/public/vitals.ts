@@ -34,7 +34,6 @@ export const Route = createFileRoute("/api/public/vitals")({
         const parsed = schema.safeParse(body);
         if (!parsed.success) return new Response("Invalid payload", { status: 400 });
 
-
         // Rate-limit — one bucket per IP so a flooded page can't drown Postgres.
         try {
           const { checkRateLimit } = await import("@/lib/rate-limit.server");

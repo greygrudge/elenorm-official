@@ -204,7 +204,10 @@ const doSpaces: ProviderAdapter = {
   detect: (url) => {
     const u = safeUrl(url);
     if (!u) return false;
-    return /\.digitaloceanspaces\.com$/i.test(u.hostname) || /\.cdn\.digitaloceanspaces\.com$/i.test(u.hostname);
+    return (
+      /\.digitaloceanspaces\.com$/i.test(u.hostname) ||
+      /\.cdn\.digitaloceanspaces\.com$/i.test(u.hostname)
+    );
   },
   parse: (url) => {
     const u = safeUrl(url);
@@ -217,15 +220,7 @@ const doSpaces: ProviderAdapter = {
 };
 
 /** Provider registry. Order matters — first match wins. */
-export const PROVIDERS: ProviderAdapter[] = [
-  supabase,
-  s3,
-  r2Foreign,
-  b2,
-  gcs,
-  azure,
-  doSpaces,
-];
+export const PROVIDERS: ProviderAdapter[] = [supabase, s3, r2Foreign, b2, gcs, azure, doSpaces];
 
 /**
  * Detect the source provider for a URL.
@@ -240,7 +235,9 @@ export function detectProvider(url: string | null | undefined): ProviderAdapter 
   return null;
 }
 
-export function parseObject(url: string): { provider: ProviderAdapter; parsed: ParsedObject } | null {
+export function parseObject(
+  url: string,
+): { provider: ProviderAdapter; parsed: ParsedObject } | null {
   const provider = detectProvider(url);
   if (!provider) return null;
   const parsed = provider.parse(url);

@@ -4,7 +4,6 @@
  * Shared TypeScript module.
  */
 
-
 export const DEFAULT_SEARCH_PAGE_SEARCH = {
   q: "" as string,
   type: "all" as "all" | "products" | "categories",

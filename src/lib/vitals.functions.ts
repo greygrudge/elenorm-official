@@ -28,10 +28,21 @@ import {
 } from "./vitals-analytics";
 
 const rangeSchema = z.object({
-  windowHours: z.number().int().min(1).max(24 * 30).default(24 * 7),
+  windowHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 30)
+    .default(24 * 7),
 });
 
-type LegacyRow = { route: string; metric: string; value: number; rating: string; created_at: string };
+type LegacyRow = {
+  route: string;
+  metric: string;
+  value: number;
+  rating: string;
+  created_at: string;
+};
 
 function p75(values: number[]): number {
   return percentile(values, 0.75);
@@ -187,7 +198,8 @@ export const adminGetVitalsSummaryV2 = createServerFn({ method: "POST" })
             rating: s.rating,
           };
           if (s.rating === "poor") worst = "poor";
-          else if (s.rating === "needs-improvement" && worst !== "poor") worst = "needs-improvement";
+          else if (s.rating === "needs-improvement" && worst !== "poor")
+            worst = "needs-improvement";
         }
         const totalSamples = Array.from(m.values()).reduce((s, arr) => s + arr.length, 0);
         return { route, metrics: perMetric, worst, samples: totalSamples };
@@ -197,7 +209,9 @@ export const adminGetVitalsSummaryV2 = createServerFn({ method: "POST" })
 
     // Health scores
     const activeMetricScores = metrics.filter((m) => m.samples > 0).map((m) => m.score);
-    const cwvMetrics = metrics.filter((m) => ["LCP", "INP", "CLS"].includes(m.metric) && m.samples > 0);
+    const cwvMetrics = metrics.filter(
+      (m) => ["LCP", "INP", "CLS"].includes(m.metric) && m.samples > 0,
+    );
     const cwvScore = cwvMetrics.length
       ? Math.round(cwvMetrics.reduce((s, m) => s + m.score, 0) / cwvMetrics.length)
       : 100;
@@ -329,7 +343,9 @@ export const adminGetVitalsSummaryV2 = createServerFn({ method: "POST" })
 // ============================================================
 export const adminGetVitalsLive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d))
+  .inputValidator((d: unknown) =>
+    z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d),
+  )
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -351,4 +367,3 @@ export const adminGetVitalsLive = createServerFn({ method: "POST" })
       generatedAt: new Date().toISOString(),
     };
   });
-

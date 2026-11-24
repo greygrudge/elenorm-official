@@ -16,8 +16,6 @@ import { captureAttribution } from "@/lib/analytics/attribution";
 import { setProvider } from "@/lib/analytics/diagnostics";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 
-
-
 const loaded = new Set<string>();
 
 function injectScript(id: string, src?: string, inline?: string) {
@@ -63,8 +61,6 @@ export function AnalyticsScripts() {
     window.addEventListener(CONSENT_CHANGE_EVENT, sync);
     return () => window.removeEventListener(CONSENT_CHANGE_EVENT, sync);
   }, []);
-
-
 
   // Google Consent Mode v2: publish a denied-by-default state as early as
   // possible, then update the signals whenever the visitor changes choices.
@@ -164,7 +160,6 @@ export function AnalyticsScripts() {
     // Session recording is intrusive, so it stays behind an *explicit* yes even
     // under the implied policy.
     if (cfg.clarity_id && (consentRequired ? accepted : granted)) {
-
       injectScript(
         "elenorm-clarity",
         undefined,
@@ -248,5 +243,4 @@ export function AnalyticsScripts() {
   }, [granted, pathname]);
 
   return null;
-
 }

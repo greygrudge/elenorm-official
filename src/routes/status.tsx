@@ -61,7 +61,9 @@ function StatusPage() {
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-3xl px-6 py-16">
-        <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Elenorm status</div>
+        <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          Elenorm status
+        </div>
         <div className="flex items-center gap-3 mt-2">
           <span className={`inline-block w-3 h-3 rounded-full ${tone(data.overall)}`} />
           <h1 className="text-3xl font-semibold">{OVERALL_LABEL[data.overall] ?? "Unknown"}</h1>
@@ -69,12 +71,12 @@ function StatusPage() {
         <p className="text-xs text-muted-foreground mt-2">
           Last updated {data.updated_at ? new Date(data.updated_at).toLocaleString() : "—"}
         </p>
-        {data.message && (
-          <div className="mt-6 border border-black p-4 text-sm">{data.message}</div>
-        )}
+        {data.message && <div className="mt-6 border border-black p-4 text-sm">{data.message}</div>}
 
         <section className="mt-10">
-          <h2 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Components</h2>
+          <h2 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
+            Components
+          </h2>
           <ul className="divide-y divide-neutral-200 border border-black">
             {(data.components ?? []).map((c) => (
               <li key={c.name} className="flex items-center justify-between px-4 py-3">
@@ -86,7 +88,9 @@ function StatusPage() {
               </li>
             ))}
             {!(data.components ?? []).length && (
-              <li className="px-4 py-6 text-center text-xs text-muted-foreground">Status is being initialized.</li>
+              <li className="px-4 py-6 text-center text-xs text-muted-foreground">
+                Status is being initialized.
+              </li>
             )}
           </ul>
         </section>

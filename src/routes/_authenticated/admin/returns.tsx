@@ -9,7 +9,12 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin-shell";
-import { AdminPageHeader, AdminEmptyState, AdminTableSkeleton, AdminConfirmDialog } from "@/components/patterns/admin";
+import {
+  AdminPageHeader,
+  AdminEmptyState,
+  AdminTableSkeleton,
+  AdminConfirmDialog,
+} from "@/components/patterns/admin";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import {
   adminListReturns,
@@ -50,7 +55,11 @@ function ReturnsPage() {
   // Global keyboard shortcut '/' to focus search
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key === "/") {
@@ -159,8 +168,7 @@ function ReturnsPage() {
     return list;
   }, [rows, filter, query]);
 
-  const allFilteredSelected =
-    filtered.length > 0 && filtered.every((r) => selected.has(r.id));
+  const allFilteredSelected = filtered.length > 0 && filtered.every((r) => selected.has(r.id));
 
   function toggleAll() {
     setSelected((prev) => {
@@ -322,7 +330,10 @@ function ReturnsPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-2">
-                  <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2 -mt-1" title="Select request">
+                  <label
+                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2 -mt-1"
+                    title="Select request"
+                  >
                     <input
                       type="checkbox"
                       checked={selected.has(r.id)}

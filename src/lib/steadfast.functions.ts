@@ -138,7 +138,9 @@ export const steadfastBulkDispatch = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows } = await supabaseAdmin
       .from("orders")
-      .select("id, order_number, customer_name, phone, address, district, total_bdt, payment_method, courier_data")
+      .select(
+        "id, order_number, customer_name, phone, address, district, total_bdt, payment_method, courier_data",
+      )
       .in("id", data.order_ids);
 
     const eligible = (rows ?? []).filter((o: any) => !o.courier_data?.consignment_id);
@@ -151,7 +153,12 @@ export const steadfastBulkDispatch = createServerFn({ method: "POST" })
 
     let dispatched = 0;
     const errors: string[] = [];
-    const results: Array<{ order_id: string; consignment_id?: number; tracking_code?: string; error?: string }> = [];
+    const results: Array<{
+      order_id: string;
+      consignment_id?: number;
+      tracking_code?: string;
+      error?: string;
+    }> = [];
 
     for (const order of eligible) {
       try {

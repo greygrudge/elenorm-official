@@ -52,7 +52,6 @@ export type PaginationInput = {
   basePt?: number;
 };
 
-
 export type DocumentPage = {
   /** 1-based page number. */
   page: number;
@@ -97,12 +96,7 @@ function descCharsPerLine(paper: PaperSpec, basePt: number, itemImages: boolean)
  * measured against the description width; anything close to the limit is
  * budgeted at the clamp so a wrapped row can never spill past the sheet.
  */
-function rowHeightMm(
-  line: DocumentLine,
-  basePt: number,
-  itemImages: boolean,
-  cpl: number,
-): number {
+function rowHeightMm(line: DocumentLine, basePt: number, itemImages: boolean, cpl: number): number {
   const text = textLineMm(basePt);
   // 0.75 of the nominal column width: table columns share space, so the real
   // description column is narrower than the arithmetic leftover.
@@ -112,7 +106,6 @@ function rowHeightMm(
   const height = rows * text + 3.6;
   return itemImages ? Math.max(height, 17) : Math.max(5.5, height);
 }
-
 
 /**
  * Split line items into printable pages.
@@ -152,8 +145,6 @@ export function paginateDocument(input: PaginationInput): PaginationResult {
 
   const firstOverhead = (BLOCK_MM.header + BLOCK_MM.parties + BLOCK_MM.tableHead) * scale;
   const contOverhead = (BLOCK_MM.header + BLOCK_MM.continued + BLOCK_MM.tableHead) * scale;
-
-
 
   const total = heights.reduce((a, b) => a + b, 0);
   if (total <= usable - firstOverhead - tail) return single();
@@ -198,4 +189,3 @@ export function paginateDocument(input: PaginationInput): PaginationResult {
 
   return { pages, total: pages.length, paginated: pages.length > 1 };
 }
-

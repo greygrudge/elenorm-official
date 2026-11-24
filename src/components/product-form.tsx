@@ -93,7 +93,6 @@ function slugify(name: string) {
     .slice(0, 80);
 }
 
-
 export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
   const navigate = useNavigate();
   const upsert = useServerFn(adminUpsertProduct);
@@ -135,7 +134,6 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
     if (slugTouched) return;
     setState((s) => ({ ...s, slug: slugify(s.name) }));
   }, [state.name, slugTouched]);
-
 
   useEffect(() => {
     let cancelled = false;
@@ -467,13 +465,15 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
       { label: "At least one image", ok: state.images.length > 0 },
       { label: "Description written", ok: state.description.trim().length > 40 },
       { label: "Category set", ok: !!state.category?.trim() },
-      { label: "SEO title & meta description", ok: !!state.seo_title?.trim() && !!state.seo_description?.trim() },
+      {
+        label: "SEO title & meta description",
+        ok: !!state.seo_title?.trim() && !!state.seo_description?.trim(),
+      },
       { label: "Stock available", ok: totalStock > 0 },
     ],
     [state, totalStock],
   );
   const checklistDone = checklist.filter((c) => c.ok).length;
-
 
   return (
     <form onSubmit={submit} className="grid gap-8 md:grid-cols-3">
@@ -1035,7 +1035,6 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
             Images upload directly to Cloudflare R2 and are served from the CDN public URL.
           </p>
 
-
           {/* Paste URL */}
           <div className="mt-4 space-y-2">
             <label className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -1126,7 +1125,9 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                 >
                   ✓
                 </span>
-                <span className={c.ok ? "text-muted-foreground" : "text-foreground"}>{c.label}</span>
+                <span className={c.ok ? "text-muted-foreground" : "text-foreground"}>
+                  {c.label}
+                </span>
               </li>
             ))}
           </ul>
@@ -1138,7 +1139,9 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
 
         <div className="sticky bottom-0 -mx-1 space-y-2 bg-background/95 px-1 py-3 backdrop-blur">
           {dirty && !busy && (
-            <p className="text-[11px] uppercase tracking-[0.15em] text-amber-700">Unsaved changes</p>
+            <p className="text-[11px] uppercase tracking-[0.15em] text-amber-700">
+              Unsaved changes
+            </p>
           )}
           <button
             type="submit"
@@ -1153,7 +1156,6 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
             {state.images.length === 1 ? "" : "s"}
           </p>
         </div>
-
       </aside>
 
       <style>{`

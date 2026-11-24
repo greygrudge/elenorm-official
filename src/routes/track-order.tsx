@@ -111,10 +111,7 @@ function TrackOrderPage() {
 
   const result = mutation.data;
 
-  const orders = useMemo(
-    () => (myOrdersQ.data?.orders ?? []) as any[],
-    [myOrdersQ.data?.orders],
-  );
+  const orders = useMemo(() => (myOrdersQ.data?.orders ?? []) as any[], [myOrdersQ.data?.orders]);
   const kpis = useMemo(() => {
     const total = orders.length;
     let inTransit = 0;
@@ -133,7 +130,13 @@ function TrackOrderPage() {
       const idx = stageIndex(o.status);
       if (filter === "active" && (idx === 3 || idx === -1)) return false;
       if (filter === "delivered" && idx !== 3) return false;
-      if (qq && !String(o.order_number ?? "").toLowerCase().includes(qq)) return false;
+      if (
+        qq &&
+        !String(o.order_number ?? "")
+          .toLowerCase()
+          .includes(qq)
+      )
+        return false;
       return true;
     });
   }, [orders, filter, q]);
@@ -169,9 +172,7 @@ function TrackOrderPage() {
         {/* Hero */}
         <header>
           <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Order status</p>
-          <h1 className="mt-3 text-3xl font-medium tracking-tight sm:text-4xl">
-            Track your order
-          </h1>
+          <h1 className="mt-3 text-3xl font-medium tracking-tight sm:text-4xl">Track your order</h1>
           <p className="mt-3 max-w-xl text-sm text-muted-foreground">
             {signedIn
               ? "Your orders update automatically every minute. Tap any order for the full timeline and receipt."
@@ -222,9 +223,7 @@ function TrackOrderPage() {
                       aria-selected={filter === key}
                       onClick={() => setFilter(key)}
                       className={`min-h-11 px-3 text-[11px] uppercase tracking-[0.15em] transition-colors ${
-                        filter === key
-                          ? "bg-foreground text-background"
-                          : "hover:bg-muted"
+                        filter === key ? "bg-foreground text-background" : "hover:bg-muted"
                       }`}
                     >
                       {label}
@@ -258,10 +257,7 @@ function TrackOrderPage() {
             {myOrdersQ.isLoading && (
               <div className="mt-6 space-y-3">
                 {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="h-32 animate-pulse border border-border bg-muted"
-                  />
+                  <div key={i} className="h-32 animate-pulse border border-border bg-muted" />
                 ))}
               </div>
             )}
@@ -280,11 +276,7 @@ function TrackOrderPage() {
 
             {myOrdersQ.data && orders.length === 0 && (
               <div className="mt-6 border border-dashed border-border px-5 py-10 text-center">
-                <Package
-                  size={22}
-                  strokeWidth={1.5}
-                  className="mx-auto text-muted-foreground"
-                />
+                <Package size={22} strokeWidth={1.5} className="mx-auto text-muted-foreground" />
                 <p className="mt-3 text-sm font-medium">No orders yet</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Your future orders will appear here with live status.
@@ -528,7 +520,11 @@ function TrackOrderPage() {
                 required
               />
             </label>
-            <button type="submit" className="btn-elenorm min-h-[44px]" disabled={mutation.isPending}>
+            <button
+              type="submit"
+              className="btn-elenorm min-h-[44px]"
+              disabled={mutation.isPending}
+            >
               {mutation.isPending ? "Checking…" : "Track Order"}
             </button>
           </form>

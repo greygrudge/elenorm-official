@@ -14,8 +14,7 @@ const submitSchema = z.object({
 });
 
 export type SubmitGateResult =
-  | { ok: true }
-  | { ok: false; reason: "invalid" | "locked" | "misconfigured" };
+  { ok: true } | { ok: false; reason: "invalid" | "locked" | "misconfigured" };
 
 export const submitAdminGate = createServerFn({ method: "POST" })
   .validator((raw) => submitSchema.parse(raw))
@@ -63,7 +62,9 @@ export const submitAdminGate = createServerFn({ method: "POST" })
           .map((b) => b.toString(16).padStart(2, "0"))
           .join("");
       }
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
 
     await writeGateCookie({ uah });
     await logGateEvent("admin_subdomain_gate.success", { uah });

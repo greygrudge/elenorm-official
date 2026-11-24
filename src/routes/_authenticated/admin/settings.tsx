@@ -125,7 +125,11 @@ const GROUPS: TabGroup[] = [
   {
     group: "Storefront",
     items: [
-      { id: "appearance", label: "Appearance", hint: "theme colours storefront admin rendering preset" },
+      {
+        id: "appearance",
+        label: "Appearance",
+        hint: "theme colours storefront admin rendering preset",
+      },
       { id: "announcement", label: "Announcement Bar", hint: "marquee messages schedule" },
       { id: "hero", label: "Hero", hint: "headline cta banner" },
       { id: "featured", label: "Featured Section", hint: "eyebrow heading" },
@@ -200,8 +204,6 @@ const TAB_KEY: Record<TabId, string> = {
   page_shipping: "page_shipping",
   page_size_guide: "page_size_guide",
 };
-
-
 
 function SettingsPage() {
   const { data, isLoading } = useQuery(settingsQueryOptions);
@@ -297,7 +299,10 @@ function SettingsPage() {
       <div className="grid gap-6 lg:gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         {/* Mobile Category Dropdown Selector */}
         <div className="block lg:hidden">
-          <label htmlFor="mobile-settings-tab" className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-1.5 font-medium">
+          <label
+            htmlFor="mobile-settings-tab"
+            className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-1.5 font-medium"
+          >
             Settings Category
           </label>
           <div className="relative">
@@ -382,884 +387,891 @@ function SettingsPage() {
           {isLoading ? (
             <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
           ) : (
-
-        <div
-          className={`mt-8 space-y-5 ${tab === "documents" ? "max-w-6xl" : "max-w-3xl"}`}
-        >
-          {tab === "brand" && (
-            <Section onSave={() => persist("brand")} busy={busy}>
-              <Text
-                label="Brand name"
-                value={draft.brand.name}
-                onChange={(v) => set("brand", { ...draft.brand, name: v })}
-              />
-              <Text
-                label="Logo text (header/footer)"
-                value={draft.brand.logo_text}
-                onChange={(v) => set("brand", { ...draft.brand, logo_text: v })}
-              />
-              <Text
-                label="Tagline"
-                value={draft.brand.tagline}
-                onChange={(v) => set("brand", { ...draft.brand, tagline: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "appearance" && (
-            <Section onSave={() => persist("layout")} busy={busy}>
-              <ThemeStudio
-                draft={draft.layout}
-                onChange={(patch) => set("layout", { ...draft.layout, ...patch })}
-              />
-            </Section>
-          )}
-
-
-          {tab === "announcement" && (
-            <Section onSave={() => persist("announcement")} busy={busy}>
-              <Check
-                label="Show announcement bar"
-                value={draft.announcement.enabled}
-                onChange={(v) => set("announcement", { ...draft.announcement, enabled: v })}
-              />
-              <div className="grid gap-3 md:grid-cols-3">
-                <label className="block">
-                  <span className="text-xs uppercase tracking-[0.15em]">Animation type</span>
-                  <select
-                    value={draft.announcement.style ?? "marquee"}
-                    onChange={(e) =>
-                      set("announcement", {
-                        ...draft.announcement,
-                        style: e.target.value as AnnouncementStyle,
-                      })
-                    }
-                    className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
-                  >
-                    <option value="marquee">Continuous marquee</option>
-                    <option value="static">Static centred</option>
-                    <option value="fade">Fade between messages</option>
-                  </select>
-                </label>
-                <Num
-                  label="Rotation interval (seconds)"
-                  value={draft.announcement.rotate_seconds ?? 5}
-                  onChange={(v) =>
-                    set("announcement", {
-                      ...draft.announcement,
-                      rotate_seconds: Math.max(2, Math.min(60, v)),
-                    })
-                  }
-                />
-                <Num
-                  label="Marquee speed (px/sec)"
-                  value={draft.announcement.speed_pps ?? 60}
-                  onChange={(v) =>
-                    set("announcement", {
-                      ...draft.announcement,
-                      speed_pps: Math.max(20, Math.min(240, v)),
-                    })
-                  }
-                />
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <Check
-                  label="Pause on hover / touch"
-                  value={draft.announcement.pause_on_hover !== false}
-                  onChange={(v) =>
-                    set("announcement", { ...draft.announcement, pause_on_hover: v })
-                  }
-                />
-                <Check
-                  label="Show close button"
-                  value={draft.announcement.dismissible !== false}
-                  onChange={(v) => set("announcement", { ...draft.announcement, dismissible: v })}
-                />
-              </div>
-              <div className="grid gap-3 md:grid-cols-3">
-                <label className="block">
-                  <span className="text-xs uppercase tracking-[0.15em]">Background colour</span>
-                  <input
-                    type="text"
-                    placeholder="theme default"
-                    value={draft.announcement.background_color ?? ""}
-                    onChange={(e) =>
-                      set("announcement", {
-                        ...draft.announcement,
-                        background_color: e.target.value,
-                      })
-                    }
-                    className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+            <div className={`mt-8 space-y-5 ${tab === "documents" ? "max-w-6xl" : "max-w-3xl"}`}>
+              {tab === "brand" && (
+                <Section onSave={() => persist("brand")} busy={busy}>
+                  <Text
+                    label="Brand name"
+                    value={draft.brand.name}
+                    onChange={(v) => set("brand", { ...draft.brand, name: v })}
                   />
-                </label>
-                <label className="block">
-                  <span className="text-xs uppercase tracking-[0.15em]">Text colour</span>
-                  <input
-                    type="text"
-                    placeholder="theme default"
-                    value={draft.announcement.text_color ?? ""}
-                    onChange={(e) =>
-                      set("announcement", { ...draft.announcement, text_color: e.target.value })
-                    }
-                    className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                  <Text
+                    label="Logo text (header/footer)"
+                    value={draft.brand.logo_text}
+                    onChange={(v) => set("brand", { ...draft.brand, logo_text: v })}
                   />
-                </label>
-                <label className="block">
-                  <span className="text-xs uppercase tracking-[0.15em]">
-                    Icon (emoji / short glyph)
-                  </span>
-                  <input
-                    type="text"
-                    maxLength={4}
-                    value={draft.announcement.icon ?? ""}
-                    onChange={(e) =>
-                      set("announcement", { ...draft.announcement, icon: e.target.value })
-                    }
-                    className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                  <Text
+                    label="Tagline"
+                    value={draft.brand.tagline}
+                    onChange={(v) => set("brand", { ...draft.brand, tagline: v })}
                   />
-                </label>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <label className="block">
-                  <span className="text-xs uppercase tracking-[0.15em]">
-                    Schedule start (optional)
-                  </span>
-                  <input
-                    type="datetime-local"
-                    value={toLocal(draft.announcement.starts_at)}
-                    onChange={(e) =>
-                      set("announcement", {
-                        ...draft.announcement,
-                        starts_at: fromLocal(e.target.value),
-                      })
-                    }
-                    className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
-                  />
-                </label>
-                <label className="block">
-                  <span className="text-xs uppercase tracking-[0.15em]">
-                    Schedule end (optional)
-                  </span>
-                  <input
-                    type="datetime-local"
-                    value={toLocal(draft.announcement.ends_at)}
-                    onChange={(e) =>
-                      set("announcement", {
-                        ...draft.announcement,
-                        ends_at: fromLocal(e.target.value),
-                      })
-                    }
-                    className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
-                  />
-                </label>
-              </div>
+                </Section>
+              )}
 
-              <div className="mt-4 border-t border-border pt-4">
-                <p className="text-xs uppercase tracking-[0.15em]">Messages</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Add one or more messages. Multiple messages auto-rotate at the interval above.
-                </p>
-                <div className="mt-3 space-y-3">
-                  {(draft.announcement.messages ?? []).map((m, i) => (
-                    <div key={i} className="border border-border bg-white p-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                          Message {i + 1}
-                        </span>
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            disabled={i === 0}
-                            onClick={() => moveMsg(draft, set, i, -1)}
-                            className="border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] disabled:opacity-30"
-                          >
-                            Up
-                          </button>
-                          <button
-                            type="button"
-                            disabled={i === (draft.announcement.messages ?? []).length - 1}
-                            onClick={() => moveMsg(draft, set, i, 1)}
-                            className="border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] disabled:opacity-30"
-                          >
-                            Down
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = [...(draft.announcement.messages ?? [])];
-                              next.splice(i, 1);
-                              set("announcement", { ...draft.announcement, messages: next });
-                            }}
-                            className="border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] text-red-700"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
+              {tab === "appearance" && (
+                <Section onSave={() => persist("layout")} busy={busy}>
+                  <ThemeStudio
+                    draft={draft.layout}
+                    onChange={(patch) => set("layout", { ...draft.layout, ...patch })}
+                  />
+                </Section>
+              )}
+
+              {tab === "announcement" && (
+                <Section onSave={() => persist("announcement")} busy={busy}>
+                  <Check
+                    label="Show announcement bar"
+                    value={draft.announcement.enabled}
+                    onChange={(v) => set("announcement", { ...draft.announcement, enabled: v })}
+                  />
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="block">
+                      <span className="text-xs uppercase tracking-[0.15em]">Animation type</span>
+                      <select
+                        value={draft.announcement.style ?? "marquee"}
+                        onChange={(e) =>
+                          set("announcement", {
+                            ...draft.announcement,
+                            style: e.target.value as AnnouncementStyle,
+                          })
+                        }
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      >
+                        <option value="marquee">Continuous marquee</option>
+                        <option value="static">Static centred</option>
+                        <option value="fade">Fade between messages</option>
+                      </select>
+                    </label>
+                    <Num
+                      label="Rotation interval (seconds)"
+                      value={draft.announcement.rotate_seconds ?? 5}
+                      onChange={(v) =>
+                        set("announcement", {
+                          ...draft.announcement,
+                          rotate_seconds: Math.max(2, Math.min(60, v)),
+                        })
+                      }
+                    />
+                    <Num
+                      label="Marquee speed (px/sec)"
+                      value={draft.announcement.speed_pps ?? 60}
+                      onChange={(v) =>
+                        set("announcement", {
+                          ...draft.announcement,
+                          speed_pps: Math.max(20, Math.min(240, v)),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <Check
+                      label="Pause on hover / touch"
+                      value={draft.announcement.pause_on_hover !== false}
+                      onChange={(v) =>
+                        set("announcement", { ...draft.announcement, pause_on_hover: v })
+                      }
+                    />
+                    <Check
+                      label="Show close button"
+                      value={draft.announcement.dismissible !== false}
+                      onChange={(v) =>
+                        set("announcement", { ...draft.announcement, dismissible: v })
+                      }
+                    />
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="block">
+                      <span className="text-xs uppercase tracking-[0.15em]">Background colour</span>
                       <input
-                        value={m.text}
-                        onChange={(e) => updateMsg(draft, set, i, { text: e.target.value })}
-                        placeholder="Free shipping over ৳2500"
+                        type="text"
+                        placeholder="theme default"
+                        value={draft.announcement.background_color ?? ""}
+                        onChange={(e) =>
+                          set("announcement", {
+                            ...draft.announcement,
+                            background_color: e.target.value,
+                          })
+                        }
                         className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
                       />
-                      <div className="mt-2 grid gap-2 md:grid-cols-2">
-                        <input
-                          value={m.link_url ?? ""}
-                          onChange={(e) => updateMsg(draft, set, i, { link_url: e.target.value })}
-                          placeholder="Link URL (optional)"
-                          className="w-full border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
-                        />
-                        <input
-                          value={m.link_label ?? ""}
-                          onChange={(e) => updateMsg(draft, set, i, { link_label: e.target.value })}
-                          placeholder="Link label (default: Learn more)"
-                          className="w-full border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
-                        />
-                      </div>
+                    </label>
+                    <label className="block">
+                      <span className="text-xs uppercase tracking-[0.15em]">Text colour</span>
+                      <input
+                        type="text"
+                        placeholder="theme default"
+                        value={draft.announcement.text_color ?? ""}
+                        onChange={(e) =>
+                          set("announcement", { ...draft.announcement, text_color: e.target.value })
+                        }
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-xs uppercase tracking-[0.15em]">
+                        Icon (emoji / short glyph)
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={4}
+                        value={draft.announcement.icon ?? ""}
+                        onChange={(e) =>
+                          set("announcement", { ...draft.announcement, icon: e.target.value })
+                        }
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      />
+                    </label>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="block">
+                      <span className="text-xs uppercase tracking-[0.15em]">
+                        Schedule start (optional)
+                      </span>
+                      <input
+                        type="datetime-local"
+                        value={toLocal(draft.announcement.starts_at)}
+                        onChange={(e) =>
+                          set("announcement", {
+                            ...draft.announcement,
+                            starts_at: fromLocal(e.target.value),
+                          })
+                        }
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-xs uppercase tracking-[0.15em]">
+                        Schedule end (optional)
+                      </span>
+                      <input
+                        type="datetime-local"
+                        value={toLocal(draft.announcement.ends_at)}
+                        onChange={(e) =>
+                          set("announcement", {
+                            ...draft.announcement,
+                            ends_at: fromLocal(e.target.value),
+                          })
+                        }
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="mt-4 border-t border-border pt-4">
+                    <p className="text-xs uppercase tracking-[0.15em]">Messages</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Add one or more messages. Multiple messages auto-rotate at the interval above.
+                    </p>
+                    <div className="mt-3 space-y-3">
+                      {(draft.announcement.messages ?? []).map((m, i) => (
+                        <div key={i} className="border border-border bg-white p-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                              Message {i + 1}
+                            </span>
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                disabled={i === 0}
+                                onClick={() => moveMsg(draft, set, i, -1)}
+                                className="border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] disabled:opacity-30"
+                              >
+                                Up
+                              </button>
+                              <button
+                                type="button"
+                                disabled={i === (draft.announcement.messages ?? []).length - 1}
+                                onClick={() => moveMsg(draft, set, i, 1)}
+                                className="border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] disabled:opacity-30"
+                              >
+                                Down
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...(draft.announcement.messages ?? [])];
+                                  next.splice(i, 1);
+                                  set("announcement", { ...draft.announcement, messages: next });
+                                }}
+                                className="border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] text-red-700"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                          <input
+                            value={m.text}
+                            onChange={(e) => updateMsg(draft, set, i, { text: e.target.value })}
+                            placeholder="Free shipping over ৳2500"
+                            className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                          />
+                          <div className="mt-2 grid gap-2 md:grid-cols-2">
+                            <input
+                              value={m.link_url ?? ""}
+                              onChange={(e) =>
+                                updateMsg(draft, set, i, { link_url: e.target.value })
+                              }
+                              placeholder="Link URL (optional)"
+                              className="w-full border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+                            />
+                            <input
+                              value={m.link_label ?? ""}
+                              onChange={(e) =>
+                                updateMsg(draft, set, i, { link_label: e.target.value })
+                              }
+                              placeholder="Link label (default: Learn more)"
+                              className="w-full border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    set("announcement", {
-                      ...draft.announcement,
-                      messages: [
-                        ...(draft.announcement.messages ?? []),
-                        { text: "", link_url: "", link_label: "" },
-                      ],
-                    })
-                  }
-                  className="mt-3 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted"
-                >
-                  + Add message
-                </button>
-              </div>
-            </Section>
-          )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        set("announcement", {
+                          ...draft.announcement,
+                          messages: [
+                            ...(draft.announcement.messages ?? []),
+                            { text: "", link_url: "", link_label: "" },
+                          ],
+                        })
+                      }
+                      className="mt-3 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+                    >
+                      + Add message
+                    </button>
+                  </div>
+                </Section>
+              )}
 
-          {tab === "cookies" && (
-            <CookieConsentEditor
-              value={draft.cookie_consent ?? DEFAULT_SETTINGS.cookie_consent!}
-              onChange={(v) => set("cookie_consent", v)}
-              onSave={() => persist("cookie_consent")}
-              busy={busy}
-            />
-          )}
+              {tab === "cookies" && (
+                <CookieConsentEditor
+                  value={draft.cookie_consent ?? DEFAULT_SETTINGS.cookie_consent!}
+                  onChange={(v) => set("cookie_consent", v)}
+                  onSave={() => persist("cookie_consent")}
+                  busy={busy}
+                />
+              )}
 
-          {tab === "hero" && (
-            <Section onSave={() => persist("hero")} busy={busy}>
-              <Text
-                label="Eyebrow (small label)"
-                value={draft.hero.eyebrow}
-                onChange={(v) => set("hero", { ...draft.hero, eyebrow: v })}
-              />
-              <Text
-                label="Heading"
-                value={draft.hero.heading}
-                onChange={(v) => set("hero", { ...draft.hero, heading: v })}
-              />
-              <TextArea
-                label="Subheading"
-                value={draft.hero.subheading}
-                onChange={(v) => set("hero", { ...draft.hero, subheading: v })}
-              />
-              <Grid2>
-                <Text
-                  label="Primary button label"
-                  value={draft.hero.cta_label}
-                  onChange={(v) => set("hero", { ...draft.hero, cta_label: v })}
-                />
-                <Text
-                  label="Primary button link"
-                  value={draft.hero.cta_href}
-                  onChange={(v) => set("hero", { ...draft.hero, cta_href: v })}
-                />
-                <Text
-                  label="Secondary button label"
-                  value={draft.hero.secondary_label}
-                  onChange={(v) => set("hero", { ...draft.hero, secondary_label: v })}
-                />
-                <Text
-                  label="Secondary button link"
-                  value={draft.hero.secondary_href}
-                  onChange={(v) => set("hero", { ...draft.hero, secondary_href: v })}
-                />
-              </Grid2>
-              <EnterpriseImagePicker
-                label="Hero image (leave blank to use first featured product)"
-                value={draft.hero.image_url ?? ""}
-                onChange={(v) => set("hero", { ...draft.hero, image_url: v })}
-                area="settings"
-                keyPrefix="settings/hero"
-                aspect="banner"
-              />
-            </Section>
-          )}
+              {tab === "hero" && (
+                <Section onSave={() => persist("hero")} busy={busy}>
+                  <Text
+                    label="Eyebrow (small label)"
+                    value={draft.hero.eyebrow}
+                    onChange={(v) => set("hero", { ...draft.hero, eyebrow: v })}
+                  />
+                  <Text
+                    label="Heading"
+                    value={draft.hero.heading}
+                    onChange={(v) => set("hero", { ...draft.hero, heading: v })}
+                  />
+                  <TextArea
+                    label="Subheading"
+                    value={draft.hero.subheading}
+                    onChange={(v) => set("hero", { ...draft.hero, subheading: v })}
+                  />
+                  <Grid2>
+                    <Text
+                      label="Primary button label"
+                      value={draft.hero.cta_label}
+                      onChange={(v) => set("hero", { ...draft.hero, cta_label: v })}
+                    />
+                    <Text
+                      label="Primary button link"
+                      value={draft.hero.cta_href}
+                      onChange={(v) => set("hero", { ...draft.hero, cta_href: v })}
+                    />
+                    <Text
+                      label="Secondary button label"
+                      value={draft.hero.secondary_label}
+                      onChange={(v) => set("hero", { ...draft.hero, secondary_label: v })}
+                    />
+                    <Text
+                      label="Secondary button link"
+                      value={draft.hero.secondary_href}
+                      onChange={(v) => set("hero", { ...draft.hero, secondary_href: v })}
+                    />
+                  </Grid2>
+                  <EnterpriseImagePicker
+                    label="Hero image (leave blank to use first featured product)"
+                    value={draft.hero.image_url ?? ""}
+                    onChange={(v) => set("hero", { ...draft.hero, image_url: v })}
+                    area="settings"
+                    keyPrefix="settings/hero"
+                    aspect="banner"
+                  />
+                </Section>
+              )}
 
-          {tab === "featured" && (
-            <Section onSave={() => persist("featured_section")} busy={busy}>
-              <Text
-                label="Eyebrow"
-                value={draft.featured_section.eyebrow}
-                onChange={(v) => set("featured_section", { ...draft.featured_section, eyebrow: v })}
-              />
-              <Text
-                label="Heading"
-                value={draft.featured_section.heading}
-                onChange={(v) => set("featured_section", { ...draft.featured_section, heading: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "footer" && (
-            <Section onSave={() => persist("footer")} busy={busy}>
-              <TextArea
-                label="Footer about text"
-                value={draft.footer.about}
-                onChange={(v) => set("footer", { ...draft.footer, about: v })}
-              />
-              <Text
-                label="Copyright line"
-                value={draft.footer.copyright}
-                onChange={(v) => set("footer", { ...draft.footer, copyright: v })}
-              />
-              <Text
-                label="Right-side tagline"
-                value={draft.footer.tagline}
-                onChange={(v) => set("footer", { ...draft.footer, tagline: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "socials" && (
-            <Section onSave={() => persist("socials")} busy={busy}>
-              <Text
-                label="Facebook URL"
-                value={draft.socials.facebook}
-                onChange={(v) => set("socials", { ...draft.socials, facebook: v })}
-              />
-              <Text
-                label="Instagram URL"
-                value={draft.socials.instagram}
-                onChange={(v) => set("socials", { ...draft.socials, instagram: v })}
-              />
-              <Text
-                label="YouTube URL"
-                value={draft.socials.youtube}
-                onChange={(v) => set("socials", { ...draft.socials, youtube: v })}
-              />
-              <Text
-                label="TikTok URL"
-                value={draft.socials.tiktok}
-                onChange={(v) => set("socials", { ...draft.socials, tiktok: v })}
-              />
-              <Text
-                label="WhatsApp number"
-                value={draft.socials.whatsapp}
-                onChange={(v) => set("socials", { ...draft.socials, whatsapp: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "contact" && (
-            <Section onSave={() => persist("contact")} busy={busy}>
-              <Text
-                label="Email"
-                value={draft.contact.email}
-                onChange={(v) => set("contact", { ...draft.contact, email: v })}
-              />
-              <Text
-                label="Phone"
-                value={draft.contact.phone}
-                onChange={(v) => set("contact", { ...draft.contact, phone: v })}
-              />
-              <Text
-                label="WhatsApp"
-                value={draft.contact.whatsapp}
-                onChange={(v) => set("contact", { ...draft.contact, whatsapp: v })}
-              />
-              <TextArea
-                label="Address"
-                value={draft.contact.address}
-                onChange={(v) => set("contact", { ...draft.contact, address: v })}
-              />
-              <Text
-                label="Customer support hours"
-                value={draft.contact.hours}
-                onChange={(v) => set("contact", { ...draft.contact, hours: v })}
-              />
-              <Text
-                label="Google Maps embed URL (optional)"
-                value={draft.contact.map_embed_url}
-                onChange={(v) => set("contact", { ...draft.contact, map_embed_url: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "delivery" && (
-            <Section onSave={() => persist("delivery")} busy={busy}>
-              <Grid2>
-                <Num
-                  label="Dhaka delivery fee (৳)"
-                  value={draft.delivery.dhaka_fee}
-                  onChange={(v) => set("delivery", { ...draft.delivery, dhaka_fee: v })}
-                />
-                <Num
-                  label="Outside Dhaka fee (৳)"
-                  value={draft.delivery.outside_fee}
-                  onChange={(v) => set("delivery", { ...draft.delivery, outside_fee: v })}
-                />
-                <Num
-                  label="Free shipping above subtotal (৳; 0 = off)"
-                  value={draft.delivery.free_shipping_threshold}
-                  onChange={(v) =>
-                    set("delivery", { ...draft.delivery, free_shipping_threshold: v })
-                  }
-                />
-              </Grid2>
-              <TextArea
-                label="COD note shown at checkout"
-                value={draft.delivery.cod_note}
-                onChange={(v) => set("delivery", { ...draft.delivery, cod_note: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "shipping" && (
-            <Section onSave={() => persist("shipping" as any)} busy={busy}>
-              <div>
-                <span className="text-xs uppercase tracking-[0.15em]">Default courier</span>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Which courier is pre-selected on the order dispatch panel. You can still switch on
-                  a per-order basis.
-                </p>
-                <div className="mt-2 flex gap-2">
-                  {(["pathao", "steadfast"] as const).map((v) => {
-                    const active = ((draft as any).shipping?.default_courier ?? "pathao") === v;
-                    return (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => set("shipping" as any, { default_courier: v } as any)}
-                        className={`px-4 py-2 text-xs uppercase tracking-[0.15em] border ${active ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}
-                      >
-                        {v}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Steadfast credentials are provisioned. Pathao is the default until you flip this
-                switch.
-              </p>
-            </Section>
-          )}
-
-          {tab === "returns" && (
-            <Section onSave={() => persist("returns")} busy={busy}>
-              <Num
-                label="Return window (hours from order creation)"
-                value={draft.returns?.window_hours ?? 24}
-                onChange={(v) => set("returns", { window_hours: Math.max(0, v | 0) })}
-              />
-              <p className="text-xs text-muted-foreground">
-                Customers can submit a return, exchange, or refund request within this many hours of
-                their order being placed (and only after it's marked delivered). Per-product "final
-                sale" flags still override this window.
-              </p>
-            </Section>
-          )}
-
-          {tab === "seo" && (
-            <Section onSave={() => persist("seo")} busy={busy}>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={draftSiteSeo}
-                  disabled={seoBusy}
-                  className="text-xs px-3 py-1.5 border border-border hover:bg-muted disabled:opacity-50"
-                >
-                  {seoBusy ? "Drafting…" : "✨ AI Suggest (title + description)"}
-                </button>
-              </div>
-              <Text
-                label={`Default site title (${(draft.seo.site_title ?? "").length}/60)`}
-                value={draft.seo.site_title}
-                onChange={(v) => set("seo", { ...draft.seo, site_title: v })}
-              />
-              <TextArea
-                label={`Default description (${(draft.seo.description ?? "").length}/155)`}
-                value={draft.seo.description}
-                onChange={(v) => set("seo", { ...draft.seo, description: v })}
-              />
-              <EnterpriseImagePicker
-                label="OG image (1200×630)"
-                value={draft.seo.og_image_url ?? ""}
-                onChange={(v) => set("seo", { ...draft.seo, og_image_url: v })}
-                area="settings"
-                keyPrefix="settings/seo"
-                aspect="banner"
-              />
-              <EnterpriseImagePicker
-                label="Favicon"
-                value={draft.seo.favicon_url ?? ""}
-                onChange={(v) => set("seo", { ...draft.seo, favicon_url: v })}
-                area="settings"
-                keyPrefix="settings/favicon"
-                aspect="square"
-              />
-              <Text
-                label="Google Search Console verification code (paste the content= value)"
-                value={draft.seo.google_verification}
-                onChange={(v) => set("seo", { ...draft.seo, google_verification: v })}
-              />
-              <Text
-                label="Bing Webmaster verification code"
-                value={draft.seo.bing_verification}
-                onChange={(v) => set("seo", { ...draft.seo, bing_verification: v })}
-              />
-              <p className="text-xs text-muted-foreground">
-                AI drafts populate the fields above but do not auto-save — click Save changes to
-                persist.
-              </p>
-            </Section>
-          )}
-
-          {(tab === "page_about" ||
-            tab === "page_privacy" ||
-            tab === "page_terms" ||
-            tab === "page_shipping" ||
-            tab === "page_size_guide") && (
-            <Section onSave={() => persist(tab)} busy={busy}>
-              <Text
-                label="Page title"
-                value={(draft[tab] as any).title}
-                onChange={(v) => set(tab as any, { ...(draft[tab] as any), title: v })}
-              />
-              <TextArea
-                label="Page body (plain text, line breaks preserved)"
-                rows={16}
-                value={(draft[tab] as any).body}
-                onChange={(v) => set(tab as any, { ...(draft[tab] as any), body: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "store" && (
-            <Section onSave={() => persist("store")} busy={busy}>
-              <p className="text-xs text-muted-foreground">
-                Used on invoices, receipts and price formatting across the storefront and admin.
-              </p>
-              <Grid2>
-                <Text
-                  label="Legal business name"
-                  value={draft.store.business_legal_name}
-                  onChange={(v) => set("store", { ...draft.store, business_legal_name: v })}
-                />
-                <Text
-                  label="Business phone"
-                  value={draft.store.business_phone}
-                  onChange={(v) => set("store", { ...draft.store, business_phone: v })}
-                />
-              </Grid2>
-              <TextArea
-                label="Business address (invoice header)"
-                rows={3}
-                value={draft.store.business_address}
-                onChange={(v) => set("store", { ...draft.store, business_address: v })}
-              />
-              <Grid2>
-                <Text
-                  label="BIN"
-                  value={draft.store.bin}
-                  onChange={(v) => set("store", { ...draft.store, bin: v })}
-                />
-                <Text
-                  label="TIN"
-                  value={draft.store.tin}
-                  onChange={(v) => set("store", { ...draft.store, tin: v })}
-                />
-                <Text
-                  label="Currency code"
-                  value={draft.store.currency}
-                  placeholder="BDT"
-                  onChange={(v) => set("store", { ...draft.store, currency: v.toUpperCase() })}
-                />
-                <Text
-                  label="Currency symbol"
-                  value={draft.store.currency_symbol}
-                  placeholder="৳"
-                  onChange={(v) => set("store", { ...draft.store, currency_symbol: v })}
-                />
-                <Text
-                  label="Invoice number prefix"
-                  value={draft.store.invoice_prefix}
-                  placeholder="INV-"
-                  onChange={(v) => set("store", { ...draft.store, invoice_prefix: v })}
-                />
-                <Num
-                  label="Tax rate (%)"
-                  value={draft.store.tax_rate}
-                  onChange={(v) => set("store", { ...draft.store, tax_rate: v })}
-                />
-                <Num
-                  label="Minimum order value (৳, 0 = none)"
-                  value={draft.store.min_order_bdt}
-                  onChange={(v) => set("store", { ...draft.store, min_order_bdt: v })}
-                />
-                <Num
-                  label="Max quantity per item"
-                  value={draft.store.max_qty_per_item}
-                  onChange={(v) => set("store", { ...draft.store, max_qty_per_item: v })}
-                />
-                <Num
-                  label="Low stock alert threshold"
-                  value={draft.store.low_stock_threshold}
-                  onChange={(v) => set("store", { ...draft.store, low_stock_threshold: v })}
-                />
-              </Grid2>
-            </Section>
-          )}
-
-          {tab === "catalog" && (
-            <Section onSave={() => persist("catalog")} busy={busy}>
-              <p className="text-xs text-muted-foreground">
-                Controls how the shop grid behaves for customers.
-              </p>
-              <Grid2>
-                <Num
-                  label="Products per page"
-                  value={draft.catalog.products_per_page}
-                  onChange={(v) =>
-                    set("catalog", {
-                      ...draft.catalog,
-                      products_per_page: Math.min(96, Math.max(4, v)),
-                    })
-                  }
-                />
-                <label className="block">
-                  <span className="text-xs uppercase tracking-[0.15em]">Default sort</span>
-                  <select
-                    value={draft.catalog.default_sort}
-                    onChange={(e) =>
-                      set("catalog", { ...draft.catalog, default_sort: e.target.value as any })
+              {tab === "featured" && (
+                <Section onSave={() => persist("featured_section")} busy={busy}>
+                  <Text
+                    label="Eyebrow"
+                    value={draft.featured_section.eyebrow}
+                    onChange={(v) =>
+                      set("featured_section", { ...draft.featured_section, eyebrow: v })
                     }
-                    className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
-                  >
-                    <option value="featured">Featured</option>
-                    <option value="newest">Newest</option>
-                    <option value="price-asc">Price: low to high</option>
-                    <option value="price-desc">Price: high to low</option>
-                  </select>
-                </label>
-                <Num
-                  label="“New” badge window (days)"
-                  value={draft.catalog.new_badge_days}
-                  onChange={(v) => set("catalog", { ...draft.catalog, new_badge_days: v })}
-                />
-              </Grid2>
-              <Check
-                label="Hide out-of-stock products from the shop grid"
-                value={draft.catalog.hide_out_of_stock}
-                onChange={(v) => set("catalog", { ...draft.catalog, hide_out_of_stock: v })}
-              />
-              <Check
-                label="Show review stars on product cards"
-                value={draft.catalog.show_review_stars}
-                onChange={(v) => set("catalog", { ...draft.catalog, show_review_stars: v })}
-              />
-            </Section>
-          )}
+                  />
+                  <Text
+                    label="Heading"
+                    value={draft.featured_section.heading}
+                    onChange={(v) =>
+                      set("featured_section", { ...draft.featured_section, heading: v })
+                    }
+                  />
+                </Section>
+              )}
 
-          {tab === "analytics" && (
-            <Section onSave={() => persist("analytics")} busy={busy}>
-              <p className="text-xs text-muted-foreground">
-                While the cookie banner is active, tags load only after a visitor accepts the
-                analytics category. If the banner (or its analytics category) is switched off, tags
-                load for every visitor. Leave a field blank to disable that provider.
-              </p>
+              {tab === "footer" && (
+                <Section onSave={() => persist("footer")} busy={busy}>
+                  <TextArea
+                    label="Footer about text"
+                    value={draft.footer.about}
+                    onChange={(v) => set("footer", { ...draft.footer, about: v })}
+                  />
+                  <Text
+                    label="Copyright line"
+                    value={draft.footer.copyright}
+                    onChange={(v) => set("footer", { ...draft.footer, copyright: v })}
+                  />
+                  <Text
+                    label="Right-side tagline"
+                    value={draft.footer.tagline}
+                    onChange={(v) => set("footer", { ...draft.footer, tagline: v })}
+                  />
+                </Section>
+              )}
 
-              <Grid2>
-                <Text
-                  label="GA4 measurement ID"
-                  placeholder="G-XXXXXXXXXX"
-                  value={draft.analytics.ga4_measurement_id}
-                  onChange={(v) =>
-                    set("analytics", { ...draft.analytics, ga4_measurement_id: v.trim() })
-                  }
-                />
-                <Text
-                  label="Google Tag Manager ID"
-                  placeholder="GTM-XXXXXXX"
-                  value={draft.analytics.gtm_id}
-                  onChange={(v) => set("analytics", { ...draft.analytics, gtm_id: v.trim() })}
-                />
-                <Text
-                  label="Meta Pixel ID"
-                  value={draft.analytics.meta_pixel_id}
-                  onChange={(v) =>
-                    set("analytics", { ...draft.analytics, meta_pixel_id: v.trim() })
-                  }
-                />
-                <Text
-                  label="TikTok Pixel ID"
-                  value={draft.analytics.tiktok_pixel_id}
-                  onChange={(v) =>
-                    set("analytics", { ...draft.analytics, tiktok_pixel_id: v.trim() })
-                  }
-                />
-                <Text
-                  label="Microsoft Clarity ID"
-                  value={draft.analytics.clarity_id}
-                  onChange={(v) => set("analytics", { ...draft.analytics, clarity_id: v.trim() })}
-                />
-                <Text
-                  label="Meta domain verification token"
-                  placeholder="e.g. a1b2c3d4e5f6g7h8i9"
-                  value={draft.analytics.meta_domain_verification}
-                  onChange={(v) =>
-                    set("analytics", { ...draft.analytics, meta_domain_verification: v.trim() })
-                  }
-                />
-              </Grid2>
-              <p className="text-xs text-muted-foreground">
-                Meta Business Suite → Brand Safety → Domains gives you a verification string. Paste
-                only the token (not the whole meta tag); it is rendered server-side on every
-                storefront page so Meta can claim the domain and link it to the pixel.
-              </p>
-            </Section>
-          )}
+              {tab === "socials" && (
+                <Section onSave={() => persist("socials")} busy={busy}>
+                  <Text
+                    label="Facebook URL"
+                    value={draft.socials.facebook}
+                    onChange={(v) => set("socials", { ...draft.socials, facebook: v })}
+                  />
+                  <Text
+                    label="Instagram URL"
+                    value={draft.socials.instagram}
+                    onChange={(v) => set("socials", { ...draft.socials, instagram: v })}
+                  />
+                  <Text
+                    label="YouTube URL"
+                    value={draft.socials.youtube}
+                    onChange={(v) => set("socials", { ...draft.socials, youtube: v })}
+                  />
+                  <Text
+                    label="TikTok URL"
+                    value={draft.socials.tiktok}
+                    onChange={(v) => set("socials", { ...draft.socials, tiktok: v })}
+                  />
+                  <Text
+                    label="WhatsApp number"
+                    value={draft.socials.whatsapp}
+                    onChange={(v) => set("socials", { ...draft.socials, whatsapp: v })}
+                  />
+                </Section>
+              )}
 
+              {tab === "contact" && (
+                <Section onSave={() => persist("contact")} busy={busy}>
+                  <Text
+                    label="Email"
+                    value={draft.contact.email}
+                    onChange={(v) => set("contact", { ...draft.contact, email: v })}
+                  />
+                  <Text
+                    label="Phone"
+                    value={draft.contact.phone}
+                    onChange={(v) => set("contact", { ...draft.contact, phone: v })}
+                  />
+                  <Text
+                    label="WhatsApp"
+                    value={draft.contact.whatsapp}
+                    onChange={(v) => set("contact", { ...draft.contact, whatsapp: v })}
+                  />
+                  <TextArea
+                    label="Address"
+                    value={draft.contact.address}
+                    onChange={(v) => set("contact", { ...draft.contact, address: v })}
+                  />
+                  <Text
+                    label="Customer support hours"
+                    value={draft.contact.hours}
+                    onChange={(v) => set("contact", { ...draft.contact, hours: v })}
+                  />
+                  <Text
+                    label="Google Maps embed URL (optional)"
+                    value={draft.contact.map_embed_url}
+                    onChange={(v) => set("contact", { ...draft.contact, map_embed_url: v })}
+                  />
+                </Section>
+              )}
 
-          {tab === "loyalty" && (
-            <Section onSave={() => persist("loyalty")} busy={busy}>
-              <p className="text-xs text-muted-foreground">
-                Thresholds used to label customers in the CRM. A customer earns the highest tier
-                they qualify for.
-              </p>
-              <Grid2>
-                <Num
-                  label="Returning — minimum orders"
-                  value={draft.loyalty.returning_min}
-                  onChange={(v) => set("loyalty", { ...draft.loyalty, returning_min: v })}
-                />
-                <Num
-                  label="Frequent — minimum orders"
-                  value={draft.loyalty.frequent_min}
-                  onChange={(v) => set("loyalty", { ...draft.loyalty, frequent_min: v })}
-                />
-                <Num
-                  label="VIP — minimum orders"
-                  value={draft.loyalty.vip_min_orders}
-                  onChange={(v) => set("loyalty", { ...draft.loyalty, vip_min_orders: v })}
-                />
-                <Num
-                  label="VIP — minimum lifetime spend (৳)"
-                  value={draft.loyalty.vip_min_spend_bdt}
-                  onChange={(v) => set("loyalty", { ...draft.loyalty, vip_min_spend_bdt: v })}
-                />
-              </Grid2>
-            </Section>
-          )}
+              {tab === "delivery" && (
+                <Section onSave={() => persist("delivery")} busy={busy}>
+                  <Grid2>
+                    <Num
+                      label="Dhaka delivery fee (৳)"
+                      value={draft.delivery.dhaka_fee}
+                      onChange={(v) => set("delivery", { ...draft.delivery, dhaka_fee: v })}
+                    />
+                    <Num
+                      label="Outside Dhaka fee (৳)"
+                      value={draft.delivery.outside_fee}
+                      onChange={(v) => set("delivery", { ...draft.delivery, outside_fee: v })}
+                    />
+                    <Num
+                      label="Free shipping above subtotal (৳; 0 = off)"
+                      value={draft.delivery.free_shipping_threshold}
+                      onChange={(v) =>
+                        set("delivery", { ...draft.delivery, free_shipping_threshold: v })
+                      }
+                    />
+                  </Grid2>
+                  <TextArea
+                    label="COD note shown at checkout"
+                    value={draft.delivery.cod_note}
+                    onChange={(v) => set("delivery", { ...draft.delivery, cod_note: v })}
+                  />
+                </Section>
+              )}
 
-          {tab === "support" && (
-            <Section onSave={() => persist("support")} busy={busy}>
-              <Check
-                label="Show the customer support widget on the storefront"
-                value={draft.support.enabled}
-                onChange={(v) => set("support", { ...draft.support, enabled: v })}
-              />
-              <Grid2>
-                <Text
-                  label="Widget headline"
-                  value={draft.support.headline}
-                  onChange={(v) => set("support", { ...draft.support, headline: v })}
+              {tab === "shipping" && (
+                <Section onSave={() => persist("shipping" as any)} busy={busy}>
+                  <div>
+                    <span className="text-xs uppercase tracking-[0.15em]">Default courier</span>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Which courier is pre-selected on the order dispatch panel. You can still
+                      switch on a per-order basis.
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      {(["pathao", "steadfast"] as const).map((v) => {
+                        const active = ((draft as any).shipping?.default_courier ?? "pathao") === v;
+                        return (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => set("shipping" as any, { default_courier: v } as any)}
+                            className={`px-4 py-2 text-xs uppercase tracking-[0.15em] border ${active ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}
+                          >
+                            {v}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Steadfast credentials are provisioned. Pathao is the default until you flip this
+                    switch.
+                  </p>
+                </Section>
+              )}
+
+              {tab === "returns" && (
+                <Section onSave={() => persist("returns")} busy={busy}>
+                  <Num
+                    label="Return window (hours from order creation)"
+                    value={draft.returns?.window_hours ?? 24}
+                    onChange={(v) => set("returns", { window_hours: Math.max(0, v | 0) })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Customers can submit a return, exchange, or refund request within this many
+                    hours of their order being placed (and only after it's marked delivered).
+                    Per-product "final sale" flags still override this window.
+                  </p>
+                </Section>
+              )}
+
+              {tab === "seo" && (
+                <Section onSave={() => persist("seo")} busy={busy}>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={draftSiteSeo}
+                      disabled={seoBusy}
+                      className="text-xs px-3 py-1.5 border border-border hover:bg-muted disabled:opacity-50"
+                    >
+                      {seoBusy ? "Drafting…" : "✨ AI Suggest (title + description)"}
+                    </button>
+                  </div>
+                  <Text
+                    label={`Default site title (${(draft.seo.site_title ?? "").length}/60)`}
+                    value={draft.seo.site_title}
+                    onChange={(v) => set("seo", { ...draft.seo, site_title: v })}
+                  />
+                  <TextArea
+                    label={`Default description (${(draft.seo.description ?? "").length}/155)`}
+                    value={draft.seo.description}
+                    onChange={(v) => set("seo", { ...draft.seo, description: v })}
+                  />
+                  <EnterpriseImagePicker
+                    label="OG image (1200×630)"
+                    value={draft.seo.og_image_url ?? ""}
+                    onChange={(v) => set("seo", { ...draft.seo, og_image_url: v })}
+                    area="settings"
+                    keyPrefix="settings/seo"
+                    aspect="banner"
+                  />
+                  <EnterpriseImagePicker
+                    label="Favicon"
+                    value={draft.seo.favicon_url ?? ""}
+                    onChange={(v) => set("seo", { ...draft.seo, favicon_url: v })}
+                    area="settings"
+                    keyPrefix="settings/favicon"
+                    aspect="square"
+                  />
+                  <Text
+                    label="Google Search Console verification code (paste the content= value)"
+                    value={draft.seo.google_verification}
+                    onChange={(v) => set("seo", { ...draft.seo, google_verification: v })}
+                  />
+                  <Text
+                    label="Bing Webmaster verification code"
+                    value={draft.seo.bing_verification}
+                    onChange={(v) => set("seo", { ...draft.seo, bing_verification: v })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    AI drafts populate the fields above but do not auto-save — click Save changes to
+                    persist.
+                  </p>
+                </Section>
+              )}
+
+              {(tab === "page_about" ||
+                tab === "page_privacy" ||
+                tab === "page_terms" ||
+                tab === "page_shipping" ||
+                tab === "page_size_guide") && (
+                <Section onSave={() => persist(tab)} busy={busy}>
+                  <Text
+                    label="Page title"
+                    value={(draft[tab] as any).title}
+                    onChange={(v) => set(tab as any, { ...(draft[tab] as any), title: v })}
+                  />
+                  <TextArea
+                    label="Page body (plain text, line breaks preserved)"
+                    rows={16}
+                    value={(draft[tab] as any).body}
+                    onChange={(v) => set(tab as any, { ...(draft[tab] as any), body: v })}
+                  />
+                </Section>
+              )}
+
+              {tab === "store" && (
+                <Section onSave={() => persist("store")} busy={busy}>
+                  <p className="text-xs text-muted-foreground">
+                    Used on invoices, receipts and price formatting across the storefront and admin.
+                  </p>
+                  <Grid2>
+                    <Text
+                      label="Legal business name"
+                      value={draft.store.business_legal_name}
+                      onChange={(v) => set("store", { ...draft.store, business_legal_name: v })}
+                    />
+                    <Text
+                      label="Business phone"
+                      value={draft.store.business_phone}
+                      onChange={(v) => set("store", { ...draft.store, business_phone: v })}
+                    />
+                  </Grid2>
+                  <TextArea
+                    label="Business address (invoice header)"
+                    rows={3}
+                    value={draft.store.business_address}
+                    onChange={(v) => set("store", { ...draft.store, business_address: v })}
+                  />
+                  <Grid2>
+                    <Text
+                      label="BIN"
+                      value={draft.store.bin}
+                      onChange={(v) => set("store", { ...draft.store, bin: v })}
+                    />
+                    <Text
+                      label="TIN"
+                      value={draft.store.tin}
+                      onChange={(v) => set("store", { ...draft.store, tin: v })}
+                    />
+                    <Text
+                      label="Currency code"
+                      value={draft.store.currency}
+                      placeholder="BDT"
+                      onChange={(v) => set("store", { ...draft.store, currency: v.toUpperCase() })}
+                    />
+                    <Text
+                      label="Currency symbol"
+                      value={draft.store.currency_symbol}
+                      placeholder="৳"
+                      onChange={(v) => set("store", { ...draft.store, currency_symbol: v })}
+                    />
+                    <Text
+                      label="Invoice number prefix"
+                      value={draft.store.invoice_prefix}
+                      placeholder="INV-"
+                      onChange={(v) => set("store", { ...draft.store, invoice_prefix: v })}
+                    />
+                    <Num
+                      label="Tax rate (%)"
+                      value={draft.store.tax_rate}
+                      onChange={(v) => set("store", { ...draft.store, tax_rate: v })}
+                    />
+                    <Num
+                      label="Minimum order value (৳, 0 = none)"
+                      value={draft.store.min_order_bdt}
+                      onChange={(v) => set("store", { ...draft.store, min_order_bdt: v })}
+                    />
+                    <Num
+                      label="Max quantity per item"
+                      value={draft.store.max_qty_per_item}
+                      onChange={(v) => set("store", { ...draft.store, max_qty_per_item: v })}
+                    />
+                    <Num
+                      label="Low stock alert threshold"
+                      value={draft.store.low_stock_threshold}
+                      onChange={(v) => set("store", { ...draft.store, low_stock_threshold: v })}
+                    />
+                  </Grid2>
+                </Section>
+              )}
+
+              {tab === "catalog" && (
+                <Section onSave={() => persist("catalog")} busy={busy}>
+                  <p className="text-xs text-muted-foreground">
+                    Controls how the shop grid behaves for customers.
+                  </p>
+                  <Grid2>
+                    <Num
+                      label="Products per page"
+                      value={draft.catalog.products_per_page}
+                      onChange={(v) =>
+                        set("catalog", {
+                          ...draft.catalog,
+                          products_per_page: Math.min(96, Math.max(4, v)),
+                        })
+                      }
+                    />
+                    <label className="block">
+                      <span className="text-xs uppercase tracking-[0.15em]">Default sort</span>
+                      <select
+                        value={draft.catalog.default_sort}
+                        onChange={(e) =>
+                          set("catalog", { ...draft.catalog, default_sort: e.target.value as any })
+                        }
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      >
+                        <option value="featured">Featured</option>
+                        <option value="newest">Newest</option>
+                        <option value="price-asc">Price: low to high</option>
+                        <option value="price-desc">Price: high to low</option>
+                      </select>
+                    </label>
+                    <Num
+                      label="“New” badge window (days)"
+                      value={draft.catalog.new_badge_days}
+                      onChange={(v) => set("catalog", { ...draft.catalog, new_badge_days: v })}
+                    />
+                  </Grid2>
+                  <Check
+                    label="Hide out-of-stock products from the shop grid"
+                    value={draft.catalog.hide_out_of_stock}
+                    onChange={(v) => set("catalog", { ...draft.catalog, hide_out_of_stock: v })}
+                  />
+                  <Check
+                    label="Show review stars on product cards"
+                    value={draft.catalog.show_review_stars}
+                    onChange={(v) => set("catalog", { ...draft.catalog, show_review_stars: v })}
+                  />
+                </Section>
+              )}
+
+              {tab === "analytics" && (
+                <Section onSave={() => persist("analytics")} busy={busy}>
+                  <p className="text-xs text-muted-foreground">
+                    While the cookie banner is active, tags load only after a visitor accepts the
+                    analytics category. If the banner (or its analytics category) is switched off,
+                    tags load for every visitor. Leave a field blank to disable that provider.
+                  </p>
+
+                  <Grid2>
+                    <Text
+                      label="GA4 measurement ID"
+                      placeholder="G-XXXXXXXXXX"
+                      value={draft.analytics.ga4_measurement_id}
+                      onChange={(v) =>
+                        set("analytics", { ...draft.analytics, ga4_measurement_id: v.trim() })
+                      }
+                    />
+                    <Text
+                      label="Google Tag Manager ID"
+                      placeholder="GTM-XXXXXXX"
+                      value={draft.analytics.gtm_id}
+                      onChange={(v) => set("analytics", { ...draft.analytics, gtm_id: v.trim() })}
+                    />
+                    <Text
+                      label="Meta Pixel ID"
+                      value={draft.analytics.meta_pixel_id}
+                      onChange={(v) =>
+                        set("analytics", { ...draft.analytics, meta_pixel_id: v.trim() })
+                      }
+                    />
+                    <Text
+                      label="TikTok Pixel ID"
+                      value={draft.analytics.tiktok_pixel_id}
+                      onChange={(v) =>
+                        set("analytics", { ...draft.analytics, tiktok_pixel_id: v.trim() })
+                      }
+                    />
+                    <Text
+                      label="Microsoft Clarity ID"
+                      value={draft.analytics.clarity_id}
+                      onChange={(v) =>
+                        set("analytics", { ...draft.analytics, clarity_id: v.trim() })
+                      }
+                    />
+                    <Text
+                      label="Meta domain verification token"
+                      placeholder="e.g. a1b2c3d4e5f6g7h8i9"
+                      value={draft.analytics.meta_domain_verification}
+                      onChange={(v) =>
+                        set("analytics", { ...draft.analytics, meta_domain_verification: v.trim() })
+                      }
+                    />
+                  </Grid2>
+                  <p className="text-xs text-muted-foreground">
+                    Meta Business Suite → Brand Safety → Domains gives you a verification string.
+                    Paste only the token (not the whole meta tag); it is rendered server-side on
+                    every storefront page so Meta can claim the domain and link it to the pixel.
+                  </p>
+                </Section>
+              )}
+
+              {tab === "loyalty" && (
+                <Section onSave={() => persist("loyalty")} busy={busy}>
+                  <p className="text-xs text-muted-foreground">
+                    Thresholds used to label customers in the CRM. A customer earns the highest tier
+                    they qualify for.
+                  </p>
+                  <Grid2>
+                    <Num
+                      label="Returning — minimum orders"
+                      value={draft.loyalty.returning_min}
+                      onChange={(v) => set("loyalty", { ...draft.loyalty, returning_min: v })}
+                    />
+                    <Num
+                      label="Frequent — minimum orders"
+                      value={draft.loyalty.frequent_min}
+                      onChange={(v) => set("loyalty", { ...draft.loyalty, frequent_min: v })}
+                    />
+                    <Num
+                      label="VIP — minimum orders"
+                      value={draft.loyalty.vip_min_orders}
+                      onChange={(v) => set("loyalty", { ...draft.loyalty, vip_min_orders: v })}
+                    />
+                    <Num
+                      label="VIP — minimum lifetime spend (৳)"
+                      value={draft.loyalty.vip_min_spend_bdt}
+                      onChange={(v) => set("loyalty", { ...draft.loyalty, vip_min_spend_bdt: v })}
+                    />
+                  </Grid2>
+                </Section>
+              )}
+
+              {tab === "support" && (
+                <Section onSave={() => persist("support")} busy={busy}>
+                  <Check
+                    label="Show the customer support widget on the storefront"
+                    value={draft.support.enabled}
+                    onChange={(v) => set("support", { ...draft.support, enabled: v })}
+                  />
+                  <Grid2>
+                    <Text
+                      label="Widget headline"
+                      value={draft.support.headline}
+                      onChange={(v) => set("support", { ...draft.support, headline: v })}
+                    />
+                    <Text
+                      label="Response time note"
+                      value={draft.support.response_time}
+                      onChange={(v) => set("support", { ...draft.support, response_time: v })}
+                    />
+                  </Grid2>
+                  <TextArea
+                    label="Intro message"
+                    rows={3}
+                    value={draft.support.intro}
+                    onChange={(v) => set("support", { ...draft.support, intro: v })}
+                  />
+                  <Check
+                    label="Offer WhatsApp hand-off (uses the contact WhatsApp number)"
+                    value={draft.support.whatsapp_enabled}
+                    onChange={(v) => set("support", { ...draft.support, whatsapp_enabled: v })}
+                  />
+                </Section>
+              )}
+
+              {tab === "integrations" && (
+                <Section onSave={() => persist("integrations")} busy={busy}>
+                  <p className="text-xs text-muted-foreground">
+                    Optional enhancements powered by free public APIs. Turning one off disables it
+                    everywhere immediately — no code change required.
+                  </p>
+                  <Check
+                    label="Holiday-aware delivery estimates"
+                    hint="Checkout ETA skips Fridays and Bangladesh public holidays (date.nager.at)."
+                    value={draft.integrations.holiday_eta}
+                    onChange={(v) => set("integrations", { ...draft.integrations, holiday_eta: v })}
+                  />
+                  <Check
+                    label="Weather advisory on orders"
+                    hint="Shows a rain/heat delivery warning on the courier dispatch panel (Open-Meteo)."
+                    value={draft.integrations.weather_advisory}
+                    onChange={(v) =>
+                      set("integrations", { ...draft.integrations, weather_advisory: v })
+                    }
+                  />
+                  <Check
+                    label="Block disposable email addresses"
+                    hint="Rejects throwaway inboxes at order placement."
+                    value={draft.integrations.block_disposable_email}
+                    onChange={(v) =>
+                      set("integrations", { ...draft.integrations, block_disposable_email: v })
+                    }
+                  />
+                  <Check
+                    label="Live courier shipping cost lookup"
+                    hint="Fetches the real courier price at checkout instead of the flat delivery fee."
+                    value={draft.integrations.live_shipping_cost}
+                    onChange={(v) =>
+                      set("integrations", { ...draft.integrations, live_shipping_cost: v })
+                    }
+                  />
+                  <Check
+                    label="Invoice tracking QR code"
+                    hint="Prints a scannable QR on invoices linking to the public order-tracking page."
+                    value={draft.integrations.qr_codes !== false}
+                    onChange={(v) => set("integrations", { ...draft.integrations, qr_codes: v })}
+                  />
+                </Section>
+              )}
+
+              {tab === "admin_mobile" && (
+                <MobileAdminPanel
+                  value={draft.admin_mobile}
+                  onChange={(v) => set("admin_mobile", v)}
+                  onSave={() => persist("admin_mobile")}
+                  busy={busy}
                 />
-                <Text
-                  label="Response time note"
-                  value={draft.support.response_time}
-                  onChange={(v) => set("support", { ...draft.support, response_time: v })}
+              )}
+
+              {tab === "documents" && (
+                <DocumentsPanel
+                  value={draft.documents}
+                  onChange={(v) => set("documents", v)}
+                  siteSettings={draft}
+                  onSave={() => persist("documents")}
+                  busy={busy}
                 />
-              </Grid2>
-              <TextArea
-                label="Intro message"
-                rows={3}
-                value={draft.support.intro}
-                onChange={(v) => set("support", { ...draft.support, intro: v })}
-              />
-              <Check
-                label="Offer WhatsApp hand-off (uses the contact WhatsApp number)"
-                value={draft.support.whatsapp_enabled}
-                onChange={(v) => set("support", { ...draft.support, whatsapp_enabled: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "integrations" && (
-            <Section onSave={() => persist("integrations")} busy={busy}>
-              <p className="text-xs text-muted-foreground">
-                Optional enhancements powered by free public APIs. Turning one off disables it
-                everywhere immediately — no code change required.
-              </p>
-              <Check
-                label="Holiday-aware delivery estimates"
-                hint="Checkout ETA skips Fridays and Bangladesh public holidays (date.nager.at)."
-                value={draft.integrations.holiday_eta}
-                onChange={(v) => set("integrations", { ...draft.integrations, holiday_eta: v })}
-              />
-              <Check
-                label="Weather advisory on orders"
-                hint="Shows a rain/heat delivery warning on the courier dispatch panel (Open-Meteo)."
-                value={draft.integrations.weather_advisory}
-                onChange={(v) =>
-                  set("integrations", { ...draft.integrations, weather_advisory: v })
-                }
-              />
-              <Check
-                label="Block disposable email addresses"
-                hint="Rejects throwaway inboxes at order placement."
-                value={draft.integrations.block_disposable_email}
-                onChange={(v) =>
-                  set("integrations", { ...draft.integrations, block_disposable_email: v })
-                }
-              />
-              <Check
-                label="Live courier shipping cost lookup"
-                hint="Fetches the real courier price at checkout instead of the flat delivery fee."
-                value={draft.integrations.live_shipping_cost}
-                onChange={(v) =>
-                  set("integrations", { ...draft.integrations, live_shipping_cost: v })
-                }
-              />
-              <Check
-                label="Invoice tracking QR code"
-                hint="Prints a scannable QR on invoices linking to the public order-tracking page."
-                value={draft.integrations.qr_codes !== false}
-                onChange={(v) => set("integrations", { ...draft.integrations, qr_codes: v })}
-              />
-            </Section>
-          )}
-
-          {tab === "admin_mobile" && (
-            <MobileAdminPanel
-              value={draft.admin_mobile}
-              onChange={(v) => set("admin_mobile", v)}
-              onSave={() => persist("admin_mobile")}
-              busy={busy}
-            />
-          )}
-
-          {tab === "documents" && (
-            <DocumentsPanel
-              value={draft.documents}
-              onChange={(v) => set("documents", v)}
-              siteSettings={draft}
-              onSave={() => persist("documents")}
-              busy={busy}
-            />
-          )}
+              )}
             </div>
           )}
         </div>
@@ -1267,7 +1279,6 @@ function SettingsPage() {
     </AdminShell>
   );
 }
-
 
 function Section({
   children,
@@ -1402,10 +1413,6 @@ const PRESETS: { id: LayoutPreset; label: string; description: string }[] = [
   },
 ];
 
-
-
-
-
 function toLocal(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -1464,7 +1471,6 @@ function AppearanceCustomizer({
   /** Tokens of the selected preset — used to show the real inherited value. */
   presetTokens?: AppearanceTokens;
 }) {
-
   const selects: {
     key: keyof AppearanceOverride;
     label: string;
@@ -1548,7 +1554,6 @@ function AppearanceCustomizer({
   const fgInvalid = !!value.primary_foreground?.trim() && !isSafeCssColor(value.primary_foreground);
   const ratio = contrastRatio(value.primary, value.primary_foreground);
 
-
   return (
     <div className="space-y-3 border-t border-border pt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1557,9 +1562,9 @@ function AppearanceCustomizer({
             Customise this appearance
           </p>
           <p className="text-xs text-muted-foreground">
-            Optional tweaks layered on top of the preset. Anything left on “Preset default” keeps the
-            preset’s own value. Fonts, corner style and button shape apply to real pages — headings,
-            body text and every button read the same tokens.
+            Optional tweaks layered on top of the preset. Anything left on “Preset default” keeps
+            the preset’s own value. Fonts, corner style and button shape apply to real pages —
+            headings, body text and every button read the same tokens.
           </p>
         </div>
         {hasOverrides(value) && (
@@ -1577,7 +1582,6 @@ function AppearanceCustomizer({
                 button_case: "",
                 elevation: "",
                 tokens: {},
-
               })
             }
             className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:border-foreground"
@@ -1650,7 +1654,6 @@ function AppearanceCustomizer({
                 : "Keep contrast at 4.5:1 or better for accessibility."}
           </span>
         </label>
-
 
         {selects.map((f) => (
           <label key={f.key} className="space-y-1.5">
@@ -1847,7 +1850,6 @@ function AdvancedTokenEditor({
   );
 }
 
-
 /**
  * Appearance transfer: export the current surface's appearance (preset id +
  * customisation) as JSON, import one back, or copy it to the other surface.
@@ -2012,7 +2014,6 @@ function ThemeStudio({
         </p>
       </div>
 
-
       <div className="space-y-2">
         <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Appearance</p>
         <p className="text-xs text-muted-foreground">
@@ -2046,9 +2047,7 @@ function ThemeStudio({
                 </span>
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="text-xs uppercase tracking-[0.15em]">{t.name}</span>
-                  {active && (
-                    <span className="text-[10px] uppercase tracking-[0.2em]">Active</span>
-                  )}
+                  {active && <span className="text-[10px] uppercase tracking-[0.2em]">Active</span>}
                 </span>
                 <span
                   className={`text-[11px] ${active ? "text-background/80" : "text-muted-foreground"}`}
@@ -2067,7 +2066,6 @@ function ThemeStudio({
                 >
                   {t.industries.join(" · ")}
                 </span>
-
               </button>
             );
           })}
@@ -2079,7 +2077,6 @@ function ThemeStudio({
         onChange={setOverride}
         presetTokens={getAppearance(current).tokens}
       />
-
 
       <AppearanceTransfer
         scope={scope}
@@ -2098,7 +2095,6 @@ function ThemeStudio({
           } as Partial<SiteSettings["layout"]>)
         }
       />
-
 
       <AppearancePreview appearance={getAppearance(current)} override={override} />
 
@@ -2145,7 +2141,6 @@ function ThemeStudio({
     </div>
   );
 }
-
 
 function CookieConsentEditor({
   value,
@@ -2231,9 +2226,9 @@ function CookieConsentEditor({
           <option value="implied">Implied — measure until the visitor declines</option>
         </select>
         <span className="mt-2 block text-xs text-muted-foreground">
-          Opt-in keeps pixels loaded but revoked, so visitors who ignore the banner — and Meta&apos;s
-          own pixel checker — are never measured. Implied honours an explicit decline immediately.
-          Session recording always needs an explicit yes.
+          Opt-in keeps pixels loaded but revoked, so visitors who ignore the banner — and
+          Meta&apos;s own pixel checker — are never measured. Implied honours an explicit decline
+          immediately. Session recording always needs an explicit yes.
         </span>
       </label>
 

@@ -45,11 +45,7 @@ function Heading({ cfg, cta, className }: Props & { className: string }) {
   if (!cfg.eyebrow && !cfg.title) return null;
   return (
     <div className={className}>
-      <SectionHeader
-        eyebrow={cfg.eyebrow}
-        title={cfg.title ?? ""}
-        action={<CtaLink cta={cta} />}
-      />
+      <SectionHeader eyebrow={cfg.eyebrow} title={cfg.title ?? ""} action={<CtaLink cta={cta} />} />
     </div>
   );
 }
@@ -127,7 +123,6 @@ export function SplitSection({ cfg, cta }: Props) {
       )}
     </div>
   ) : null;
-
 
   return (
     <section className={s.sectionClass}>
@@ -254,7 +249,6 @@ export function VideoSection({ cfg, cta }: Props) {
   );
 }
 
-
 /* ----------------------------- countdown ----------------------------- */
 
 type Parts = { days: number; hours: number; minutes: number; seconds: number };
@@ -316,7 +310,6 @@ export function CountdownSection({ cfg, cta }: Props) {
     };
   }, [valid, target]);
 
-
   if (!valid) return null;
   const s = resolveSectionStyle({ background: "inverted", ...cfg.style });
   const parts = partsUntil(target, now);
@@ -334,7 +327,9 @@ export function CountdownSection({ cfg, cta }: Props) {
           </p>
         )}
         {cfg.title && (
-          <h2 className={`mt-3 font-medium tracking-tight ${s.headingClass || "text-2xl md:text-3xl"}`}>
+          <h2
+            className={`mt-3 font-medium tracking-tight ${s.headingClass || "text-2xl md:text-3xl"}`}
+          >
             {cfg.title}
           </h2>
         )}

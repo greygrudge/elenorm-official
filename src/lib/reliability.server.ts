@@ -11,7 +11,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 type CheckStatus = "healthy" | "degraded" | "down" | "not_configured";
 
-async function timed<T>(fn: () => Promise<T>): Promise<{ ms: number; result: T | null; error: unknown }> {
+async function timed<T>(
+  fn: () => Promise<T>,
+): Promise<{ ms: number; result: T | null; error: unknown }> {
   const t0 = Date.now();
   try {
     const result = await fn();
@@ -21,7 +23,12 @@ async function timed<T>(fn: () => Promise<T>): Promise<{ ms: number; result: T |
   }
 }
 
-function classifyLatency(status: CheckStatus, ms: number, degradedMs = 1500, downMs = 5000): CheckStatus {
+function classifyLatency(
+  status: CheckStatus,
+  ms: number,
+  degradedMs = 1500,
+  downMs = 5000,
+): CheckStatus {
   if (status === "not_configured" || status === "down") return status;
   if (ms >= downMs) return "down";
   if (ms >= degradedMs) return "degraded";
@@ -59,7 +66,13 @@ async function httpProbe(url: string, opts: { method?: string; timeoutMs?: numbe
     const ok = res.status >= 200 && res.status < 400;
     return { ok, http_status: res.status, ms, bytes };
   } catch (e) {
-    return { ok: false, http_status: 0, ms: Date.now() - t0, bytes: 0, error: (e as Error).message };
+    return {
+      ok: false,
+      http_status: 0,
+      ms: Date.now() - t0,
+      bytes: 0,
+      error: (e as Error).message,
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -139,7 +152,10 @@ export async function runHealthChecks() {
         : classifyLatency(r2.error ? "down" : "healthy", r2.ms, 1000, 3000),
     http_status: null,
     latency_ms: r2.ms,
-    error: r2.error && String((r2.error as Error).message) !== "not_configured" ? String((r2.error as Error).message) : null,
+    error:
+      r2.error && String((r2.error as Error).message) !== "not_configured"
+        ? String((r2.error as Error).message)
+        : null,
   });
 
   // Cloudflare account API
@@ -163,7 +179,10 @@ export async function runHealthChecks() {
         : classifyLatency(cf.error ? "down" : "healthy", cf.ms, 1000, 3000),
     http_status: null,
     latency_ms: cf.ms,
-    error: cf.error && String((cf.error as Error).message) !== "not_configured" ? String((cf.error as Error).message) : null,
+    error:
+      cf.error && String((cf.error as Error).message) !== "not_configured"
+        ? String((cf.error as Error).message)
+        : null,
   });
 
   // Persist
@@ -194,7 +213,11 @@ export async function runHealthChecks() {
           cause,
           confidence: 0.98,
           suggested_fix: `Investigate ${item.target} connectivity and review /admin/platform probes.`,
-          affected_routes: [item.category === "endpoint" ? `/${item.target === "homepage" ? "" : item.target}` : "/admin/platform"],
+          affected_routes: [
+            item.category === "endpoint"
+              ? `/${item.target === "homepage" ? "" : item.target}`
+              : "/admin/platform",
+          ],
           meta: { target: item.target, http_status: item.http_status, latency_ms: item.latency_ms },
         } as never);
         await dispatchOperationalAlert({

@@ -53,7 +53,9 @@ export const Route = createFileRoute("/api/public/webhooks/steadfast")({
           payload?.order_status ||
           payload?.data?.status ||
           ""
-        ).toString().toLowerCase();
+        )
+          .toString()
+          .toLowerCase();
 
         if (!invoice && !consignmentId) {
           return new Response("Missing invoice or consignment_id", { status: 400 });
@@ -116,9 +118,7 @@ export const Route = createFileRoute("/api/public/webhooks/steadfast")({
         // Customer notification and payment auto-verify on delivery
         if (isDelivered && order.status !== "delivered") {
           try {
-            const { markOrderDeliveredFromCourier } = await import(
-              "@/lib/order-delivery.server"
-            );
+            const { markOrderDeliveredFromCourier } = await import("@/lib/order-delivery.server");
             await markOrderDeliveredFromCourier(order.id);
           } catch (e) {
             console.warn("[steadfast-webhook] deliver notify skipped:", (e as Error).message);

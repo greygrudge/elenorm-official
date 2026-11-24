@@ -68,18 +68,24 @@ export function PWAInstallPrompt() {
       if (!localStorage.getItem(VISITED_KEY)) {
         localStorage.setItem(VISITED_KEY, String(Date.now()));
       }
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
 
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setDeferred(e as InstallPromptEvent);
       setVisible(true);
-      recordPwaInstallEvent({ data: { event: "shown", ua: navigator.userAgent.slice(0, 500) } }).catch(() => {});
+      recordPwaInstallEvent({
+        data: { event: "shown", ua: navigator.userAgent.slice(0, 500) },
+      }).catch(() => {});
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
 
     const onInstalled = () => {
-      recordPwaInstallEvent({ data: { event: "installed", ua: navigator.userAgent.slice(0, 500) } }).catch(() => {});
+      recordPwaInstallEvent({
+        data: { event: "installed", ua: navigator.userAgent.slice(0, 500) },
+      }).catch(() => {});
     };
     window.addEventListener("appinstalled", onInstalled);
 
@@ -89,7 +95,9 @@ export function PWAInstallPrompt() {
       iosTimer = setTimeout(() => {
         setIosMode(true);
         setVisible(true);
-        recordPwaInstallEvent({ data: { event: "shown", ua: navigator.userAgent.slice(0, 500) } }).catch(() => {});
+        recordPwaInstallEvent({
+          data: { event: "shown", ua: navigator.userAgent.slice(0, 500) },
+        }).catch(() => {});
       }, 12_000);
     }
 
@@ -103,9 +111,13 @@ export function PWAInstallPrompt() {
   function dismiss() {
     try {
       localStorage.setItem(KEY, String(Date.now()));
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
     setVisible(false);
-    recordPwaInstallEvent({ data: { event: "dismissed", ua: navigator.userAgent.slice(0, 500) } }).catch(() => {});
+    recordPwaInstallEvent({
+      data: { event: "dismissed", ua: navigator.userAgent.slice(0, 500) },
+    }).catch(() => {});
   }
 
   async function install() {
@@ -119,7 +131,9 @@ export function PWAInstallPrompt() {
           ua: navigator.userAgent.slice(0, 500),
         },
       }).catch(() => {});
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
     setVisible(false);
     setDeferred(null);
   }

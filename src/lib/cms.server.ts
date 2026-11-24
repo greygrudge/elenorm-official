@@ -8,12 +8,13 @@ import { sanitizeRichHtml } from "@/lib/sanitize-html.server";
 import type { CmsBlockRow, CmsPageRow, CmsVersionRow, JsonValue } from "./cms.functions";
 
 type TableClient = { from: (t: string) => unknown };
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+/* eslint-disable @typescript-eslint/no-explicit-any */
 const pagesTable = (client: unknown) => (client as { from: (t: string) => any }).from("cms_pages");
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const blocksTable = (client: unknown) => (client as { from: (t: string) => any }).from("cms_page_blocks");
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const versionsTable = (client: unknown) => (client as { from: (t: string) => any }).from("cms_page_versions");
+const blocksTable = (client: unknown) =>
+  (client as { from: (t: string) => any }).from("cms_page_blocks");
+const versionsTable = (client: unknown) =>
+  (client as { from: (t: string) => any }).from("cms_page_versions");
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 const PAGE_PUBLIC_COLUMNS =
   "id, slug, title, status, seo_title, seo_description, og_image_url, canonical_url, custom_head, publish_at, unpublish_at, published_at, is_global_section, og_title, og_description, og_type, twitter_card, twitter_image_url, robots_index, robots_follow, keywords, author, jsonld_schemas, created_at, updated_at";
@@ -141,10 +142,7 @@ export async function getPageAdminServer(
   supabase: TableClient,
   id: string,
 ): Promise<{ page: CmsPageRow; blocks: CmsBlockRow[] } | null> {
-  const { data: page, error } = await pagesTable(supabase)
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const { data: page, error } = await pagesTable(supabase).select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!page) return null;
   const { data: blocks } = await blocksTable(supabase)
@@ -201,8 +199,10 @@ export async function upsertPageServer(
   if (data.og_title !== undefined) payload.og_title = data.og_title || null;
   if (data.og_description !== undefined) payload.og_description = data.og_description || null;
   if (data.og_type !== undefined) payload.og_type = data.og_type || "website";
-  if (data.twitter_card !== undefined) payload.twitter_card = data.twitter_card || "summary_large_image";
-  if (data.twitter_image_url !== undefined) payload.twitter_image_url = data.twitter_image_url || null;
+  if (data.twitter_card !== undefined)
+    payload.twitter_card = data.twitter_card || "summary_large_image";
+  if (data.twitter_image_url !== undefined)
+    payload.twitter_image_url = data.twitter_image_url || null;
   if (typeof data.robots_index === "boolean") payload.robots_index = data.robots_index;
   if (typeof data.robots_follow === "boolean") payload.robots_follow = data.robots_follow;
   if (data.keywords !== undefined) payload.keywords = data.keywords;
@@ -217,10 +217,15 @@ export async function upsertPageServer(
   const { data: saved, error } = await query;
   if (error) throw new Error(error.message);
   invalidateCmsCacheServer();
-  await auditCmsActivity(userId, isNew ? "cms_page.create" : "cms_page.update", (saved as CmsPageRow).id, {
-    slug: data.slug,
-    status: data.status,
-  });
+  await auditCmsActivity(
+    userId,
+    isNew ? "cms_page.create" : "cms_page.update",
+    (saved as CmsPageRow).id,
+    {
+      slug: data.slug,
+      status: data.status,
+    },
+  );
   return saved as CmsPageRow;
 }
 
@@ -442,10 +447,7 @@ export async function restoreVersionServer(
   userId: string,
   versionId: string,
 ) {
-  const { data: v, error } = await versionsTable(supabase)
-    .select("*")
-    .eq("id", versionId)
-    .single();
+  const { data: v, error } = await versionsTable(supabase).select("*").eq("id", versionId).single();
   if (error || !v) throw new Error(error?.message || "Version not found");
   const version = v as CmsVersionRow;
   const snap = (version.snapshot ?? {}) as { page?: CmsPageRow; blocks?: CmsBlockRow[] };
@@ -481,11 +483,7 @@ export async function restoreVersionServer(
   return { ok: true as const };
 }
 
-export async function exportPageBundleServer(
-  supabase: TableClient,
-  id: string,
-  schemaTag: string,
-) {
+export async function exportPageBundleServer(supabase: TableClient, id: string, schemaTag: string) {
   const { data: page, error } = await pagesTable(supabase).select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!page) throw new Error("page_not_found");
@@ -582,7 +580,9 @@ export async function importPageBundleServer(
     toInsert.push({
       page_id: pageRow.id,
       kind: b.kind,
-      config: sanitizeBlockConfigServer((b.config as JsonValue) ?? (def.defaultConfig as JsonValue)),
+      config: sanitizeBlockConfigServer(
+        (b.config as JsonValue) ?? (def.defaultConfig as JsonValue),
+      ),
       sort_order: i,
       hidden: b.hidden,
       visibility_rules: (b.visibility_rules as JsonValue) ?? VISIBILITY_DEFAULT,

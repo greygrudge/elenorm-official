@@ -109,7 +109,11 @@ export function initMetaDebug() {
 }
 
 /** Events Manager rejects or degrades these, so surface them loudly. */
-function auditPayload(metaEvent: string, payload: Record<string, unknown>, eventId: string): string[] {
+function auditPayload(
+  metaEvent: string,
+  payload: Record<string, unknown>,
+  eventId: string,
+): string[] {
   const warnings: string[] = [];
   if (!eventId) warnings.push("missing eventID — browser/CAPI dedup impossible");
   const commerce = metaEvent !== "PageView";
@@ -178,7 +182,14 @@ export function logMetaDispatch(input: {
       "color:inherit",
     );
     console.log("eventID:", entry.eventId, "| internal event:", entry.event);
-    console.log("currency:", entry.currency, "| value:", entry.value, "| content_type:", entry.content_type);
+    console.log(
+      "currency:",
+      entry.currency,
+      "| value:",
+      entry.value,
+      "| content_type:",
+      entry.content_type,
+    );
     console.log("content_ids:", entry.content_ids);
     console.log("contents:", entry.contents);
     console.log("full payload:", payload);

@@ -69,7 +69,6 @@ const FILTER_LABELS: Record<keyof Filters, string> = {
   max_price: "Max price",
 };
 
-
 export function MobileProducts({ config }: { config: AdminMobileSettings }) {
   const list = useServerFn(adminMobileListProducts);
   const facetsFn = useServerFn(adminMobileFacets);
@@ -279,7 +278,6 @@ export function MobileProducts({ config }: { config: AdminMobileSettings }) {
               : undefined
           }
         />
-
       ) : (
         <ul className="space-y-3">
           {rows.map((p) => {
@@ -330,8 +328,8 @@ export function MobileProducts({ config }: { config: AdminMobileSettings }) {
                           · −{p.discountPct}%{" · "}
                         </>
                       ) : null}
-                      {p.variant_count} variant{p.variant_count === 1 ? "" : "s"} · {p.totalStock} in
-                      stock
+                      {p.variant_count} variant{p.variant_count === 1 ? "" : "s"} · {p.totalStock}{" "}
+                      in stock
                     </p>
                   </div>
                 </div>
@@ -413,9 +411,7 @@ export function MobileProducts({ config }: { config: AdminMobileSettings }) {
                         <dd>{p.active ? "Storefront" : "Hidden"}</dd>
                       </div>
                       <div>
-                        <dt className="text-[10px] tracking-[0.08em] text-muted-foreground">
-                          SEO
-                        </dt>
+                        <dt className="text-[10px] tracking-[0.08em] text-muted-foreground">SEO</dt>
                         <dd>{p.seo_ready ? "Complete" : "Incomplete"}</dd>
                       </div>
                       <div>
@@ -465,11 +461,19 @@ export function MobileProducts({ config }: { config: AdminMobileSettings }) {
       )}
 
       {rows !== null && (
-        <MInfiniteSentinel disabled={!hasMore || loadingMore} onHit={() => void load(cursor, true)} />
+        <MInfiniteSentinel
+          disabled={!hasMore || loadingMore}
+          onHit={() => void load(cursor, true)}
+        />
       )}
       {loadingMore && <MCardSkeleton rows={2} />}
 
-      <MSheet open={sortOpen} onClose={() => setSortOpen(false)} title="Sort" animate={config.animations}>
+      <MSheet
+        open={sortOpen}
+        onClose={() => setSortOpen(false)}
+        title="Sort"
+        animate={config.animations}
+      >
         <div className="space-y-2">
           {[
             { v: "newest", l: "Newest first" },

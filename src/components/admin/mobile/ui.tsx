@@ -2,17 +2,9 @@
  * Mobile-admin UI primitives — grayscale, 0px radius, large touch targets.
  * Presentation-only; no data access, no business logic.
  */
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, X, Search, ChevronDown, RotateCw, SlidersHorizontal } from "lucide-react";
-
 
 /* ------------------------------------------------------------------ tokens */
 
@@ -33,7 +25,6 @@ export function haptic(pattern: number | number[] = 8) {
     /* unsupported */
   }
 }
-
 
 /* ------------------------------------------------------------------- badge */
 
@@ -172,9 +163,7 @@ export function MSearch({
       </div>
       {showSuggestions && (
         <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-[var(--radius-lg)] border border-border/70 bg-card shadow-[var(--shadow-soft-md)]">
-          <p className="px-3 pt-2 text-[10px] tracking-[0.08em] text-muted-foreground">
-            Recent
-          </p>
+          <p className="px-3 pt-2 text-[10px] tracking-[0.08em] text-muted-foreground">Recent</p>
           {suggestions!.map((s) => (
             <button
               key={s}
@@ -211,7 +200,6 @@ export function MSegmented({
       aria-label={ariaLabel}
       className="scroll-smooth-list flex snap-x gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -266,7 +254,11 @@ export function MSheet({
     };
   }, [open, onClose]);
 
-  return <MSheetBody title={title} onClose={onClose} footer={footer} animate={animate} open={open}>{children}</MSheetBody>;
+  return (
+    <MSheetBody title={title} onClose={onClose} footer={footer} animate={animate} open={open}>
+      {children}
+    </MSheetBody>
+  );
 }
 
 /** Sheet surface with a drag handle: swipe down past 90px dismisses it. */
@@ -314,10 +306,11 @@ function MSheetBody({
         aria-label={title}
         style={drag ? { transform: `translateY(${drag}px)` } : undefined}
         className={`relative flex max-h-[85dvh] w-full flex-col rounded-t-[calc(var(--radius-lg)*1.6)] border-t border-border/70 bg-card shadow-[var(--shadow-soft-lg)] ${
-          animate && !drag ? "motion-safe:animate-[modal-sheet-in_0.28s_cubic-bezier(0.32,0.72,0,1)]" : ""
+          animate && !drag
+            ? "motion-safe:animate-[modal-sheet-in_0.28s_cubic-bezier(0.32,0.72,0,1)]"
+            : ""
         }`}
       >
-
         <div
           onTouchStart={(e) => {
             startY.current = e.touches[0]!.clientY;
@@ -333,9 +326,7 @@ function MSheetBody({
           <span aria-hidden className="h-1 w-10 rounded-full bg-border" />
         </div>
         <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 pb-3">
-          <h2 className="min-w-0 truncate text-xs font-semibold tracking-[0.08em]">
-            {title}
-          </h2>
+          <h2 className="min-w-0 truncate text-xs font-semibold tracking-[0.08em]">{title}</h2>
           <button
             onClick={onClose}
             aria-label={`Close ${title}`}
@@ -357,9 +348,7 @@ function MSheetBody({
   );
 
   return typeof document === "undefined" ? body : createPortal(body, document.body);
-
 }
-
 
 /* --------------------------------------------------------------- controls */
 
@@ -442,7 +431,10 @@ export function MCardSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="space-y-3">
       {items.map((_, i) => (
-        <div key={i} className="rounded-[var(--radius-lg)] border border-border/70 bg-card p-4 shadow-[var(--shadow-soft-sm)]">
+        <div
+          key={i}
+          className="rounded-[var(--radius-lg)] border border-border/70 bg-card p-4 shadow-[var(--shadow-soft-sm)]"
+        >
           <div className="flex gap-3">
             <div className="h-16 w-16 shrink-0 animate-pulse rounded-[var(--radius-md)] bg-muted" />
             <div className="min-w-0 flex-1 space-y-2">

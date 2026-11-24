@@ -8,14 +8,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { PROVIDER_LIST, getProvider } from "./providers";
 
-const providerIds = [
-  "gemini",
-  "openai",
-  "groq",
-  "openrouter",
-  "huggingface",
-  "custom",
-] as const;
+const providerIds = ["gemini", "openai", "groq", "openrouter", "huggingface", "custom"] as const;
 
 const featureRouteSchema = z.record(
   z.string().min(1).max(80),

@@ -110,7 +110,6 @@ export function openCookiePreferences() {
   }
 }
 
-
 export function CookieConsent() {
   const flag = useFeatureFlag("cookie_consent_banner");
   const { data: settings } = useQuery(settingsQueryOptions);
@@ -280,8 +279,6 @@ export function CookieConsent() {
         </div>
       )}
 
-
-
       {prefsOpen && (
         <PreferencesModal
           config={config}
@@ -296,9 +293,6 @@ export function CookieConsent() {
     </>
   );
 }
-
-
-
 
 function PreferencesModal({
   config,
@@ -400,7 +394,6 @@ function PreferencesModal({
 
         <div className="flex-1 overflow-y-auto divide-y divide-border border-t border-border">
           {rows.map((row) => {
-
             const enabled = row.locked ? true : Boolean(choices[row.key as CookieCategoryKey]);
             return (
               <div
@@ -459,7 +452,6 @@ function PreferencesModal({
             Reject all
           </button>
         </div>
-
       </div>
     </div>
   );

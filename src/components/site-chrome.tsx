@@ -44,8 +44,6 @@ import { CustomerNotificationBell } from "@/components/customer-notification-bel
 
 import { toast } from "sonner";
 
-
-
 function useSettings() {
   return useQuery(settingsQueryOptions).data ?? DEFAULT_SETTINGS;
 }
@@ -180,8 +178,6 @@ export function Header() {
     };
   }, [open]);
 
-
-
   const s = useSettings();
   const wa = whatsappHref(s.socials.whatsapp);
 
@@ -250,7 +246,10 @@ export function Header() {
                   key={l.to}
                   to={l.to}
                   className="motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground/80 transition-colors duration-160 hover:text-foreground"
-                  activeProps={{ className: "motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground font-semibold" }}
+                  activeProps={{
+                    className:
+                      "motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground font-semibold",
+                  }}
                 >
                   {l.label}
                 </Link>
@@ -288,7 +287,9 @@ export function Header() {
               type="button"
               onClick={() => openCart()}
               className="motion-press relative inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-80 focus:outline-none"
-              aria-label={count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"}
+              aria-label={
+                count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"
+              }
             >
               <ShoppingBag size={20} aria-hidden="true" />
               {count > 0 && (
@@ -307,7 +308,6 @@ export function Header() {
           </div>
         </div>
       </header>
-
 
       {/* Slide-in drawer */}
       {open && (
@@ -361,10 +361,6 @@ export function Header() {
                 )}
               </DrawerGroup>
 
-
-
-
-
               <DrawerGroup label="Account" icon={<User size={11} />}>
                 {signedIn ? (
                   <>
@@ -407,11 +403,7 @@ export function Header() {
                   </>
                 ) : (
                   <>
-                    <DrawerLink
-                      to="/auth"
-                      onClose={() => closeMenu()}
-                      icon={<LogIn size={14} />}
-                    >
+                    <DrawerLink to="/auth" onClose={() => closeMenu()} icon={<LogIn size={14} />}>
                       Sign in
                     </DrawerLink>
                     <DrawerLink to="/track-order" onClose={() => closeMenu()}>
@@ -731,7 +723,6 @@ export function Footer() {
     );
   }
 
-
   return <FooterContent />;
 }
 
@@ -744,7 +735,6 @@ function FooterContent() {
     <footer className="mt-24 border-t border-border bg-background">
       <TrustBadges location="footer" className="border-t-0 border-b border-border" />
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2">
-
         <div>
           <p className="text-base font-semibold tracking-[0.25em]">
             {s.brand.logo_text || s.brand.name}
@@ -835,8 +825,6 @@ function FooterContent() {
             </li>
           </ul>
         </div>
-
-
       </div>
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">

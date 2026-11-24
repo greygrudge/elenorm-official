@@ -36,14 +36,18 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/account")({
-  head: () => ({ meta: [{ title: "Account & Profile — ELENORM Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Account & Profile — ELENORM Admin" }, { name: "robots", content: "noindex" }],
+  }),
   component: AccountPage,
   errorComponent: adminErrorComponent("account"),
   notFoundComponent: AdminNotFound,
 });
 
 function AccountPage() {
-  const [activeTab, setActiveTab] = useState<"profile" | "security" | "sessions" | "audit">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "security" | "sessions" | "audit">(
+    "profile",
+  );
 
   // User & Profile State
   const [loading, setLoading] = useState(true);
@@ -163,9 +167,7 @@ function AccountPage() {
 
       if (uploadErr) throw uploadErr;
 
-      const { data: publicUrlData } = supabase.storage
-        .from("avatars")
-        .getPublicUrl(filePath);
+      const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
 
       const newUrl = publicUrlData.publicUrl;
       setAvatarUrl(newUrl);
@@ -369,7 +371,9 @@ function AccountPage() {
       </div>
 
       {loading ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">Loading account details…</div>
+        <div className="py-16 text-center text-sm text-muted-foreground">
+          Loading account details…
+        </div>
       ) : (
         <div className="mt-6 max-w-4xl space-y-8">
           {/* TAB 1: Profile & Avatar */}
@@ -423,14 +427,19 @@ function AccountPage() {
               </div>
 
               {/* Profile Details Form */}
-              <form onSubmit={handleSaveProfile} className="border border-border bg-card p-6 space-y-5">
+              <form
+                onSubmit={handleSaveProfile}
+                className="border border-border bg-card p-6 space-y-5"
+              >
                 <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-foreground">
                   Profile Details
                 </h3>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">First Name</span>
+                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      First Name
+                    </span>
                     <input
                       type="text"
                       value={firstName}
@@ -440,7 +449,9 @@ function AccountPage() {
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">Last Name</span>
+                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      Last Name
+                    </span>
                     <input
                       type="text"
                       value={lastName}
@@ -453,7 +464,9 @@ function AccountPage() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">Display Name</span>
+                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      Display Name
+                    </span>
                     <input
                       type="text"
                       value={displayName}
@@ -463,7 +476,9 @@ function AccountPage() {
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">Phone Number</span>
+                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      Phone Number
+                    </span>
                     <input
                       type="tel"
                       value={phone}
@@ -509,7 +524,8 @@ function AccountPage() {
                       )}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Protect your admin account with Google Authenticator, 1Password, or standard TOTP apps.
+                      Protect your admin account with Google Authenticator, 1Password, or standard
+                      TOTP apps.
                     </p>
                   </div>
 
@@ -563,7 +579,8 @@ function AccountPage() {
                       Scan QR Code in Authenticator App
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      Open Google Authenticator, 1Password, or Apple Keychain and scan the code below:
+                      Open Google Authenticator, 1Password, or Apple Keychain and scan the code
+                      below:
                     </p>
 
                     <div className="flex flex-col items-center sm:flex-row gap-6 py-2">
@@ -580,7 +597,9 @@ function AccountPage() {
                           </div>
                         </div>
                         <div>
-                          <div className="font-semibold text-foreground">Enter 6-Digit Code to Confirm:</div>
+                          <div className="font-semibold text-foreground">
+                            Enter 6-Digit Code to Confirm:
+                          </div>
                           <input
                             type="text"
                             maxLength={6}
@@ -617,7 +636,10 @@ function AccountPage() {
               </div>
 
               {/* Password Change Form */}
-              <form onSubmit={handleUpdatePassword} className="border border-border bg-card p-6 space-y-4">
+              <form
+                onSubmit={handleUpdatePassword}
+                className="border border-border bg-card p-6 space-y-4"
+              >
                 <div className="flex items-center gap-2">
                   <Lock className="h-4 w-4 text-foreground" />
                   <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-foreground">
@@ -626,7 +648,9 @@ function AccountPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">New password</span>
+                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      New password
+                    </span>
                     <input
                       type="password"
                       value={pw}
@@ -638,7 +662,9 @@ function AccountPage() {
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">Confirm new password</span>
+                    <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      Confirm new password
+                    </span>
                     <input
                       type="password"
                       value={pw2}
@@ -672,7 +698,8 @@ function AccountPage() {
                     Active Sessions & Devices
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Sessions logged across administrative surfaces. Terminate unfamiliar or stale logins.
+                    Sessions logged across administrative surfaces. Terminate unfamiliar or stale
+                    logins.
                   </p>
                 </div>
                 <button
@@ -692,7 +719,10 @@ function AccountPage() {
                   </div>
                 ) : (
                   sessions.map((s, idx) => (
-                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 gap-3">
+                    <div
+                      key={idx}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-4 gap-3"
+                    >
                       <div className="flex items-start gap-3">
                         <Monitor className="h-5 w-5 mt-0.5 text-muted-foreground" />
                         <div>
@@ -707,7 +737,8 @@ function AccountPage() {
                             )}
                           </div>
                           <div className="mt-0.5 text-[11px] text-muted-foreground">
-                            IP: <span className="font-mono">{s.ip}</span> &bull; Location: {s.location} &bull; Device: {s.device}
+                            IP: <span className="font-mono">{s.ip}</span> &bull; Location:{" "}
+                            {s.location} &bull; Device: {s.device}
                           </div>
                         </div>
                       </div>
@@ -728,7 +759,8 @@ function AccountPage() {
                 Personal Security Audit Trail
               </h3>
               <p className="text-xs text-muted-foreground">
-                Last 15 administrative actions, access events, and authentication challenges performed by your account.
+                Last 15 administrative actions, access events, and authentication challenges
+                performed by your account.
               </p>
 
               <div className="overflow-x-auto border border-border bg-background">
@@ -760,7 +792,9 @@ function AccountPage() {
                             {log.action}
                           </td>
                           <td className="px-4 py-2.5 font-mono text-[11px] text-muted-foreground">
-                            {log.entity ? `${log.entity}${log.entity_id ? `:${log.entity_id.slice(0, 8)}` : ""}` : "—"}
+                            {log.entity
+                              ? `${log.entity}${log.entity_id ? `:${log.entity_id.slice(0, 8)}` : ""}`
+                              : "—"}
                           </td>
                           <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11px] text-muted-foreground">
                             {log.ip_address || "127.0.0.1"}

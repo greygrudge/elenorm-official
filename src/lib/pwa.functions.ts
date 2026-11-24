@@ -184,11 +184,13 @@ export const adminRollbackPwa = createServerFn({ method: "POST" })
     return adminRollbackPwaServer(context, data.id);
   });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const listPwaShortcuts = createServerFn({ method: "GET" }).handler(async (): Promise<any[]> => {
-  const { listPwaTableServer } = await import("./pwa.server");
-  return listPwaTableServer("pwa_shortcuts");
-});
+export const listPwaShortcuts = createServerFn({ method: "GET" }).handler(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async (): Promise<any[]> => {
+    const { listPwaTableServer } = await import("./pwa.server");
+    return listPwaTableServer("pwa_shortcuts");
+  },
+);
 
 export const adminUpsertShortcut = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -214,11 +216,13 @@ export const adminReorderShortcuts = createServerFn({ method: "POST" })
     return reorderPwaTableRowsServer(context, "pwa_shortcuts", data.order);
   });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const listPwaScreenshots = createServerFn({ method: "GET" }).handler(async (): Promise<any[]> => {
-  const { listPwaTableServer } = await import("./pwa.server");
-  return listPwaTableServer("pwa_screenshots");
-});
+export const listPwaScreenshots = createServerFn({ method: "GET" }).handler(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async (): Promise<any[]> => {
+    const { listPwaTableServer } = await import("./pwa.server");
+    return listPwaTableServer("pwa_screenshots");
+  },
+);
 
 export const adminUpsertScreenshot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -285,7 +289,10 @@ export const recordPwaPushEvent = createServerFn({ method: "POST" })
 export const adminGetPwaAnalytics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) =>
-    z.object({ days: z.number().int().min(1).max(90).default(14) }).default({ days: 14 }).parse(d ?? {}),
+    z
+      .object({ days: z.number().int().min(1).max(90).default(14) })
+      .default({ days: 14 })
+      .parse(d ?? {}),
   )
   .handler(async ({ data, context }) => {
     const { adminGetPwaAnalyticsServer } = await import("./pwa.server");

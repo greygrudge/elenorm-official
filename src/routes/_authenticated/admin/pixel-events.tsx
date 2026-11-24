@@ -205,7 +205,9 @@ function PixelEventsPage() {
 
   const testM = useMutation({
     mutationFn: () =>
-      fireTest({ data: { event: testEvent, ...(testCode.trim() ? { testCode: testCode.trim() } : {}) } }),
+      fireTest({
+        data: { event: testEvent, ...(testCode.trim() ? { testCode: testCode.trim() } : {}) },
+      }),
     onSuccess: () => {
       void listQ.refetch();
       void summaryQ.refetch();
@@ -290,7 +292,9 @@ function PixelEventsPage() {
           <AdminStatCard
             label="Events logged"
             value={s ? s.total.toLocaleString("en-US") : "—"}
-            hint={s?.lastEventAt ? `Last ${new Date(s.lastEventAt).toLocaleString()}` : "No events yet"}
+            hint={
+              s?.lastEventAt ? `Last ${new Date(s.lastEventAt).toLocaleString()}` : "No events yet"
+            }
             icon={<Activity className="h-4 w-4" />}
           />
           <AdminStatCard
@@ -330,7 +334,6 @@ function PixelEventsPage() {
             icon={<ShieldCheck className="h-4 w-4" />}
           />
         </div>
-
 
         <AdminSection
           title="Integration diagnostics"
@@ -501,7 +504,10 @@ function PixelEventsPage() {
           </div>
         </AdminSection>
 
-        <AdminSection title="Recent events" description="Newest first. Select a row for the full payload.">
+        <AdminSection
+          title="Recent events"
+          description="Newest first. Select a row for the full payload."
+        >
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <AdminSegmentedGroup ariaLabel="Event filter" role="radiogroup">

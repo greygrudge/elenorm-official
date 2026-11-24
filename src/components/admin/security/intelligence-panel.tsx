@@ -237,10 +237,7 @@ export function IntelligencePanel() {
           value={(d.suspicious_orders ?? []).length}
           hint="risk ≥ 60"
         />
-        <Kpi
-          label="High-risk customers (30d)"
-          value={(d.high_risk_customers ?? []).length}
-        />
+        <Kpi label="High-risk customers (30d)" value={(d.high_risk_customers ?? []).length} />
       </div>
 
       {/* Trends + distribution */}
@@ -251,7 +248,9 @@ export function IntelligencePanel() {
             points={failedTrend.map((b) => Number(b.attempts))}
           />
           <div className="mt-2 flex justify-between text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            <span>{failedTrend[0] ? new Date(failedTrend[0].bucket).toLocaleTimeString() : "—"}</span>
+            <span>
+              {failedTrend[0] ? new Date(failedTrend[0].bucket).toLocaleTimeString() : "—"}
+            </span>
             <span>
               peak{" "}
               {failedTrend.length ? Math.max(...failedTrend.map((b) => Number(b.attempts))) : 0}
@@ -485,10 +484,7 @@ export function IntelligencePanel() {
 
       {/* IP intelligence */}
       <div className="mt-6">
-        <Card
-          title="IP intelligence"
-          right={ipRes ? <RiskBadge level={ipRes.risk_level} /> : null}
-        >
+        <Card title="IP intelligence" right={ipRes ? <RiskBadge level={ipRes.risk_level} /> : null}>
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -588,19 +584,33 @@ export function IntelligencePanel() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 font-mono text-xs">
                 <div className="border border-border p-3">
-                  <div className="text-[10px] uppercase text-muted-foreground font-sans">Events Analyzed</div>
-                  <div className="text-lg font-bold text-foreground mt-1">{threatReport.total_events_analyzed}</div>
+                  <div className="text-[10px] uppercase text-muted-foreground font-sans">
+                    Events Analyzed
+                  </div>
+                  <div className="text-lg font-bold text-foreground mt-1">
+                    {threatReport.total_events_analyzed}
+                  </div>
                 </div>
                 <div className="border border-border p-3">
-                  <div className="text-[10px] uppercase text-muted-foreground font-sans">Distinct IPs</div>
-                  <div className="text-lg font-bold text-foreground mt-1">{threatReport.distinct_ips}</div>
+                  <div className="text-[10px] uppercase text-muted-foreground font-sans">
+                    Distinct IPs
+                  </div>
+                  <div className="text-lg font-bold text-foreground mt-1">
+                    {threatReport.distinct_ips}
+                  </div>
                 </div>
                 <div className="border border-border p-3">
-                  <div className="text-[10px] uppercase text-muted-foreground font-sans">High Risk Threats</div>
-                  <div className="text-lg font-bold text-destructive mt-1">{threatReport.high_risk_ips}</div>
+                  <div className="text-[10px] uppercase text-muted-foreground font-sans">
+                    High Risk Threats
+                  </div>
+                  <div className="text-lg font-bold text-destructive mt-1">
+                    {threatReport.high_risk_ips}
+                  </div>
                 </div>
                 <div className="border border-border p-3">
-                  <div className="text-[10px] uppercase text-muted-foreground font-sans">Active Engine</div>
+                  <div className="text-[10px] uppercase text-muted-foreground font-sans">
+                    Active Engine
+                  </div>
                   <div className="text-xs font-bold uppercase mt-2 px-1.5 py-0.5 inline-block bg-muted text-foreground">
                     {threatReport.engine ?? "rust-wasm"}
                   </div>
@@ -626,7 +636,9 @@ export function IntelligencePanel() {
                           <td className="px-3 py-2 font-bold">{t.ip_address}</td>
                           <td className="px-3 py-2 text-muted-foreground">{t.total_events}</td>
                           <td className="px-3 py-2 text-muted-foreground">{t.failed_attempts}</td>
-                          <td className="px-3 py-2 font-bold text-destructive">{t.risk_score}/100</td>
+                          <td className="px-3 py-2 font-bold text-destructive">
+                            {t.risk_score}/100
+                          </td>
                           <td className="px-3 py-2">
                             <span className="bg-destructive/10 text-destructive border border-destructive/20 px-1 py-0.5 text-[9px] uppercase font-bold">
                               {t.threat_type}
@@ -637,7 +649,9 @@ export function IntelligencePanel() {
                               type="button"
                               onClick={() => {
                                 setBlockIpInput(t.ip_address);
-                                setBlockReasonInput(`Automated threat detection: ${t.threat_type} (risk ${t.risk_score})`);
+                                setBlockReasonInput(
+                                  `Automated threat detection: ${t.threat_type} (risk ${t.risk_score})`,
+                                );
                               }}
                               className="text-[10px] uppercase tracking-wider text-destructive hover:underline"
                             >
@@ -653,7 +667,8 @@ export function IntelligencePanel() {
             </div>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Scan hundreds of recent audit and security events at sub-millisecond Rust WebAssembly speed to detect brute-force patterns and anomaly scores.
+              Scan hundreds of recent audit and security events at sub-millisecond Rust WebAssembly
+              speed to detect brute-force patterns and anomaly scores.
             </p>
           )}
         </Card>
@@ -661,7 +676,9 @@ export function IntelligencePanel() {
 
       {/* Firewall & Blocked IPs */}
       <div className="mt-6">
-        <Card title={`Active IP Blocklist (${(blockedQ.data ?? []).filter((b: any) => b.is_active).length})`}>
+        <Card
+          title={`Active IP Blocklist (${(blockedQ.data ?? []).filter((b: any) => b.is_active).length})`}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -712,7 +729,10 @@ export function IntelligencePanel() {
               <tbody className="divide-y divide-border font-mono text-[11px]">
                 {(blockedQ.data ?? []).length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground font-sans text-xs">
+                    <td
+                      colSpan={6}
+                      className="px-3 py-6 text-center text-muted-foreground font-sans text-xs"
+                    >
                       No blocked IP addresses currently recorded.
                     </td>
                   </tr>
@@ -888,18 +908,13 @@ export function IntelligencePanel() {
           {orderRes && orderRes.order_id && (
             <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
-                <RiskGauge
-                  score={Number(orderRes.risk?.score ?? 0)}
-                  level={orderRes.risk?.level}
-                />
+                <RiskGauge score={Number(orderRes.risk?.score ?? 0)} level={orderRes.risk?.level} />
                 <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
                   <Kpi label="Order" value={orderRes.order_number ?? "—"} />
                   <Kpi
                     label="Account age"
                     value={
-                      orderRes.account_age_days != null
-                        ? `${orderRes.account_age_days}d`
-                        : "guest"
+                      orderRes.account_age_days != null ? `${orderRes.account_age_days}d` : "guest"
                     }
                   />
                   <Kpi label="Same-IP orders" value={orderRes.same_ip_orders ?? 0} />

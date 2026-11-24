@@ -181,11 +181,7 @@ export const adminPreviewBroadcastAudience = createServerFn({ method: "POST" })
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { resolveSegment } = await import("./broadcasts.server");
-    const users = await resolveSegment(
-      supabaseAdmin,
-      data.segment,
-      data.segment_user_ids ?? null,
-    );
+    const users = await resolveSegment(supabaseAdmin, data.segment, data.segment_user_ids ?? null);
     const admin: any = supabaseAdmin;
     // Reachability: how many of those users can actually receive push / email.
     let push_reachable = 0;

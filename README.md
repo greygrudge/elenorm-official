@@ -7,353 +7,291 @@
 
 🏗️ ELENORM MASTER PRODUCTION BUILD PROMPT
 
-
-
 You are a senior full-stack engineer. Build a real, production-ready ecommerce website called ELENORM.
-
-
 
 This is NOT a demo, NOT a prototype — it must be a real, usable online store ready for actual customers in Bangladesh on day one.
 
-
-
 ⸻
-
-
 
 🔹 PROJECT IDENTITY (DO NOT CHANGE)
 
-	•	Brand: ELENORM (UPPERCASE)
+    •	Brand: ELENORM (UPPERCASE)
 
-	•	Business: Premium minimalist men’s apparel
+    •	Business: Premium minimalist men’s apparel
 
-	•	Launch category: Men’s T-Shirts only
+    •	Launch category: Men’s T-Shirts only
 
-	•	Market: Bangladesh only
+    •	Market: Bangladesh only
 
-	•	Payment: Cash on Delivery (COD) by default
+    •	Payment: Cash on Delivery (COD) by default
 
-	•	Language: Simple, clear English
+    •	Language: Simple, clear English
 
-	•	Delivery fees: ৳70 inside Dhaka, ৳130 outside Dhaka
-
-
+    •	Delivery fees: ৳70 inside Dhaka, ৳130 outside Dhaka
 
 ⸻
-
-
 
 🔹 DESIGN & UI RULES (STRICT — DO NOT VIOLATE)
 
-	•	Palette: Black #000, White #FFF, Grayscale #F5F5F5 → #212121
+    •	Palette: Black #000, White #FFF, Grayscale #F5F5F5 → #212121
 
-	•	Font: Poppins (weights 300,400,500,600,700)
+    •	Font: Poppins (weights 300,400,500,600,700)
 
-	•	Style: Luxury minimalist, extremely clean, high contrast
+    •	Style: Luxury minimalist, extremely clean, high contrast
 
-	•	Buttons: Black or outline-black, uppercase, letter-spacing 0.08–0.12em
+    •	Buttons: Black or outline-black, uppercase, letter-spacing 0.08–0.12em
 
-	•	Forbidden: No demo text, no lorem ipsum, no “coming soon”, no base64 images
+    •	Forbidden: No demo text, no lorem ipsum, no “coming soon”, no base64 images
 
-	•	Mobile-first, fully responsive, fast loading
+    •	Mobile-first, fully responsive, fast loading
 
-	•	Allowed micro-animations: subtle opacity/scale/fade transitions only, 150–200ms, no flashy motion
-
-
+    •	Allowed micro-animations: subtle opacity/scale/fade transitions only, 150–200ms, no flashy motion
 
 ⸻
-
-
 
 🔹 TECH STACK
 
-	•	Frontend: Next.js (App Router) + TypeScript
+    •	Frontend: Next.js (App Router) + TypeScript
 
-	•	Styling: Tailwind CSS (grayscale enforced)
+    •	Styling: Tailwind CSS (grayscale enforced)
 
-	•	Backend: Next.js API routes (Node.js)
+    •	Backend: Next.js API routes (Node.js)
 
-	•	Database: MongoDB Atlas
+    •	Database: MongoDB Atlas
 
-	•	Auth: JWT for admin, bcrypt password hashing, rate limiting
+    •	Auth: JWT for admin, bcrypt password hashing, rate limiting
 
-	•	Storage: Cloudinary (or similar) for images
+    •	Storage: Cloudinary (or similar) for images
 
-	•	Caching: Redis / in-memory
+    •	Caching: Redis / in-memory
 
-	•	Deployment: Vercel
+    •	Deployment: Vercel
 
-	•	Monitoring: Sentry
+    •	Monitoring: Sentry
 
-	•	Testing: Jest + Cypress
-
-
+    •	Testing: Jest + Cypress
 
 ⸻
-
-
 
 🔹 CORE FUNCTIONALITY (MUST NOT BREAK)
 
-	•	Home page: Hero carousel + featured products
+    •	Home page: Hero carousel + featured products
 
-	•	Shop page: Product grid
+    •	Shop page: Product grid
 
-	•	Product detail: Sizes, stock, add to cart
+    •	Product detail: Sizes, stock, add to cart
 
-	•	Cart + Checkout: Name, phone, address, area (Dhaka/outside)
+    •	Cart + Checkout: Name, phone, address, area (Dhaka/outside)
 
-	•	Order confirmation page
+    •	Order confirmation page
 
-	•	Admin login (username: mahathir)
+    •	Admin login (username: mahathir)
 
-	•	Admin dashboard, products list, orders list
+    •	Admin dashboard, products list, orders list
 
-	•	Existing CSS variables, toast notifications, mobile nav overlay
-
-
+    •	Existing CSS variables, toast notifications, mobile nav overlay
 
 Mandatory Fixes Before Adding Anything
 
-	1.	Replace plain-text password check with proper hash (bcrypt or SHA-256)
+    1.	Replace plain-text password check with proper hash (bcrypt or SHA-256)
 
-	2.	Never store product images as base64 — only public URLs
+    2.	Never store product images as base64 — only public URLs
 
-	3.	Add XSS protection with escapeHtml() on all user-controlled text
+    3.	Add XSS protection with escapeHtml() on all user-controlled text
 
-	4.	Move global CSS into src/styles/global.css and import properly
+    4.	Move global CSS into src/styles/global.css and import properly
 
-	5.	Cart must persist via localStorage
+    5.	Cart must persist via localStorage
 
-	6.	Low-stock validation: prevent adding more than available stock
-
-
+    6.	Low-stock validation: prevent adding more than available stock
 
 ⸻
-
-
 
 🔹 NEW FEATURES / ENHANCEMENTS
 
-
-
 Product & UX
 
-	•	Wishlist / Favorites (persistent localStorage)
+    •	Wishlist / Favorites (persistent localStorage)
 
-	•	Quick View modal (flat grayscale, no shadows)
+    •	Quick View modal (flat grayscale, no shadows)
 
-	•	Reviews & Ratings (grayscale stars)
+    •	Reviews & Ratings (grayscale stars)
 
-	•	Related Products section
+    •	Related Products section
 
-	•	Recently Viewed (last 8, localStorage)
+    •	Recently Viewed (last 8, localStorage)
 
-	•	Search (real-time, limited top 5 results)
+    •	Search (real-time, limited top 5 results)
 
-	•	Filters & Sorting (price, stock, size, featured)
+    •	Filters & Sorting (price, stock, size, featured)
 
-	•	Image Lightbox (click-to-zoom, minimal)
+    •	Image Lightbox (click-to-zoom, minimal)
 
-	•	Size Guide modal
+    •	Size Guide modal
 
-	•	Subtle micro-animations on buttons, modals, cards, skeleton loaders
-
-
+    •	Subtle micro-animations on buttons, modals, cards, skeleton loaders
 
 Checkout & Payments
 
-	•	COD default
+    •	COD default
 
-	•	Optional toggleable payments: bKash, Nagad (admin-controlled)
+    •	Optional toggleable payments: bKash, Nagad (admin-controlled)
 
-	•	Payment system modular — only enabled methods appear in checkout
+    •	Payment system modular — only enabled methods appear in checkout
 
-	•	Server-side verification for digital payments
-
-
+    •	Server-side verification for digital payments
 
 Admin Panel
 
-	•	Products CRUD + image management (drag-to-reorder, max 5 images)
+    •	Products CRUD + image management (drag-to-reorder, max 5 images)
 
-	•	Stock management + low-stock warnings
+    •	Stock management + low-stock warnings
 
-	•	Orders CRUD + status updates
+    •	Orders CRUD + status updates
 
-	•	Dashboard charts (Chart.js, grayscale)
+    •	Dashboard charts (Chart.js, grayscale)
 
-	•	CSV export
+    •	CSV export
 
-	•	Payment method toggle (COD always enabled, others optional)
+    •	Payment method toggle (COD always enabled, others optional)
 
-	•	New Site Settings module (/admin/settings):
+    •	New Site Settings module (/admin/settings):
 
-	•	Edit all visible text (hero, about, contact, footer)
+    •	Edit all visible text (hero, about, contact, footer)
 
-	•	Manage hero banners (1–5), site logo, favicon
+    •	Manage hero banners (1–5), site logo, favicon
 
-	•	Update social media links
+    •	Update social media links
 
-	•	Real-time frontend preview (optional)
+    •	Real-time frontend preview (optional)
 
-	•	Drag-and-drop / click-to-upload images (jpeg/png/webp, max 5MB)
+    •	Drag-and-drop / click-to-upload images (jpeg/png/webp, max 5MB)
 
-	•	Save → toast feedback
+    •	Save → toast feedback
 
-	•	Initially localStorage (elenorm_site_settings) → later via API
+    •	Initially localStorage (elenorm_site_settings) → later via API
 
-	•	Replace all hardcoded strings in frontend with dynamic values from settings
-
-
+    •	Replace all hardcoded strings in frontend with dynamic values from settings
 
 Site Settings Editable Fields
 
-	•	siteTitle → <title> tag & footer
+    •	siteTitle → <title> tag & footer
 
-	•	heroTitle / heroDescription → homepage hero
+    •	heroTitle / heroDescription → homepage hero
 
-	•	aboutPageContent → /about
+    •	aboutPageContent → /about
 
-	•	contactPhone / contactEmail / contactAddress
+    •	contactPhone / contactEmail / contactAddress
 
-	•	socialFacebook / socialInstagram / socialTwitter / socialWhatsApp
+    •	socialFacebook / socialInstagram / socialTwitter / socialWhatsApp
 
-	•	privacyPolicyContent → /privacy
+    •	privacyPolicyContent → /privacy
 
-	•	termsAndConditionsContent → /terms
+    •	termsAndConditionsContent → /terms
 
-	•	heroBanners → array of {url, alt, active, order}
+    •	heroBanners → array of {url, alt, active, order}
 
-	•	siteLogoUrl / faviconUrl
-
-
+    •	siteLogoUrl / faviconUrl
 
 Future-Expandable Admin Features (stubs only)
 
-	•	Users (customer accounts & multi-admin)
+    •	Users (customer accounts & multi-admin)
 
-	•	Analytics
+    •	Analytics
 
-	•	SEO Settings
+    •	SEO Settings
 
-	•	Custom Pages (blog, FAQ)
+    •	Custom Pages (blog, FAQ)
 
-	•	Email Templates
+    •	Email Templates
 
-	•	Notifications & Backup/Restore
-
-
+    •	Notifications & Backup/Restore
 
 ⸻
-
-
 
 🔹 PERFORMANCE & SECURITY
 
-	•	Next.js Image optimization + lazy loading
+    •	Next.js Image optimization + lazy loading
 
-	•	Preload fonts & critical CSS
+    •	Preload fonts & critical CSS
 
-	•	Bundle <500KB
+    •	Bundle <500KB
 
-	•	Edge caching & API caching
+    •	Edge caching & API caching
 
-	•	Helmet headers, CSRF protection, input sanitization
+    •	Helmet headers, CSRF protection, input sanitization
 
-	•	Mongo injection prevention
+    •	Mongo injection prevention
 
-	•	Rate limiting on admin routes & payments
-
-
+    •	Rate limiting on admin routes & payments
 
 ⸻
-
-
 
 🔹 SEO & BUSINESS READINESS
 
-	•	Meta titles/descriptions
+    •	Meta titles/descriptions
 
-	•	Sitemap.xml & robots.txt
+    •	Sitemap.xml & robots.txt
 
-	•	OpenGraph meta
+    •	OpenGraph meta
 
-	•	GA4 tracking with consent
+    •	GA4 tracking with consent
 
-	•	Newsletter signup (footer)
+    •	Newsletter signup (footer)
 
-	•	Trust-focused layout, clear delivery expectations
-
-
+    •	Trust-focused layout, clear delivery expectations
 
 ⸻
-
-
 
 🔹 QUALITY RULES
 
-	•	No demo branding, placeholder text/images
+    •	No demo branding, placeholder text/images
 
-	•	No “coming soon”
+    •	No “coming soon”
 
-	•	Fully responsive & WCAG AA compliant
+    •	Fully responsive & WCAG AA compliant
 
-	•	Production-ready on day one
+    •	Production-ready on day one
 
-	•	Maintainable, scalable, and easy to extend
-
-
+    •	Maintainable, scalable, and easy to extend
 
 ⸻
-
-
 
 🔹 EXPECTED DELIVERABLES
 
-	•	Frontend: Next.js App Router pages for home, shop, product, cart, checkout, order confirmation, order tracking, about, contact, privacy, terms, admin panel + settings
+    •	Frontend: Next.js App Router pages for home, shop, product, cart, checkout, order confirmation, order tracking, about, contact, privacy, terms, admin panel + settings
 
-	•	Backend: API routes for products, orders, checkout, reviews, payments, admin login, site settings
+    •	Backend: API routes for products, orders, checkout, reviews, payments, admin login, site settings
 
-	•	Database: MongoDB schemas for products, orders, admins, reviews, site settings, payment methods
+    •	Database: MongoDB schemas for products, orders, admins, reviews, site settings, payment methods
 
-	•	State management: React context + localStorage for cart, wishlist, recently viewed, site settings
+    •	State management: React context + localStorage for cart, wishlist, recently viewed, site settings
 
-	•	Full admin panel: Products CRUD, Orders CRUD, Settings, Payment toggles, Dashboard charts
+    •	Full admin panel: Products CRUD, Orders CRUD, Settings, Payment toggles, Dashboard charts
 
-	•	UX enhancements: Wishlist, Quick View, Reviews, Related Products, Size Guide modal, Lightbox, Subtle micro-animations
+    •	UX enhancements: Wishlist, Quick View, Reviews, Related Products, Size Guide modal, Lightbox, Subtle micro-animations
 
-	•	Payment module: COD always, toggleable bKash/Nagad (ready for expansion)
-
-
+    •	Payment module: COD always, toggleable bKash/Nagad (ready for expansion)
 
 ⸻
-
-
 
 Important Instructions for AI/Developer
 
-	•	Do not break existing functionality
+    •	Do not break existing functionality
 
-	•	Refactor only to make code cleaner or safer
+    •	Refactor only to make code cleaner or safer
 
-	•	Use existing CSS classes and toast system
+    •	Use existing CSS classes and toast system
 
-	•	Comment new sections clearly: // SITE SETTINGS FEATURE
+    •	Comment new sections clearly: // SITE SETTINGS FEATURE
 
-	•	Provide updated files with clear file paths
+    •	Provide updated files with clear file paths
 
-	•	Ready to copy-paste into Replit or local editor
-
-
+    •	Ready to copy-paste into Replit or local editor
 
 ⸻
 
-
-
 This single prompt now contains:
-
-
 
 ✅ Original minimal grayscale rules
 

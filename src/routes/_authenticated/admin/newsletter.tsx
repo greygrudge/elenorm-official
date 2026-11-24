@@ -95,7 +95,9 @@ function NewsletterAdminPage() {
 
       <div className="mt-8">
         {error ? (
-          <p className="border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>
+          <p className="border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+            {error}
+          </p>
         ) : !rows ? (
           <AdminTableSkeleton rows={6} columns={4} />
         ) : rows.length === 0 ? (

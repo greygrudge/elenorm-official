@@ -55,7 +55,6 @@ export type DocumentViewProps = {
   firstPageOnly?: boolean;
 };
 
-
 /** Resolve the effective section map for a kind. */
 export function resolveSections(
   settings: DocumentSettings,
@@ -80,7 +79,6 @@ export function DocumentView({
   paperOverride,
   sectionOverrides,
   firstPageOnly,
-
 }: DocumentViewProps) {
   const cfg = kindConfig(settings, model.kind);
   const paper = getPaper(paperOverride || cfg.paper);
@@ -107,7 +105,6 @@ export function DocumentView({
   const compactBody = (
     /* ------------------------------------------------ compact (roll/label) */
     <div style={{ display: "flex", flexDirection: "column", gap: "3mm" }}>
-
       <div style={{ textAlign: "center" }}>
         {s.logo && settings.company.logo_url ? (
           <img
@@ -180,7 +177,12 @@ export function DocumentView({
       ) : null}
 
       {model.kind !== "packing_slip" && model.kind !== "shipping_label" ? (
-        <TotalsTable totals={model.totals} theme={theme} money={money} showTax={Boolean(s.totals_tax)} />
+        <TotalsTable
+          totals={model.totals}
+          theme={theme}
+          money={money}
+          showTax={Boolean(s.totals_tax)}
+        />
       ) : null}
 
       {model.kind !== "packing_slip" && model.kind !== "shipping_label" ? (
@@ -234,7 +236,6 @@ export function DocumentView({
           ) : null}
         </div>
       ) : null}
-
 
       <div style={{ display: "flex", justifyContent: "center" }}>
         <CodesBlock
@@ -388,7 +389,14 @@ export function DocumentView({
           gap: "2mm",
         }}
       >
-        <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <span
+          style={{
+            minWidth: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
           From · {model.seller.name}
           {model.seller.phone ? ` · ${model.seller.phone}` : ""}
         </span>
@@ -398,7 +406,6 @@ export function DocumentView({
       </div>
     </div>
   );
-
 
   /* ----------------------------------------------------- classic/minimal */
   const classicPage = (pg: (typeof pages)[number]) => (
@@ -440,151 +447,149 @@ export function DocumentView({
           money: model.kind !== "packing_slip",
           pick: model.kind === "packing_slip",
         }}
-
       />
 
       {/* Totals, payment, codes and footer belong on the final page only. */}
       {pg.last ? (
         <>
-      {model.kind === "packing_slip" ? (
-
-        <div
-          className="doc-avoid-break"
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: "6mm",
-            borderTop: `0.5pt solid ${theme.muted}`,
-            paddingTop: "3mm",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: "2.5mm" }}>
-            <div>
-              <DocLabel muted={theme.muted}>Fulfilment</DocLabel>
-              <div>
-                {model.fulfilment.courier || "—"} · {model.fulfilment.delivery_area}
-              </div>
-              <div style={{ color: theme.muted }}>
-                Units · {model.fulfilment.total_units}
-                {model.fulfilment.tracking_code ? ` · ${model.fulfilment.tracking_code}` : ""}
-              </div>
-              {model.fulfilment.gift ? (
-                <div style={{ marginTop: "1mm", fontWeight: 700, letterSpacing: "0.18em" }}>
-                  GIFT ORDER
+          {model.kind === "packing_slip" ? (
+            <div
+              className="doc-avoid-break"
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: "6mm",
+                borderTop: `0.5pt solid ${theme.muted}`,
+                paddingTop: "3mm",
+              }}
+            >
+              <div style={{ display: "flex", flexDirection: "column", gap: "2.5mm" }}>
+                <div>
+                  <DocLabel muted={theme.muted}>Fulfilment</DocLabel>
+                  <div>
+                    {model.fulfilment.courier || "—"} · {model.fulfilment.delivery_area}
+                  </div>
+                  <div style={{ color: theme.muted }}>
+                    Units · {model.fulfilment.total_units}
+                    {model.fulfilment.tracking_code ? ` · ${model.fulfilment.tracking_code}` : ""}
+                  </div>
+                  {model.fulfilment.gift ? (
+                    <div style={{ marginTop: "1mm", fontWeight: 700, letterSpacing: "0.18em" }}>
+                      GIFT ORDER
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
-            {s.customer_notes && model.notes.customer ? (
-              <div>
-                <DocLabel muted={theme.muted}>Customer notes</DocLabel>
-                <div style={{ whiteSpace: "pre-line" }}>{model.notes.customer}</div>
+                {s.customer_notes && model.notes.customer ? (
+                  <div>
+                    <DocLabel muted={theme.muted}>Customer notes</DocLabel>
+                    <div style={{ whiteSpace: "pre-line" }}>{model.notes.customer}</div>
+                  </div>
+                ) : null}
+                {s.internal_notes && model.notes.internal ? (
+                  <div>
+                    <DocLabel muted={theme.muted}>Internal notes</DocLabel>
+                    <div style={{ whiteSpace: "pre-line" }}>{model.notes.internal}</div>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-            {s.internal_notes && model.notes.internal ? (
-              <div>
-                <DocLabel muted={theme.muted}>Internal notes</DocLabel>
-                <div style={{ whiteSpace: "pre-line" }}>{model.notes.internal}</div>
-              </div>
-            ) : null}
-          </div>
 
-          <CodesBlock
+              <CodesBlock
+                model={model}
+                settings={settings}
+                theme={theme}
+                showQr={Boolean(s.qr)}
+                showBarcode={Boolean(s.barcode)}
+              />
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 72mm",
+                gap: "8mm",
+                alignItems: "start",
+              }}
+            >
+              <div style={{ display: "flex", flexDirection: "column", gap: "3mm" }}>
+                {s.amount_in_words ? (
+                  <div>
+                    <DocLabel muted={theme.muted}>Amount in words</DocLabel>
+                    <div style={{ fontStyle: "italic" }}>{model.amount_in_words}</div>
+                  </div>
+                ) : null}
+                <div>
+                  <DocLabel muted={theme.muted}>Payment</DocLabel>
+                  <div>
+                    {model.payment.method || "—"}
+                    {model.payment.status ? ` · ${model.payment.status}` : ""}
+                  </div>
+                  {model.payment.transaction ? (
+                    <div style={{ color: theme.muted, fontVariantNumeric: "tabular-nums" }}>
+                      Txn · {model.payment.transaction}
+                    </div>
+                  ) : null}
+                </div>
+                {s.customer_notes && model.notes.customer ? (
+                  <div>
+                    <DocLabel muted={theme.muted}>Customer notes</DocLabel>
+                    <div style={{ whiteSpace: "pre-line" }}>{model.notes.customer}</div>
+                  </div>
+                ) : null}
+                {s.internal_notes && model.notes.internal ? (
+                  <div>
+                    <DocLabel muted={theme.muted}>Internal notes</DocLabel>
+                    <div style={{ whiteSpace: "pre-line" }}>{model.notes.internal}</div>
+                  </div>
+                ) : null}
+              </div>
+              <TotalsTable
+                totals={model.totals}
+                theme={theme}
+                money={money}
+                showTax={Boolean(s.totals_tax)}
+              />
+            </div>
+          )}
+
+          {model.kind !== "packing_slip" ? (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-end",
+                justifyContent: "space-between",
+                gap: "6mm",
+                borderTop: minimal ? undefined : `0.5pt solid ${theme.muted}`,
+                paddingTop: "3mm",
+              }}
+            >
+              <CodesBlock
+                model={model}
+                settings={settings}
+                theme={theme}
+                showQr={Boolean(s.qr)}
+                showBarcode={Boolean(s.barcode)}
+              />
+              {s.signature ? <SignatureBlock name={model.seller.name} theme={theme} /> : null}
+            </div>
+          ) : null}
+
+          {settings.text.terms ? (
+            <div className="doc-avoid-break" style={{ color: theme.muted, fontSize: "0.82em" }}>
+              <DocLabel muted={theme.muted}>Terms &amp; conditions</DocLabel>
+              <div style={{ whiteSpace: "pre-line" }}>{settings.text.terms}</div>
+            </div>
+          ) : null}
+
+          <DocumentFooter
             model={model}
             settings={settings}
-            theme={theme}
-            showQr={Boolean(s.qr)}
-            showBarcode={Boolean(s.barcode)}
+            sections={{
+              policy: Boolean(s.footer_policy),
+              support: Boolean(s.footer_support),
+              thanks: Boolean(s.footer_thanks),
+              legal: Boolean(s.legal_text),
+            }}
           />
-        </div>
-      ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 72mm",
-            gap: "8mm",
-            alignItems: "start",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: "3mm" }}>
-            {s.amount_in_words ? (
-              <div>
-                <DocLabel muted={theme.muted}>Amount in words</DocLabel>
-                <div style={{ fontStyle: "italic" }}>{model.amount_in_words}</div>
-              </div>
-            ) : null}
-            <div>
-              <DocLabel muted={theme.muted}>Payment</DocLabel>
-              <div>
-                {model.payment.method || "—"}
-                {model.payment.status ? ` · ${model.payment.status}` : ""}
-              </div>
-              {model.payment.transaction ? (
-                <div style={{ color: theme.muted, fontVariantNumeric: "tabular-nums" }}>
-                  Txn · {model.payment.transaction}
-                </div>
-              ) : null}
-            </div>
-            {s.customer_notes && model.notes.customer ? (
-              <div>
-                <DocLabel muted={theme.muted}>Customer notes</DocLabel>
-                <div style={{ whiteSpace: "pre-line" }}>{model.notes.customer}</div>
-              </div>
-            ) : null}
-            {s.internal_notes && model.notes.internal ? (
-              <div>
-                <DocLabel muted={theme.muted}>Internal notes</DocLabel>
-                <div style={{ whiteSpace: "pre-line" }}>{model.notes.internal}</div>
-              </div>
-            ) : null}
-          </div>
-          <TotalsTable
-            totals={model.totals}
-            theme={theme}
-            money={money}
-            showTax={Boolean(s.totals_tax)}
-          />
-        </div>
-      )}
-
-      {model.kind !== "packing_slip" ? (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-end",
-            justifyContent: "space-between",
-            gap: "6mm",
-            borderTop: minimal ? undefined : `0.5pt solid ${theme.muted}`,
-            paddingTop: "3mm",
-          }}
-        >
-          <CodesBlock
-            model={model}
-            settings={settings}
-            theme={theme}
-            showQr={Boolean(s.qr)}
-            showBarcode={Boolean(s.barcode)}
-          />
-          {s.signature ? <SignatureBlock name={model.seller.name} theme={theme} /> : null}
-        </div>
-      ) : null}
-
-      {settings.text.terms ? (
-        <div className="doc-avoid-break" style={{ color: theme.muted, fontSize: "0.82em" }}>
-          <DocLabel muted={theme.muted}>Terms &amp; conditions</DocLabel>
-          <div style={{ whiteSpace: "pre-line" }}>{settings.text.terms}</div>
-        </div>
-      ) : null}
-
-      <DocumentFooter
-        model={model}
-        settings={settings}
-        sections={{
-          policy: Boolean(s.footer_policy),
-          support: Boolean(s.footer_support),
-          thanks: Boolean(s.footer_thanks),
-          legal: Boolean(s.legal_text),
-        }}
-      />
         </>
       ) : null}
 
@@ -610,7 +615,6 @@ export function DocumentView({
     );
   }
 
-
   return (
     <>
       {pages.map((pg) => (
@@ -621,4 +625,3 @@ export function DocumentView({
     </>
   );
 }
-

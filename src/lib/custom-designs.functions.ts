@@ -93,4 +93,3 @@ export const uploadCustomDesign = createServerFn({ method: "POST" })
     });
     return { path: key };
   });
-

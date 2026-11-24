@@ -41,9 +41,7 @@ import {
   X,
 } from "lucide-react";
 
-
 const PAGE_SIZE = 20;
-
 
 export const Route = createFileRoute("/_authenticated/admin/products/")({
   head: () => ({
@@ -380,7 +378,6 @@ function ProductsPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [paged, focusedIndex, navigate]);
 
-
   return (
     <AdminShell>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -416,7 +413,8 @@ function ProductsPage() {
             title="Create new product [N]"
             className="inline-flex min-h-[38px] sm:min-h-[40px] items-center justify-center bg-black text-white hover:bg-neutral-800 px-3 py-2 sm:px-4 sm:py-2 text-[11px] sm:text-xs uppercase tracking-[0.12em] font-medium transition-colors shrink-0"
           >
-            <Plus size={14} className="mr-1.5" /> New Product <span className="ml-1 text-[10px] opacity-70 hidden sm:inline">[N]</span>
+            <Plus size={14} className="mr-1.5" /> New Product{" "}
+            <span className="ml-1 text-[10px] opacity-70 hidden sm:inline">[N]</span>
           </Link>
         </div>
       </div>
@@ -531,7 +529,6 @@ function ProductsPage() {
       )}
 
       <div className="mt-6 border border-border animate-fade-in">
-
         {items === null ? (
           <div className="divide-y divide-border" aria-busy="true" aria-live="polite">
             <span className="sr-only">Loading products…</span>
@@ -547,7 +544,6 @@ function ProductsPage() {
               </div>
             ))}
           </div>
-
         ) : filtered.length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground">No products match.</p>
         ) : (
@@ -564,11 +560,21 @@ function ProductsPage() {
                       className="h-3.5 w-3.5 accent-black"
                     />
                   </th>
-                  <SortableTh label="Product" active={sortKey === "name"} onClick={() => setSortKey("name")} />
+                  <SortableTh
+                    label="Product"
+                    active={sortKey === "name"}
+                    onClick={() => setSortKey("name")}
+                  />
                   <SortableTh
                     label="Price"
                     active={sortKey === "price_asc" || sortKey === "price_desc"}
-                    dir={sortKey === "price_asc" ? "asc" : sortKey === "price_desc" ? "desc" : undefined}
+                    dir={
+                      sortKey === "price_asc"
+                        ? "asc"
+                        : sortKey === "price_desc"
+                          ? "desc"
+                          : undefined
+                    }
                     onClick={() => setSortKey(sortKey === "price_asc" ? "price_desc" : "price_asc")}
                   />
                   <th className="p-3">Sale</th>
@@ -590,11 +596,8 @@ function ProductsPage() {
                     style={{ "--mo-i": rowIndex } as CSSProperties}
                     className={`motion-row motion-row-hover border-b border-border last:border-0 hover:bg-neutral-50 transition-colors ${
                       selected.has(p.id) ? "bg-neutral-50" : ""
-                    } ${
-                      focusedIndex === rowIndex ? "ring-2 ring-inset ring-foreground" : ""
-                    }`}
+                    } ${focusedIndex === rowIndex ? "ring-2 ring-inset ring-foreground" : ""}`}
                   >
-
                     <td className="p-3 align-middle">
                       <label className="flex items-center justify-center min-h-[38px] min-w-[38px] cursor-pointer">
                         <input
@@ -608,7 +611,6 @@ function ProductsPage() {
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">
-
                         <div className="h-16 w-12 flex-shrink-0 border border-border bg-white flex items-center justify-center overflow-hidden">
                           {p.thumbnail && (
                             <img
@@ -671,7 +673,10 @@ function ProductsPage() {
                               {formatBDT(p.compare_at_price_bdt)}
                             </span>
                           )}
-                          <Pencil size={10} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <Pencil
+                            size={10}
+                            className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                          />
                         </div>
                       )}
                     </td>
@@ -775,7 +780,6 @@ function ProductsPage() {
                         <Trash2 size={12} /> Delete
                       </button>
                     </td>
-
                   </tr>
                 ))}
               </tbody>
@@ -864,7 +868,6 @@ function SortableTh({
   );
 }
 
-
 function Kpi({
   label,
   value,
@@ -884,7 +887,9 @@ function Kpi({
     >
       <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{label}</p>
       <p className="mt-1 text-lg font-medium">{value}</p>
-      {hint && <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{hint}</p>
+      )}
     </Tag>
   );
 }

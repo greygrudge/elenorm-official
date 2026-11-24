@@ -172,7 +172,11 @@ async function sendSlack(
     return { channel: "slack", status: "skipped", error: "not_configured", latency_ms: 0 };
   }
   const color =
-    input.severity === "critical" ? "#dc2626" : input.severity === "warning" ? "#d97706" : "#52525b";
+    input.severity === "critical"
+      ? "#dc2626"
+      : input.severity === "warning"
+        ? "#d97706"
+        : "#52525b";
   const routesText = (input.affected_routes ?? []).filter(Boolean).join(", ") || "—";
   try {
     const res = await fetchWithTimeout(
@@ -189,9 +193,17 @@ async function sendSlack(
                 { title: "Severity", value: input.severity.toUpperCase(), short: true },
                 { title: "Category", value: input.category, short: true },
                 { title: "Affected Routes", value: routesText, short: false },
-                ...(input.cause ? [{ title: "Cause", value: input.cause.slice(0, 600), short: false }] : []),
+                ...(input.cause
+                  ? [{ title: "Cause", value: input.cause.slice(0, 600), short: false }]
+                  : []),
                 ...(input.suggested_fix
-                  ? [{ title: "Suggested Fix", value: input.suggested_fix.slice(0, 600), short: false }]
+                  ? [
+                      {
+                        title: "Suggested Fix",
+                        value: input.suggested_fix.slice(0, 600),
+                        short: false,
+                      },
+                    ]
                   : []),
               ],
               footer: "ELENORM Platform Monitor · https://www.elenormbd.shop/admin/platform",
@@ -251,7 +263,13 @@ async function sendDiscord(
                 { name: "Severity", value: input.severity.toUpperCase(), inline: true },
                 { name: "Routes", value: routesText, inline: false },
                 ...(input.suggested_fix
-                  ? [{ name: "Suggested Fix", value: input.suggested_fix.slice(0, 900), inline: false }]
+                  ? [
+                      {
+                        name: "Suggested Fix",
+                        value: input.suggested_fix.slice(0, 900),
+                        inline: false,
+                      },
+                    ]
                   : []),
               ],
               timestamp: new Date().toISOString(),
@@ -296,7 +314,8 @@ export async function dispatchOperationalAlert(input: OperationalAlertInput): Pr
   }
 
   const dedupeKey =
-    input.dedupeKey || `${input.category}:${input.severity}:${input.title.toLowerCase().slice(0, 120)}`;
+    input.dedupeKey ||
+    `${input.category}:${input.severity}:${input.title.toLowerCase().slice(0, 120)}`;
   if (!input.forceTest && (await isInCooldown(dedupeKey, cfg.cooldown_minutes))) {
     return { dispatched: false, deduped: true, results: [] };
   }

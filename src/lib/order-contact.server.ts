@@ -40,7 +40,5 @@ export function orderContactMatches(
   if (orderDigits.length < MIN_PHONE_DIGITS || suppliedDigits.length < MIN_PHONE_DIGITS) {
     return false;
   }
-  return (
-    orderDigits.slice(-MIN_PHONE_DIGITS) === suppliedDigits.slice(-MIN_PHONE_DIGITS)
-  );
+  return orderDigits.slice(-MIN_PHONE_DIGITS) === suppliedDigits.slice(-MIN_PHONE_DIGITS);
 }

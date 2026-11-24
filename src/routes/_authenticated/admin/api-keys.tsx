@@ -119,8 +119,10 @@ const DESCRIPTIONS: Record<string, string> = {
   PUBLIC_SITE_URL: "Public site URL surfaced in emails, sitemaps and OG tags.",
 
   // Internal secrets
-  CRON_SECRET: "Shared secret required in `Authorization: Bearer <value>` for public /api/cron/* endpoints.",
-  UNSUBSCRIBE_HMAC_SECRET: "HMAC secret for signed one-click unsubscribe links in transactional email.",
+  CRON_SECRET:
+    "Shared secret required in `Authorization: Bearer <value>` for public /api/cron/* endpoints.",
+  UNSUBSCRIBE_HMAC_SECRET:
+    "HMAC secret for signed one-click unsubscribe links in transactional email.",
   ADMIN_SUBDOMAIN_ACCESS_KEY:
     "Shared token that clients must present to reach the admin subdomain (defense-in-depth).",
   ADMIN_SUBDOMAIN_GATE_SECRET_CURRENT:

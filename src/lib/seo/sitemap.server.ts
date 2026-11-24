@@ -6,14 +6,7 @@ export const SITEMAP_BASE_URL = "https://www.elenormbd.shop";
 export type UrlEntry = {
   path: string;
   lastmod?: string;
-  changefreq?:
-    | "always"
-    | "hourly"
-    | "daily"
-    | "weekly"
-    | "monthly"
-    | "yearly"
-    | "never";
+  changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
   priority?: string;
 };
 
@@ -37,4 +30,3 @@ export function renderUrlSet(entries: UrlEntry[]): string {
     `</urlset>`,
   ].join("\n");
 }
-

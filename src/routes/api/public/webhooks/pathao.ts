@@ -68,7 +68,6 @@ export const Route = createFileRoute("/api/public/webhooks/pathao")({
           }
         }
 
-
         // For delivery, run the shared finalizer so the customer gets the
         // delivered email + in-app notification exactly once, and COD orders
         // silently auto-verify payment.
@@ -80,16 +79,13 @@ export const Route = createFileRoute("/api/public/webhooks/pathao")({
             .maybeSingle();
           if (row?.id) {
             try {
-              const { markOrderDeliveredFromCourier } = await import(
-                "@/lib/order-delivery.server"
-              );
+              const { markOrderDeliveredFromCourier } = await import("@/lib/order-delivery.server");
               await markOrderDeliveredFromCourier(row.id);
             } catch (e) {
               console.warn("[pathao-webhook] deliver notify skipped:", (e as Error).message);
             }
           }
         }
-
 
         return new Response("ok");
       },

@@ -54,10 +54,7 @@ function CmsPage() {
       <Header />
       <main className="flex-1">
         {crumbs.length > 1 && (
-          <nav
-            aria-label="Breadcrumb"
-            className="border-b border-border/50 bg-background/60"
-          >
+          <nav aria-label="Breadcrumb" className="border-b border-border/50 bg-background/60">
             <ol
               className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-3 text-xs text-muted-foreground"
               itemScope
@@ -79,11 +76,7 @@ function CmsPage() {
                         {c.name}
                       </span>
                     ) : (
-                      <Link
-                        to={c.path as string}
-                        itemProp="item"
-                        className="hover:text-foreground"
-                      >
+                      <Link to={c.path as string} itemProp="item" className="hover:text-foreground">
                         <span itemProp="name">{c.name}</span>
                       </Link>
                     )}

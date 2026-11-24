@@ -155,9 +155,7 @@ export const upsertIdentityFlag = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertSecurityWrite(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { normalizePhone, normalizeEmail } = await import(
-      "@/lib/security/authenticity.server"
-    );
+    const { normalizePhone, normalizeEmail } = await import("@/lib/security/authenticity.server");
     const db = supabaseAdmin as any;
 
     let value = data.value.trim();
@@ -270,7 +268,12 @@ export const customerIdentityStrength = createServerFn({ method: "POST" })
 /** Flagged-order review queue + authenticity KPIs for the Overview strip. */
 export const authenticityOverview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({}).passthrough().parse(d ?? {}))
+  .validator((d: unknown) =>
+    z
+      .object({})
+      .passthrough()
+      .parse(d ?? {}),
+  )
   .handler(async ({ context }) => {
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -26,10 +26,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin/abandoned-carts")({
   head: () => ({
-    meta: [
-      { title: "Abandoned carts — Admin | ELENORM" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Abandoned carts — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: AbandonedCartsPage,
   errorComponent: adminErrorComponent("Abandoned carts"),
@@ -158,8 +155,7 @@ function AbandonedCartsPage() {
 
       <p className="mt-3 text-xs text-muted-foreground">
         Recovery rate after email: <span className="tabular-nums">{stats.recovery_rate ?? 0}%</span>{" "}
-        · Open cart value:{" "}
-        <span className="tabular-nums">{formatBDT(stats.open_value ?? 0)}</span>
+        · Open cart value: <span className="tabular-nums">{formatBDT(stats.open_value ?? 0)}</span>
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2">

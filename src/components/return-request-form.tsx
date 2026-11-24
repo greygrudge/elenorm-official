@@ -106,7 +106,8 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
         newUrls.push(res.publicUrl);
       }
       setEvidence((prev) => [...prev, ...newUrls].slice(0, 5));
-      if (newUrls.length > 0) toast.success(`Uploaded ${newUrls.length} photo${newUrls.length > 1 ? "s" : ""}`);
+      if (newUrls.length > 0)
+        toast.success(`Uploaded ${newUrls.length} photo${newUrls.length > 1 ? "s" : ""}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Photo upload failed");
     } finally {
@@ -196,7 +197,9 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
             <div key={r.id} className="border border-border/60 p-3 text-sm space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="uppercase tracking-[0.1em] text-xs text-muted-foreground">{r.type}</p>
+                  <p className="uppercase tracking-[0.1em] text-xs text-muted-foreground">
+                    {r.type}
+                  </p>
                   <p className="mt-0.5">{r.reason}</p>
                   {r.admin_note && (
                     <p className="mt-1 text-xs text-muted-foreground">Note: {r.admin_note}</p>
@@ -216,7 +219,11 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
                       rel="noopener noreferrer"
                       className="block h-12 w-12 border border-border bg-muted overflow-hidden hover:opacity-80 transition-opacity"
                     >
-                      <img src={url} alt={`Evidence ${i + 1}`} className="h-full w-full object-cover" />
+                      <img
+                        src={url}
+                        alt={`Evidence ${i + 1}`}
+                        className="h-full w-full object-cover"
+                      />
                     </a>
                   ))}
                 </div>
@@ -308,7 +315,11 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
           )}
         </div>
 
-        <button type="submit" disabled={busy || uploading} className="btn-elenorm w-full min-h-[48px] disabled:opacity-50">
+        <button
+          type="submit"
+          disabled={busy || uploading}
+          className="btn-elenorm w-full min-h-[48px] disabled:opacity-50"
+        >
           {busy ? "Submitting…" : "Submit Request"}
         </button>
       </form>

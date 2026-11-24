@@ -55,12 +55,12 @@ export const updateAdminProfile = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
 
-    const fullName = [data.first_name, data.last_name].filter(Boolean).join(" ") || data.display_name;
+    const fullName =
+      [data.first_name, data.last_name].filter(Boolean).join(" ") || data.display_name;
 
     // 1. Update public.profiles
-    const { error: profileErr } = await supabase
-      .from("profiles")
-      .upsert({
+    const { error: profileErr } = await supabase.from("profiles").upsert(
+      {
         user_id: userId,
         first_name: data.first_name ?? null,
         last_name: data.last_name ?? null,
@@ -68,7 +68,9 @@ export const updateAdminProfile = createServerFn({ method: "POST" })
         phone: data.phone ?? null,
         avatar_url: data.avatar_url ?? null,
         updated_at: new Date().toISOString(),
-      }, { onConflict: "user_id" });
+      },
+      { onConflict: "user_id" },
+    );
 
     if (profileErr) {
       throw new Error(`Profile update failed: ${profileErr.message}`);
@@ -112,7 +114,9 @@ export const getAdminSecurityTrail = createServerFn({ method: "GET" })
 
     const { data: logs, error } = await supabase
       .from("admin_activity_log")
-      .select("id, action, entity, entity_id, meta, ip_address, country, city, browser, os, device_type, created_at")
+      .select(
+        "id, action, entity, entity_id, meta, ip_address, country, city, browser, os, device_type, created_at",
+      )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(15);

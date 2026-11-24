@@ -515,7 +515,6 @@ function BoostsPanel({ canWrite }: { canWrite: boolean }) {
             className="border border-border bg-white px-3 py-2 text-sm"
           >
             <option value="product">Product</option>
-            
           </select>
           <input
             value={entityId}

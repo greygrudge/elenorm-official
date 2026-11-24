@@ -9,9 +9,8 @@ export const Route = createFileRoute("/api/public/reliability/run")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { isAuthorizedCronRequest, cronUnauthorizedResponse } = await import(
-          "@/lib/cron-auth.server"
-        );
+        const { isAuthorizedCronRequest, cronUnauthorizedResponse } =
+          await import("@/lib/cron-auth.server");
         if (!(await isAuthorizedCronRequest(request))) {
           return cronUnauthorizedResponse();
         }
@@ -31,10 +30,14 @@ export const Route = createFileRoute("/api/public/reliability/run")({
           for (const r of (recent ?? []) as any[]) {
             if (!latest.has(r.target)) latest.set(r.target, r.status);
           }
-          const components = Array.from(latest.entries()).map(([name, status]) => ({ name, status }));
+          const components = Array.from(latest.entries()).map(([name, status]) => ({
+            name,
+            status,
+          }));
           const down = components.filter((c) => c.status === "down").length;
           const degraded = components.filter((c) => c.status === "degraded").length;
-          let overall: "operational" | "degraded" | "partial_outage" | "major_outage" = "operational";
+          let overall: "operational" | "degraded" | "partial_outage" | "major_outage" =
+            "operational";
           if (down >= components.length && components.length > 0) overall = "major_outage";
           else if (down > 0) overall = "partial_outage";
           else if (degraded > 0) overall = "degraded";
@@ -54,7 +57,7 @@ export const Route = createFileRoute("/api/public/reliability/run")({
                 overall: enabled ? "maintenance" : overall,
                 components,
                 updated_at: new Date().toISOString(),
-                message: enabled ? ((m?.value ?? {}) as any).message ?? null : null,
+                message: enabled ? (((m?.value ?? {}) as any).message ?? null) : null,
               },
             },
             { onConflict: "key" },
@@ -64,10 +67,10 @@ export const Route = createFileRoute("/api/public/reliability/run")({
             headers: { "content-type": "application/json" },
           });
         } catch (e) {
-          return new Response(
-            JSON.stringify({ ok: false, error: (e as Error).message }),
-            { status: 500, headers: { "content-type": "application/json" } },
-          );
+          return new Response(JSON.stringify({ ok: false, error: (e as Error).message }), {
+            status: 500,
+            headers: { "content-type": "application/json" },
+          });
         }
       },
     },

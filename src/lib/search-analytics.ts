@@ -55,12 +55,16 @@ export function addLocalRecent(q: string) {
       MAX_LOCAL,
     );
     localStorage.setItem(LS_KEY, JSON.stringify(next));
-  } catch { /* best-effort */ }
+  } catch {
+    /* best-effort */
+  }
 }
 
 export function clearLocalRecent() {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(LS_KEY);
-  } catch { /* best-effort */ }
+  } catch {
+    /* best-effort */
+  }
 }

@@ -52,7 +52,7 @@ export function PosturePanel({ compact = false }: { compact?: boolean }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
 
   const data = q.data as any;
-  const controls = useMemo(() => ((data?.controls ?? []) as Control[]), [data]);
+  const controls = useMemo(() => (data?.controls ?? []) as Control[], [data]);
   const visible = controls.filter((c) => (filter === "all" ? true : c.status === filter));
 
   const exportCsv = () => {

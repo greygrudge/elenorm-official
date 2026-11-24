@@ -136,7 +136,9 @@ export function ManualShipmentPanel({
             disabled={disabled}
             className="h-4 w-4"
           />
-          <span>Notify the customer{order.user_id ? "" : " (guest order — no account to notify)"}</span>
+          <span>
+            Notify the customer{order.user_id ? "" : " (guest order — no account to notify)"}
+          </span>
         </label>
 
         <button
@@ -145,7 +147,9 @@ export function ManualShipmentPanel({
           disabled={busy || !valid || disabled}
           className="btn-elenorm w-full px-4 py-3 text-xs disabled:opacity-50"
         >
-          {busy ? "Saving…" : (
+          {busy ? (
+            "Saving…"
+          ) : (
             <>
               <Check size={12} /> Save tracking link
             </>

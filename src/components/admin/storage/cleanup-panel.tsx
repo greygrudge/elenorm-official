@@ -291,14 +291,17 @@ function OverviewTab() {
                         )
                         .slice(0, 100)
                         .map((o) => (
-                        <li key={o.path} className="flex items-center justify-between py-1.5 gap-2">
-                          <span className="truncate" title={o.path}>
-                            {o.path}
-                          </span>
-                          <span className="text-muted-foreground tabular-nums shrink-0">
-                            {fmtBytes(o.size)}
-                          </span>
-                        </li>
+                          <li
+                            key={o.path}
+                            className="flex items-center justify-between py-1.5 gap-2"
+                          >
+                            <span className="truncate" title={o.path}>
+                              {o.path}
+                            </span>
+                            <span className="text-muted-foreground tabular-nums shrink-0">
+                              {fmtBytes(o.size)}
+                            </span>
+                          </li>
                         ))}
                       {b.orphans.length > 100 && (
                         <li className="py-1.5 text-muted-foreground">

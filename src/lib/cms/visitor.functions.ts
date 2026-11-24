@@ -45,14 +45,9 @@ export const getVisitorProfile = createServerFn({ method: "GET" }).handler(
       .select("total_bdt,status")
       .eq("user_id", userData.user.id);
 
-    const paidOrders = (orders ?? []).filter(
-      (o) => o.status !== "cancelled",
-    );
+    const paidOrders = (orders ?? []).filter((o) => o.status !== "cancelled");
     const orders_count = paidOrders.length;
-    const total_spent_bdt = paidOrders.reduce(
-      (sum, o) => sum + (Number(o.total_bdt) || 0),
-      0,
-    );
+    const total_spent_bdt = paidOrders.reduce((sum, o) => sum + (Number(o.total_bdt) || 0), 0);
 
     // Customer groups come from any tags stored on the profile row (if present).
     let customer_groups: string[] = [];
@@ -73,8 +68,7 @@ export const getVisitorProfile = createServerFn({ method: "GET" }).handler(
       orders_count,
       total_spent_bdt,
       is_returning: orders_count >= RETURNING_ORDER_THRESHOLD,
-      is_vip:
-        orders_count >= VIP_ORDER_THRESHOLD || total_spent_bdt >= VIP_SPEND_THRESHOLD_BDT,
+      is_vip: orders_count >= VIP_ORDER_THRESHOLD || total_spent_bdt >= VIP_SPEND_THRESHOLD_BDT,
       customer_groups,
       country,
     };

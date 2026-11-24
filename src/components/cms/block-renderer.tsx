@@ -204,7 +204,6 @@ function HeroBlock({ cfg }: BlockProps) {
   );
 }
 
-
 function ImageBannerBlock({ cfg }: BlockProps) {
   const image = String(cfg.image_url || "");
   const href = String(cfg.link_href || "");
@@ -360,7 +359,6 @@ function CustomHtmlBlock({ cfg }: BlockProps) {
   );
 }
 
-
 function FeaturedProductsBlock({ cfg, align }: BlockProps) {
   const cols = Number(cfg.columns ?? 3);
   const gridCols = cols === 4 ? "md:grid-cols-4" : cols === 2 ? "md:grid-cols-2" : "md:grid-cols-3";
@@ -443,8 +441,6 @@ function GatedPromoBanner({ cfg }: { cfg: Record<string, unknown> }) {
 // Dispatch
 // ---------------------------------------------------------------
 
-
-
 const RENDERERS: Record<string, (props: BlockProps) => React.ReactNode> = {
   hero: HeroBlock,
   image_banner: ImageBannerBlock,
@@ -468,8 +464,6 @@ const RENDERERS: Record<string, (props: BlockProps) => React.ReactNode> = {
   recently_viewed: () => <RecentlyViewedSection />,
   section_reference: SectionReferenceBlock,
 };
-
-
 
 export function CmsBlockRenderer({
   block,
@@ -509,7 +503,6 @@ export function CmsBlockRenderer({
     PAD_Y[responsive.padding_y] ?? PAD_Y.md,
     isFullBleedX ? "px-0" : (PAD_X[responsive.padding_x] ?? PAD_X.md),
   ].join(" ");
-
 
   function onClickCapture(e: React.MouseEvent<HTMLElement>) {
     const target = e.target as HTMLElement | null;

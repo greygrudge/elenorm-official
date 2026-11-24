@@ -17,9 +17,8 @@ self.addEventListener("push", (event) => {
   } catch (e) {
     payload.body = event.data ? event.data.text() : payload.body;
   }
-  const url = typeof payload.url === "string" && payload.url.startsWith("/admin")
-    ? payload.url
-    : "/admin";
+  const url =
+    typeof payload.url === "string" && payload.url.startsWith("/admin") ? payload.url : "/admin";
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,

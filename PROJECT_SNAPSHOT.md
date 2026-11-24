@@ -2,7 +2,7 @@
 
 > **Purpose:** Single-source technical onboarding document for an AI co-developer.
 > **Generated:** 2026-08-11 · **Brand:** ELENORM · **Market:** Bangladesh · **Currency:** BDT `৳`
-> **Golden rule:** This project is *additive*. Existing functionality is LOCKED — never regress, rewrite, or "simplify" a working system without an explicit request.
+> **Golden rule:** This project is _additive_. Existing functionality is LOCKED — never regress, rewrite, or "simplify" a working system without an explicit request.
 
 ---
 
@@ -10,15 +10,15 @@
 
 ### Framework & build
 
-| Concern | Choice |
-| --- | --- |
-| Framework | **TanStack Start `1.168.26`** (full-stack React, SSR + server functions) |
-| Router | `@tanstack/react-router ^1.170.16` (file-based, `src/routes/`, generated `routeTree.gen.ts`) |
-| React | `react ^19.2.0` / `react-dom ^19.2.0` |
-| Build | **Vite ^8** + `@tailwindcss/vite`, `vite-tsconfig-paths`, custom `vite/lucide-icon-split.ts` |
-| Runtime target | Cloudflare Worker / edge (`wrangler.toml`); Node-only packages are forbidden server-side |
-| Package manager | **Bun** (`bun.lock`, `bunfig.toml`) |
-| Language | TypeScript ^5.8 (strict; `noPropertyAccessFromIndexSignature` → use `process.env['X']`) |
+| Concern         | Choice                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| Framework       | **TanStack Start `1.168.26`** (full-stack React, SSR + server functions)                     |
+| Router          | `@tanstack/react-router ^1.170.16` (file-based, `src/routes/`, generated `routeTree.gen.ts`) |
+| React           | `react ^19.2.0` / `react-dom ^19.2.0`                                                        |
+| Build           | **Vite ^8** + `@tailwindcss/vite`, `vite-tsconfig-paths`, custom `vite/lucide-icon-split.ts` |
+| Runtime target  | Cloudflare Worker / edge (`wrangler.toml`); Node-only packages are forbidden server-side     |
+| Package manager | **Bun** (`bun.lock`, `bunfig.toml`)                                                          |
+| Language        | TypeScript ^5.8 (strict; `noPropertyAccessFromIndexSignature` → use `process.env['X']`)      |
 
 ### UI & state
 
@@ -78,7 +78,7 @@ public.customer_profiles(
 );
 ```
 
-> There is **no `customers` table** — a "customer" is a *derived aggregate*: orders grouped by `lower(email)` (fallback `phone`), enriched with `profiles`, `customer_profiles`, `newsletter_signups`, `device_signals`. Guests are simply keys with no linked `user_id`.
+> There is **no `customers` table** — a "customer" is a _derived aggregate_: orders grouped by `lower(email)` (fallback `phone`), enriched with `profiles`, `customer_profiles`, `newsletter_signups`, `device_signals`. Guests are simply keys with no linked `user_id`.
 > Guest orders are auto-linked on signup by trigger `handle_new_customer()`; `attach_my_orders()` backfills on demand.
 
 ### Orders & items
@@ -178,18 +178,18 @@ public.admin_activity_log(           -- immutable staff audit trail
 
 ### Storefront (public, SSR)
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Homepage — CMS/homepage blocks, hero slider, product rails, editorial + media sections |
-| `/shop`, `/search` | Catalog, filters, `unified_search` (synonyms flag-gated) |
-| `/product/$slug` | PDP — variants, zoom, size guide, reviews, back-in-stock, JSON-LD |
-| `/cart`, `/checkout` | Cart validation, promo, Pathao address picker, newsletter opt-in (pre-checked), device-signal capture |
-| `/order/$id`, `/track-order` | Order status + `OrderHelpCard` |
-| `/account`, `/account/notifications[/preferences]` | Saved details, past orders, notification prefs |
-| `/auth`, `/forgot-password`, `/reset-password`, `/gate` | Auth surfaces (email/password + Google broker, username login flag) |
-| `/wishlist`, `/about`, `/contact`, `/shipping`, `/privacy`, `/terms`, `/unsubscribe`, `/status`, `/offline` | Support/legal/utility |
-| `/p/$slug` | CMS page renderer |
-| `sitemap*.xml`, `manifest.webmanifest`, `admin-manifest.webmanifest` | SEO + PWA |
+| Route                                                                                                       | Purpose                                                                                               |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/`                                                                                                         | Homepage — CMS/homepage blocks, hero slider, product rails, editorial + media sections                |
+| `/shop`, `/search`                                                                                          | Catalog, filters, `unified_search` (synonyms flag-gated)                                              |
+| `/product/$slug`                                                                                            | PDP — variants, zoom, size guide, reviews, back-in-stock, JSON-LD                                     |
+| `/cart`, `/checkout`                                                                                        | Cart validation, promo, Pathao address picker, newsletter opt-in (pre-checked), device-signal capture |
+| `/order/$id`, `/track-order`                                                                                | Order status + `OrderHelpCard`                                                                        |
+| `/account`, `/account/notifications[/preferences]`                                                          | Saved details, past orders, notification prefs                                                        |
+| `/auth`, `/forgot-password`, `/reset-password`, `/gate`                                                     | Auth surfaces (email/password + Google broker, username login flag)                                   |
+| `/wishlist`, `/about`, `/contact`, `/shipping`, `/privacy`, `/terms`, `/unsubscribe`, `/status`, `/offline` | Support/legal/utility                                                                                 |
+| `/p/$slug`                                                                                                  | CMS page renderer                                                                                     |
+| `sitemap*.xml`, `manifest.webmanifest`, `admin-manifest.webmanifest`                                        | SEO + PWA                                                                                             |
 
 ### Admin (`/_authenticated/admin/**`, RBAC-gated)
 
@@ -231,6 +231,7 @@ public.admin_activity_log(           -- immutable staff audit trail
 **Table columns:** Customer (name/email/phone) · Account type (Registered vs Guest) · Saved account address (street, area, district, postal) · Network telemetry (last IP, distinct IP + device counts, `⚠️ Shared IP (n)` badge) · Delivered/Cancelled split · LTV (৳) · Loyalty tier · Risk badge.
 
 **Slide-out drawer — 4 tabs**
+
 1. **Overview / Profile & Addresses** — account link + username, saved primary address, every distinct shipping address used (with use counts), internal notes, manual tags, loyalty override.
 2. **IP & Security Intelligence** — full IP history (orders count, geo, last seen), automated shared-IP detection listing the crossing emails, captured device signals (browser/OS/GPU/screen/automation hints), watchlist matches. Row actions: **Copy IP**, **Geo lookup**, **Add IP to watchlist**.
 3. **Order Performance & Payment Mix** — clickable order history (`#ELN-…` → order page) with status/payment badges, fulfilment split (delivered / cancelled / returned), payment-method mix.
@@ -242,7 +243,7 @@ public.admin_activity_log(           -- immutable staff audit trail
 
 ### C. Mobile Manual Order Form (`/admin/orders/new`) — ✅ live
 
-- **<768px:** collapsible accordions — *Customer Details* · *Items & Quantities* · *Shipping & Delivery Address* · *Payment Method & Notes*. Desktop keeps every section expanded (no behaviour change).
+- **<768px:** collapsible accordions — _Customer Details_ · _Items & Quantities_ · _Shipping & Delivery Address_ · _Payment Method & Notes_. Desktop keeps every section expanded (no behaviour change).
 - **Paired 2-column mobile rows:** `Area` + `District`, `Postal Code` + `District`.
 - **Item selection:** variant search (`adminSearchVariants`) rendered as mobile cards / horizontally scrollable rows so BDT prices (`৳609`) never clip; qty & price-override inputs are ≥44px.
 - **Containment:** `max-w-full`, `min-w-0`, `overflow-x-hidden` and truncating flex children eliminate horizontal overflow; sticky summary bar (`n UNITS | ৳total | CREATE ORDER`) is width-constrained with `pb-32` body offset and safe-area padding.
@@ -250,19 +251,19 @@ public.admin_activity_log(           -- immutable staff audit trail
 
 ### D. Other systems (state)
 
-| System | State |
-| --- | --- |
-| Feature flags | `feature_flags` + `evaluate_feature_flag_v2`, `useFeatureFlag`, admin `/admin/features`; all active flags wired to real logic |
-| Analytics | GA4 + GTM + Meta Pixel (`1703586287828171`) + TikTok + Clarity via `src/lib/analytics/track.ts`; Meta CAPI server mirroring, dedup `metaEventId`, attribution, diagnostics, `/admin/pixel-events` |
-| Email | Brevo + Resend with quota governor (`quota.server.ts`, 25% daily reserve for critical mail), circuit breaker, templates, live diagnostics |
-| Documents | Invoice / packing slip engine (`src/lib/documents/*`): A4 / label / thermal, QR + barcode, one-click print & PDF |
-| Support | AI chat widget + admin inbox, human hand-off with admin push notification, staff claim/assign, leaderboard RPCs |
-| CMS | `cms_pages` / blocks / versions, block registry, experiments, media library, scheduled publishing |
-| Storage | R2-only via provider abstraction; cleanup, quarantine, dedupe, reference tracking, migration jobs |
-| PWA | Storefront + separate admin PWA, push (VAPID), install analytics, shortcuts, screenshots |
-| Mobile Admin v2 | `admin_mobile_experience_v2` flag: card lists, pull-to-refresh, haptics, realtime orders, hamburger drawer (no bottom nav) |
-| Couriers | Pathao (multi-store, webhook, reliability cache) + Steadfast |
-| Observability | `error_events`, `web_vitals_events`, `health_checks`, `synthetic_checks`, `observability_alerts`, reliability runner |
+| System          | State                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feature flags   | `feature_flags` + `evaluate_feature_flag_v2`, `useFeatureFlag`, admin `/admin/features`; all active flags wired to real logic                                                                     |
+| Analytics       | GA4 + GTM + Meta Pixel (`1703586287828171`) + TikTok + Clarity via `src/lib/analytics/track.ts`; Meta CAPI server mirroring, dedup `metaEventId`, attribution, diagnostics, `/admin/pixel-events` |
+| Email           | Brevo + Resend with quota governor (`quota.server.ts`, 25% daily reserve for critical mail), circuit breaker, templates, live diagnostics                                                         |
+| Documents       | Invoice / packing slip engine (`src/lib/documents/*`): A4 / label / thermal, QR + barcode, one-click print & PDF                                                                                  |
+| Support         | AI chat widget + admin inbox, human hand-off with admin push notification, staff claim/assign, leaderboard RPCs                                                                                   |
+| CMS             | `cms_pages` / blocks / versions, block registry, experiments, media library, scheduled publishing                                                                                                 |
+| Storage         | R2-only via provider abstraction; cleanup, quarantine, dedupe, reference tracking, migration jobs                                                                                                 |
+| PWA             | Storefront + separate admin PWA, push (VAPID), install analytics, shortcuts, screenshots                                                                                                          |
+| Mobile Admin v2 | `admin_mobile_experience_v2` flag: card lists, pull-to-refresh, haptics, realtime orders, hamburger drawer (no bottom nav)                                                                        |
+| Couriers        | Pathao (multi-store, webhook, reliability cache) + Steadfast                                                                                                                                      |
+| Observability   | `error_events`, `web_vitals_events`, `health_checks`, `synthetic_checks`, `observability_alerts`, reliability runner                                                                              |
 
 ---
 

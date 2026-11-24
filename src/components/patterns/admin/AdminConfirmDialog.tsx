@@ -34,7 +34,7 @@ export function AdminConfirmDialog({
   onOpenChange,
 }: AdminConfirmDialogProps) {
   const isBusy = busy ?? loading ?? false;
-  const isDestructive = destructive ?? (variant === "destructive");
+  const isDestructive = destructive ?? variant === "destructive";
 
   const handleCancel = () => {
     onCancel?.();

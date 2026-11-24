@@ -35,7 +35,12 @@ export async function recordApiEvent(row: {
 export async function timed<T>(
   route: string,
   fn: () => Promise<T>,
-  ctx?: { userId?: string | null; ip?: string | null; method?: string; meta?: Record<string, unknown> },
+  ctx?: {
+    userId?: string | null;
+    ip?: string | null;
+    method?: string;
+    meta?: Record<string, unknown>;
+  },
 ): Promise<T> {
   const started = Date.now();
   try {

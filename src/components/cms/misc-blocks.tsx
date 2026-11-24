@@ -224,7 +224,7 @@ export function VideoBlock({ cfg }: { cfg: Cfg }) {
           className="absolute inset-0 h-full w-full object-cover"
         />
       )}
-      {(cfg.overlay_title || (cfg.overlay_cta_label && cfg.overlay_cta_href)) ? (
+      {cfg.overlay_title || (cfg.overlay_cta_label && cfg.overlay_cta_href) ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/30 text-center text-white">
           {cfg.overlay_title ? (
             <h2 className="max-w-3xl px-6 text-3xl font-medium tracking-tight sm:text-5xl">
@@ -249,7 +249,9 @@ function toEmbedYouTube(
   o: { autoplay: boolean; muted: boolean; loop: boolean; controls: boolean },
 ): string {
   const idMatch =
-    url.match(/[?&]v=([^&]+)/) || url.match(/youtu\.be\/([^?&]+)/) || url.match(/\/embed\/([^?&]+)/);
+    url.match(/[?&]v=([^&]+)/) ||
+    url.match(/youtu\.be\/([^?&]+)/) ||
+    url.match(/\/embed\/([^?&]+)/);
   const id = idMatch?.[1] ?? "";
   const params = new URLSearchParams({
     autoplay: o.autoplay ? "1" : "0",
@@ -272,7 +274,7 @@ export function TestimonialsBlock({ cfg }: { cfg: Cfg }) {
   if (visible.length === 0) return null;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
-      {(cfg.eyebrow || cfg.title) ? (
+      {cfg.eyebrow || cfg.title ? (
         <div className="mb-8 text-center">
           {cfg.eyebrow ? (
             <div className="text-xs uppercase tracking-[0.3em] text-muted-foreground">

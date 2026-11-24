@@ -30,12 +30,10 @@ import {
   Layers,
   Sparkles,
   Wand2,
-  
   History,
   DatabaseBackup,
   Flag,
   AlertTriangle,
-  
   SearchCode,
   MessagesSquare,
   Zap,
@@ -60,7 +58,6 @@ import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { AdminPwaHead } from "@/components/admin/admin-pwa-head";
 import { clearAdminSession } from "@/lib/admin-session";
 import { useAdminSessionPolicy } from "@/hooks/use-admin-session-policy";
-
 
 type AdminPath =
   | "/admin"
@@ -103,7 +100,6 @@ type AdminPath =
   | "/admin/security"
   | "/admin/system/changelog";
 
-
 type NavItem = {
   to: AdminPath;
   label: string;
@@ -137,22 +133,52 @@ const groups: NavGroup[] = [
     items: [
       { to: "/admin/orders", label: "Orders", icon: ShoppingBag, area: "orders" },
       { to: "/admin/returns", label: "Returns", icon: Undo2, area: "returns" },
-      { to: "/admin/pathao", label: "Pathao", icon: Truck, area: "pathao", flag: "admin_pathao_dispatch" },
-      { to: "/admin/steadfast", label: "Steadfast", icon: Truck, area: "pathao", flag: "steadfast_courier" },
+      {
+        to: "/admin/pathao",
+        label: "Pathao",
+        icon: Truck,
+        area: "pathao",
+        flag: "admin_pathao_dispatch",
+      },
+      {
+        to: "/admin/steadfast",
+        label: "Steadfast",
+        icon: Truck,
+        area: "pathao",
+        flag: "steadfast_courier",
+      },
     ],
   },
   {
     label: "Customers",
     items: [
       { to: "/admin/customers", label: "Customers", icon: UserRound, area: "customers" },
-      { to: "/admin/reviews", label: "Reviews", icon: Star, area: "reviews", flag: "admin_reviews_moderation" },
+      {
+        to: "/admin/reviews",
+        label: "Reviews",
+        icon: Star,
+        area: "reviews",
+        flag: "admin_reviews_moderation",
+      },
     ],
   },
   {
     label: "Marketing",
     items: [
-      { to: "/admin/promo-codes", label: "Promo Codes", icon: Ticket, area: "promos", flag: "promo_codes" },
-      { to: "/admin/newsletter", label: "Newsletter", icon: Mail, area: "newsletter", flag: "newsletter" },
+      {
+        to: "/admin/promo-codes",
+        label: "Promo Codes",
+        icon: Ticket,
+        area: "promos",
+        flag: "promo_codes",
+      },
+      {
+        to: "/admin/newsletter",
+        label: "Newsletter",
+        icon: Mail,
+        area: "newsletter",
+        flag: "newsletter",
+      },
       {
         to: "/admin/waitlist",
         label: "Restock Waitlist",
@@ -190,14 +216,26 @@ const groups: NavGroup[] = [
         area: "settings",
         flag: "semantic_search",
       },
-      { to: "/admin/support", label: "Support Chat", icon: MessagesSquare, area: "customers", flag: "support_chat" },
+      {
+        to: "/admin/support",
+        label: "Support Chat",
+        icon: MessagesSquare,
+        area: "customers",
+        flag: "support_chat",
+      },
       { to: "/admin/ai/settings", label: "AI Settings", icon: Sparkles, area: "settings" },
     ],
   },
   {
     label: "Automation",
     items: [
-      { to: "/admin/rules", label: "Custom Rules", icon: Zap, area: "products", flag: "automation_rules" },
+      {
+        to: "/admin/rules",
+        label: "Custom Rules",
+        icon: Zap,
+        area: "products",
+        flag: "automation_rules",
+      },
       { to: "/admin/search", label: "Search Engine", icon: SearchCode, area: "settings" },
       {
         to: "/admin/pixel-events",
@@ -206,7 +244,6 @@ const groups: NavGroup[] = [
         area: "settings",
         adminOnly: true,
       },
-
     ],
   },
   {
@@ -547,8 +584,6 @@ function NavList({
   );
 }
 
-
-
 function RoleBadge() {
   const { role, loading } = useAdminCaps();
   if (loading || !role) return null;
@@ -590,13 +625,7 @@ async function performAdminSignOut(qc: ReturnType<typeof useQueryClient>) {
  * The admin slide-out navigation drawer, reusable outside AdminShell (used by
  * the Mobile Admin Experience v2 shell so it shares one navigation pattern).
  */
-export function AdminMobileNavDrawer({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+export function AdminMobileNavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const qc = useQueryClient();
   if (!open) return null;
@@ -643,7 +672,6 @@ export function AdminMobileNavDrawer({
 }
 
 function ReadOnlyBanner() {
-
   const { role, loading } = useAdminCaps();
   if (loading || role !== "viewer") return null;
   return (
@@ -667,17 +695,53 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     const out: PaletteEntry[] = [];
     for (const g of groups) {
       for (const n of g.items) {
-        out.push({ to: n.to, label: n.label, group: g.label, area: n.area, adminOnly: n.adminOnly });
+        out.push({
+          to: n.to,
+          label: n.label,
+          group: g.label,
+          area: n.area,
+          adminOnly: n.adminOnly,
+        });
       }
     }
     // Operational direct-action shortcuts
     out.push(
-      { to: "/admin/orders?status=pending", label: "Orders: Pending Dispatch", group: "Quick Jump", area: "orders" },
-      { to: "/admin/orders?status=confirmed", label: "Orders: Confirmed", group: "Quick Jump", area: "orders" },
-      { to: "/admin/orders?status=shipped", label: "Orders: Out for Delivery", group: "Quick Jump", area: "orders" },
-      { to: "/admin/products?status=low", label: "Products: Low Stock (≤10)", group: "Quick Jump", area: "products" },
-      { to: "/admin/products?status=out", label: "Products: Out of Stock", group: "Quick Jump", area: "products" },
-      { to: "/admin/returns?status=pending", label: "Returns: Pending Review", group: "Quick Jump", area: "returns" },
+      {
+        to: "/admin/orders?status=pending",
+        label: "Orders: Pending Dispatch",
+        group: "Quick Jump",
+        area: "orders",
+      },
+      {
+        to: "/admin/orders?status=confirmed",
+        label: "Orders: Confirmed",
+        group: "Quick Jump",
+        area: "orders",
+      },
+      {
+        to: "/admin/orders?status=shipped",
+        label: "Orders: Out for Delivery",
+        group: "Quick Jump",
+        area: "orders",
+      },
+      {
+        to: "/admin/products?status=low",
+        label: "Products: Low Stock (≤10)",
+        group: "Quick Jump",
+        area: "products",
+      },
+      {
+        to: "/admin/products?status=out",
+        label: "Products: Out of Stock",
+        group: "Quick Jump",
+        area: "products",
+      },
+      {
+        to: "/admin/returns?status=pending",
+        label: "Returns: Pending Review",
+        group: "Quick Jump",
+        area: "returns",
+      },
     );
     return out;
   }, []);
@@ -687,12 +751,16 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     try {
       const v = localStorage.getItem("admin_sidebar_collapsed");
       if (v === "1") setDesktopCollapsed(true);
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
   }, []);
   useEffect(() => {
     try {
       localStorage.setItem("admin_sidebar_collapsed", desktopCollapsed ? "1" : "0");
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
   }, [desktopCollapsed]);
 
   // close drawer + track recent on route change
@@ -724,12 +792,10 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     await performAdminSignOut(qc);
   }
 
-
   // Admin portal session policy (Remember me / idle + absolute expiry).
   useAdminSessionPolicy();
 
   const sidebarWidth = desktopCollapsed ? "md:w-16" : "md:w-60";
-
 
   return (
     <div className="admin-panel flex min-h-screen bg-background text-foreground">
@@ -858,30 +924,27 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             {title}
           </p>
           <div className="flex shrink-0 items-center gap-1">
-            
             {caps.isStaff && <AdminNotificationBell />}
             <RoleBadge />
           </div>
-
-
         </header>
 
         {/* Desktop topbar — breadcrumbs + palette trigger */}
         <div className="sticky top-0 z-20 hidden h-12 shrink-0 items-center justify-between border-b border-border bg-white/95 px-8 backdrop-blur md:flex">
           <AdminBreadcrumbs pathname={pathname} />
           <div className="flex items-center gap-2">
-          <button
-            onClick={() => setPaletteOpen(true)}
-            className="inline-flex items-center gap-2 border border-border bg-neutral-50 px-3 py-1.5 text-[11px] uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-            aria-label="Open command palette (Cmd/Ctrl+K)"
-          >
-            <Command size={12} />
-            Quick jump
-            <span className="ml-1 flex items-center gap-0.5">
-              <kbd className="border border-border bg-white px-1 py-0.5 text-[9px]">⌘</kbd>
-              <kbd className="border border-border bg-white px-1 py-0.5 text-[9px]">K</kbd>
-            </span>
-          </button>
+            <button
+              onClick={() => setPaletteOpen(true)}
+              className="inline-flex items-center gap-2 border border-border bg-neutral-50 px-3 py-1.5 text-[11px] uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+              aria-label="Open command palette (Cmd/Ctrl+K)"
+            >
+              <Command size={12} />
+              Quick jump
+              <span className="ml-1 flex items-center gap-0.5">
+                <kbd className="border border-border bg-white px-1 py-0.5 text-[9px]">⌘</kbd>
+                <kbd className="border border-border bg-white px-1 py-0.5 text-[9px]">K</kbd>
+              </span>
+            </button>
           </div>
         </div>
 

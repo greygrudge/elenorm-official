@@ -51,39 +51,40 @@ const BASE_SECTIONS: Record<DocumentSectionKey, boolean> = {
 };
 
 /** Per-kind section overrides. */
-const KIND_SECTION_OVERRIDES: Partial<Record<DocumentKind, Partial<Record<DocumentSectionKey, boolean>>>> =
-  {
-    packing_slip: {
-      items_images: true,
-      paid_stamp: false,
-      amount_in_words: false,
-      totals_tax: false,
-      internal_notes: true,
-      signature: false,
-      legal_text: false,
-    },
-    shipping_label: {
-      seller_block: false,
-      buyer_block: false,
-      meta_table: false,
-      items_images: false,
-      amount_in_words: false,
-      totals_tax: false,
-      customer_notes: false,
-      signature: false,
-      footer_policy: false,
-      footer_support: false,
-      footer_thanks: false,
-      legal_text: false,
-    },
-    receipt: {
-      ship_to_block: false,
-      items_images: false,
-      amount_in_words: false,
-      signature: false,
-      legal_text: false,
-    },
-  };
+const KIND_SECTION_OVERRIDES: Partial<
+  Record<DocumentKind, Partial<Record<DocumentSectionKey, boolean>>>
+> = {
+  packing_slip: {
+    items_images: true,
+    paid_stamp: false,
+    amount_in_words: false,
+    totals_tax: false,
+    internal_notes: true,
+    signature: false,
+    legal_text: false,
+  },
+  shipping_label: {
+    seller_block: false,
+    buyer_block: false,
+    meta_table: false,
+    items_images: false,
+    amount_in_words: false,
+    totals_tax: false,
+    customer_notes: false,
+    signature: false,
+    footer_policy: false,
+    footer_support: false,
+    footer_thanks: false,
+    legal_text: false,
+  },
+  receipt: {
+    ship_to_block: false,
+    items_images: false,
+    amount_in_words: false,
+    signature: false,
+    legal_text: false,
+  },
+};
 
 /** Effective section map for a kind, before user settings are applied. */
 export function defaultSections(kind: DocumentKind): Record<DocumentSectionKey, boolean> {
@@ -97,8 +98,7 @@ const KIND_DEFAULTS: Record<DocumentKind, DocumentKindConfig> = (
     acc[kind] = {
       title: DOCUMENT_TITLES[kind],
       template: kind === "receipt" || kind === "shipping_label" ? "compact" : "classic",
-      paper:
-        kind === "shipping_label" ? "label_4x6" : kind === "receipt" ? "thermal_80" : "a4",
+      paper: kind === "shipping_label" ? "label_4x6" : kind === "receipt" ? "thermal_80" : "a4",
       sections: {},
       number_format:
         kind === "invoice"

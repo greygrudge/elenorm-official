@@ -21,7 +21,6 @@ import { Header, Footer } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { Reveal, SearchPageSkeleton } from "@/components/motion";
 
-
 import {
   searchAll,
   getTrendingSearches,
@@ -274,7 +273,9 @@ function SearchPage() {
               if (signedIn) {
                 try {
                   await serverClear();
-                } catch { /* best-effort */ }
+                } catch {
+                  /* best-effort */
+                }
               }
             }}
           />
@@ -340,7 +341,6 @@ function SearchPage() {
                 onChange={(p) => navigate({ search: { q, type, page: p }, replace: true })}
               />
             )}
-
           </>
         )}
       </main>
@@ -455,7 +455,8 @@ function NoResults({
           No results found for <span className="underline">"{term}"</span>
         </p>
         <p className="mt-2 text-xs text-muted-foreground max-w-sm mx-auto">
-          We couldn't find matching items. Check your spelling or try searching for more general terms like "t-shirt" or "oversized".
+          We couldn't find matching items. Check your spelling or try searching for more general
+          terms like "t-shirt" or "oversized".
         </p>
         {trending.length > 0 && (
           <div className="mt-6 border-t border-border/70 pt-6">
@@ -487,7 +488,12 @@ function NoResults({
           </div>
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 md:gap-6">
             {recommendedProducts.map((p, i) => (
-              <ProductCard key={p.id} product={p} priority={i < 2} listName="Search Recommendations" />
+              <ProductCard
+                key={p.id}
+                product={p}
+                priority={i < 2}
+                listName="Search Recommendations"
+              />
             ))}
           </div>
         </div>
@@ -531,7 +537,12 @@ function ProductGrid({
   return (
     <div className="grid grid-cols-2 gap-6 md:grid-cols-3 md:gap-8 lg:grid-cols-4">
       {rows.map((p, i) => (
-        <Reveal key={p.id} index={i % 8} disabled={i < 4} className={i < 4 ? "h-full" : "h-full cv-card"}>
+        <Reveal
+          key={p.id}
+          index={i % 8}
+          disabled={i < 4}
+          className={i < 4 ? "h-full" : "h-full cv-card"}
+        >
           <div
             className="h-full"
             onClick={() =>
@@ -551,8 +562,6 @@ function ProductGrid({
     </div>
   );
 }
-
-
 
 function CategoryGrid({
   hits,

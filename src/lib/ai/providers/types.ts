@@ -8,8 +8,7 @@
 // Business logic never talks to a provider directly — only through the orchestrator.
 
 export type AiContentBlock =
-  | { type: "text"; text: string }
-  | { type: "image_url"; image_url: { url: string } };
+  { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
 export type AiMessage = {
   role: "system" | "user" | "assistant";
@@ -30,13 +29,7 @@ export type AiCompletionResult = {
   raw?: unknown;
 };
 
-export type ProviderId =
-  | "gemini"
-  | "openai"
-  | "groq"
-  | "openrouter"
-  | "huggingface"
-  | "custom";
+export type ProviderId = "gemini" | "openai" | "groq" | "openrouter" | "huggingface" | "custom";
 
 export type ProviderAdapter = {
   id: ProviderId;

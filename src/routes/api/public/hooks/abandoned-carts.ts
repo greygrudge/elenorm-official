@@ -12,9 +12,8 @@ export const Route = createFileRoute("/api/public/hooks/abandoned-carts")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { isAuthorizedCronRequest, cronUnauthorizedResponse } = await import(
-          "@/lib/cron-auth.server"
-        );
+        const { isAuthorizedCronRequest, cronUnauthorizedResponse } =
+          await import("@/lib/cron-auth.server");
         if (!(await isAuthorizedCronRequest(request))) return cronUnauthorizedResponse();
 
         try {

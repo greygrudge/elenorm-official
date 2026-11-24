@@ -29,4 +29,3 @@ export function SectionHeader({ eyebrow, title, action, className, id }: Section
     </div>
   );
 }
-

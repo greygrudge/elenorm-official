@@ -45,8 +45,8 @@ export async function attachManualShipment(userId: string, input: ManualShipment
       manual_attached_at: new Date().toISOString(),
     },
   };
-  if (input.consignmentId) patch['pathao_consignment_id'] = input.consignmentId;
-  if (input.markShipped && order.status !== "delivered") patch['status'] = "shipped";
+  if (input.consignmentId) patch["pathao_consignment_id"] = input.consignmentId;
+  if (input.markShipped && order.status !== "delivered") patch["status"] = "shipped";
 
   const { error: updateError } = await supabaseAdmin
     .from("orders")

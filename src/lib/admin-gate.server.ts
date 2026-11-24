@@ -234,9 +234,7 @@ export async function clearGateCookie(): Promise<void> {
 
 // ---------- Audit log (nullable user_id — bypasses logAdminActivity typing) ----------
 export type GateAuditAction =
-  | "admin_subdomain_gate.success"
-  | "admin_subdomain_gate.failure"
-  | "admin_subdomain_gate.lockout";
+  "admin_subdomain_gate.success" | "admin_subdomain_gate.failure" | "admin_subdomain_gate.lockout";
 
 export async function logGateEvent(
   action: GateAuditAction,

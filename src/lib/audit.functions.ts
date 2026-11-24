@@ -61,14 +61,12 @@ export const listAuditLog = createServerFn({ method: "POST" })
     if (data.q) {
       const term = safeOrTerm(data.q);
       if (term) {
-        q = q.or(
-          `action.ilike.%${term}%,entity.ilike.%${term}%,entity_id.ilike.%${term}%`,
-        );
+        q = q.or(`action.ilike.%${term}%,entity.ilike.%${term}%,entity_id.ilike.%${term}%`);
       }
     }
     const { data: rows, count, error } = await q;
     if (error) throw new Error(error.message);
-    const list = ((rows ?? []) as unknown) as AuditRow[];
+    const list = (rows ?? []) as unknown as AuditRow[];
     // Best-effort email lookup
     const uids = Array.from(new Set(list.map((r) => r.user_id).filter(Boolean))) as string[];
     if (uids.length > 0) {
@@ -78,7 +76,7 @@ export const listAuditLog = createServerFn({ method: "POST" })
           const { data: u } = await supabaseAdmin.auth.admin.getUserById(uid);
           emails.set(uid, u?.user?.email ?? null);
         }
-        for (const r of list) r.user_email = r.user_id ? emails.get(r.user_id) ?? null : null;
+        for (const r of list) r.user_email = r.user_id ? (emails.get(r.user_id) ?? null) : null;
       } catch {
         /* ignore */
       }
@@ -98,7 +96,7 @@ export const auditLogFacets = createServerFn({ method: "GET" })
       .limit(5000);
     const actions = new Set<string>();
     const entities = new Set<string>();
-    for (const r of ((data ?? []) as unknown) as { action: string; entity: string | null }[]) {
+    for (const r of (data ?? []) as unknown as { action: string; entity: string | null }[]) {
       if (r.action) actions.add(r.action);
       if (r.entity) entities.add(r.entity);
     }

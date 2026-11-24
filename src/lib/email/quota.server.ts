@@ -233,8 +233,7 @@ export async function getQuotaStatus(force = false): Promise<QuotaStatus> {
       (v): v is number => typeof v === "number",
     );
     const remaining = candidates.length === 0 ? null : Math.min(...candidates);
-    const reserve =
-      limits.daily === null ? 0 : Math.ceil((limits.daily * cfg.reserve_pct) / 100);
+    const reserve = limits.daily === null ? 0 : Math.ceil((limits.daily * cfg.reserve_pct) / 100);
     const remainingLow = remaining === null ? null : Math.max(0, remaining - reserve);
     return {
       provider: p,
@@ -289,10 +288,7 @@ export type QuotaDecision = {
  * for this event's priority. Promotes the fallback when the primary is out,
  * and blocks the send when nothing has headroom.
  */
-export async function applyQuota(
-  policy: DispatchPolicy,
-  event: string,
-): Promise<QuotaDecision> {
+export async function applyQuota(policy: DispatchPolicy, event: string): Promise<QuotaDecision> {
   const priority = classifyEvent(event);
   const status = await getQuotaStatus();
   if (!status.config.enabled) return { policy, blocked: false, priority };

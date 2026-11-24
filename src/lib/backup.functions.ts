@@ -53,7 +53,12 @@ export const BACKUP_TABLES = [
   "email_send_log",
 ] as const;
 
-export const STORAGE_BUCKETS = ["product-images", "review-images", "custom-designs", "avatars"] as const;
+export const STORAGE_BUCKETS = [
+  "product-images",
+  "review-images",
+  "custom-designs",
+  "avatars",
+] as const;
 
 export const TABLE_DEPENDENCIES: Record<string, string> = {
   order_items: "orders",
@@ -155,9 +160,11 @@ export const restoreApply = createServerFn({ method: "POST" })
 export const listBackupTables = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { BACKUP_TABLES: tables, STORAGE_BUCKETS: buckets, requireBackupRead } = await import(
-      "./backup.server"
-    );
+    const {
+      BACKUP_TABLES: tables,
+      STORAGE_BUCKETS: buckets,
+      requireBackupRead,
+    } = await import("./backup.server");
     await requireBackupRead(context.userId);
     return { tables: [...tables], buckets: [...buckets] };
   });

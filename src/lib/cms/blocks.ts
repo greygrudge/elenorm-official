@@ -25,7 +25,6 @@ export type CmsFieldKind =
   | "html"
   | "global_section";
 
-
 export type CmsField = {
   key: string;
   label: string;
@@ -632,4 +631,3 @@ export const CMS_BLOCKS: readonly CmsBlockDefinition[] = [
 export function getBlockDefinition(kind: string): CmsBlockDefinition | null {
   return CMS_BLOCKS.find((b) => b.kind === kind) ?? null;
 }
-

@@ -86,9 +86,15 @@ export function AdminPwaHead() {
     swapLink('link[rel="apple-touch-icon"]', ADMIN_APPLE_ICON);
     swapLink('link[rel="mask-icon"]', ADMIN_MASK_ICON);
 
-    restores.push(upsertLink({ rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" }));
-    restores.push(upsertLink({ rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" }));
-    restores.push(upsertLink({ rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon-48x48.png" }));
+    restores.push(
+      upsertLink({ rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" }),
+    );
+    restores.push(
+      upsertLink({ rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" }),
+    );
+    restores.push(
+      upsertLink({ rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon-48x48.png" }),
+    );
 
     restores.push(setMeta("theme-color", ADMIN_THEME));
     restores.push(setMeta("application-name", ADMIN_TITLE));
@@ -110,7 +116,6 @@ export function AdminPwaHead() {
       for (const restore of restores.reverse()) restore();
     };
   }, []);
-
 
   return null;
 }

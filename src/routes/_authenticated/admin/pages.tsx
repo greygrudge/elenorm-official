@@ -100,7 +100,6 @@ function PagesAdmin() {
     }
   }
 
-
   const rows = q.data ?? [];
 
   async function handleCreate() {
@@ -128,7 +127,6 @@ function PagesAdmin() {
       toast.error((e as Error).message);
     }
   }
-
 
   async function handleDuplicate() {
     if (!dupOf) return;
@@ -400,8 +398,6 @@ function PagesAdmin() {
               </span>
             </label>
           </div>
-
-
 
           <DialogFooter>
             <button

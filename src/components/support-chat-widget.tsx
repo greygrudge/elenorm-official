@@ -14,7 +14,6 @@ import { settingsQueryOptions } from "@/lib/settings";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { supabase } from "@/integrations/supabase/client";
 
-
 type Msg = { role: "user" | "assistant"; content: string; agent?: boolean };
 
 const STORAGE_KEY = "elenorm.support.session";
@@ -68,8 +67,6 @@ async function authHeaders(): Promise<Record<string, string>> {
     return {};
   }
 }
-
-
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -205,9 +202,6 @@ export function SupportChatWidget() {
     };
   }, [open, conversationId, busy, escalated]);
 
-
-
-
   // Focus the composer whenever the panel opens or a reply lands.
   // Skip auto-focus on touch devices to avoid popping the virtual keyboard.
   useEffect(() => {
@@ -219,8 +213,6 @@ export function SupportChatWidget() {
       if (!isTouch) inputRef.current?.focus();
     }
   }, [open, busy]);
-
-
 
   // Hide button on scroll-down, show on scroll-up
   useEffect(() => {
@@ -370,10 +362,7 @@ export function SupportChatWidget() {
     }
   }, [conversationId]);
 
-
   if (!flag.enabled || !support.enabled) return null;
-
-
 
   async function submit() {
     const text = input.trim();
@@ -460,7 +449,6 @@ export function SupportChatWidget() {
             </div>
           </div>
 
-
           {/* Body */}
           <div
             ref={listRef}
@@ -472,13 +460,10 @@ export function SupportChatWidget() {
                 <Loader2 size={12} className="animate-spin" /> Restoring your conversation…
               </p>
             ) : messages.length === 0 ? (
-
               <div className="space-y-4">
                 <div className="rounded-lg border border-border bg-background px-3 py-2.5 text-[13px] leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                   <p className="font-medium text-foreground">{greeting()}.</p>
-                  <p className="mt-0.5 text-[12px] text-muted-foreground">
-                    {support.intro}
-                  </p>
+                  <p className="mt-0.5 text-[12px] text-muted-foreground">{support.intro}</p>
                 </div>
                 <div className="space-y-1.5">
                   <p className="px-1 text-[9px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
@@ -502,7 +487,6 @@ export function SupportChatWidget() {
                         </span>
                       </button>
                     ))}
-
                   </div>
                 </div>
                 <p className="px-1 pt-0.5 text-center text-[9px] tracking-wide text-muted-foreground">
@@ -517,7 +501,9 @@ export function SupportChatWidget() {
                       m.role === "user"
                         ? "ml-auto rounded-br-md bg-foreground px-3 py-2 text-background"
                         : `mr-auto rounded-bl-md border px-3 py-2 text-foreground ${
-                            m.agent ? "border-foreground bg-background" : "border-border bg-background"
+                            m.agent
+                              ? "border-foreground bg-background"
+                              : "border-border bg-background"
                           }`
                     }`}
                   >
@@ -530,7 +516,6 @@ export function SupportChatWidget() {
                   )}
                 </div>
               ))
-
             )}
             {busy && (
               <div className="mr-auto inline-flex items-center gap-2 rounded-2xl rounded-bl-md border border-border bg-background px-2.5 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
@@ -618,7 +603,6 @@ export function SupportChatWidget() {
             </div>
           )}
 
-
           {/* Composer */}
           <form
             onSubmit={(e) => {
@@ -648,8 +632,6 @@ export function SupportChatWidget() {
               disabled={busy}
               maxLength={1000}
 
-
-
               size={1}
               className="min-w-0 flex-1 rounded-full border border-border bg-background px-3.5 py-2 text-[12px] text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-foreground"
             />
@@ -667,4 +649,3 @@ export function SupportChatWidget() {
     </>
   );
 }
-

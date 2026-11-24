@@ -33,8 +33,7 @@ export function SeoPanel({
   const ogTitle = (meta.og_title as string) || title;
   const ogDesc = (meta.og_description as string) || desc;
   const ogImage = (meta.og_image_url as string) || "";
-  const canonical =
-    (meta.canonical_url as string) || `https://www.elenormbd.shop/p/${slug}`;
+  const canonical = (meta.canonical_url as string) || `https://www.elenormbd.shop/p/${slug}`;
   const robotsIndex = meta.robots_index !== false;
   const robotsFollow = meta.robots_follow !== false;
   const keywords = (meta.keywords as string[]) || [];

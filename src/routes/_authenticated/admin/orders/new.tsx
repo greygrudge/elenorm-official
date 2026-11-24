@@ -14,16 +14,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  ChevronDown,
-  Loader2,
-  Minus,
-  Plus,
-  Search,
-  Trash2,
-  UserSearch,
-  X,
-} from "lucide-react";
+import { ChevronDown, Loader2, Minus, Plus, Search, Trash2, UserSearch, X } from "lucide-react";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
@@ -97,7 +88,6 @@ function Section({
     </section>
   );
 }
-
 
 function ManualOrderPage() {
   const navigate = useNavigate();
@@ -344,8 +334,6 @@ function ManualOrderPage() {
               </span>
             }
           >
-
-
             <div className="mt-3 flex w-full max-w-full items-center gap-2 border border-border px-3">
               <Search size={14} className="shrink-0 text-muted-foreground" />
               <input
@@ -397,7 +385,6 @@ function ManualOrderPage() {
                       <span className="shrink-0 whitespace-nowrap text-sm">
                         {formatBDT(v.price_bdt)}
                       </span>
-
                     </button>
                   ))
                 )}
@@ -491,7 +478,6 @@ function ManualOrderPage() {
           <Section title="Customer">
             <div className="mt-3 grid w-full max-w-full grid-cols-2 gap-3">
               <label className="col-span-2">
-
                 <span className={labelCls}>Phone *</span>
                 <div className="flex min-w-0 max-w-full gap-2">
                   <input
@@ -545,15 +531,17 @@ function ManualOrderPage() {
                 />
               </label>
               <label>
-
-
                 <span className={labelCls}>Area</span>
                 <select
                   className={inputCls}
                   value={form.area}
-                  onChange={(e) => setForm({ ...form, area: e.target.value as "dhaka" | "outside" })}
+                  onChange={(e) =>
+                    setForm({ ...form, area: e.target.value as "dhaka" | "outside" })
+                  }
                 >
-                  <option value="dhaka">Inside Dhaka · {formatBDT(settings.delivery.dhaka_fee)}</option>
+                  <option value="dhaka">
+                    Inside Dhaka · {formatBDT(settings.delivery.dhaka_fee)}
+                  </option>
                   <option value="outside">
                     Outside Dhaka · {formatBDT(settings.delivery.outside_fee)}
                   </option>
@@ -584,7 +572,6 @@ function ManualOrderPage() {
         <div className="min-w-0 space-y-4 sm:space-y-6">
           <Section title="Payment">
             <div className="mt-3 space-y-3">
-
               <label className="block">
                 <span className={labelCls}>Method</span>
                 <select
@@ -601,33 +588,34 @@ function ManualOrderPage() {
                 </select>
               </label>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-              <label className="block">
-
-                <span className={labelCls}>Payment status</span>
-                <select
-                  className={inputCls}
-                  value={form.payment_status}
-                  onChange={(e) =>
-                    setForm({ ...form, payment_status: e.target.value as "pending" | "verified" })
-                  }
-                >
-                  <option value="verified">Paid / verified</option>
-                  <option value="pending">Pending</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className={labelCls}>Order status</span>
-                <select
-                  className={inputCls}
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value as typeof form.status })}
-                >
-                  <option value="confirmed">Confirmed</option>
-                  <option value="pending">Pending</option>
-                  <option value="shipped">Shipped</option>
-                  <option value="delivered">Delivered</option>
-                </select>
-              </label>
+                <label className="block">
+                  <span className={labelCls}>Payment status</span>
+                  <select
+                    className={inputCls}
+                    value={form.payment_status}
+                    onChange={(e) =>
+                      setForm({ ...form, payment_status: e.target.value as "pending" | "verified" })
+                    }
+                  >
+                    <option value="verified">Paid / verified</option>
+                    <option value="pending">Pending</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className={labelCls}>Order status</span>
+                  <select
+                    className={inputCls}
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm({ ...form, status: e.target.value as typeof form.status })
+                    }
+                  >
+                    <option value="confirmed">Confirmed</option>
+                    <option value="pending">Pending</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                  </select>
+                </label>
               </div>
 
               <label className="block">
@@ -649,7 +637,6 @@ function ManualOrderPage() {
           </Section>
 
           <Section title="Totals">
-
             <div className="mt-3 space-y-3">
               <div>
                 <span className={labelCls}>Promo code</span>
@@ -794,7 +781,6 @@ function ManualOrderPage() {
               </label>
             </div>
           </Section>
-
 
           <button
             type="button"

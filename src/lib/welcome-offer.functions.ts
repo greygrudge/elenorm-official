@@ -54,13 +54,17 @@ export const getWelcomeOffer = createServerFn({ method: "GET" }).handler(
       .maybeSingle();
 
     const cfg = ((flag?.config ?? {}) as Record<string, unknown>) || {};
-    const code = String(cfg.code ?? "").trim().toUpperCase();
+    const code = String(cfg.code ?? "")
+      .trim()
+      .toUpperCase();
     if (!code) return DISABLED;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: promo } = await supabaseAdmin
       .from("promo_codes")
-      .select("id, code, description, discount_type, discount_value, min_order_bdt, starts_at, ends_at, max_uses, active")
+      .select(
+        "id, code, description, discount_type, discount_value, min_order_bdt, starts_at, ends_at, max_uses, active",
+      )
       .ilike("code", code)
       .maybeSingle();
     if (!promo || !promo.active) return DISABLED;
@@ -86,9 +90,7 @@ export const getWelcomeOffer = createServerFn({ method: "GET" }).handler(
       code: promo.code,
       headline: String(cfg.headline ?? `Take ${value} your first order`),
       subline: String(
-        cfg.subline ??
-          promo.description ??
-          "Join the ELENORM list and use this code at checkout.",
+        cfg.subline ?? promo.description ?? "Join the ELENORM list and use this code at checkout.",
       ),
       discount_type: promo.discount_type as "fixed" | "percent",
       discount_value: promo.discount_value,

@@ -40,7 +40,9 @@ export function BackInStockForm({ productId, variantId, variantLabel }: Props) {
         toast.success("Good news — this option is available right now.");
       } else {
         setDone(true);
-        toast.success(res.already ? "You're already on the waitlist." : "We'll email you when it's back.");
+        toast.success(
+          res.already ? "You're already on the waitlist." : "We'll email you when it's back.",
+        );
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save your alert.");

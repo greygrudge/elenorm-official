@@ -18,20 +18,13 @@ import {
 } from "@/components/patterns/admin";
 import { PwaAdminTabs } from "@/components/pwa-admin-tabs";
 import { EnterpriseImagePicker } from "@/components/enterprise-image-picker";
-import {
-  listPwaShortcuts,
-  adminUpsertShortcut,
-  adminDeleteShortcut,
-} from "@/lib/pwa.functions";
+import { listPwaShortcuts, adminUpsertShortcut, adminDeleteShortcut } from "@/lib/pwa.functions";
 
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 
 export const Route = createFileRoute("/_authenticated/admin/pwa/shortcuts")({
   head: () => ({
-    meta: [
-      { title: "PWA Shortcuts — ELENORM Admin" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "PWA Shortcuts — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: Page,
   errorComponent: adminErrorComponent("PWA shortcuts"),

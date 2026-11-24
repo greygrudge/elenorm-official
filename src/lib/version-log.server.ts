@@ -133,15 +133,21 @@ export async function mergeVersionLogEntries(
   }
 
   const routes = [
-    ...new Set(group.flatMap((r) => r.affected_routes ?? []).map((s) => s.trim()).filter(Boolean)),
+    ...new Set(
+      group
+        .flatMap((r) => r.affected_routes ?? [])
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
   ];
 
-  const summary = [
-    ...new Set(group.map((r) => r.summary.trim()).filter(Boolean)),
-  ].join("\n\n").slice(0, 2000);
+  const summary = [...new Set(group.map((r) => r.summary.trim()).filter(Boolean))]
+    .join("\n\n")
+    .slice(0, 2000);
 
   const impact = group.reduce(
-    (best, r) => ((IMPACT_RANK[r.impact_level] ?? 0) > (IMPACT_RANK[best] ?? 0) ? r.impact_level : best),
+    (best, r) =>
+      (IMPACT_RANK[r.impact_level] ?? 0) > (IMPACT_RANK[best] ?? 0) ? r.impact_level : best,
     keep.impact_level,
   );
 

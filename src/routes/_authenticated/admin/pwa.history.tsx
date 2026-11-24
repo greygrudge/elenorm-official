@@ -108,9 +108,7 @@ function Page() {
                     <p className="text-sm font-medium">
                       {new Date(row.published_at).toLocaleString()}
                     </p>
-                    {row.note && (
-                      <p className="mt-1 text-xs text-muted-foreground">{row.note}</p>
-                    )}
+                    {row.note && <p className="mt-1 text-xs text-muted-foreground">{row.note}</p>}
                     <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                       {row.id.slice(0, 8)}
                     </p>

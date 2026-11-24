@@ -110,7 +110,6 @@ async function staffEmails(ids: string[]): Promise<Record<string, string>> {
   }
 }
 
-
 export type SupportMessage = {
   id: string;
   conversation_id: string;
@@ -253,7 +252,6 @@ export const claimSupportConversation = createServerFn({ method: "POST" })
     };
   });
 
-
 // Admin: who is handling the most human hand-off requests.
 export const getSupportAgentLeaderboard = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -296,7 +294,6 @@ export const getSupportMessages = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return (rows ?? []) as SupportMessage[];
   });
-
 
 export const setSupportStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

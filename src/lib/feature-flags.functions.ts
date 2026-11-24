@@ -573,4 +573,3 @@ export const trackFeatureFlagImpression = createServerFn({ method: "POST" })
     await supabase.rpc("increment_flag_impression", { _key: data.key });
     return { ok: true };
   });
-

@@ -10,7 +10,12 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin-shell";
-import { AdminPageHeader, AdminEmptyState, AdminTableSkeleton, AdminConfirmDialog } from "@/components/patterns/admin";
+import {
+  AdminPageHeader,
+  AdminEmptyState,
+  AdminTableSkeleton,
+  AdminConfirmDialog,
+} from "@/components/patterns/admin";
 import {
   adminListPromoCodes,
   adminUpsertPromoCode,
@@ -71,7 +76,11 @@ function PromosPage() {
   // Global keyboard shortcut '/' to focus search
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key === "/") {
@@ -195,28 +204,36 @@ function PromosPage() {
       {/* KPI Metrics Strip */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="border border-border bg-white p-3.5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Total Codes</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Total Codes
+          </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-xl font-medium">{metrics.total}</span>
             <span className="text-xs text-muted-foreground">configured</span>
           </div>
         </div>
         <div className="border border-border bg-white p-3.5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Active Now</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Active Now
+          </div>
           <div className="mt-1 flex items-center justify-between">
             <span className="text-xl font-medium text-emerald-700">{metrics.active}</span>
             <CheckCircle2 size={16} className="text-emerald-600" />
           </div>
         </div>
         <div className="border border-border bg-white p-3.5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Total Uses</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Total Uses
+          </div>
           <div className="mt-1 flex items-center justify-between">
             <span className="text-xl font-medium">{metrics.uses}</span>
             <Sparkles size={16} className="text-muted-foreground" />
           </div>
         </div>
         <div className="border border-border bg-white p-3.5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Attributed GMV</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Attributed GMV
+          </div>
           <div className="mt-1 flex items-center justify-between">
             <span className="text-xl font-medium">{formatBDT(metrics.revenue)}</span>
             <TrendingUp size={16} className="text-muted-foreground" />
@@ -262,7 +279,10 @@ function PromosPage() {
                   Clear filter
                 </button>
               ) : (
-                <button onClick={startNew} className="btn-elenorm min-h-[40px] px-4 touch-manipulation">
+                <button
+                  onClick={startNew}
+                  className="btn-elenorm min-h-[40px] px-4 touch-manipulation"
+                >
                   + New code
                 </button>
               )
@@ -287,7 +307,9 @@ function PromosPage() {
                 <tbody>
                   {filteredRows?.map((r) => {
                     const now = Date.now();
-                    let status: "active" | "expired" | "scheduled" | "inactive" = r.active ? "active" : "inactive";
+                    let status: "active" | "expired" | "scheduled" | "inactive" = r.active
+                      ? "active"
+                      : "inactive";
                     if (r.ends_at && new Date(r.ends_at).getTime() < now) status = "expired";
                     else if (r.starts_at && new Date(r.starts_at).getTime() > now)
                       status = "scheduled";
@@ -302,7 +324,10 @@ function PromosPage() {
                             : "border border-neutral-300 bg-neutral-100 text-neutral-600";
 
                     return (
-                      <tr key={r.id} className="border-b border-border last:border-0 hover:bg-neutral-50/60 transition-colors">
+                      <tr
+                        key={r.id}
+                        className="border-b border-border last:border-0 hover:bg-neutral-50/60 transition-colors"
+                      >
                         <td className="p-3">
                           <div className="flex items-center gap-1.5">
                             <span className="font-medium tracking-wide">{r.code}</span>
@@ -315,7 +340,9 @@ function PromosPage() {
                             </button>
                           </div>
                           {r.description ? (
-                            <p className="text-xs text-muted-foreground line-clamp-1">{r.description}</p>
+                            <p className="text-xs text-muted-foreground line-clamp-1">
+                              {r.description}
+                            </p>
                           ) : null}
                         </td>
                         <td className="p-3">
@@ -325,7 +352,9 @@ function PromosPage() {
                               : formatBDT(r.discount_value)}
                           </span>
                           {r.min_order_bdt ? (
-                            <p className="text-[11px] text-muted-foreground">Min {formatBDT(r.min_order_bdt)}</p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Min {formatBDT(r.min_order_bdt)}
+                            </p>
                           ) : null}
                         </td>
                         <td className="p-3 text-xs uppercase tracking-[0.1em]">{r.eligibility}</td>
@@ -339,7 +368,9 @@ function PromosPage() {
                         </td>
                         <td className="p-3">{formatBDT(r.stats?.revenue ?? 0)}</td>
                         <td className="p-3">
-                          <span className={`inline-block px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] ${statusPillClass}`}>
+                          <span
+                            className={`inline-block px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] ${statusPillClass}`}
+                          >
                             {status}
                           </span>
                         </td>
@@ -500,7 +531,11 @@ function PromosPage() {
               >
                 Cancel
               </button>
-              <button onClick={save} disabled={busy} className="btn-elenorm min-h-[44px] px-5 touch-manipulation">
+              <button
+                onClick={save}
+                disabled={busy}
+                className="btn-elenorm min-h-[44px] px-5 touch-manipulation"
+              >
                 {busy ? "Saving…" : "Save Code"}
               </button>
             </div>

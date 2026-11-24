@@ -51,7 +51,6 @@ export async function validatePromoInternal(
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   if (!code) return { ok: false, code, discount: 0, message: "Enter a code." };
 
-
   const { data: promo } = await supabaseAdmin
     .from("promo_codes")
     .select("*")

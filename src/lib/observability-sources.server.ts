@@ -6,9 +6,7 @@
  * from the client — they read secrets from process.env.
  */
 
-export type SourceStatus<T> =
-  | { configured: false; reason: string }
-  | ({ configured: true } & T);
+export type SourceStatus<T> = { configured: false; reason: string } | ({ configured: true } & T);
 
 // ------------------------------------------------------------------
 // Cloudflare Analytics via GraphQL Analytics API
@@ -82,7 +80,10 @@ export async function fetchCloudflareSnapshot(
     }
     const j = (await res.json()) as any;
     if (j.errors?.length) {
-      return { configured: false, reason: `Cloudflare error: ${j.errors[0]?.message ?? "unknown"}` };
+      return {
+        configured: false,
+        reason: `Cloudflare error: ${j.errors[0]?.message ?? "unknown"}`,
+      };
     }
     const groups = j?.data?.viewer?.zones?.[0]?.httpRequests1hGroups ?? [];
     let requests = 0,
@@ -190,20 +191,20 @@ export async function fetchGscSnapshot(
   windowDays = 28,
 ): Promise<SourceStatus<{ sites: string[]; snapshot: GscSnapshot | null }>> {
   const { getApiKey } = await import("@/lib/api-keys.server");
-  const gsc = (await getApiKey("GOOGLE_SEARCH_CONSOLE_API_KEY")) ?? process.env.GOOGLE_SEARCH_CONSOLE_API_KEY;
+  const gsc =
+    (await getApiKey("GOOGLE_SEARCH_CONSOLE_API_KEY")) ?? process.env.GOOGLE_SEARCH_CONSOLE_API_KEY;
 
   if (!gsc) {
     return {
       configured: false,
-      reason:
-        "Connect Google Search Console via OAuth credentials.",
+      reason: "Connect Google Search Console via OAuth credentials.",
     };
   }
 
   const base = "https://www.googleapis.com";
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    "Authorization": `Bearer ${gsc.replace(/^Bearer\s+/i, "")}`,
+    Authorization: `Bearer ${gsc.replace(/^Bearer\s+/i, "")}`,
   };
 
   try {

@@ -72,7 +72,6 @@ export function useAdminCaps() {
   return ctx.role || ctx.isStaff || ctx.loading === false ? ctx : own;
 }
 
-
 export function useCan(area: string, mode: "read" | "write" = "read"): boolean {
   const { can } = useAdminCaps();
   const v = can[area] ?? "";

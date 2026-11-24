@@ -37,7 +37,11 @@ export function useCustomerPush() {
       setState("unsupported");
       return;
     }
-    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    if (
+      !("Notification" in window) ||
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window)
+    ) {
       setState("unsupported");
       return;
     }
@@ -104,8 +108,7 @@ export function useCustomerPush() {
   }, [getKey, subscribe, track]);
 
   const disable = useCallback(async () => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator))
-      return { ok: false };
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return { ok: false };
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     if (sub) {

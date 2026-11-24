@@ -32,4 +32,3 @@ export function AdminStatCard({ label, value, hint, icon, className }: AdminStat
     </div>
   );
 }
-

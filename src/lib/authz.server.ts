@@ -21,7 +21,6 @@ export type AdminArea =
   | "payment_methods"
   | "roles"
   | "api_keys"
-  
   | "dashboard";
 
 export type AdminMode = "read" | "write";

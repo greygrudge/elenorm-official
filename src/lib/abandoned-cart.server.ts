@@ -55,9 +55,7 @@ export async function resolveDelayMinutes(): Promise<number> {
   try {
     const { getFlagConfig } = await import("./feature-flags.server");
     const cfg = (await getFlagConfig?.("abandoned_cart_email")) as
-      | { delay_minutes?: unknown }
-      | null
-      | undefined;
+      { delay_minutes?: unknown } | null | undefined;
     const raw = Number((cfg as any)?.delay_minutes);
     if (Number.isFinite(raw) && raw >= 15 && raw <= 4320) return Math.floor(raw);
   } catch {
@@ -142,7 +140,6 @@ export async function runAbandonedCartBatch(
   for (const row of rows) {
     if (sent >= effectiveLimit) break;
 
-
     const items = (Array.isArray(row.items) ? row.items : []) as AbandonedCartItemSnapshot[];
     if (items.length === 0) {
       skipped++;
@@ -171,7 +168,10 @@ export async function runAbandonedCartBatch(
 
     const recoverUrl = `${SITE}/cart?recover=${encodeURIComponent(row.recovery_token)}`;
     const subtotal = available.reduce((n, i) => n + i.price * i.qty, 0);
-    const firstName = String(row.customer_name ?? "").trim().split(/\s+/)[0] || "";
+    const firstName =
+      String(row.customer_name ?? "")
+        .trim()
+        .split(/\s+/)[0] || "";
 
     const lines = available
       .map(
@@ -232,7 +232,6 @@ export async function runAbandonedCartBatch(
       }
 
       if (res.status === "sent" || res.status === "skipped") {
-
         await supabaseAdmin
           .from("abandoned_carts")
           .update({

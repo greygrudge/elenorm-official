@@ -34,13 +34,7 @@ export const Route = createFileRoute("/_authenticated/admin/observability")({
   notFoundComponent: () => <div className="p-8">Not found.</div>,
 });
 
-type Tab =
-  | "infrastructure"
-  | "database"
-  | "api"
-  | "deployments"
-  | "regressions"
-  | "alerts";
+type Tab = "infrastructure" | "database" | "api" | "deployments" | "regressions" | "alerts";
 
 /** `admin_observability` gates the RUM / alerts / deployments console. */
 function GatedObservabilityPage() {
@@ -69,9 +63,7 @@ function ObservabilityPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-[11px] uppercase tracking-widest text-neutral-600">
-              Window
-            </label>
+            <label className="text-[11px] uppercase tracking-widest text-neutral-600">Window</label>
             <select
               value={hours}
               onChange={(e) => setHours(Number(e.target.value))}
@@ -139,9 +131,7 @@ function ObservabilityPage() {
 function NotConfigured({ reason }: { reason: string }) {
   return (
     <div className="border border-dashed border-neutral-400 bg-neutral-50 p-6">
-      <div className="text-[11px] uppercase tracking-widest text-neutral-500">
-        Not configured
-      </div>
+      <div className="text-[11px] uppercase tracking-widest text-neutral-500">Not configured</div>
       <p className="mt-2 text-sm text-neutral-700">{reason}</p>
     </div>
   );
@@ -159,9 +149,7 @@ function Card({
   return (
     <section className="border border-black bg-white">
       <header className="flex items-center justify-between border-b border-black px-4 py-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-widest">
-          {title}
-        </h2>
+        <h2 className="text-[11px] font-semibold uppercase tracking-widest">{title}</h2>
         {right}
       </header>
       <div className="p-4">{children}</div>
@@ -169,20 +157,10 @@ function Card({
   );
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-}) {
+function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="border border-neutral-200 p-3">
-      <div className="text-[10px] uppercase tracking-widest text-neutral-500">
-        {label}
-      </div>
+      <div className="text-[10px] uppercase tracking-widest text-neutral-500">{label}</div>
       <div className="mt-1 font-serif text-2xl">{value}</div>
       {sub && <div className="text-[11px] text-neutral-500">{sub}</div>}
     </div>
@@ -270,14 +248,8 @@ function InfrastructureTab({ hours }: { hours: number }) {
           d.gsc.snapshot ? (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Kpi label="Property" value={d.gsc.snapshot.siteUrl} />
-              <Kpi
-                label="Clicks (28d)"
-                value={d.gsc.snapshot.clicks.toLocaleString()}
-              />
-              <Kpi
-                label="Impressions"
-                value={d.gsc.snapshot.impressions.toLocaleString()}
-              />
+              <Kpi label="Clicks (28d)" value={d.gsc.snapshot.clicks.toLocaleString()} />
+              <Kpi label="Impressions" value={d.gsc.snapshot.impressions.toLocaleString()} />
               <Kpi
                 label="Avg. position"
                 value={d.gsc.snapshot.position.toFixed(1)}
@@ -330,8 +302,7 @@ function ApiTab({ hours }: { hours: number }) {
     refetchInterval: 30_000,
   });
   if (q.isPending) return <div className="text-sm text-neutral-500">Loading…</div>;
-  if (q.isError)
-    return <div className="text-sm text-red-700">{(q.error as Error).message}</div>;
+  if (q.isError) return <div className="text-sm text-red-700">{(q.error as Error).message}</div>;
   const d = q.data!;
   if (!d.configured) return <NotConfigured reason={d.reason ?? "No API telemetry"} />;
   const t = d.totals!;
@@ -486,8 +457,7 @@ function RegressionsTab() {
     queryFn: () => fn({ data: { limit: 5 } }),
   });
   if (q.isPending) return <div className="text-sm text-neutral-500">Analyzing…</div>;
-  if (q.isError)
-    return <div className="text-sm text-red-700">{(q.error as Error).message}</div>;
+  if (q.isError) return <div className="text-sm text-red-700">{(q.error as Error).message}</div>;
   const results = q.data?.results ?? [];
   if (!results.length)
     return (

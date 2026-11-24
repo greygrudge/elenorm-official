@@ -62,11 +62,17 @@ export async function initRustEngine(): Promise<boolean> {
       const module = await import("@/lib/wasm-pkg/elenorm_core");
 
       // On Node.js / SSR server runtime, load bytes directly via fs
-      if (typeof process !== "undefined" && process.versions?.node && typeof window === "undefined") {
+      if (
+        typeof process !== "undefined" &&
+        process.versions?.node &&
+        typeof window === "undefined"
+      ) {
         try {
           const fs = await import("node:fs");
           const { fileURLToPath } = await import("node:url");
-          const wasmPath = fileURLToPath(new URL("../wasm-pkg/elenorm_core_bg.wasm", import.meta.url));
+          const wasmPath = fileURLToPath(
+            new URL("../wasm-pkg/elenorm_core_bg.wasm", import.meta.url),
+          );
           if (fs.existsSync(wasmPath)) {
             const wasmBytes = fs.readFileSync(wasmPath);
             await module.default(wasmBytes);
@@ -74,7 +80,9 @@ export async function initRustEngine(): Promise<boolean> {
             isWasmActive = true;
             return true;
           }
-        } catch { /* best-effort */ }
+        } catch {
+          /* best-effort */
+        }
       }
 
       await module.default();
@@ -127,7 +135,9 @@ export async function computeSha256(data: Uint8Array | string): Promise<string> 
     try {
       const { createHash } = await import("node:crypto");
       return createHash("sha256").update(bytes).digest("hex");
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
   }
 
   if (typeof crypto !== "undefined" && crypto.subtle) {
@@ -262,7 +272,13 @@ export async function verifyImageBuffer(bytes: Uint8Array): Promise<ImageMetadat
       return { valid: true, mime_type: "image/webp", width, height, size_bytes: size };
     }
     // VP8L
-    if (bytes[12] === 0x56 && bytes[13] === 0x50 && bytes[14] === 0x38 && bytes[15] === 0x4c && size >= 25) {
+    if (
+      bytes[12] === 0x56 &&
+      bytes[13] === 0x50 &&
+      bytes[14] === 0x38 &&
+      bytes[15] === 0x4c &&
+      size >= 25
+    ) {
       const b0 = bytes[21];
       const b1 = bytes[22];
       const b2 = bytes[23];
@@ -300,7 +316,9 @@ export async function verifyImageBuffer(bytes: Uint8Array): Promise<ImageMetadat
   }
 
   // 5. SVG check
-  const textSample = new TextDecoder("utf-8", { fatal: false }).decode(bytes.slice(0, 1024)).toLowerCase();
+  const textSample = new TextDecoder("utf-8", { fatal: false })
+    .decode(bytes.slice(0, 1024))
+    .toLowerCase();
   if (textSample.includes("<svg")) {
     return { valid: true, mime_type: "image/svg+xml", width: 0, height: 0, size_bytes: size };
   }

@@ -58,18 +58,23 @@ export async function steadfastCreateOrder(
   input: SteadfastCreateOrderInput,
 ): Promise<SteadfastCreateOrderResult> {
   const h = await headers();
-  const res = await fetchWithTimeout(`${BASE}/create_order`, {
-    method: "POST",
-    headers: h,
-    body: JSON.stringify({
-      invoice: input.invoice,
-      recipient_name: input.recipient_name,
-      recipient_phone: input.recipient_phone,
-      recipient_address: input.recipient_address,
-      cod_amount: Math.max(0, Math.round(input.cod_amount)),
-      note: input.note ?? "",
-    }),
-  }, STEADFAST_TIMEOUT_MS, "steadfast.create_order");
+  const res = await fetchWithTimeout(
+    `${BASE}/create_order`,
+    {
+      method: "POST",
+      headers: h,
+      body: JSON.stringify({
+        invoice: input.invoice,
+        recipient_name: input.recipient_name,
+        recipient_phone: input.recipient_phone,
+        recipient_address: input.recipient_address,
+        cod_amount: Math.max(0, Math.round(input.cod_amount)),
+        note: input.note ?? "",
+      }),
+    },
+    STEADFAST_TIMEOUT_MS,
+    "steadfast.create_order",
+  );
   const body = await res.text();
   if (!res.ok) {
     throw new Error(`Steadfast create_order failed [${res.status}]: ${body}`);

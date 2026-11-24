@@ -29,7 +29,11 @@ const amendmentSchema = z
     }
     const subtotal = value.items.reduce((sum, item) => sum + item.qty * item.price_bdt, 0);
     if (value.discount_bdt > subtotal) {
-      ctx.addIssue({ code: "custom", path: ["discount_bdt"], message: "Discount cannot exceed subtotal." });
+      ctx.addIssue({
+        code: "custom",
+        path: ["discount_bdt"],
+        message: "Discount cannot exceed subtotal.",
+      });
     }
   });
 

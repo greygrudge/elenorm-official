@@ -80,7 +80,10 @@ function NotFoundComponent() {
         <p className="mt-3 text-sm text-muted-foreground">
           The page you're looking for doesn't exist.
         </p>
-        <a href="/" className="btn-elenorm min-h-[44px] inline-flex items-center justify-center px-6 mt-8">
+        <a
+          href="/"
+          className="btn-elenorm min-h-[44px] inline-flex items-center justify-center px-6 mt-8"
+        >
           Back to Home
         </a>
       </div>
@@ -109,7 +112,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
           >
             Try again
           </button>
-          <a href="/" className="btn-elenorm-outline min-h-[44px] inline-flex items-center justify-center px-6">
+          <a
+            href="/"
+            className="btn-elenorm-outline min-h-[44px] inline-flex items-center justify-center px-6"
+          >
             Home
           </a>
         </div>
@@ -183,7 +189,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         appearanceOverrideCss: "",
         pwa: adminPwa,
       };
-
     }
 
     try {
@@ -205,9 +210,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       );
       const p = (pwa ?? {}) as any;
       const publishedAt = p.last_published_at ?? p.updated_at ?? "";
-      const v = publishedAt
-        ? new Date(publishedAt).getTime().toString(36)
-        : "0";
+      const v = publishedAt ? new Date(publishedAt).getTime().toString(36) : "0";
       const withV = (u: string) => (u ? (u.includes("?") ? `${u}&v=${v}` : `${u}?v=${v}`) : "");
       const sLayout = (s as any)?.layout;
       const theme = getAppearance(sLayout?.theme as string | undefined).id;
@@ -325,7 +328,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ...(loaderData?.fb_domain_verification
         ? [{ name: "facebook-domain-verification", content: loaderData.fb_domain_verification }]
         : []),
-
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -401,7 +403,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         sizes: "180x180",
         href: loaderData?.pwa?.apple_touch_url ?? "/apple-touch-icon.png",
       },
-      { rel: "mask-icon", href: loaderData?.pwa?.icon_svg_url ?? "/favicon-512x512.png", color: "#000000" },
+      {
+        rel: "mask-icon",
+        href: loaderData?.pwa?.icon_svg_url ?? "/favicon-512x512.png",
+        color: "#000000",
+      },
     ],
 
     scripts: [
@@ -456,10 +462,7 @@ function RootShell({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{ __html: appearanceOverrideCss }}
         />
         {metaBootstrap ? (
-          <script
-            id="elenorm-meta-pixel"
-            dangerouslySetInnerHTML={{ __html: metaBootstrap }}
-          />
+          <script id="elenorm-meta-pixel" dangerouslySetInnerHTML={{ __html: metaBootstrap }} />
         ) : null}
         {metaPixelId ? (
           <noscript>
@@ -486,7 +489,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <Scripts />
       </body>
     </html>
-
   );
 }
 
@@ -559,7 +561,6 @@ function RootComponent() {
   // no-JS visitors and Meta's own crawler still register a PageView.
   const metaPixelId = Route.useLoaderData()?.meta_pixel_id;
 
-
   // Real-user Core Web Vitals reporting — storefront only, idle-deferred.
   useEffect(() => {
     if (!isStorefront) return;
@@ -567,9 +568,7 @@ function RootComponent() {
     let cancelled = false;
     const kick = () => {
       if (cancelled) return;
-      import("../lib/vitals-reporter")
-        .then((m) => m.startVitalsReporter())
-        .catch(() => {});
+      import("../lib/vitals-reporter").then((m) => m.startVitalsReporter()).catch(() => {});
     };
     const w = window as unknown as { requestIdleCallback?: (cb: () => void) => void };
     if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(kick);
@@ -586,9 +585,7 @@ function RootComponent() {
     let cancelled = false;
     const kick = () => {
       if (cancelled) return;
-      import("../lib/audit/page-view")
-        .then((m) => m.trackPageView(pathname))
-        .catch(() => {});
+      import("../lib/audit/page-view").then((m) => m.trackPageView(pathname)).catch(() => {});
     };
     const w = window as unknown as { requestIdleCallback?: (cb: () => void) => void };
     if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(kick);

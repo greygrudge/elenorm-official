@@ -42,9 +42,7 @@ export type SeoPage = CmsPageRow & {
 // --- Public shape returned to TSS head() ------------------------------------
 
 export type HeadMeta =
-  | { title: string }
-  | { name: string; content: string }
-  | { property: string; content: string };
+  { title: string } | { name: string; content: string } | { property: string; content: string };
 
 export type HeadLink = { rel: string; href: string };
 export type HeadScript = { type: "application/ld+json"; children: string };
@@ -260,12 +258,11 @@ export function buildPageSeo({
   const idx = page.robots_index ?? true;
   const follow = page.robots_follow ?? true;
   const robots =
-    idx && follow ? "index, follow" : `${idx ? "index" : "noindex"}, ${follow ? "follow" : "nofollow"}`;
+    idx && follow
+      ? "index, follow"
+      : `${idx ? "index" : "noindex"}, ${follow ? "follow" : "nofollow"}`;
 
-  const meta: HeadMeta[] = [
-    { title },
-    { name: "robots", content: robots },
-  ];
+  const meta: HeadMeta[] = [{ title }, { name: "robots", content: robots }];
   if (description) meta.push({ name: "description", content: description });
   if (page.author) meta.push({ name: "author", content: page.author });
   if (page.keywords && page.keywords.length > 0) {
@@ -292,8 +289,7 @@ export function buildPageSeo({
     if (page.author) meta.push({ property: "article:author", content: page.author });
     if (page.published_at)
       meta.push({ property: "article:published_time", content: page.published_at });
-    if (page.updated_at)
-      meta.push({ property: "article:modified_time", content: page.updated_at });
+    if (page.updated_at) meta.push({ property: "article:modified_time", content: page.updated_at });
   }
 
   // Twitter / X

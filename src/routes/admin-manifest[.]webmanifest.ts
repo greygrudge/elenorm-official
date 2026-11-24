@@ -31,13 +31,31 @@ const manifest = {
     { src: "/admin-icon.svg", type: "image/svg+xml", sizes: "any", purpose: "any" },
     { src: "/admin-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
     { src: "/admin-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-    { src: "/admin-icon-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-    { src: "/admin-icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    {
+      src: "/admin-icon-maskable-192.png",
+      sizes: "192x192",
+      type: "image/png",
+      purpose: "maskable",
+    },
+    {
+      src: "/admin-icon-maskable-512.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "maskable",
+    },
     { src: "/admin-apple-touch.png", sizes: "180x180", type: "image/png" },
   ],
   shortcuts: [
-    { name: "Orders", url: "/admin/orders", icons: [{ src: "/admin-icon-192.png", sizes: "192x192" }] },
-    { name: "Products", url: "/admin/products", icons: [{ src: "/admin-icon-192.png", sizes: "192x192" }] },
+    {
+      name: "Orders",
+      url: "/admin/orders",
+      icons: [{ src: "/admin-icon-192.png", sizes: "192x192" }],
+    },
+    {
+      name: "Products",
+      url: "/admin/products",
+      icons: [{ src: "/admin-icon-192.png", sizes: "192x192" }],
+    },
     { name: "Dashboard", url: "/admin", icons: [{ src: "/admin-icon-192.png", sizes: "192x192" }] },
   ],
 };

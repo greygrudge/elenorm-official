@@ -13,7 +13,10 @@ async function assertStaff(ctx: { supabase: any; userId: string }) {
 }
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
-  const { data } = await ctx.supabase.rpc("has_role" as any, { _user_id: ctx.userId, _role: "admin" });
+  const { data } = await ctx.supabase.rpc("has_role" as any, {
+    _user_id: ctx.userId,
+    _role: "admin",
+  });
   if (!data) throw new Response("Forbidden", { status: 403 });
 }
 
@@ -43,10 +46,9 @@ export const secIntelOrderRisk = createServerFn({ method: "POST" })
     if (!(await isFlagOn("order_risk_scoring"))) {
       return { score: 0, level: "disabled", factors: [] };
     }
-    const { data: r, error } = await context.supabase.rpc(
-      "security_compute_order_risk" as any,
-      { _order_id: data.id },
-    );
+    const { data: r, error } = await context.supabase.rpc("security_compute_order_risk" as any, {
+      _order_id: data.id,
+    });
     if (error) throw new Error(error.message);
     return (r ?? { score: 0, level: "low", factors: [] }) as {
       score: number;
@@ -60,10 +62,9 @@ export const secIntelOrderVerification = createServerFn({ method: "POST" })
   .validator((d: unknown) => uuidSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
-    const { data: r, error } = await context.supabase.rpc(
-      "security_order_verification" as any,
-      { _order_id: data.id },
-    );
+    const { data: r, error } = await context.supabase.rpc("security_order_verification" as any, {
+      _order_id: data.id,
+    });
     if (error) throw new Error(error.message);
     return (r ?? {}) as Json;
   });
@@ -85,10 +86,10 @@ export const secIntelCustomerTimeline = createServerFn({ method: "POST" })
   .validator((d: unknown) => timelineSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
-    const { data: r, error } = await context.supabase.rpc(
-      "security_customer_timeline" as any,
-      { _user_id: data.userId, _limit: data.limit },
-    );
+    const { data: r, error } = await context.supabase.rpc("security_customer_timeline" as any, {
+      _user_id: data.userId,
+      _limit: data.limit,
+    });
     if (error) throw new Error(error.message);
     return (r ?? []) as Array<{
       occurred_at: string;
@@ -105,10 +106,9 @@ export const secIntelCustomerInsights = createServerFn({ method: "POST" })
   .validator((d: unknown) => uuidSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
-    const { data: r, error } = await context.supabase.rpc(
-      "security_customer_insights" as any,
-      { _user_id: data.id },
-    );
+    const { data: r, error } = await context.supabase.rpc("security_customer_insights" as any, {
+      _user_id: data.id,
+    });
     if (error) throw new Error(error.message);
     return ((r as { insights?: string[] } | null)?.insights ?? []) as string[];
   });
@@ -201,16 +201,19 @@ export const adminBlockIp = createServerFn({ method: "POST" })
 
     const { data: record, error } = await supabaseAdmin
       .from("blocked_ips")
-      .upsert({
-        ip_address: data.ip_address.trim(),
-        reason: data.reason.trim(),
-        risk_score: data.risk_score,
-        threat_type: data.threat_type,
-        blocked_by: (context as any).userId,
-        blocked_until: blockedUntil,
-        is_active: true,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "ip_address" })
+      .upsert(
+        {
+          ip_address: data.ip_address.trim(),
+          reason: data.reason.trim(),
+          risk_score: data.risk_score,
+          threat_type: data.threat_type,
+          blocked_by: (context as any).userId,
+          blocked_until: blockedUntil,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "ip_address" },
+      )
       .select("*")
       .single();
 

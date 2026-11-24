@@ -51,9 +51,7 @@ export const Route = createFileRoute("/api/public/security/device-signal")({
           const parsed = bodySchema.safeParse(json);
           if (!parsed.success) return new Response("bad payload", { status: 400 });
 
-          const { checkRateLimit, clientIpFromRequest } = await import(
-            "@/lib/rate-limit.server"
-          );
+          const { checkRateLimit, clientIpFromRequest } = await import("@/lib/rate-limit.server");
           const ip = clientIpFromRequest(request);
           // 10 reports / 10 min / IP — the client throttles to 1/hour.
           const ok = await checkRateLimit(`devsignal:ip:${ip}`, 10, 600);
@@ -67,9 +65,7 @@ export const Route = createFileRoute("/api/public/security/device-signal")({
               ? authHeader.slice(7).trim()
               : "";
             if (token) {
-              const { supabaseAdmin } = await import(
-                "@/integrations/supabase/client.server"
-              );
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
               const { data } = await supabaseAdmin.auth.getUser(token);
               userId = data?.user?.id ?? null;
             }
@@ -77,9 +73,7 @@ export const Route = createFileRoute("/api/public/security/device-signal")({
             /* remain guest */
           }
 
-          const { recordDeviceSignal } = await import(
-            "@/lib/security/authenticity.server"
-          );
+          const { recordDeviceSignal } = await import("@/lib/security/authenticity.server");
           await recordDeviceSignal(parsed.data, { userId });
         } catch {
           /* never surface — telemetry must not break the client */

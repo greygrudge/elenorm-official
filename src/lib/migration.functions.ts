@@ -109,9 +109,7 @@ export const previewR2Migration = createServerFn({ method: "POST" })
     // Review images.
     let reviewImagesTotal = 0;
     {
-      const { data: reviewsWithImages } = await supabaseAdmin
-        .from("reviews")
-        .select("id, images");
+      const { data: reviewsWithImages } = await supabaseAdmin.from("reviews").select("id, images");
       for (const r of reviewsWithImages ?? []) {
         const imgs = ((r as any).images as string[] | null) ?? [];
         for (const u of imgs) {

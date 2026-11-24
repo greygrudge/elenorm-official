@@ -95,10 +95,7 @@ const CHANNELS = [
 
 export const Route = createFileRoute("/account/notifications/preferences")({
   head: () => ({
-    meta: [
-      { title: "Notification Preferences — ELENORM" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Notification Preferences — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: PreferencesPage,
 });
@@ -154,10 +151,7 @@ function PreferencesPage() {
   const setAllForCategory = (p: NotificationPrefs, value: boolean) =>
     save({ ...p, in_app: value, push: value, email: value });
 
-  const setChannelForAll = async (
-    field: "in_app" | "push" | "email",
-    value: boolean,
-  ) => {
+  const setChannelForAll = async (field: "in_app" | "push" | "email", value: boolean) => {
     const targets = CATEGORIES.map(
       (c) =>
         prefByCat.get(c.key) ?? {
@@ -181,9 +175,7 @@ function PreferencesPage() {
       <div className="flex min-h-screen flex-col bg-background">
         <Header />
         <main className="mx-auto w-full max-w-md flex-1 px-4 py-16 sm:px-6">
-          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-            Your Account
-          </p>
+          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Your Account</p>
           <h1 className="mt-3 text-3xl font-medium">Sign in first</h1>
           <p className="mt-3 text-sm text-muted-foreground">
             You need to be signed in to manage notification preferences.
@@ -218,8 +210,8 @@ function PreferencesPage() {
             </p>
             <h1 className="mt-2 text-3xl font-medium">Preferences</h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Choose exactly what you want to hear about and how you want to hear about it.
-              Changes save the moment you tap.
+              Choose exactly what you want to hear about and how you want to hear about it. Changes
+              save the moment you tap.
             </p>
           </div>
         </div>
@@ -316,10 +308,7 @@ function PreferencesPage() {
                 const Icon = cat.icon;
                 const anyOn = p.in_app || p.push || p.email;
                 return (
-                  <li
-                    key={cat.key}
-                    className="border border-border bg-card p-4 sm:p-5"
-                  >
+                  <li key={cat.key} className="border border-border bg-card p-4 sm:p-5">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="flex min-w-0 items-start gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-border">
@@ -327,9 +316,7 @@ function PreferencesPage() {
                         </div>
                         <div className="min-w-0">
                           <h3 className="text-sm font-medium">{cat.title}</h3>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {cat.description}
-                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">{cat.description}</p>
                         </div>
                       </div>
                       <div className="inline-flex shrink-0 items-center gap-3">
@@ -373,9 +360,7 @@ function PreferencesPage() {
                               }`}
                               aria-hidden
                             >
-                              {val && (
-                                <span className="block h-2 w-2 bg-foreground" />
-                              )}
+                              {val && <span className="block h-2 w-2 bg-foreground" />}
                             </span>
                           </button>
                         );

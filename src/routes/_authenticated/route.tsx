@@ -25,7 +25,6 @@ export const Route = createFileRoute("/_authenticated")({
       throw redirect({ to: "/auth" });
     }
 
-
     // Admin portal gate: only staff may pass /admin/* routes or admin.* hostnames.
     const onAdminHost = typeof window !== "undefined" && isAdminHostname(window.location.hostname);
     if (isAdminPath || onAdminHost) {

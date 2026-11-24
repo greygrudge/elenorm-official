@@ -88,7 +88,7 @@ export function CopyChip({
       className={`font-mono text-xs underline-offset-4 hover:underline ${className ?? ""}`}
       title={copied ? "Copied" : `Copy ${value}`}
     >
-      {copied ? "✓ copied" : display ?? value}
+      {copied ? "✓ copied" : (display ?? value)}
     </button>
   );
 }
@@ -130,7 +130,9 @@ export function downloadCsv(filename: string, rows: Record<string, any>[]) {
     const neutral = /^[\s]*[=+\-@]/.test(s) ? `'${s}` : s;
     return /[",\n]/.test(neutral) ? `"${neutral.replace(/"/g, '""')}"` : neutral;
   };
-  const body = [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
+  const body = [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join(
+    "\n",
+  );
   const blob = new Blob([body], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -182,10 +184,19 @@ export function Sparkline({
   const w = 200;
   const step = w / Math.max(1, points.length - 1);
   const path = points
-    .map((v, i) => `${i === 0 ? "M" : "L"} ${(i * step).toFixed(1)} ${(height - (v / max) * height).toFixed(1)}`)
+    .map(
+      (v, i) =>
+        `${i === 0 ? "M" : "L"} ${(i * step).toFixed(1)} ${(height - (v / max) * height).toFixed(1)}`,
+    )
     .join(" ");
   return (
-    <svg viewBox={`0 0 ${w} ${height}`} width="100%" height={height} aria-label={ariaLabel} role="img">
+    <svg
+      viewBox={`0 0 ${w} ${height}`}
+      width="100%"
+      height={height}
+      aria-label={ariaLabel}
+      role="img"
+    >
       <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
@@ -233,7 +244,9 @@ export function RiskHeatmap({
                           : `${d} ${h}:00`
                       }
                       className="h-4 w-4 border border-border"
-                      style={{ backgroundColor: `hsl(var(--foreground) / ${intensity.toFixed(2)})` }}
+                      style={{
+                        backgroundColor: `hsl(var(--foreground) / ${intensity.toFixed(2)})`,
+                      }}
                     />
                   </td>
                 );

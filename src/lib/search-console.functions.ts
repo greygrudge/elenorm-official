@@ -21,8 +21,11 @@ async function assertAdmin(ctx: { supabase: any; userId: string }) {
 
 async function creds() {
   const { getApiKey } = await import("@/lib/api-keys.server");
-  const conn = (await getApiKey("GOOGLE_SEARCH_CONSOLE_API_KEY")) ?? process.env.GOOGLE_SEARCH_CONSOLE_API_KEY;
-  const isDirectOAuth = Boolean(conn && (conn.startsWith("ya29.") || conn.startsWith("Bearer ") || conn.length > 20));
+  const conn =
+    (await getApiKey("GOOGLE_SEARCH_CONSOLE_API_KEY")) ?? process.env.GOOGLE_SEARCH_CONSOLE_API_KEY;
+  const isDirectOAuth = Boolean(
+    conn && (conn.startsWith("ya29.") || conn.startsWith("Bearer ") || conn.length > 20),
+  );
   return {
     conn: conn ? conn.replace(/^Bearer\s+/i, "") : null,
     isDirectOAuth,
@@ -33,7 +36,11 @@ async function creds() {
 async function gscFetch(path: string, init?: RequestInit) {
   const c = await creds();
   if (!c.ok) {
-    return { ok: false, status: 400, body: "Google Search Console requires OAuth2 access or API credentials" };
+    return {
+      ok: false,
+      status: 400,
+      body: "Google Search Console requires OAuth2 access or API credentials",
+    };
   }
 
   const headers: Record<string, string> = {

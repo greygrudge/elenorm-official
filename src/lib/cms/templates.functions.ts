@@ -134,9 +134,7 @@ export const deleteBlockTemplate = createServerFn({ method: "POST" })
 
 export const insertBlockFromTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) =>
-    z.object({ page_id: idSchema, template_id: idSchema }).parse(d),
-  )
+  .validator((d: unknown) => z.object({ page_id: idSchema, template_id: idSchema }).parse(d))
   .handler(async ({ data, context }): Promise<CmsBlockRow> => {
     const { data: tpl, error: tplErr } = await tbl(context.supabase)
       .select("*")

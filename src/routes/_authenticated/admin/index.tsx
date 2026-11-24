@@ -128,7 +128,8 @@ function DashboardPage() {
 
   const revDelta = stats ? pct(stats.windowRevenue, stats.prevRevenue) : null;
   const ordDelta = stats ? pct(stats.windowOrders, stats.prevOrders) : null;
-  const aov = stats && stats.windowOrders ? Math.round(stats.windowRevenue / stats.windowOrders) : 0;
+  const aov =
+    stats && stats.windowOrders ? Math.round(stats.windowRevenue / stats.windowOrders) : 0;
   const prevAov = stats && stats.prevOrders ? Math.round(stats.prevRevenue / stats.prevOrders) : 0;
   const loyaltyData = stats
     ? [
@@ -196,7 +197,9 @@ function DashboardPage() {
                   onClick={() => setDays(d)}
                   aria-pressed={days === d}
                   className={`inline-flex min-h-[38px] items-center justify-center px-3 sm:px-3.5 py-2 text-xs uppercase tracking-[0.12em] font-medium transition-colors ${
-                    days === d ? "bg-foreground text-background" : "hover:bg-neutral-100 text-muted-foreground hover:text-foreground"
+                    days === d
+                      ? "bg-foreground text-background"
+                      : "hover:bg-neutral-100 text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {d}d
@@ -441,7 +444,6 @@ function DashboardPage() {
         )}
       </div>
 
-
       {/* `admin_analytics_dashboard` gates every analytics surface below
           (revenue trend, loyalty tiers, status funnel). KPI tiles + system
           status stay visible so the dashboard is never empty. */}
@@ -609,8 +611,6 @@ function DashboardPage() {
           <AdminModuleDisabled flag="admin_analytics_dashboard" title="Analytics dashboard" />
         </div>
       )}
-
-
 
       {/* System status cards */}
       <div className="mt-8 grid gap-4 md:grid-cols-4">
@@ -793,7 +793,9 @@ function Card({
 }) {
   const body = (
     <>
-      <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-muted-foreground truncate">{label}</p>
+      <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-muted-foreground truncate">
+        {label}
+      </p>
       <p className="mt-2 sm:mt-4 text-xl sm:text-3xl font-medium tabular-nums">{value}</p>
       {delta && (
         <p
@@ -802,7 +804,9 @@ function Card({
           {delta.text} vs prev
         </p>
       )}
-      {sub && <p className="mt-1 text-[9px] sm:text-[10px] text-muted-foreground line-clamp-1">{sub}</p>}
+      {sub && (
+        <p className="mt-1 text-[9px] sm:text-[10px] text-muted-foreground line-clamp-1">{sub}</p>
+      )}
     </>
   );
   const cls =

@@ -31,7 +31,8 @@ export const openrouterAdapter: ProviderAdapter = {
   },
   complete: (req, key) =>
     callOpenAiCompatible("https://openrouter.ai/api/v1", key, req, {
-      "http-referer": process.env.PUBLIC_SITE_URL || process.env.SITE_URL || "https://elenormbd.shop",
+      "http-referer":
+        process.env.PUBLIC_SITE_URL || process.env.SITE_URL || "https://elenormbd.shop",
       "x-title": "ELENORM Admin",
     }),
 };

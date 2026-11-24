@@ -70,7 +70,9 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(
         setInView(true);
         if (once) return;
       }
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {

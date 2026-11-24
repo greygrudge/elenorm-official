@@ -250,7 +250,8 @@ export async function listMobileProducts(
 
   let total = count ?? shaped.length;
   if (stockMode || input.status === "sale") {
-    if (input.status === "low") shaped = shaped.filter((p) => p.totalStock > 0 && p.totalStock <= 5);
+    if (input.status === "low")
+      shaped = shaped.filter((p) => p.totalStock > 0 && p.totalStock <= 5);
     if (input.status === "out") shaped = shaped.filter((p) => p.totalStock <= 0);
     if (input.status === "sale") shaped = shaped.filter((p) => p.saleStatus === "active");
     if (input.sort === "stock_asc") shaped.sort((a, b) => a.totalStock - b.totalStock);

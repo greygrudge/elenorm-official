@@ -192,7 +192,6 @@ export function MigrationPanel() {
     URL.revokeObjectURL(a.href);
   }
 
-
   const providerRows =
     pending && pending.byProvider
       ? Object.entries(pending.byProvider).sort((a, b) => b[1].total - a[1].total)
@@ -341,11 +340,10 @@ export function MigrationPanel() {
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Idempotent: assets already on the R2 target are skipped, failed rows are retried on
-          the next pass, and interruptions leave the DB consistent. “Migrate all” loops batches
-          until the pending queue is empty and can be stopped between batches.
+          Idempotent: assets already on the R2 target are skipped, failed rows are retried on the
+          next pass, and interruptions leave the DB consistent. “Migrate all” loops batches until
+          the pending queue is empty and can be stopped between batches.
         </p>
-
       </section>
 
       {/* Last-run report */}

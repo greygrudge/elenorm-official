@@ -176,7 +176,9 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
   useEffect(() => {
     try {
       if (sessionStorage.getItem(DISMISS_KEY) === "1") setDismissed(true);
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
   }, []);
 
   if (!flag.enabled || dismissed || messages.length === 0) return null;
@@ -199,7 +201,9 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
     setDismissed(true);
     try {
       sessionStorage.setItem(DISMISS_KEY, "1");
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
   }
 
   return (

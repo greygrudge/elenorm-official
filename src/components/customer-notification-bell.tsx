@@ -79,8 +79,6 @@ export function CustomerNotificationBell() {
   const qc = useQueryClient();
   const push = useCustomerPush();
 
-
-
   const [open, setOpen] = useState(false);
   const [nudgeDismissed, setNudgeDismissed] = useState(true);
   const [enabling, setEnabling] = useState(false);
@@ -306,9 +304,7 @@ export function CustomerNotificationBell() {
                       Order updates, drops, and exclusive offers — delivered instantly.
                     </p>
                     {enableError && (
-                      <p className="mt-2 text-[11px] leading-relaxed text-red-300">
-                        {enableError}
-                      </p>
+                      <p className="mt-2 text-[11px] leading-relaxed text-red-300">{enableError}</p>
                     )}
                     <div className="mt-2.5 flex items-center gap-4">
                       <button

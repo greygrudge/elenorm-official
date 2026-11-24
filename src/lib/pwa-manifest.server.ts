@@ -27,7 +27,11 @@ function withVersion(url: string, v: string): string {
 export async function buildManifestResponse(request: Request): Promise<Response> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: settings }, { data: shortcuts }, { data: screenshots }] = await Promise.all([
-    supabaseAdmin.from("pwa_settings" as any).select("*").eq("id", "singleton").maybeSingle(),
+    supabaseAdmin
+      .from("pwa_settings" as any)
+      .select("*")
+      .eq("id", "singleton")
+      .maybeSingle(),
     supabaseAdmin
       .from("pwa_shortcuts" as any)
       .select("*")
@@ -103,8 +107,7 @@ export async function buildManifestResponse(request: Request): Promise<Response>
     manifest.screenshots = screenshotList.map((sh) => ({
       src: withVersion(sh.url, v),
       sizes: sh.width && sh.height ? `${sh.width}x${sh.height}` : undefined,
-      form_factor:
-        sh.form_factor === "desktop" || sh.form_factor === "wide" ? "wide" : "narrow",
+      form_factor: sh.form_factor === "desktop" || sh.form_factor === "wide" ? "wide" : "narrow",
       label: sh.label || undefined,
     }));
   }

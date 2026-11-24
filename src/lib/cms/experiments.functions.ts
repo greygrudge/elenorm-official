@@ -35,7 +35,11 @@ export type ExperimentRow = {
 
 const upsertSchema = z.object({
   id: z.string().uuid().optional(),
-  key: z.string().min(1).max(80).regex(/^[a-z0-9_-]+$/),
+  key: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9_-]+$/),
   name: z.string().min(1).max(160),
   status: z.enum(["draft", "running", "paused", "ended"]).default("draft"),
   traffic_percent: z.number().int().min(0).max(100).default(100),
@@ -147,7 +151,9 @@ export const getActiveExperiments = createServerFn({ method: "GET" }).handler(
     const nowIso = new Date().toISOString();
     const { data, error } = await anon
       .from("cms_experiments")
-      .select("key, traffic_percent, starts_at, ends_at, variants:cms_experiment_variants(id, key, weight, block_overrides)")
+      .select(
+        "key, traffic_percent, starts_at, ends_at, variants:cms_experiment_variants(id, key, weight, block_overrides)",
+      )
       .eq("status", "running");
     if (error || !data) return [];
     return data

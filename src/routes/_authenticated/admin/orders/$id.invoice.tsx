@@ -48,7 +48,6 @@ import {
   resolveSections,
 } from "@/components/documents";
 
-
 /** Kinds this route can emit from an order row. */
 const ORDER_KINDS: DocumentKind[] = ["invoice", "packing_slip", "receipt", "shipping_label"];
 
@@ -138,9 +137,7 @@ function OrderDocumentPage() {
   const models = useMemo(() => {
     if (!order) return [];
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    return kinds.map((kind) =>
-      emitOrderDocument({ kind, order, settings, documents, origin }),
-    );
+    return kinds.map((kind) => emitOrderDocument({ kind, order, settings, documents, origin }));
   }, [order, settings, documents, kinds.join(",")]);
 
   const paper = getPaper(search.paper || kindConfig(documents, search.kind).paper);
@@ -153,8 +150,6 @@ function OrderDocumentPage() {
     }),
     [qrAllowed, search.notes],
   );
-
-
 
   /** Page count of the whole job — drives the "n pages" hint in the toolbar. */
   const pageCount = useMemo(
@@ -195,7 +190,6 @@ function OrderDocumentPage() {
     printed.current = true;
     return printDocument({ filename: pdfName, delayMs: 350 });
   }, [search.autoprint, models.length, pdfName]);
-
 
   if (err) {
     return <div className="p-8 text-sm text-destructive">Could not load this order: {err}</div>;
@@ -323,11 +317,7 @@ function OrderDocumentPage() {
 
       <DocumentStack>
         {models.map((model) => (
-          <DocumentZoom
-            key={model.kind}
-            paper={paper}
-            zoom={zoom === "fit" ? "fit" : Number(zoom)}
-          >
+          <DocumentZoom key={model.kind} paper={paper} zoom={zoom === "fit" ? "fit" : Number(zoom)}>
             <DocumentView
               model={model}
               settings={documents}
@@ -337,7 +327,6 @@ function OrderDocumentPage() {
           </DocumentZoom>
         ))}
       </DocumentStack>
-
 
       <DocumentPrintStyles paper={paper} theme={documents.theme} />
     </div>

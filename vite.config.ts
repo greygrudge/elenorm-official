@@ -13,8 +13,7 @@ import { visualizer } from "rollup-plugin-visualizer";
 // without disturbing the default Cloudflare Workers build used by Netlify/CF deploys.
 export default defineConfig(({ command }) => {
   const resolvedPreset =
-    process.env.NITRO_PRESET ||
-    (process.env.VERCEL ? "vercel" : "cloudflare-module");
+    process.env.NITRO_PRESET || (process.env.VERCEL ? "vercel" : "cloudflare-module");
 
   return {
     plugins: [

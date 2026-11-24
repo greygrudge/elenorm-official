@@ -51,7 +51,6 @@ const searchSchema = z.object({
 
 type ShopSearch = z.infer<typeof searchSchema>;
 
-
 export const Route = createFileRoute("/shop")({
   head: ({ loaderData }: { loaderData?: { jsonLd: boolean } }) => ({
     meta: [
@@ -71,25 +70,30 @@ export const Route = createFileRoute("/shop")({
       ...socialImageMeta(null, "Shop — ELENORM"),
     ],
     links: [{ rel: "canonical", href: "https://www.elenormbd.shop/shop" }],
-    scripts: loaderData?.jsonLd === false
-      ? []
-      : [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "CollectionPage",
-          name: "Shop — ELENORM",
-          description: "Full catalog of ELENORM premium minimalist men's apparel.",
-          url: "https://www.elenormbd.shop/shop",
-          isPartOf: { "@type": "WebSite", name: "ELENORM", url: "https://www.elenormbd.shop" },
-        }),
-      },
-      breadcrumbJsonLd([
-        { name: "Home", path: "/" },
-        { name: "Shop", path: "/shop" },
-      ]),
-    ],
+    scripts:
+      loaderData?.jsonLd === false
+        ? []
+        : [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "CollectionPage",
+                name: "Shop — ELENORM",
+                description: "Full catalog of ELENORM premium minimalist men's apparel.",
+                url: "https://www.elenormbd.shop/shop",
+                isPartOf: {
+                  "@type": "WebSite",
+                  name: "ELENORM",
+                  url: "https://www.elenormbd.shop",
+                },
+              }),
+            },
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Shop", path: "/shop" },
+            ]),
+          ],
   }),
   validateSearch: (s) => searchSchema.parse(s),
   loader: async ({ context }): Promise<{ jsonLd: boolean }> => {
@@ -126,7 +130,9 @@ function ShopPage() {
 
   // Facet count computations
   const baseAvailableProducts = useMemo(() => {
-    return catalog.hide_out_of_stock ? products.filter((p) => p.sizes_in_stock.length > 0) : products;
+    return catalog.hide_out_of_stock
+      ? products.filter((p) => p.sizes_in_stock.length > 0)
+      : products;
   }, [products, catalog.hide_out_of_stock]);
 
   const categoryCounts = useMemo(() => {
@@ -263,9 +269,7 @@ function ShopPage() {
     <div className="space-y-8">
       {categories.length > 0 && (
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            Category
-          </p>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Category</p>
           <div className="mt-3 flex flex-col gap-1.5">
             <FilterChip
               active={!search.category}
@@ -300,7 +304,10 @@ function ShopPage() {
           Size in stock
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <FilterChip active={!search.size} onClick={() => update({ size: undefined, page: undefined })}>
+          <FilterChip
+            active={!search.size}
+            onClick={() => update({ size: undefined, page: undefined })}
+          >
             Any <span className="opacity-70">({baseAvailableProducts.length})</span>
           </FilterChip>
           {ALL_SIZES.map((s) => {
@@ -319,9 +326,7 @@ function ShopPage() {
       </div>
 
       <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-          Price (৳)
-        </p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Price (৳)</p>
         <div className="mt-3 flex items-center gap-2">
           <input
             type="number"
@@ -330,7 +335,10 @@ function ShopPage() {
             placeholder={priceBounds.min ? String(priceBounds.min) : "Min"}
             value={search.min ?? ""}
             onChange={(e) =>
-              update({ min: e.target.value === "" ? undefined : Number(e.target.value), page: undefined })
+              update({
+                min: e.target.value === "" ? undefined : Number(e.target.value),
+                page: undefined,
+              })
             }
             className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
           />
@@ -342,7 +350,10 @@ function ShopPage() {
             placeholder={priceBounds.max ? String(priceBounds.max) : "Max"}
             value={search.max ?? ""}
             onChange={(e) =>
-              update({ max: e.target.value === "" ? undefined : Number(e.target.value), page: undefined })
+              update({
+                max: e.target.value === "" ? undefined : Number(e.target.value),
+                page: undefined,
+              })
             }
             className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
           />
@@ -378,7 +389,11 @@ function ShopPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {/* Grid Density Switcher */}
-            <div className="hidden sm:flex items-center border border-border bg-card p-0.5" role="group" aria-label="Grid layout density">
+            <div
+              className="hidden sm:flex items-center border border-border bg-card p-0.5"
+              role="group"
+              aria-label="Grid layout density"
+            >
               <button
                 type="button"
                 onClick={() => handleDensityChange("comfortable")}
@@ -449,13 +464,15 @@ function ShopPage() {
               <button
                 key={sz}
                 type="button"
-                onClick={() => update({ size: search.size === sz ? undefined : sz, page: undefined })}
+                onClick={() =>
+                  update({ size: search.size === sz ? undefined : sz, page: undefined })
+                }
                 className={`border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
                   search.size === sz
                     ? "border-foreground bg-foreground text-background"
                     : count === 0
-                    ? "border-border/40 text-muted-foreground/40 bg-muted/20"
-                    : "border-border bg-background text-foreground hover:bg-muted"
+                      ? "border-border/40 text-muted-foreground/40 bg-muted/20"
+                      : "border-border bg-background text-foreground hover:bg-muted"
                 }`}
               >
                 {sz} <span className="text-[10px] opacity-70">({count})</span>
@@ -477,7 +494,9 @@ function ShopPage() {
                 className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
                 title="Remove category filter"
               >
-                <span>Category: <strong className="font-medium">{search.category}</strong></span>
+                <span>
+                  Category: <strong className="font-medium">{search.category}</strong>
+                </span>
                 <X size={12} className="text-muted-foreground" aria-hidden />
               </button>
             )}
@@ -488,7 +507,9 @@ function ShopPage() {
                 className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
                 title="Remove size filter"
               >
-                <span>Size: <strong className="font-medium">{search.size}</strong></span>
+                <span>
+                  Size: <strong className="font-medium">{search.size}</strong>
+                </span>
                 <X size={12} className="text-muted-foreground" aria-hidden />
               </button>
             )}
@@ -529,9 +550,7 @@ function ShopPage() {
             </SheetTrigger>
             <SheetContent side="bottom" className="max-h-[85svh] overflow-y-auto">
               <SheetHeader>
-                <SheetTitle className="text-[11px] uppercase tracking-[0.2em]">
-                  Filters
-                </SheetTitle>
+                <SheetTitle className="text-[11px] uppercase tracking-[0.2em]">Filters</SheetTitle>
               </SheetHeader>
               <div className="px-4 pb-8">
                 {filterControls}
@@ -557,9 +576,12 @@ function ShopPage() {
                   <div className="mx-auto flex h-12 w-12 items-center justify-center border border-border bg-muted">
                     <SlidersHorizontal size={20} className="text-muted-foreground" />
                   </div>
-                  <h3 className="mt-4 text-base font-medium tracking-tight">No Products Match Your Filter</h3>
+                  <h3 className="mt-4 text-base font-medium tracking-tight">
+                    No Products Match Your Filter
+                  </h3>
                   <p className="mt-2 text-xs text-muted-foreground max-w-md mx-auto">
-                    We couldn't find any items matching your current criteria. Try adjusting your price range, choosing another size, or clearing your active filters.
+                    We couldn't find any items matching your current criteria. Try adjusting your
+                    price range, choosing another size, or clearing your active filters.
                   </p>
                   {activeCount > 0 && (
                     <div className="mt-6">
@@ -587,7 +609,12 @@ function ShopPage() {
                     </div>
                     <div className="mt-6 grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-6">
                       {products.slice(0, 4).map((p, i) => (
-                        <ProductCard key={p.id} product={p} priority={i < 2} listName="Shop Fallback Recommendations" />
+                        <ProductCard
+                          key={p.id}
+                          product={p}
+                          priority={i < 2}
+                          listName="Shop Fallback Recommendations"
+                        />
                       ))}
                     </div>
                   </div>
@@ -674,9 +701,7 @@ function FilterChip({
       type="button"
       onClick={onClick}
       className={`tap-target border px-3 py-1.5 text-left text-[11px] uppercase tracking-[0.15em] transition-colors ${
-        active
-          ? "border-foreground bg-foreground text-background"
-          : "border-border hover:bg-muted"
+        active ? "border-foreground bg-foreground text-background" : "border-border hover:bg-muted"
       }`}
     >
       {children}

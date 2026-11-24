@@ -5,9 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 
 function humanize(seg: string) {
-  return seg
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, (m) => m.toUpperCase());
+  return seg.replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
 export function AdminBreadcrumbs({ pathname }: { pathname: string }) {

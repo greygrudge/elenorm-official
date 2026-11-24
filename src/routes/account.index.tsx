@@ -446,8 +446,8 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
                 <User size={12} /> Delivery details
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                These auto-fill at checkout on this device and follow you across devices when
-                you're signed in.
+                These auto-fill at checkout on this device and follow you across devices when you're
+                signed in.
               </p>
               <form onSubmit={handleSave} className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Full name">
@@ -592,8 +592,7 @@ function StatCard({
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </>
   );
-  const cls =
-    "block border border-border bg-card p-4 transition-colors hover:bg-muted sm:p-5";
+  const cls = "block border border-border bg-card p-4 transition-colors hover:bg-muted sm:p-5";
   return to ? (
     <Link to={to} className={cls}>
       {inner}
@@ -678,7 +677,14 @@ function SavedAddressCard({
   email,
   onEdit,
 }: {
-  form: { display_name: string; phone: string; address: string; area: string; district: string; postal_code: string };
+  form: {
+    display_name: string;
+    phone: string;
+    address: string;
+    area: string;
+    district: string;
+    postal_code: string;
+  };
   hasAddress: boolean;
   email: string;
   onEdit: () => void;

@@ -41,10 +41,7 @@ function esc(s: string) {
  * Run one batch of restock notifications.
  * `limit` caps sends per run so a large waitlist can never blow the email quota.
  */
-export async function runBackInStockBatch(
-  triggeredBy: string,
-  limit = 25,
-): Promise<BatchResult> {
+export async function runBackInStockBatch(triggeredBy: string, limit = 25): Promise<BatchResult> {
   const { isFlagOn } = await import("./feature-flags.server");
   if (!(await isFlagOn("back_in_stock_notify"))) {
     return { ok: true, scanned: 0, sent: 0, failed: 0, skipped: 0, reason: "flag_disabled" };
@@ -70,10 +67,7 @@ export async function runBackInStockBatch(
   // Resolve current stock for every product/variant referenced by the waitlist.
   const productIds = [...new Set(pending.map((p) => p.product_id))];
   const [{ data: products }, { data: variants }] = await Promise.all([
-    supabaseAdmin
-      .from("products")
-      .select("id, name, slug, active, price_bdt")
-      .in("id", productIds),
+    supabaseAdmin.from("products").select("id, name, slug, active, price_bdt").in("id", productIds),
     supabaseAdmin
       .from("product_variants")
       .select("id, product_id, size, color, stock")
@@ -112,9 +106,7 @@ export async function runBackInStockBatch(
       continue;
     }
 
-    const variantLabel = variant
-      ? [variant.size, variant.color].filter(Boolean).join(" · ")
-      : "";
+    const variantLabel = variant ? [variant.size, variant.color].filter(Boolean).join(" · ") : "";
     const url = `${SITE}/product/${product.slug}`;
     const title = `${product.name} is back in stock`;
 

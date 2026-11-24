@@ -58,8 +58,7 @@ function sampleFor(key: TemplateKey): any {
     case "newsletter":
       return {
         subject: "New arrivals · Autumn essentials",
-        body_html:
-          `<p>A fresh cut, quietly refined. Explore the new drop.</p><p><a href="${siteUrl}/shop">Shop now →</a></p>`,
+        body_html: `<p>A fresh cut, quietly refined. Explore the new drop.</p><p><a href="${siteUrl}/shop">Shop now →</a></p>`,
         unsubscribe_url: `${siteUrl}/unsubscribe?token=SAMPLE`,
       };
     default:
@@ -162,7 +161,6 @@ export const previewTemplate = createServerFn({ method: "POST" })
     });
     return { subject: r.subject, html: r.html };
   });
-
 
 export const sendTemplatePreview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

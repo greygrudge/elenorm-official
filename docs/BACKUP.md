@@ -23,12 +23,12 @@
 
 ## Export formats
 
-| Format             | Best for              | How to load                                       |
-| ------------------ | --------------------- | ------------------------------------------------- |
-| **Full backup ZIP** | Human archive         | Contains JSON + CSV per table + README + SHA-256  |
-| **JSON only**      | Programmatic          | Restore tab → upload file                         |
-| **SQL dump**       | Bulk load to Postgres | `psql <db-url> < elenorm-data-*.sql`              |
-| **Media ZIP**      | Storage files         | Upload back to Storage via CLI or dashboard       |
+| Format              | Best for              | How to load                                      |
+| ------------------- | --------------------- | ------------------------------------------------ |
+| **Full backup ZIP** | Human archive         | Contains JSON + CSV per table + README + SHA-256 |
+| **JSON only**       | Programmatic          | Restore tab → upload file                        |
+| **SQL dump**        | Bulk load to Postgres | `psql <db-url> < elenorm-data-*.sql`             |
+| **Media ZIP**       | Storage files         | Upload back to Storage via CLI or dashboard      |
 
 ## Restore
 
@@ -57,9 +57,9 @@ Both are opt-in and configured outside the app (Backup Center supports on-demand
 
 ## Recovery scenarios
 
-| Scenario                          | Steps                                                                                              |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Accidental data delete            | Restore tab → last backup ZIP → select affected tables only → apply                                |
-| Full DB corruption                | Re-run migrations → apply latest SQL dump                                                          |
-| Moving to a new Supabase project  | See `docs/SELF_HOSTING.md`                                                                         |
-| Disaster recovery / migration     | Clone repo from GitHub → apply migrations to any Supabase → load last backup → deploy anywhere     |
+| Scenario                         | Steps                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Accidental data delete           | Restore tab → last backup ZIP → select affected tables only → apply                            |
+| Full DB corruption               | Re-run migrations → apply latest SQL dump                                                      |
+| Moving to a new Supabase project | See `docs/SELF_HOSTING.md`                                                                     |
+| Disaster recovery / migration    | Clone repo from GitHub → apply migrations to any Supabase → load last backup → deploy anywhere |

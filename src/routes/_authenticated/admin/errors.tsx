@@ -248,7 +248,9 @@ function ErrorsPage() {
       const chunkSize = 10;
       for (let i = 0; i < events.length; i += chunkSize) {
         await Promise.all(
-          events.slice(i, i + chunkSize).map((ev) => resolve({ data: { id: ev.id, resolved: true } })),
+          events
+            .slice(i, i + chunkSize)
+            .map((ev) => resolve({ data: { id: ev.id, resolved: true } })),
         );
       }
       toast.success(`Resolved ${events.length} event${events.length === 1 ? "" : "s"}`);
@@ -539,7 +541,8 @@ function AnalyzeModal({ incident, onClose }: { incident: Incident; onClose: () =
           affectedUsers: incident.users.size,
           affectedRoutes: incident.routes,
           customerFacing: incident.customerFacing,
-          force: (vars && typeof vars === "object" && "force" in vars ? vars.force : undefined) ?? force,
+          force:
+            (vars && typeof vars === "object" && "force" in vars ? vars.force : undefined) ?? force,
         },
       }),
     onError: (e) => toast.error(e instanceof Error ? e.message : "Analyze failed"),

@@ -34,12 +34,7 @@ import { validatePromoCode, type PromoValidationResult } from "@/lib/promo.funct
 import { readPendingPromo, writePendingPromo } from "@/lib/promo-session";
 import { trackAddToWishlist } from "@/lib/analytics/track";
 import { ProductImage } from "@/components/product-image";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 export function CartDrawer() {
   const { items, subtotal, count, updateQty, removeItem, isOpen, closeCart } = useCart();
@@ -79,7 +74,8 @@ export function CartDrawer() {
       .then((res) => {
         if (cancelled) return;
         setPromoResult(res);
-        if (res.ok) writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
+        if (res.ok)
+          writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
         else writePendingPromo(null);
       })
       .catch(() => {
@@ -88,7 +84,14 @@ export function CartDrawer() {
     return () => {
       cancelled = true;
     };
-  }, [promoCodesEnabled, promoResult?.ok, promoResult?.code, subtotal, items.length, validatePromo]);
+  }, [
+    promoCodesEnabled,
+    promoResult?.ok,
+    promoResult?.code,
+    subtotal,
+    items.length,
+    validatePromo,
+  ]);
 
   async function handleApplyPromo(e: React.FormEvent) {
     e.preventDefault();
@@ -126,7 +129,7 @@ export function CartDrawer() {
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
   const freeShippingProgressPercent = Math.min(
     100,
-    Math.round((subtotal / freeShippingThreshold) * 100)
+    Math.round((subtotal / freeShippingThreshold) * 100),
   );
 
   function handleCheckout() {
@@ -165,10 +168,16 @@ export function CartDrawer() {
                   <Truck size={14} className="text-foreground" />
                   {remainingForFreeShipping > 0 ? (
                     <>
-                      Add <span className="font-semibold text-foreground">{formatBDT(remainingForFreeShipping)}</span> more for Free Delivery
+                      Add{" "}
+                      <span className="font-semibold text-foreground">
+                        {formatBDT(remainingForFreeShipping)}
+                      </span>{" "}
+                      more for Free Delivery
                     </>
                   ) : (
-                    <span className="font-semibold text-foreground">You unlocked FREE Delivery across Bangladesh!</span>
+                    <span className="font-semibold text-foreground">
+                      You unlocked FREE Delivery across Bangladesh!
+                    </span>
                   )}
                 </span>
                 <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -265,14 +274,20 @@ export function CartDrawer() {
                               }
                               aria-pressed={wishlist.has(item.productId)}
                               title={
-                                wishlist.has(item.productId) ? "Saved in wishlist" : "Save to wishlist"
+                                wishlist.has(item.productId)
+                                  ? "Saved in wishlist"
+                                  : "Save to wishlist"
                               }
                               className="motion-press flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                             >
                               <Heart
                                 size={14}
                                 aria-hidden="true"
-                                className={wishlist.has(item.productId) ? "fill-foreground text-foreground" : ""}
+                                className={
+                                  wishlist.has(item.productId)
+                                    ? "fill-foreground text-foreground"
+                                    : ""
+                                }
                               />
                             </button>
                           )}
@@ -358,7 +373,9 @@ export function CartDrawer() {
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Tag size={13} aria-hidden="true" />
-                    <span>{promoResult?.ok ? `Promo: ${promoResult.code}` : "Have a promo code?"}</span>
+                    <span>
+                      {promoResult?.ok ? `Promo: ${promoResult.code}` : "Have a promo code?"}
+                    </span>
                   </span>
                   <ChevronDown
                     size={14}
@@ -426,7 +443,9 @@ export function CartDrawer() {
             {/* Subtotal + Optional Promo Discount */}
             <div className="mb-3 space-y-1.5 text-sm" aria-live="polite">
               <div className="flex items-center justify-between">
-                <span className="uppercase tracking-wider text-muted-foreground">Estimated Subtotal</span>
+                <span className="uppercase tracking-wider text-muted-foreground">
+                  Estimated Subtotal
+                </span>
                 <span className="font-semibold tabular-nums text-foreground">
                   {formatBDT(subtotal)}
                 </span>

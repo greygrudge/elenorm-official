@@ -64,9 +64,19 @@ function getClient(): { client: S3Client; bucket: string; publicBase: string } {
   const accessKeyId = requireEnv("R2_ACCESS_KEY_ID");
   const secretAccessKey = requireEnv("R2_SECRET_ACCESS_KEY");
   const accountId = process.env.R2_ACCOUNT_ID || "";
-  const publicBase = (process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop").replace(/\/+$/, "");
+  const publicBase = (process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop").replace(
+    /\/+$/,
+    "",
+  );
 
-  const fingerprint = computeFingerprint(accountId, accessKeyId, secretAccessKey, bucket, endpoint, publicBase);
+  const fingerprint = computeFingerprint(
+    accountId,
+    accessKeyId,
+    secretAccessKey,
+    bucket,
+    endpoint,
+    publicBase,
+  );
   if (cached && cached.fingerprint === fingerprint) {
     return cached;
   }

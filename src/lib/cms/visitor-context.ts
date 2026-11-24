@@ -89,10 +89,7 @@ export function useVisitorClientContext(): VisitorClientCtx {
     if (typeof window === "undefined") return;
 
     // Sticky UTM/referrer for the session.
-    const existing = safeParse<Partial<VisitorClientCtx>>(
-      sessionStorage.getItem(SESSION_KEY),
-      {},
-    );
+    const existing = safeParse<Partial<VisitorClientCtx>>(sessionStorage.getItem(SESSION_KEY), {});
     const captured = captureFromLocation();
     const merged = {
       utm_source: existing.utm_source ?? captured.utm_source,
@@ -153,7 +150,8 @@ export const EMPTY_SERVER_PROFILE: VisitorServerProfile = {
   country: null,
 };
 
-export type VisitorContext = VisitorClientCtx & VisitorServerProfile & { device: "mobile" | "tablet" | "desktop" };
+export type VisitorContext = VisitorClientCtx &
+  VisitorServerProfile & { device: "mobile" | "tablet" | "desktop" };
 
 export function mergeVisitor(
   client: VisitorClientCtx,

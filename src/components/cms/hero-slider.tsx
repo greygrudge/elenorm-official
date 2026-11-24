@@ -10,7 +10,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 
-
 type Slide = {
   eyebrow?: string;
   title?: string;
@@ -49,10 +48,11 @@ export function HeroSliderBlock({ cfg }: { cfg: Record<string, unknown> }) {
   const overlay = typeof cfg.overlay_opacity === "number" ? cfg.overlay_opacity : 0.3;
   const height = HEIGHT[String(cfg.height ?? "large")] ?? HEIGHT.large;
 
-
   const [idx, setIdx] = useState(0);
   const reduced = useMemo(
-    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
     [],
   );
 
@@ -70,10 +70,7 @@ export function HeroSliderBlock({ cfg }: { cfg: Record<string, unknown> }) {
         const active = i === idx;
         const transition =
           motion === "fade" ? "opacity" : motion === "slide" ? "transform" : "opacity";
-        const transform =
-          motion === "slide"
-            ? `translateX(${(i - idx) * 100}%)`
-            : undefined;
+        const transform = motion === "slide" ? `translateX(${(i - idx) * 100}%)` : undefined;
         return (
           <div
             key={i}
@@ -103,9 +100,7 @@ export function HeroSliderBlock({ cfg }: { cfg: Record<string, unknown> }) {
               } ${slide.image_url ? "text-white" : "text-foreground"}`}
             >
               {slide.eyebrow ? (
-                <div className="text-xs uppercase tracking-[0.3em] opacity-90">
-                  {slide.eyebrow}
-                </div>
+                <div className="text-xs uppercase tracking-[0.3em] opacity-90">{slide.eyebrow}</div>
               ) : null}
               {slide.title ? (
                 <h2 className="max-w-3xl text-4xl font-medium tracking-tight sm:text-6xl">

@@ -23,7 +23,12 @@ function xml(children: string[]) {
 }
 
 function entry(loc: string, lastmod?: string) {
-  return [`  <sitemap>`, `    <loc>${loc}</loc>`, lastmod ? `    <lastmod>${lastmod}</lastmod>` : null, `  </sitemap>`]
+  return [
+    `  <sitemap>`,
+    `    <loc>${loc}</loc>`,
+    lastmod ? `    <lastmod>${lastmod}</lastmod>` : null,
+    `  </sitemap>`,
+  ]
     .filter(Boolean)
     .join("\n");
 }
@@ -33,9 +38,7 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async () => {
         const today = new Date().toISOString().slice(0, 10);
-        const children: string[] = [
-          entry(`${BASE_URL}/sitemap-static.xml`, today),
-        ];
+        const children: string[] = [entry(`${BASE_URL}/sitemap-static.xml`, today)];
 
         // `sitemap_dynamic` OFF → publish only the hand-maintained static
         // sitemap (no product/CMS discovery queries).
@@ -75,7 +78,6 @@ export const Route = createFileRoute("/sitemap.xml")({
         } catch (e) {
           if (dynamic) console.warn("[sitemap-index] fetch failed", e);
         }
-
 
         return new Response(xml(children), {
           headers: {

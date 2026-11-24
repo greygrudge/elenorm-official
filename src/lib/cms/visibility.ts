@@ -31,15 +31,14 @@ function referrerMatch(rule: string[] | undefined, actual: string | null): boole
   if (!actual) return false;
   const host = actual.toLowerCase();
   return rule.some((r) => {
-    const domain = lc(r).replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    const domain = lc(r)
+      .replace(/^https?:\/\//, "")
+      .replace(/\/.*$/, "");
     return host === domain || host.endsWith("." + domain);
   });
 }
 
-export function isVisibleForVisitor(
-  vis: BlockVisibility,
-  ctx: VisitorContext,
-): boolean {
+export function isVisibleForVisitor(vis: BlockVisibility, ctx: VisitorContext): boolean {
   // Audience
   if (vis.audience === "guest" && ctx.is_logged_in) return false;
   if (vis.audience === "logged_in" && !ctx.is_logged_in) return false;
@@ -76,9 +75,7 @@ export function isVisibleForVisitor(
           // The cart is persisted by CartProvider as a plain array under
           // CART_STORAGE_KEY — not `{ items: [] }` under "cart".
           const raw =
-            typeof window !== "undefined"
-              ? window.localStorage.getItem(CART_STORAGE_KEY)
-              : null;
+            typeof window !== "undefined" ? window.localStorage.getItem(CART_STORAGE_KEY) : null;
           if (!raw) return false;
           const parsed = JSON.parse(raw) as unknown;
           return Array.isArray(parsed) && parsed.length > 0;

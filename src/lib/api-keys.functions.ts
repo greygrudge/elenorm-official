@@ -6,12 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import {
-  KNOWN_API_KEYS,
-  API_KEY_NAME_RE,
-  maskKey,
-  isSealedApiKey,
-} from "./api-keys.server";
+import { KNOWN_API_KEYS, API_KEY_NAME_RE, maskKey, isSealedApiKey } from "./api-keys.server";
 
 /**
  * API-key access gate. Admins and the hard-granted `owner` role both hold full
@@ -153,7 +148,9 @@ export const adminDeleteApiKey = createServerFn({ method: "POST" })
         entity: "api_key",
         entity_id: data.name,
       });
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
     return { ok: true };
   });
 
@@ -177,10 +174,10 @@ export const adminRevealApiKey = createServerFn({ method: "POST" })
           entity_id: data.name,
           meta: { reason: "sealed" },
         });
-      } catch { /* best-effort */ }
-      throw new Error(
-        "This credential is write-only. It can be rotated here but never displayed.",
-      );
+      } catch {
+        /* best-effort */
+      }
+      throw new Error("This credential is write-only. It can be rotated here but never displayed.");
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -217,7 +214,9 @@ export const adminRevealApiKey = createServerFn({ method: "POST" })
         entity_id: data.name,
         meta: { source },
       });
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
     return { name: data.name, value: value ?? "", source };
   });
 
@@ -259,6 +258,8 @@ export const adminExportApiKeys = createServerFn({ method: "POST" })
         entity: "api_key",
         meta: { count: out.length, omitted_sealed: omitted.length },
       });
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
     return out;
   });

@@ -40,9 +40,7 @@ export const Route = createFileRoute("/api/public/audit/page-view")({
           const parsed = bodySchema.safeParse(json);
           if (!parsed.success) return new Response("bad payload", { status: 400 });
 
-          const { checkRateLimit, clientIpFromRequest } = await import(
-            "@/lib/rate-limit.server"
-          );
+          const { checkRateLimit, clientIpFromRequest } = await import("@/lib/rate-limit.server");
           const ip = clientIpFromRequest(request);
           // Generous cap: 120 page views / min / IP. Realistic browsing is <30.
           const ok = await checkRateLimit(`pageview:ip:${ip}`, 120, 60);
@@ -58,9 +56,7 @@ export const Route = createFileRoute("/api/public/audit/page-view")({
               ? authHeader.slice(7).trim()
               : "";
             if (token) {
-              const { supabaseAdmin } = await import(
-                "@/integrations/supabase/client.server"
-              );
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
               const { data } = await supabaseAdmin.auth.getUser(token);
               userId = data?.user?.id ?? null;
             }

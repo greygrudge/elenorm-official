@@ -35,7 +35,10 @@ async function getReturnWindowHours(supabaseAdmin: any): Promise<number> {
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
-function matchesDeclaredImageType(buf: Buffer, contentType: (typeof ALLOWED_IMAGE_TYPES)[number]): boolean {
+function matchesDeclaredImageType(
+  buf: Buffer,
+  contentType: (typeof ALLOWED_IMAGE_TYPES)[number],
+): boolean {
   const b = (i: number) => buf[i];
   const startsWith = (sig: number[], offset = 0) =>
     buf.byteLength >= offset + sig.length && sig.every((v, i) => b(offset + i) === v);
@@ -51,24 +54,30 @@ function matchesDeclaredImageType(buf: Buffer, contentType: (typeof ALLOWED_IMAG
   }
 }
 
-const evidenceUrlSchema = z.string().trim().refine((url) => {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return false;
-    const allowedHosts = ["assets.elenormbd.shop"];
-    if (process.env.R2_PUBLIC_URL) {
+const evidenceUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (url) => {
       try {
-        allowedHosts.push(new URL(process.env.R2_PUBLIC_URL).hostname);
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:") return false;
+        const allowedHosts = ["assets.elenormbd.shop"];
+        if (process.env.R2_PUBLIC_URL) {
+          try {
+            allowedHosts.push(new URL(process.env.R2_PUBLIC_URL).hostname);
+          } catch {
+            /* ignore invalid url */
+          }
+        }
+        if (!allowedHosts.includes(parsed.hostname)) return false;
+        return parsed.pathname.includes("/returns/");
       } catch {
-        /* ignore invalid url */
+        return false;
       }
-    }
-    if (!allowedHosts.includes(parsed.hostname)) return false;
-    return parsed.pathname.includes("/returns/");
-  } catch {
-    return false;
-  }
-}, { message: "Invalid evidence URL. Must be an uploaded asset from ELENORM storage." });
+    },
+    { message: "Invalid evidence URL. Must be an uploaded asset from ELENORM storage." },
+  );
 
 const uploadEvidenceSchema = z.object({
   filename: z.string().min(1).max(200),
@@ -92,7 +101,9 @@ export const uploadReturnEvidence = createServerFn({ method: "POST" })
     if (bytes.byteLength > 5 * 1024 * 1024) throw new Error("File too large (max 5MB)");
 
     if (!matchesDeclaredImageType(bytes, data.contentType)) {
-      throw new Error("File contents don't match the image type. Upload a valid JPEG, PNG, or WebP.");
+      throw new Error(
+        "File contents don't match the image type. Upload a valid JPEG, PNG, or WebP.",
+      );
     }
 
     const { getStorage } = await import("./storage/r2.server");
@@ -350,10 +361,7 @@ export const adminBulkUpdateReturns = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const patch: any = { status: data.status };
     if (data.admin_note !== undefined) patch.admin_note = data.admin_note;
-    const { error } = await supabaseAdmin
-      .from("return_requests")
-      .update(patch)
-      .in("id", data.ids);
+    const { error } = await supabaseAdmin.from("return_requests").update(patch).in("id", data.ids);
     if (error) throw new Error(error.message);
     return { ok: true, updated: data.ids.length };
   });

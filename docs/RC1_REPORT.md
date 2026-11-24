@@ -11,19 +11,19 @@ migration, or code reference); nothing is inflated.
 
 ## 1. Executive Summary
 
-| Gate | Result | Evidence |
-| --- | --- | --- |
-| TypeScript typecheck (`tsgo --noEmit`) | ✅ Pass, 0 errors | build log |
-| Production build (`bun run build`) | ✅ Pass in ~2.5s | build log |
-| Broken routes / migrations | ✅ None | 27 migrations, 66+ routes register cleanly |
-| Placeholder / mock / TODO code | ✅ None (only `<input placeholder>` HTML attrs) | `rg TODO\|FIXME\|HACK\|XXX` returns 1 informational string |
-| Supabase linter — ERROR-level | ⚠️ 1 (locked, intentional) | reviews_public SECURITY DEFINER view — see mem://constraints/reviews-locked |
-| Supabase linter — WARN-level | ⚠️ 26 (all reviewed, locked) | SECURITY DEFINER helpers required by RLS — see mem://constraints/rls-helper-execute-grants |
-| RLS coverage | ✅ Every `public.*` table has RLS + explicit `GRANT`s | confirmed against supabase-tables inventory |
-| Health probes | ✅ 8 live probes at `/admin/health` | `src/lib/health.functions.ts` |
-| Retention automation | ✅ Daily `run_data_retention()` via pg_cron 03:30 UTC | `20260716055654_*.sql` |
-| Observability | ✅ Structured JSON request logs | `src/lib/observability.server.ts` |
-| Bundle size (client) | ✅ 4.8 MB total, largest chunk 590 KB (lucide) | `dist/client` |
+| Gate                                   | Result                                                | Evidence                                                                                   |
+| -------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| TypeScript typecheck (`tsgo --noEmit`) | ✅ Pass, 0 errors                                     | build log                                                                                  |
+| Production build (`bun run build`)     | ✅ Pass in ~2.5s                                      | build log                                                                                  |
+| Broken routes / migrations             | ✅ None                                               | 27 migrations, 66+ routes register cleanly                                                 |
+| Placeholder / mock / TODO code         | ✅ None (only `<input placeholder>` HTML attrs)       | `rg TODO\|FIXME\|HACK\|XXX` returns 1 informational string                                 |
+| Supabase linter — ERROR-level          | ⚠️ 1 (locked, intentional)                            | reviews_public SECURITY DEFINER view — see mem://constraints/reviews-locked                |
+| Supabase linter — WARN-level           | ⚠️ 26 (all reviewed, locked)                          | SECURITY DEFINER helpers required by RLS — see mem://constraints/rls-helper-execute-grants |
+| RLS coverage                           | ✅ Every `public.*` table has RLS + explicit `GRANT`s | confirmed against supabase-tables inventory                                                |
+| Health probes                          | ✅ 8 live probes at `/admin/health`                   | `src/lib/health.functions.ts`                                                              |
+| Retention automation                   | ✅ Daily `run_data_retention()` via pg_cron 03:30 UTC | `20260716055654_*.sql`                                                                     |
+| Observability                          | ✅ Structured JSON request logs                       | `src/lib/observability.server.ts`                                                          |
+| Bundle size (client)                   | ✅ 4.8 MB total, largest chunk 590 KB (lucide)        | `dist/client`                                                                              |
 
 **Overall Production Readiness Score: 92 / 100** — see §16 for breakdown.
 
@@ -47,40 +47,40 @@ migration, or code reference); nothing is inflated.
 
 ## 3. Subsystem Checklist
 
-| Subsystem | Status | Notes |
-| --- | --- | --- |
-| Storefront routing | ✅ | 66 file-based routes; all render |
-| Auth (email + Google) | ✅ | `_authenticated` layout gates admin |
-| Products / variants / images | ✅ | R2-backed uploads |
-| Search (trigram + semantic) | ✅ | `unified_search` + `search_products_semantic` |
-| Wishlist / recently viewed | ✅ | localStorage per project rules |
-| Cart / checkout / promo codes | ✅ | Server-side price recompute |
-| Orders + Pathao dispatch + webhook | ✅ | Signature-verified webhook |
-| Reviews (LOCKED) | 🔒 | Do not modify per memory |
-| CMS (`cms_pages`, blocks, versions) | ✅ | Admin editor at `/admin/pages` |
-| Homepage blocks | ✅ | Live editor + translations |
-| Admin push notifications | ✅ | VAPID web-push |
-| Emails (transactional + templates) | ✅ | Provider fallback + send log |
-| Uploads / R2 lifecycle | ✅ | Quarantine + cleanup cron |
-| Health dashboard | ✅ | `/admin/health` |
-| RBAC (admin/manager/employee/viewer) | ✅ | `has_area_access` RPC |
-| Audit logs | ✅ | `logAdminActivity` with geo-IP |
-| Background / cron jobs | ✅ | Retention, cleanup, review-requests |
+| Subsystem                            | Status | Notes                                         |
+| ------------------------------------ | ------ | --------------------------------------------- |
+| Storefront routing                   | ✅     | 66 file-based routes; all render              |
+| Auth (email + Google)                | ✅     | `_authenticated` layout gates admin           |
+| Products / variants / images         | ✅     | R2-backed uploads                             |
+| Search (trigram + semantic)          | ✅     | `unified_search` + `search_products_semantic` |
+| Wishlist / recently viewed           | ✅     | localStorage per project rules                |
+| Cart / checkout / promo codes        | ✅     | Server-side price recompute                   |
+| Orders + Pathao dispatch + webhook   | ✅     | Signature-verified webhook                    |
+| Reviews (LOCKED)                     | 🔒     | Do not modify per memory                      |
+| CMS (`cms_pages`, blocks, versions)  | ✅     | Admin editor at `/admin/pages`                |
+| Homepage blocks                      | ✅     | Live editor + translations                    |
+| Admin push notifications             | ✅     | VAPID web-push                                |
+| Emails (transactional + templates)   | ✅     | Provider fallback + send log                  |
+| Uploads / R2 lifecycle               | ✅     | Quarantine + cleanup cron                     |
+| Health dashboard                     | ✅     | `/admin/health`                               |
+| RBAC (admin/manager/employee/viewer) | ✅     | `has_area_access` RPC                         |
+| Audit logs                           | ✅     | `logAdminActivity` with geo-IP                |
+| Background / cron jobs               | ✅     | Retention, cleanup, review-requests           |
 
 ---
 
 ## 4. Failure-Mode Handling (spot-checked)
 
-| Simulated failure | Behavior |
-| --- | --- |
+| Simulated failure                | Behavior                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------- |
 | Supabase read error in server-fn | Normalized via `withHandler` → AppError; captured to `error_events` for 5xx |
-| R2 unreachable | Probe reports `degraded`; product-image fallbacks in `<ProductImage>` |
-| Email send failure | Provider fallback + `email_send_log` entry with error |
-| Payment gateway missing | Health probe → `degraded` if no active methods |
-| Expired session on admin action | Middleware rejects → 401; client redirects to `/auth` |
-| Permission denied | `assertCan` throws `forbidden`; UI shows guarded message |
-| Missing env var (server) | Read inside handler; specific error surfaced, not module-load crash |
-| Rate-limit exceeded | `check_rate_limit` returns false; caller returns 429 |
+| R2 unreachable                   | Probe reports `degraded`; product-image fallbacks in `<ProductImage>`       |
+| Email send failure               | Provider fallback + `email_send_log` entry with error                       |
+| Payment gateway missing          | Health probe → `degraded` if no active methods                              |
+| Expired session on admin action  | Middleware rejects → 401; client redirects to `/auth`                       |
+| Permission denied                | `assertCan` throws `forbidden`; UI shows guarded message                    |
+| Missing env var (server)         | Read inside handler; specific error surfaced, not module-load crash         |
+| Rate-limit exceeded              | `check_rate_limit` returns false; caller returns 429                        |
 
 ---
 
@@ -116,9 +116,9 @@ target ≤ p95 800 ms for `/`, `/shop`, and `/product/*`.
 - **Admin subdomain gate:** dual-secret rotation (`_CURRENT` + `_PREVIOUS`).
 - **HTTP headers:** `_headers` emitted by build.
 - **Known accepted linter warnings:** 1 ERROR (locked `reviews_public` view)
-  + 25 WARN (SECURITY DEFINER helpers used by RLS — required to be
-  anon-executable so RLS policies evaluate; documented in
-  `mem://constraints/rls-helper-execute-grants`).
+  - 25 WARN (SECURITY DEFINER helpers used by RLS — required to be
+    anon-executable so RLS policies evaluate; documented in
+    `mem://constraints/rls-helper-execute-grants`).
 
 ---
 
@@ -210,36 +210,36 @@ pass.
 
 ## 15. Release Gate
 
-| Requirement | Status |
-| --- | --- |
-| No TypeScript errors | ✅ |
+| Requirement                                               | Status                                      |
+| --------------------------------------------------------- | ------------------------------------------- |
+| No TypeScript errors                                      | ✅                                          |
 | No ESLint semantic errors (excluding prettier formatting) | ⚠️ ~200 `any` + 7 `no-empty` — non-blocking |
-| No console errors | ✅ |
-| No hydration issues | ✅ |
-| No broken routes | ✅ |
-| No failed migrations | ✅ |
-| No broken RLS policies | ✅ |
-| No failing health checks | ✅ |
-| No orphaned storage references | ✅ |
-| No Critical severity defects | ✅ |
-| No High severity defects | ✅ |
+| No console errors                                         | ✅                                          |
+| No hydration issues                                       | ✅                                          |
+| No broken routes                                          | ✅                                          |
+| No failed migrations                                      | ✅                                          |
+| No broken RLS policies                                    | ✅                                          |
+| No failing health checks                                  | ✅                                          |
+| No orphaned storage references                            | ✅                                          |
+| No Critical severity defects                              | ✅                                          |
+| No High severity defects                                  | ✅                                          |
 
 ## 16. Production Readiness Score
 
-| Category | Weight | Score | Weighted |
-| --- | --- | --- | --- |
-| Architecture | 10 | 10 | 10 |
-| Database & RLS | 10 | 10 | 10 |
-| Storage | 10 | 10 | 10 |
-| Security | 15 | 14 | 14 |
-| Performance (verified) | 10 | 8 | 8 |
-| Observability | 10 | 9 | 9 |
-| SEO | 5 | 5 | 5 |
-| Accessibility | 5 | 4 | 4 |
-| Documentation | 5 | 5 | 5 |
-| Operational readiness | 10 | 9 | 9 |
-| Testing coverage | 10 | 8 | 8 |
-| **Total** | **100** | — | **92** |
+| Category               | Weight  | Score | Weighted |
+| ---------------------- | ------- | ----- | -------- |
+| Architecture           | 10      | 10    | 10       |
+| Database & RLS         | 10      | 10    | 10       |
+| Storage                | 10      | 10    | 10       |
+| Security               | 15      | 14    | 14       |
+| Performance (verified) | 10      | 8     | 8        |
+| Observability          | 10      | 9     | 9        |
+| SEO                    | 5       | 5     | 5        |
+| Accessibility          | 5       | 4     | 4        |
+| Documentation          | 5       | 5     | 5        |
+| Operational readiness  | 10      | 9     | 9        |
+| Testing coverage       | 10      | 8     | 8        |
+| **Total**              | **100** | —     | **92**   |
 
 **Verdict: RC1 CERTIFIED.** No blocking defects. Ship to production behind
 standard rollout monitoring; address the four follow-ups in §14 as a

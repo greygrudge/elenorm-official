@@ -102,8 +102,8 @@ function CartPage() {
     trackViewCart(items);
   }, [hydrated, items]);
 
-  const freePct = freeThreshold > 0 ? Math.min(100, Math.round((subtotal / freeThreshold) * 100)) : 0;
-
+  const freePct =
+    freeThreshold > 0 ? Math.min(100, Math.round((subtotal / freeThreshold) * 100)) : 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -121,7 +121,11 @@ function CartPage() {
         <CheckoutSteps current="bag" />
 
         {!hydrated ? (
-          <div className="mt-10 grid min-h-[380px] content-start gap-10 md:grid-cols-3" aria-busy="true" aria-label="Loading your cart">
+          <div
+            className="mt-10 grid min-h-[380px] content-start gap-10 md:grid-cols-3"
+            aria-busy="true"
+            aria-label="Loading your cart"
+          >
             <div className="md:col-span-2 divide-y divide-border border-y border-border">
               {[0, 1].map((i) => (
                 <div key={i} className="flex gap-4 py-5">
@@ -156,92 +160,92 @@ function CartPage() {
             <div className="md:col-span-2">
               <CartIssuesNotice className="mb-6" />
               <div className="divide-y divide-border border-y border-border">
-              {items.map((item, idx) => {
-                const lowStock =
-                  typeof item.maxStock === "number" && item.maxStock > 0 && item.maxStock <= 3;
-                return (
-                  <div key={idx} className="flex gap-4 py-5 animate-fade-in">
-                    <Link
-                      to="/product/$slug"
-                      params={{ slug: item.slug }}
-                      className="w-20 flex-shrink-0"
-                      aria-label={`View ${item.name}`}
-                    >
-                      <ProductImage src={item.image} alt={item.name} ratio="4/5" fit="contain" />
-                    </Link>
-                    <div className="flex flex-1 flex-col justify-between">
-                      <div className="flex justify-between gap-4">
-                        <div className="min-w-0">
-                          <Link
-                            to="/product/$slug"
-                            params={{ slug: item.slug }}
-                            className="text-sm font-medium hover:underline"
-                          >
-                            {item.name}
-                          </Link>
-                          <p className="mt-1 text-xs uppercase tracking-[0.1em] text-muted-foreground">
-                            Size {item.size}
-                            {item.color ? ` · ${item.color}` : ""}
-                          </p>
-                          {(item.customDesignUrl || item.customDesignFilePath) && (
+                {items.map((item, idx) => {
+                  const lowStock =
+                    typeof item.maxStock === "number" && item.maxStock > 0 && item.maxStock <= 3;
+                  return (
+                    <div key={idx} className="flex gap-4 py-5 animate-fade-in">
+                      <Link
+                        to="/product/$slug"
+                        params={{ slug: item.slug }}
+                        className="w-20 flex-shrink-0"
+                        aria-label={`View ${item.name}`}
+                      >
+                        <ProductImage src={item.image} alt={item.name} ratio="4/5" fit="contain" />
+                      </Link>
+                      <div className="flex flex-1 flex-col justify-between">
+                        <div className="flex justify-between gap-4">
+                          <div className="min-w-0">
+                            <Link
+                              to="/product/$slug"
+                              params={{ slug: item.slug }}
+                              className="text-sm font-medium hover:underline"
+                            >
+                              {item.name}
+                            </Link>
                             <p className="mt-1 text-xs uppercase tracking-[0.1em] text-muted-foreground">
-                              Custom design attached
+                              Size {item.size}
+                              {item.color ? ` · ${item.color}` : ""}
                             </p>
-                          )}
-                          {item.note && (
-                            <p className="mt-1 line-clamp-2 text-xs italic text-muted-foreground">
-                              “{item.note}”
-                            </p>
-                          )}
-                          {lowStock && (
-                            <p className="mt-1.5 text-[11px] uppercase tracking-[0.1em] text-foreground/80">
-                              Only {item.maxStock} left
-                            </p>
-                          )}
+                            {(item.customDesignUrl || item.customDesignFilePath) && (
+                              <p className="mt-1 text-xs uppercase tracking-[0.1em] text-muted-foreground">
+                                Custom design attached
+                              </p>
+                            )}
+                            {item.note && (
+                              <p className="mt-1 line-clamp-2 text-xs italic text-muted-foreground">
+                                “{item.note}”
+                              </p>
+                            )}
+                            {lowStock && (
+                              <p className="mt-1.5 text-[11px] uppercase tracking-[0.1em] text-foreground/80">
+                                Only {item.maxStock} left
+                              </p>
+                            )}
+                          </div>
+                          <p className="shrink-0 text-sm tabular-nums">
+                            {formatBDT(item.price * item.qty)}
+                          </p>
                         </div>
-                        <p className="shrink-0 text-sm tabular-nums">
-                          {formatBDT(item.price * item.qty)}
-                        </p>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between">
-                        <div className="flex items-center border border-border">
+                        <div className="mt-3 flex items-center justify-between">
+                          <div className="flex items-center border border-border">
+                            <button
+                              onClick={() => updateQty(idx, item.qty - 1)}
+                              disabled={item.qty <= 1}
+                              className="motion-press motion-focus-ring grid h-11 w-11 place-items-center transition-opacity disabled:opacity-30 md:h-9 md:w-9"
+                              aria-label="Decrease quantity"
+                            >
+                              <Minus size={14} />
+                            </button>
+                            <span
+                              className="min-w-8 px-2 text-center text-sm tabular-nums"
+                              aria-live="polite"
+                            >
+                              {item.qty}
+                            </span>
+                            <button
+                              onClick={() => updateQty(idx, item.qty + 1)}
+                              disabled={
+                                item.qty >= item.maxStock ||
+                                (maxPerItem > 0 && item.qty >= maxPerItem)
+                              }
+                              className="motion-press motion-focus-ring grid h-11 w-11 place-items-center transition-opacity disabled:opacity-30 md:h-9 md:w-9"
+                              aria-label="Increase quantity"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
                           <button
-                            onClick={() => updateQty(idx, item.qty - 1)}
-                            disabled={item.qty <= 1}
-                            className="motion-press motion-focus-ring grid h-11 w-11 place-items-center transition-opacity disabled:opacity-30 md:h-9 md:w-9"
-                            aria-label="Decrease quantity"
+                            onClick={() => removeItem(idx)}
+                            className="tap-target motion-press motion-focus-ring text-xs uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:text-foreground"
                           >
-                            <Minus size={14} />
-                          </button>
-                          <span
-                            className="min-w-8 px-2 text-center text-sm tabular-nums"
-                            aria-live="polite"
-                          >
-                            {item.qty}
-                          </span>
-                          <button
-                            onClick={() => updateQty(idx, item.qty + 1)}
-                            disabled={
-                              item.qty >= item.maxStock ||
-                              (maxPerItem > 0 && item.qty >= maxPerItem)
-                            }
-                            className="motion-press motion-focus-ring grid h-11 w-11 place-items-center transition-opacity disabled:opacity-30 md:h-9 md:w-9"
-                            aria-label="Increase quantity"
-                          >
-                            <Plus size={14} />
+                            <X size={14} className="inline" /> Remove
                           </button>
                         </div>
-                        <button
-                          onClick={() => removeItem(idx)}
-                          className="tap-target motion-press motion-focus-ring text-xs uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          <X size={14} className="inline" /> Remove
-                        </button>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
               </div>
             </div>
 
@@ -383,4 +387,3 @@ function CartPage() {
     </div>
   );
 }
-

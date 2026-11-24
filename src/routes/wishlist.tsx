@@ -71,7 +71,10 @@ function WishlistPage() {
         {items.length === 0 ? (
           <div className="mt-16 text-center">
             <p className="text-sm text-muted-foreground">Your wishlist is empty.</p>
-            <Link to="/shop" className="mt-6 inline-flex min-h-[44px] items-center justify-center btn-elenorm-outline px-6">
+            <Link
+              to="/shop"
+              className="mt-6 inline-flex min-h-[44px] items-center justify-center btn-elenorm-outline px-6"
+            >
               Browse the shop
             </Link>
           </div>

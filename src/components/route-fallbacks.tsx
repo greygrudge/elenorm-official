@@ -32,9 +32,7 @@ export function RouteErrorFallback({ error, reset }: { error: unknown; reset: ()
           {offline ? "No connection" : "Something went wrong"}
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          {offline
-            ? "This page needs a connection. Reconnect and try again."
-            : toUserMessage(err)}
+          {offline ? "This page needs a connection. Reconnect and try again." : toUserMessage(err)}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <button

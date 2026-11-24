@@ -35,15 +35,35 @@ type StatusMeta = { dot: string; pill: string; label: string };
 function statusMeta(s: string): StatusMeta {
   switch (s) {
     case "delivered":
-      return { dot: "bg-background", pill: "bg-foreground text-background border-foreground", label: "Delivered" };
+      return {
+        dot: "bg-background",
+        pill: "bg-foreground text-background border-foreground",
+        label: "Delivered",
+      };
     case "shipped":
-      return { dot: "bg-foreground", pill: "bg-white text-foreground border-foreground", label: "Shipped" };
+      return {
+        dot: "bg-foreground",
+        pill: "bg-white text-foreground border-foreground",
+        label: "Shipped",
+      };
     case "confirmed":
-      return { dot: "bg-foreground", pill: "bg-white text-foreground border-foreground", label: "Confirmed" };
+      return {
+        dot: "bg-foreground",
+        pill: "bg-white text-foreground border-foreground",
+        label: "Confirmed",
+      };
     case "cancelled":
-      return { dot: "bg-muted-foreground", pill: "bg-white text-muted-foreground border-border line-through", label: "Cancelled" };
+      return {
+        dot: "bg-muted-foreground",
+        pill: "bg-white text-muted-foreground border-border line-through",
+        label: "Cancelled",
+      };
     default:
-      return { dot: "bg-muted-foreground", pill: "bg-white text-foreground border-border", label: "Pending" };
+      return {
+        dot: "bg-muted-foreground",
+        pill: "bg-white text-foreground border-border",
+        label: "Pending",
+      };
   }
 }
 
@@ -52,15 +72,35 @@ type PayMeta = { dot: string; pill: string; label: string };
 function paymentMeta(s: string | null | undefined): PayMeta {
   switch (s) {
     case "paid":
-      return { dot: "bg-background", pill: "bg-foreground text-background border-foreground", label: "Paid" };
+      return {
+        dot: "bg-background",
+        pill: "bg-foreground text-background border-foreground",
+        label: "Paid",
+      };
     case "verified":
-      return { dot: "bg-background", pill: "bg-foreground text-background border-foreground", label: "Verified" };
+      return {
+        dot: "bg-background",
+        pill: "bg-foreground text-background border-foreground",
+        label: "Verified",
+      };
     case "failed":
-      return { dot: "bg-muted-foreground", pill: "bg-white text-muted-foreground border-border line-through", label: "Failed" };
+      return {
+        dot: "bg-muted-foreground",
+        pill: "bg-white text-muted-foreground border-border line-through",
+        label: "Failed",
+      };
     case "refunded":
-      return { dot: "bg-muted-foreground", pill: "bg-white text-muted-foreground border-border line-through", label: "Refunded" };
+      return {
+        dot: "bg-muted-foreground",
+        pill: "bg-white text-muted-foreground border-border line-through",
+        label: "Refunded",
+      };
     default:
-      return { dot: "bg-muted-foreground", pill: "bg-white text-foreground border-border", label: "Pending" };
+      return {
+        dot: "bg-muted-foreground",
+        pill: "bg-white text-foreground border-border",
+        label: "Pending",
+      };
   }
 }
 
@@ -194,9 +234,7 @@ function OrdersPage() {
       onConfirm: async () => {
         setDispatching(true);
         // Optimistic local update
-        setOrders((prev) =>
-          (prev ?? []).map((o) => (ids.includes(o.id) ? { ...o, status } : o)),
-        );
+        setOrders((prev) => (prev ?? []).map((o) => (ids.includes(o.id) ? { ...o, status } : o)));
         try {
           const r = await bulkStatusUpdate({ data: { ids, status } });
           toast.success(`Updated ${r.updated} order(s) to ${status}`);
@@ -294,7 +332,10 @@ function OrdersPage() {
     const p = paperSize ?? bulkPaper;
     const paperParam = p === "thermal_80" ? "&paper=thermal_80" : "&paper=a4";
     ids.slice(0, 10).forEach((id) => {
-      window.open(`/admin/orders/${id}/invoice?kind=packing_slip&autoprint=1${paperParam}`, "_blank");
+      window.open(
+        `/admin/orders/${id}/invoice?kind=packing_slip&autoprint=1${paperParam}`,
+        "_blank",
+      );
     });
     const label = p === "thermal_80" ? "Thermal 80mm" : "A4";
     if (ids.length > 10) {
@@ -306,9 +347,7 @@ function OrdersPage() {
 
   async function setStatus(id: string, status: (typeof STATUSES)[number]) {
     // Optimistic UI update
-    setOrders((prev) =>
-      (prev ?? []).map((o) => (o.id === id ? { ...o, status } : o)),
-    );
+    setOrders((prev) => (prev ?? []).map((o) => (o.id === id ? { ...o, status } : o)));
     try {
       await update({ data: { id, status } });
       toast.success("Order updated");
@@ -470,612 +509,632 @@ function OrdersPage() {
     <AdminShell>
       <div className="w-full max-w-full overflow-x-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
-        <AdminPageHeader
-          eyebrow="Sales"
-          title="Orders"
-          actions={
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setHelpOpen(true)}
-                title="Keyboard shortcuts [?]"
-                className="hidden sm:inline-flex items-center gap-1.5 border border-border px-2.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 shrink-0"
-              >
-                <Keyboard size={12} />
-                <span className="hidden md:inline">Shortcuts</span>
-                <kbd className="border border-border bg-neutral-100 px-1 py-0.5 font-mono text-[10px]">?</kbd>
-              </button>
-              <button
-                onClick={refresh}
-                disabled={refreshing}
-                title="Refresh order feed [R]"
-                className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50 shrink-0"
-              >
-                <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
-                Refresh
-              </button>
-              <MobileAdminSwitch />
-              <Link
-                to="/admin/orders/new"
-                className="inline-flex items-center justify-center bg-black text-white hover:bg-neutral-800 px-3 py-2 sm:px-4 sm:py-2 text-[11px] sm:text-xs uppercase tracking-[0.12em] font-medium transition-colors shrink-0"
-              >
-                <Plus size={14} className="mr-1.5" /> Manual Order
-              </Link>
-            </div>
-          }
-        />
-        {realtimeEnabled && (
-          <span
-            className="inline-flex items-center gap-2 border border-border bg-white px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
-            title={live ? "Streaming order changes in real time" : "Reconnecting to the live feed"}
-          >
+          <AdminPageHeader
+            eyebrow="Sales"
+            title="Orders"
+            actions={
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHelpOpen(true)}
+                  title="Keyboard shortcuts [?]"
+                  className="hidden sm:inline-flex items-center gap-1.5 border border-border px-2.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 shrink-0"
+                >
+                  <Keyboard size={12} />
+                  <span className="hidden md:inline">Shortcuts</span>
+                  <kbd className="border border-border bg-neutral-100 px-1 py-0.5 font-mono text-[10px]">
+                    ?
+                  </kbd>
+                </button>
+                <button
+                  onClick={refresh}
+                  disabled={refreshing}
+                  title="Refresh order feed [R]"
+                  className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100 disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
+                  Refresh
+                </button>
+                <MobileAdminSwitch />
+                <Link
+                  to="/admin/orders/new"
+                  className="inline-flex items-center justify-center bg-black text-white hover:bg-neutral-800 px-3 py-2 sm:px-4 sm:py-2 text-[11px] sm:text-xs uppercase tracking-[0.12em] font-medium transition-colors shrink-0"
+                >
+                  <Plus size={14} className="mr-1.5" /> Manual Order
+                </Link>
+              </div>
+            }
+          />
+          {realtimeEnabled && (
             <span
-              className={`h-1.5 w-1.5 ${live ? "bg-emerald-500" : "bg-neutral-400"}`}
-              aria-hidden
-            />
-            {live ? "Live" : "Connecting"}
-          </span>
-        )}
-      </div>
-
-      {/* 1-Tap Preset Filter Chips */}
-      <div className="mt-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap text-xs uppercase tracking-[0.12em]">
-        {PRESET_CHIPS.map((chip) => {
-          const active = statusFilter === chip.id;
-          return (
-            <button
-              key={chip.id}
-              onClick={() => setStatusFilter(chip.id)}
-              className={`border px-3 py-1.5 transition-colors shrink-0 whitespace-nowrap ${
-                active
-                  ? "border-foreground bg-foreground text-background font-medium"
-                  : "border-border bg-white text-muted-foreground hover:border-foreground hover:text-foreground"
-              }`}
+              className="inline-flex items-center gap-2 border border-border bg-white px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
+              title={
+                live ? "Streaming order changes in real time" : "Reconnecting to the live feed"
+              }
             >
-              {chip.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Sticky search & summary bar */}
-      <div className="sticky top-0 z-20 -mx-4 mt-4 flex flex-wrap gap-3 bg-background/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 border-b border-border">
-        <input
-          ref={searchInputRef}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by order #, name, phone, email… (Press / to focus)"
-          className="flex-1 min-w-60 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
-        />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="border border-border bg-white px-3 py-2 text-sm"
-        >
-          {PRESET_CHIPS.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        {orders && (
-          <span className="ml-auto self-center text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-            {filtered.length} of {orders.length}
-          </span>
-        )}
-      </div>
-
-      {/* Active dispatch progress indicator */}
-      {dispatchStatus && (
-        <div className="mt-4 flex items-center gap-3 border border-foreground bg-neutral-900 text-white p-3 text-xs uppercase tracking-[0.14em] animate-pulse">
-          <RefreshCw size={14} className="animate-spin text-white shrink-0" />
-          <span>{dispatchStatus}</span>
-          <span className="ml-auto text-[10px] text-neutral-400">Please do not navigate away</span>
+              <span
+                className={`h-1.5 w-1.5 ${live ? "bg-emerald-500" : "bg-neutral-400"}`}
+                aria-hidden
+              />
+              {live ? "Live" : "Connecting"}
+            </span>
+          )}
         </div>
-      )}
 
-      {/* Multi-Select Bulk Actions Bar */}
-      {bulkEnabled && selected.size > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 border border-foreground bg-white p-3 shadow-sm animate-fade-in">
-          <span className="text-xs font-semibold uppercase tracking-[0.15em] mr-2">
-            {selected.size} selected
-          </span>
-          <div className="flex flex-wrap items-center gap-2 ml-auto">
-            <select
-              onChange={(e) => {
-                if (e.target.value) {
-                  requestBulkStatus(e.target.value as any);
-                  e.target.value = "";
-                }
-              }}
-              disabled={dispatching}
-              className="border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] focus:border-foreground focus:outline-none touch-manipulation"
-            >
-              <option value="">Bulk Status…</option>
-              <option value="confirmed">Mark Confirmed</option>
-              <option value="shipped">Mark Shipped</option>
-              <option value="delivered">Mark Delivered</option>
-              <option value="cancelled">Mark Cancelled</option>
-            </select>
-
-            <button
-              onClick={() => requestSteadfastDispatch()}
-              disabled={dispatching || readySteadfastCount === 0}
-              className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
-            >
-              <Truck size={12} /> Steadfast ({readySteadfastCount})
-            </button>
-
-            <button
-              onClick={() => requestPathaoDispatch()}
-              disabled={dispatching || readyPathaoCount === 0}
-              className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
-            >
-              <Truck size={12} /> Pathao ({readyPathaoCount})
-            </button>
-
-            {/* Paper format selector for bulk printing */}
-            <div className="inline-flex items-center border border-border bg-white">
-              <button
-                type="button"
-                onClick={() => setBulkPaper("a4")}
-                className={`min-h-[38px] px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors touch-manipulation ${
-                  bulkPaper === "a4"
-                    ? "bg-foreground text-background font-medium"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-                title="Print standard A4 format"
-              >
-                A4
-              </button>
-              <button
-                type="button"
-                onClick={() => setBulkPaper("thermal_80")}
-                className={`min-h-[38px] px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors touch-manipulation ${
-                  bulkPaper === "thermal_80"
-                    ? "bg-foreground text-background font-medium"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-                title="Print 80mm continuous thermal roll format"
-              >
-                80mm
-              </button>
-            </div>
-
-            <button
-              onClick={() => handleBulkPrintInvoices()}
-              disabled={dispatching}
-              className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 touch-manipulation"
-              title={`Print invoices using ${bulkPaper === "thermal_80" ? "Thermal 80mm" : "A4"} format`}
-            >
-              <Printer size={12} /> Invoices
-            </button>
-
-            <button
-              onClick={() => handleBulkPrintSlips()}
-              disabled={dispatching}
-              className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 touch-manipulation"
-              title={`Print packing slips using ${bulkPaper === "thermal_80" ? "Thermal 80mm" : "A4"} format`}
-            >
-              <Printer size={12} /> Slips
-            </button>
-
-            <button
-              onClick={() => setSelected(new Set())}
-              className="min-h-[38px] px-3 py-1.5 inline-flex items-center text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground touch-manipulation"
-            >
-              Clear
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="mt-6 space-y-6">
-        {orders === null ? (
-          <div className="border border-border p-4 bg-white">
-            <div className="divide-y divide-border" aria-busy="true">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="skeleton-shimmer flex items-center justify-between p-3">
-                  <div className="h-4 w-28 bg-neutral-200" />
-                  <div className="h-4 w-40 bg-neutral-200" />
-                  <div className="h-4 w-16 bg-neutral-100" />
-                  <div className="h-4 w-20 bg-neutral-200" />
-                  <div className="h-5 w-24 bg-neutral-200" />
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : filtered.length === 0 ? (
-          <p className="border border-border p-6 text-sm text-muted-foreground">No orders found.</p>
-        ) : (
-          grouped.map((section: any) => {
-            const sectionIds = section.rows.map((r: any) => r.id);
-            const allSelected =
-              sectionIds.length > 0 && sectionIds.every((id: string) => selected.has(id));
-            const sectionTotal = section.rows.reduce(
-              (s: number, o: any) => s + (o.total_bdt || 0),
-              0,
-            );
-            const readyPathao = section.rows
-              .filter((o: any) => !o.pathao_consignment_id)
-              .map((o: any) => o.id);
-            const readySteadfast = section.rows
-              .filter((o: any) => !o.courier_data?.consignment_id)
-              .map((o: any) => o.id);
-
+        {/* 1-Tap Preset Filter Chips */}
+        <div className="mt-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap text-xs uppercase tracking-[0.12em]">
+          {PRESET_CHIPS.map((chip) => {
+            const active = statusFilter === chip.id;
             return (
-              <div key={section.key} className="border border-border">
-                <div className="flex flex-wrap items-center gap-3 border-b border-border bg-neutral-50 px-3 py-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.15em]">
-                    {section.label}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {section.rows.length} order{section.rows.length === 1 ? "" : "s"} ·{" "}
-                    {formatBDT(sectionTotal)}
-                  </p>
-                  <div className="ml-auto flex flex-wrap items-center gap-2">
-                    {bulkEnabled && (
-                      <button
-                        onClick={() => selectDay(sectionIds)}
-                        className="min-h-[38px] px-3 py-1.5 inline-flex items-center border border-border text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white touch-manipulation"
-                      >
-                        {allSelected ? "All selected" : `Select all ${section.label.toLowerCase()}`}
-                      </button>
-                    )}
-                    {bulkEnabled && readySteadfast.length > 0 && (
-                      <button
-                        onClick={() => requestSteadfastDispatch(readySteadfast)}
-                        disabled={dispatching}
-                        className="min-h-[38px] px-3 py-1.5 inline-flex items-center border border-border bg-white text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
-                      >
-                        Send {readySteadfast.length} to Steadfast
-                      </button>
-                    )}
-                    {bulkEnabled && readyPathao.length > 0 && (
-                      <button
-                        onClick={() => requestPathaoDispatch(readyPathao)}
-                        disabled={dispatching}
-                        className="min-h-[38px] px-3 py-1.5 inline-flex items-center bg-foreground text-[11px] uppercase tracking-[0.14em] font-medium text-background disabled:opacity-50 touch-manipulation"
-                      >
-                        Send {readyPathao.length} to Pathao
-                      </button>
-                    )}
+              <button
+                key={chip.id}
+                onClick={() => setStatusFilter(chip.id)}
+                className={`border px-3 py-1.5 transition-colors shrink-0 whitespace-nowrap ${
+                  active
+                    ? "border-foreground bg-foreground text-background font-medium"
+                    : "border-border bg-white text-muted-foreground hover:border-foreground hover:text-foreground"
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sticky search & summary bar */}
+        <div className="sticky top-0 z-20 -mx-4 mt-4 flex flex-wrap gap-3 bg-background/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 border-b border-border">
+          <input
+            ref={searchInputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by order #, name, phone, email… (Press / to focus)"
+            className="flex-1 min-w-60 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="border border-border bg-white px-3 py-2 text-sm"
+          >
+            {PRESET_CHIPS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          {orders && (
+            <span className="ml-auto self-center text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+              {filtered.length} of {orders.length}
+            </span>
+          )}
+        </div>
+
+        {/* Active dispatch progress indicator */}
+        {dispatchStatus && (
+          <div className="mt-4 flex items-center gap-3 border border-foreground bg-neutral-900 text-white p-3 text-xs uppercase tracking-[0.14em] animate-pulse">
+            <RefreshCw size={14} className="animate-spin text-white shrink-0" />
+            <span>{dispatchStatus}</span>
+            <span className="ml-auto text-[10px] text-neutral-400">
+              Please do not navigate away
+            </span>
+          </div>
+        )}
+
+        {/* Multi-Select Bulk Actions Bar */}
+        {bulkEnabled && selected.size > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border border-foreground bg-white p-3 shadow-sm animate-fade-in">
+            <span className="text-xs font-semibold uppercase tracking-[0.15em] mr-2">
+              {selected.size} selected
+            </span>
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
+              <select
+                onChange={(e) => {
+                  if (e.target.value) {
+                    requestBulkStatus(e.target.value as any);
+                    e.target.value = "";
+                  }
+                }}
+                disabled={dispatching}
+                className="border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] focus:border-foreground focus:outline-none touch-manipulation"
+              >
+                <option value="">Bulk Status…</option>
+                <option value="confirmed">Mark Confirmed</option>
+                <option value="shipped">Mark Shipped</option>
+                <option value="delivered">Mark Delivered</option>
+                <option value="cancelled">Mark Cancelled</option>
+              </select>
+
+              <button
+                onClick={() => requestSteadfastDispatch()}
+                disabled={dispatching || readySteadfastCount === 0}
+                className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
+              >
+                <Truck size={12} /> Steadfast ({readySteadfastCount})
+              </button>
+
+              <button
+                onClick={() => requestPathaoDispatch()}
+                disabled={dispatching || readyPathaoCount === 0}
+                className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
+              >
+                <Truck size={12} /> Pathao ({readyPathaoCount})
+              </button>
+
+              {/* Paper format selector for bulk printing */}
+              <div className="inline-flex items-center border border-border bg-white">
+                <button
+                  type="button"
+                  onClick={() => setBulkPaper("a4")}
+                  className={`min-h-[38px] px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors touch-manipulation ${
+                    bulkPaper === "a4"
+                      ? "bg-foreground text-background font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                  title="Print standard A4 format"
+                >
+                  A4
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkPaper("thermal_80")}
+                  className={`min-h-[38px] px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors touch-manipulation ${
+                    bulkPaper === "thermal_80"
+                      ? "bg-foreground text-background font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                  title="Print 80mm continuous thermal roll format"
+                >
+                  80mm
+                </button>
+              </div>
+
+              <button
+                onClick={() => handleBulkPrintInvoices()}
+                disabled={dispatching}
+                className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 touch-manipulation"
+                title={`Print invoices using ${bulkPaper === "thermal_80" ? "Thermal 80mm" : "A4"} format`}
+              >
+                <Printer size={12} /> Invoices
+              </button>
+
+              <button
+                onClick={() => handleBulkPrintSlips()}
+                disabled={dispatching}
+                className="inline-flex items-center gap-1.5 border border-border bg-white min-h-[38px] px-3 py-1.5 text-xs uppercase tracking-[0.1em] hover:bg-neutral-100 touch-manipulation"
+                title={`Print packing slips using ${bulkPaper === "thermal_80" ? "Thermal 80mm" : "A4"} format`}
+              >
+                <Printer size={12} /> Slips
+              </button>
+
+              <button
+                onClick={() => setSelected(new Set())}
+                className="min-h-[38px] px-3 py-1.5 inline-flex items-center text-xs uppercase tracking-[0.1em] text-muted-foreground hover:text-foreground touch-manipulation"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-6 space-y-6">
+          {orders === null ? (
+            <div className="border border-border p-4 bg-white">
+              <div className="divide-y divide-border" aria-busy="true">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="skeleton-shimmer flex items-center justify-between p-3">
+                    <div className="h-4 w-28 bg-neutral-200" />
+                    <div className="h-4 w-40 bg-neutral-200" />
+                    <div className="h-4 w-16 bg-neutral-100" />
+                    <div className="h-4 w-20 bg-neutral-200" />
+                    <div className="h-5 w-24 bg-neutral-200" />
                   </div>
-                </div>
-                {/* Mobile Card Stack (< md) — Zero horizontal scrolling */}
-                <div className="divide-y divide-border block md:hidden">
-                  {section.rows.map((o: any) => {
-                    const sMeta = statusMeta(o.status);
-                    const isFocused = focusedId === o.id;
-                    return (
-                      <div
-                        key={`m-${o.id}`}
-                        onClick={() => setFocusedId(o.id)}
-                        className={`p-3.5 transition-colors cursor-pointer ${
-                          isFocused
-                            ? "ring-2 ring-black ring-inset bg-neutral-100"
-                            : selected.has(o.id)
-                              ? "bg-neutral-100"
-                              : "bg-white"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-1 min-w-0">
-                            {bulkEnabled && (
-                              <label
-                                onClick={(e) => e.stopPropagation()}
-                                className="flex items-center justify-center p-2 -m-2 min-h-[44px] min-w-[44px] cursor-pointer touch-manipulation shrink-0"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={selected.has(o.id)}
-                                  onChange={() => toggle(o.id)}
-                                  className="h-4 w-4 rounded-none border-border"
-                                />
-                              </label>
-                            )}
-                            <Link
-                              to="/admin/orders/$id"
-                              params={{ id: o.id }}
-                              className="font-medium text-sm hover:underline truncate"
-                            >
-                              {o.order_number}
-                            </Link>
-                          </div>
-                          <span className="text-sm font-medium tabular-nums shrink-0">
-                            {formatBDT(o.total_bdt)}
-                          </span>
-                        </div>
+                ))}
+              </div>
+            </div>
+          ) : filtered.length === 0 ? (
+            <p className="border border-border p-6 text-sm text-muted-foreground">
+              No orders found.
+            </p>
+          ) : (
+            grouped.map((section: any) => {
+              const sectionIds = section.rows.map((r: any) => r.id);
+              const allSelected =
+                sectionIds.length > 0 && sectionIds.every((id: string) => selected.has(id));
+              const sectionTotal = section.rows.reduce(
+                (s: number, o: any) => s + (o.total_bdt || 0),
+                0,
+              );
+              const readyPathao = section.rows
+                .filter((o: any) => !o.pathao_consignment_id)
+                .map((o: any) => o.id);
+              const readySteadfast = section.rows
+                .filter((o: any) => !o.courier_data?.consignment_id)
+                .map((o: any) => o.id);
 
-                        <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                          <span className="truncate font-normal text-foreground">{o.customer_name}</span>
-                          <span className="shrink-0 text-[11px] uppercase tracking-wider">
-                            {o.area === "dhaka" ? "Dhaka" : "Outside"} · {o.item_count} {o.item_count === 1 ? "item" : "items"}
-                          </span>
-                        </div>
-
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-100">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={`inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] font-medium ${sMeta.pill}`}
-                            >
-                              <span className={`h-1.5 w-1.5 ${sMeta.dot}`} />
-                              {sMeta.label}
-                            </span>
-                            <span className="inline-flex items-center gap-1 border border-border bg-neutral-50 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-                              {(o.payment_method || "cod").toUpperCase()}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            {o.courier === "steadfast" && o.courier_data?.consignment_id && (
-                              <a
-                                href={
-                                  o.courier_data?.tracking_code
-                                    ? `https://steadfast.com.bd/t/${o.courier_data.tracking_code}`
-                                    : `https://steadfast.com.bd/t/${o.courier_data.consignment_id}`
-                                }
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 border border-border bg-white px-2.5 py-1.5 min-h-[36px] text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors touch-manipulation"
-                                title={`Open Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
-                              >
-                                Steadfast #{o.courier_data.consignment_id}
-                                <ExternalLink size={10} />
-                              </a>
-                            )}
-                            {o.pathao_consignment_id && (
-                              <a
-                                href={
-                                  o.pathao_tracking_url ||
-                                  `https://merchant.pathao.com/tracking?consignment_id=${o.pathao_consignment_id}`
-                                }
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 border border-border bg-white px-2.5 py-1.5 min-h-[36px] text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors touch-manipulation"
-                                title={`Open Pathao tracking: ${o.pathao_consignment_id}`}
-                              >
-                                Pathao #{o.pathao_consignment_id}
-                                <ExternalLink size={10} />
-                              </a>
-                            )}
-                            <Link
-                              to="/admin/orders/$id"
-                              params={{ id: o.id }}
-                              className="border border-border bg-white px-3 py-1.5 min-h-[36px] flex items-center text-[10px] uppercase tracking-[0.12em] hover:bg-neutral-50 touch-manipulation"
-                            >
-                              Manage
-                            </Link>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Desktop Data Grid (>= md) */}
-                <div className="hidden md:block w-full max-w-full overflow-x-auto scroll-smooth-list scrollbar-sleek">
-                  <table className="w-full text-sm">
-                    <thead className="sticky top-0 z-10 border-b border-border bg-neutral-50 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground shadow-[0_1px_0_0_var(--border)]">
-                      <tr>
-                        <th className={`p-3 w-8 ${bulkEnabled ? "" : "hidden"}`}>
-                          <label className="flex items-center justify-center min-h-[44px] min-w-[44px] p-2 -m-2 cursor-pointer touch-manipulation">
-                            <input
-                              type="checkbox"
-                              checked={allSelected}
-                              onChange={(e) => {
-                                if (e.target.checked) selectDay(sectionIds);
-                                else
-                                  setSelected((prev) => {
-                                    const n = new Set(prev);
-                                    sectionIds.forEach((id: string) => n.delete(id));
-                                    return n;
-                                  });
-                              }}
-                              className="h-4 w-4 rounded-none border-border"
-                            />
-                          </label>
-                        </th>
-                        <th className="p-3">Order</th>
-                        <th className="p-3">Customer</th>
-                        <th className="p-3">Area</th>
-                        <th className="p-3">Items</th>
-                        <th className="p-3">Total</th>
-                        <th className="p-3">Payment</th>
-                        <th className="p-3">Time</th>
-                        <th className="p-3">Status</th>
-                        <th className="p-3"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {section.rows.map((o: any) => {
-                        const isFocused = focusedId === o.id;
-                        return (
-                        <tr
-                          key={o.id}
-                          tabIndex={0}
+              return (
+                <div key={section.key} className="border border-border">
+                  <div className="flex flex-wrap items-center gap-3 border-b border-border bg-neutral-50 px-3 py-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.15em]">
+                      {section.label}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {section.rows.length} order{section.rows.length === 1 ? "" : "s"} ·{" "}
+                      {formatBDT(sectionTotal)}
+                    </p>
+                    <div className="ml-auto flex flex-wrap items-center gap-2">
+                      {bulkEnabled && (
+                        <button
+                          onClick={() => selectDay(sectionIds)}
+                          className="min-h-[38px] px-3 py-1.5 inline-flex items-center border border-border text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white touch-manipulation"
+                        >
+                          {allSelected
+                            ? "All selected"
+                            : `Select all ${section.label.toLowerCase()}`}
+                        </button>
+                      )}
+                      {bulkEnabled && readySteadfast.length > 0 && (
+                        <button
+                          onClick={() => requestSteadfastDispatch(readySteadfast)}
+                          disabled={dispatching}
+                          className="min-h-[38px] px-3 py-1.5 inline-flex items-center border border-border bg-white text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-neutral-100 disabled:opacity-50 touch-manipulation"
+                        >
+                          Send {readySteadfast.length} to Steadfast
+                        </button>
+                      )}
+                      {bulkEnabled && readyPathao.length > 0 && (
+                        <button
+                          onClick={() => requestPathaoDispatch(readyPathao)}
+                          disabled={dispatching}
+                          className="min-h-[38px] px-3 py-1.5 inline-flex items-center bg-foreground text-[11px] uppercase tracking-[0.14em] font-medium text-background disabled:opacity-50 touch-manipulation"
+                        >
+                          Send {readyPathao.length} to Pathao
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {/* Mobile Card Stack (< md) — Zero horizontal scrolling */}
+                  <div className="divide-y divide-border block md:hidden">
+                    {section.rows.map((o: any) => {
+                      const sMeta = statusMeta(o.status);
+                      const isFocused = focusedId === o.id;
+                      return (
+                        <div
+                          key={`m-${o.id}`}
                           onClick={() => setFocusedId(o.id)}
-                          className={`border-b border-border last:border-0 transition-colors cursor-pointer ${
+                          className={`p-3.5 transition-colors cursor-pointer ${
                             isFocused
                               ? "ring-2 ring-black ring-inset bg-neutral-100"
                               : selected.has(o.id)
                                 ? "bg-neutral-100"
-                                : "hover:bg-neutral-50"
+                                : "bg-white"
                           }`}
                         >
-                          <td className={`p-3 ${bulkEnabled ? "" : "hidden"}`}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-1 min-w-0">
+                              {bulkEnabled && (
+                                <label
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="flex items-center justify-center p-2 -m-2 min-h-[44px] min-w-[44px] cursor-pointer touch-manipulation shrink-0"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selected.has(o.id)}
+                                    onChange={() => toggle(o.id)}
+                                    className="h-4 w-4 rounded-none border-border"
+                                  />
+                                </label>
+                              )}
+                              <Link
+                                to="/admin/orders/$id"
+                                params={{ id: o.id }}
+                                className="font-medium text-sm hover:underline truncate"
+                              >
+                                {o.order_number}
+                              </Link>
+                            </div>
+                            <span className="text-sm font-medium tabular-nums shrink-0">
+                              {formatBDT(o.total_bdt)}
+                            </span>
+                          </div>
+
+                          <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                            <span className="truncate font-normal text-foreground">
+                              {o.customer_name}
+                            </span>
+                            <span className="shrink-0 text-[11px] uppercase tracking-wider">
+                              {o.area === "dhaka" ? "Dhaka" : "Outside"} · {o.item_count}{" "}
+                              {o.item_count === 1 ? "item" : "items"}
+                            </span>
+                          </div>
+
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-100">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] font-medium ${sMeta.pill}`}
+                              >
+                                <span className={`h-1.5 w-1.5 ${sMeta.dot}`} />
+                                {sMeta.label}
+                              </span>
+                              <span className="inline-flex items-center gap-1 border border-border bg-neutral-50 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                                {(o.payment_method || "cod").toUpperCase()}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              {o.courier === "steadfast" && o.courier_data?.consignment_id && (
+                                <a
+                                  href={
+                                    o.courier_data?.tracking_code
+                                      ? `https://steadfast.com.bd/t/${o.courier_data.tracking_code}`
+                                      : `https://steadfast.com.bd/t/${o.courier_data.consignment_id}`
+                                  }
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 border border-border bg-white px-2.5 py-1.5 min-h-[36px] text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors touch-manipulation"
+                                  title={`Open Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
+                                >
+                                  Steadfast #{o.courier_data.consignment_id}
+                                  <ExternalLink size={10} />
+                                </a>
+                              )}
+                              {o.pathao_consignment_id && (
+                                <a
+                                  href={
+                                    o.pathao_tracking_url ||
+                                    `https://merchant.pathao.com/tracking?consignment_id=${o.pathao_consignment_id}`
+                                  }
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 border border-border bg-white px-2.5 py-1.5 min-h-[36px] text-[10px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors touch-manipulation"
+                                  title={`Open Pathao tracking: ${o.pathao_consignment_id}`}
+                                >
+                                  Pathao #{o.pathao_consignment_id}
+                                  <ExternalLink size={10} />
+                                </a>
+                              )}
+                              <Link
+                                to="/admin/orders/$id"
+                                params={{ id: o.id }}
+                                className="border border-border bg-white px-3 py-1.5 min-h-[36px] flex items-center text-[10px] uppercase tracking-[0.12em] hover:bg-neutral-50 touch-manipulation"
+                              >
+                                Manage
+                              </Link>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Data Grid (>= md) */}
+                  <div className="hidden md:block w-full max-w-full overflow-x-auto scroll-smooth-list scrollbar-sleek">
+                    <table className="w-full text-sm">
+                      <thead className="sticky top-0 z-10 border-b border-border bg-neutral-50 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground shadow-[0_1px_0_0_var(--border)]">
+                        <tr>
+                          <th className={`p-3 w-8 ${bulkEnabled ? "" : "hidden"}`}>
                             <label className="flex items-center justify-center min-h-[44px] min-w-[44px] p-2 -m-2 cursor-pointer touch-manipulation">
                               <input
                                 type="checkbox"
-                                checked={selected.has(o.id)}
-                                onChange={() => toggle(o.id)}
-                                onClick={(e) => e.stopPropagation()}
+                                checked={allSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) selectDay(sectionIds);
+                                  else
+                                    setSelected((prev) => {
+                                      const n = new Set(prev);
+                                      sectionIds.forEach((id: string) => n.delete(id));
+                                      return n;
+                                    });
+                                }}
                                 className="h-4 w-4 rounded-none border-border"
                               />
                             </label>
-                          </td>
-                          <td className="p-3">
-                            <div className="flex flex-col gap-0.5">
-                              <div className="flex items-center gap-2">
+                          </th>
+                          <th className="p-3">Order</th>
+                          <th className="p-3">Customer</th>
+                          <th className="p-3">Area</th>
+                          <th className="p-3">Items</th>
+                          <th className="p-3">Total</th>
+                          <th className="p-3">Payment</th>
+                          <th className="p-3">Time</th>
+                          <th className="p-3">Status</th>
+                          <th className="p-3"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {section.rows.map((o: any) => {
+                          const isFocused = focusedId === o.id;
+                          return (
+                            <tr
+                              key={o.id}
+                              tabIndex={0}
+                              onClick={() => setFocusedId(o.id)}
+                              className={`border-b border-border last:border-0 transition-colors cursor-pointer ${
+                                isFocused
+                                  ? "ring-2 ring-black ring-inset bg-neutral-100"
+                                  : selected.has(o.id)
+                                    ? "bg-neutral-100"
+                                    : "hover:bg-neutral-50"
+                              }`}
+                            >
+                              <td className={`p-3 ${bulkEnabled ? "" : "hidden"}`}>
+                                <label className="flex items-center justify-center min-h-[44px] min-w-[44px] p-2 -m-2 cursor-pointer touch-manipulation">
+                                  <input
+                                    type="checkbox"
+                                    checked={selected.has(o.id)}
+                                    onChange={() => toggle(o.id)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="h-4 w-4 rounded-none border-border"
+                                  />
+                                </label>
+                              </td>
+                              <td className="p-3">
+                                <div className="flex flex-col gap-0.5">
+                                  <div className="flex items-center gap-2">
+                                    <Link
+                                      to="/admin/orders/$id"
+                                      params={{ id: o.id }}
+                                      className="font-medium hover:underline"
+                                    >
+                                      {o.order_number}
+                                    </Link>
+                                    {isFocused && (
+                                      <span className="hidden lg:inline-block border border-border bg-white px-1 py-0.2 text-[9px] uppercase tracking-wider text-muted-foreground">
+                                        [M to open]
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    {o.courier === "steadfast" &&
+                                      o.courier_data?.consignment_id && (
+                                        <a
+                                          href={
+                                            o.courier_data?.tracking_code
+                                              ? `https://steadfast.com.bd/t/${o.courier_data.tracking_code}`
+                                              : `https://steadfast.com.bd/t/${o.courier_data.consignment_id}`
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 border border-border bg-white px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                                          title={`Open Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
+                                        >
+                                          Steadfast #{o.courier_data.consignment_id}
+                                          <ExternalLink size={9} />
+                                        </a>
+                                      )}
+                                    {o.pathao_consignment_id && (
+                                      <a
+                                        href={
+                                          o.pathao_tracking_url ||
+                                          `https://merchant.pathao.com/tracking?consignment_id=${o.pathao_consignment_id}`
+                                        }
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 border border-border bg-white px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                                        title={`Open Pathao tracking: ${o.pathao_consignment_id}`}
+                                      >
+                                        Pathao #{o.pathao_consignment_id}
+                                        <ExternalLink size={9} />
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <p>{o.customer_name}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {o.email || o.phone}
+                                </p>
+                              </td>
+                              <td className="p-3 text-xs uppercase tracking-[0.1em]">
+                                {o.area === "dhaka" ? "Dhaka" : "Outside"}
+                              </td>
+                              <td className="p-3">{o.item_count}</td>
+                              <td className="p-3 tabular-nums">{formatBDT(o.total_bdt)}</td>
+                              <td className="p-3">
+                                <div className="flex flex-col gap-1">
+                                  <span className="inline-flex w-fit items-center gap-1 border border-border bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-foreground">
+                                    {(o.payment_method || "cod").toUpperCase()}
+                                  </span>
+                                  {(() => {
+                                    const p = paymentMeta(o.payment_status);
+                                    return (
+                                      <span
+                                        className={`inline-flex w-fit items-center gap-1.5 border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] ${p.pill}`}
+                                      >
+                                        <span className={`h-1.5 w-1.5 ${p.dot}`} />
+                                        {p.label}
+                                      </span>
+                                    );
+                                  })()}
+                                </div>
+                              </td>
+                              <td className="p-3 text-xs text-muted-foreground tabular-nums">
+                                {new Date(o.created_at).toLocaleTimeString("en-BD", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </td>
+                              <td className="p-3">
+                                {(() => {
+                                  const m = statusMeta(o.status);
+                                  return (
+                                    <div
+                                      className={`inline-flex items-center gap-2 border px-2 py-1 ${m.pill}`}
+                                    >
+                                      <span className={`h-1.5 w-1.5 shrink-0 ${m.dot}`} />
+                                      <select
+                                        value={o.status}
+                                        onChange={(e) => setStatus(o.id, e.target.value as any)}
+                                        className="cursor-pointer appearance-none bg-transparent pr-4 text-xs font-medium uppercase tracking-[0.1em] focus:outline-none"
+                                        style={{
+                                          backgroundImage:
+                                            "url(\"data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 20 20' fill='currentColor'%3E%3Cpath d='M5 8l5 5 5-5H5z'/%3E%3C/svg%3E\")",
+                                          backgroundRepeat: "no-repeat",
+                                          backgroundPosition: "right 0 center",
+                                          backgroundSize: "10px 10px",
+                                        }}
+                                      >
+                                        {STATUSES.map((s) => (
+                                          <option
+                                            key={s}
+                                            value={s}
+                                            className="bg-background text-foreground"
+                                          >
+                                            {s.charAt(0).toUpperCase() + s.slice(1)}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  );
+                                })()}
+                              </td>
+
+                              <td className="p-3 whitespace-nowrap">
                                 <Link
                                   to="/admin/orders/$id"
                                   params={{ id: o.id }}
-                                  className="font-medium hover:underline"
+                                  className="inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] underline touch-manipulation hover:text-foreground"
                                 >
-                                  {o.order_number}
+                                  Open
                                 </Link>
-                                {isFocused && (
-                                  <span className="hidden lg:inline-block border border-border bg-white px-1 py-0.2 text-[9px] uppercase tracking-wider text-muted-foreground">
-                                    [M to open]
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex flex-wrap items-center gap-1">
-                                {o.courier === "steadfast" && o.courier_data?.consignment_id && (
-                                  <a
-                                    href={
-                                      o.courier_data?.tracking_code
-                                        ? `https://steadfast.com.bd/t/${o.courier_data.tracking_code}`
-                                        : `https://steadfast.com.bd/t/${o.courier_data.consignment_id}`
-                                    }
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 border border-border bg-white px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
-                                    title={`Open Steadfast tracking: ${o.courier_data.tracking_code || o.courier_data.consignment_id}`}
-                                  >
-                                    Steadfast #{o.courier_data.consignment_id}
-                                    <ExternalLink size={9} />
-                                  </a>
-                                )}
-                                {o.pathao_consignment_id && (
-                                  <a
-                                    href={
-                                      o.pathao_tracking_url ||
-                                      `https://merchant.pathao.com/tracking?consignment_id=${o.pathao_consignment_id}`
-                                    }
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 border border-border bg-white px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
-                                    title={`Open Pathao tracking: ${o.pathao_consignment_id}`}
-                                  >
-                                    Pathao #{o.pathao_consignment_id}
-                                    <ExternalLink size={9} />
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="p-3">
-                            <p>{o.customer_name}</p>
-                            <p className="text-xs text-muted-foreground">{o.email || o.phone}</p>
-                          </td>
-                          <td className="p-3 text-xs uppercase tracking-[0.1em]">
-                            {o.area === "dhaka" ? "Dhaka" : "Outside"}
-                          </td>
-                          <td className="p-3">{o.item_count}</td>
-                          <td className="p-3 tabular-nums">{formatBDT(o.total_bdt)}</td>
-                          <td className="p-3">
-                            <div className="flex flex-col gap-1">
-                              <span className="inline-flex w-fit items-center gap-1 border border-border bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-foreground">
-                                {(o.payment_method || "cod").toUpperCase()}
-                              </span>
-                              {(() => {
-                                const p = paymentMeta(o.payment_status);
-                                return (
-                                  <span
-                                    className={`inline-flex w-fit items-center gap-1.5 border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] ${p.pill}`}
-                                  >
-                                    <span className={`h-1.5 w-1.5 ${p.dot}`} />
-                                    {p.label}
-                                  </span>
-                                );
-                              })()}
-                            </div>
-                          </td>
-                          <td className="p-3 text-xs text-muted-foreground tabular-nums">
-                            {new Date(o.created_at).toLocaleTimeString("en-BD", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </td>
-                          <td className="p-3">
-                            {(() => {
-                              const m = statusMeta(o.status);
-                              return (
-                                <div
-                                  className={`inline-flex items-center gap-2 border px-2 py-1 ${m.pill}`}
+                                <a
+                                  href={`/admin/orders/${o.id}/invoice?autoprint=1`}
+                                  target="_blank"
+                                  rel="noopener"
+                                  title={`Print invoice ${o.order_number}`}
+                                  className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground touch-manipulation"
                                 >
-                                  <span className={`h-1.5 w-1.5 shrink-0 ${m.dot}`} />
-                                  <select
-                                    value={o.status}
-                                    onChange={(e) => setStatus(o.id, e.target.value as any)}
-                                    className="cursor-pointer appearance-none bg-transparent pr-4 text-xs font-medium uppercase tracking-[0.1em] focus:outline-none"
-                                    style={{
-                                      backgroundImage:
-                                        "url(\"data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 20 20' fill='currentColor'%3E%3Cpath d='M5 8l5 5 5-5H5z'/%3E%3C/svg%3E\")",
-                                      backgroundRepeat: "no-repeat",
-                                      backgroundPosition: "right 0 center",
-                                      backgroundSize: "10px 10px",
-                                    }}
-                                  >
-                                    {STATUSES.map((s) => (
-                                      <option key={s} value={s} className="bg-background text-foreground">
-                                        {s.charAt(0).toUpperCase() + s.slice(1)}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                              );
-                            })()}
-                          </td>
-
-                          <td className="p-3 whitespace-nowrap">
-                            <Link
-                              to="/admin/orders/$id"
-                              params={{ id: o.id }}
-                              className="inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] underline touch-manipulation hover:text-foreground"
-                            >
-                              Open
-                            </Link>
-                            <a
-                              href={`/admin/orders/${o.id}/invoice?autoprint=1`}
-                              target="_blank"
-                              rel="noopener"
-                              title={`Print invoice ${o.order_number}`}
-                              className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground touch-manipulation"
-                            >
-                              Print
-                            </a>
-                            <a
-                              href={`/admin/orders/${o.id}/invoice?kind=packing_slip&autoprint=1`}
-                              target="_blank"
-                              rel="noopener"
-                              title={`Print packing slip ${o.order_number}`}
-                              className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground touch-manipulation"
-                            >
-                              Slip
-                            </a>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                requestDelete(o);
-                              }}
-                              className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground touch-manipulation"
-                            >
-                              Delete
-                            </button>
-                          </td>
-                        </tr>
-                      ); })}
-
-                    </tbody>
-                  </table>
+                                  Print
+                                </a>
+                                <a
+                                  href={`/admin/orders/${o.id}/invoice?kind=packing_slip&autoprint=1`}
+                                  target="_blank"
+                                  rel="noopener"
+                                  title={`Print packing slip ${o.order_number}`}
+                                  className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground touch-manipulation"
+                                >
+                                  Slip
+                                </a>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    requestDelete(o);
+                                  }}
+                                  className="ml-2 inline-flex items-center min-h-[36px] px-2 py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground touch-manipulation"
+                                >
+                                  Delete
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+              );
+            })
+          )}
+        </div>
       </div>
 
       <AdminConfirmDialog
@@ -1092,10 +1151,7 @@ function OrdersPage() {
         }}
         onCancel={() => setConfirmAction(null)}
       />
-      <OrdersKeyboardHelpModal
-        open={helpOpen}
-        onClose={() => setHelpOpen(false)}
-      />
+      <OrdersKeyboardHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
     </AdminShell>
   );
 }

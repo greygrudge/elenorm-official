@@ -17,7 +17,7 @@
  *
  * Browser-only module: every export is a safe no-op during SSR.
  */
- 
+
 const FIRST_KEY = "elenorm_attr_first";
 const LAST_KEY = "elenorm_attr_last";
 const SESSION_KEY = "elenorm_attr_session";

@@ -27,18 +27,29 @@ function topFolder(key: string): string {
 function mimeOfKey(key: string): string {
   const ext = (key.split(".").pop() || "").toLowerCase();
   switch (ext) {
-    case "webp": return "image/webp";
+    case "webp":
+      return "image/webp";
     case "jpg":
-    case "jpeg": return "image/jpeg";
-    case "png": return "image/png";
-    case "svg": return "image/svg+xml";
-    case "avif": return "image/avif";
-    case "gif": return "image/gif";
-    case "mp4": return "video/mp4";
-    case "webm": return "video/webm";
-    case "pdf": return "application/pdf";
-    case "json": return "application/json";
-    default: return `application/octet-stream (.${ext})`;
+    case "jpeg":
+      return "image/jpeg";
+    case "png":
+      return "image/png";
+    case "svg":
+      return "image/svg+xml";
+    case "avif":
+      return "image/avif";
+    case "gif":
+      return "image/gif";
+    case "mp4":
+      return "video/mp4";
+    case "webm":
+      return "video/webm";
+    case "pdf":
+      return "application/pdf";
+    case "json":
+      return "application/json";
+    default:
+      return `application/octet-stream (.${ext})`;
   }
 }
 
@@ -53,7 +64,6 @@ function classify(key: string): string {
   if (/^(zip|gz|tar|rar|7z)$/.test(ext)) return "Archives";
   return "Other";
 }
-
 
 export const getStorageUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -244,5 +254,3 @@ export const getPrefixStats = createServerFn({ method: "POST" })
       truncated,
     };
   });
-
-

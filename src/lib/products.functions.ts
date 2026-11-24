@@ -139,7 +139,10 @@ export const listProducts = createServerFn({ method: "GET" }).handler(
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     const rows = data ?? [];
-    const ratings = await fetchRatingsMap(sb, rows.map((p: any) => p.id));
+    const ratings = await fetchRatingsMap(
+      sb,
+      rows.map((p: any) => p.id),
+    );
     return rows.map((p: any) => hydrateProductRow(p, ratings));
   },
 );
@@ -164,7 +167,9 @@ export interface CatalogPageResult {
   totalPages: number;
 }
 
-function parseCatalogPageInput(raw: unknown): Required<Pick<CatalogPageInput, "page" | "pageSize" | "sort">> &
+function parseCatalogPageInput(
+  raw: unknown,
+): Required<Pick<CatalogPageInput, "page" | "pageSize" | "sort">> &
   Omit<CatalogPageInput, "page" | "pageSize" | "sort"> {
   const input = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const rawPage = Number(input.page);
@@ -174,13 +179,17 @@ function parseCatalogPageInput(raw: unknown): Required<Pick<CatalogPageInput, "p
     Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.min(Math.floor(rawPageSize), 100) : 24;
   const sortRaw = input.sort;
   const sort: CatalogSort =
-    sortRaw === "price-asc" || sortRaw === "price-desc" || sortRaw === "featured" ? sortRaw : "newest";
+    sortRaw === "price-asc" || sortRaw === "price-desc" || sortRaw === "featured"
+      ? sortRaw
+      : "newest";
   const category =
     typeof input.category === "string" && input.category.trim() && input.category !== "all"
       ? input.category.trim().slice(0, 80)
       : undefined;
   const search =
-    typeof input.search === "string" && input.search.trim() ? input.search.trim().slice(0, 120) : undefined;
+    typeof input.search === "string" && input.search.trim()
+      ? input.search.trim().slice(0, 120)
+      : undefined;
   const minPrice =
     typeof input.minPrice === "number" && Number.isFinite(input.minPrice) && input.minPrice >= 0
       ? Math.floor(input.minPrice)
@@ -200,10 +209,7 @@ export const queryCatalogPage = createServerFn({ method: "GET" })
   .validator(parseCatalogPageInput)
   .handler(async ({ data }): Promise<CatalogPageResult> => {
     const sb = publicClient();
-    let q = sb
-      .from("products")
-      .select(PRODUCT_LIST_SELECT, { count: "exact" })
-      .eq("active", true);
+    let q = sb.from("products").select(PRODUCT_LIST_SELECT, { count: "exact" }).eq("active", true);
 
     if (data.category) q = q.eq("category", data.category);
     if (typeof data.minPrice === "number") q = q.gte("price_bdt", data.minPrice);
@@ -227,7 +233,10 @@ export const queryCatalogPage = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
 
     const rows = rowsData ?? [];
-    const ratings = await fetchRatingsMap(sb, rows.map((p: { id: string }) => p.id));
+    const ratings = await fetchRatingsMap(
+      sb,
+      rows.map((p: { id: string }) => p.id),
+    );
     const total = count ?? rows.length;
     return {
       items: rows.map((p: unknown) => hydrateProductRow(p, ratings)),

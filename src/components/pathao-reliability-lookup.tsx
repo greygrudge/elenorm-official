@@ -27,7 +27,6 @@ type Result = {
   error?: string;
 };
 
-
 /**
  * Look up a customer's lifetime delivery record on the Pathao network by
  * phone number. Used to gauge order reliability (fraud, RTOs) before
@@ -70,7 +69,9 @@ export function PathaoReliabilityLookup({
   const Icon = tone === "good" ? ShieldCheck : tone === "bad" ? ShieldX : ShieldAlert;
 
   return (
-    <div className={compact ? "min-w-0" : "min-w-0 overflow-hidden border border-border p-4 sm:p-5"}>
+    <div
+      className={compact ? "min-w-0" : "min-w-0 overflow-hidden border border-border p-4 sm:p-5"}
+    >
       {!compact && (
         <>
           <h2 className="text-xs uppercase tracking-[0.15em]">Customer reliability</h2>
@@ -191,7 +192,6 @@ export function PathaoReliabilityLookup({
           </p>
         </div>
       )}
-
     </div>
   );
 }
@@ -200,7 +200,9 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="min-w-0 border border-border p-2">
       <p className="text-lg font-medium tabular-nums">{value}</p>
-      <p className="truncate text-[10px] uppercase tracking-[0.08em] text-muted-foreground sm:tracking-[0.15em]">{label}</p>
+      <p className="truncate text-[10px] uppercase tracking-[0.08em] text-muted-foreground sm:tracking-[0.15em]">
+        {label}
+      </p>
     </div>
   );
 }

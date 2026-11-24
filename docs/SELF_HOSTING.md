@@ -109,7 +109,9 @@ Or use the Storage UI drag-and-drop.
 ## 6. Auth users & Redirect URLs
 
 ### Auth URLs
+
 In **your Supabase dashboard → Authentication → URL Configuration**:
+
 - **Site URL**: `https://your-domain.com` (or `http://localhost:3000` for local dev)
 - **Redirect URLs**: Add:
   - `https://your-domain.com/**`
@@ -117,6 +119,7 @@ In **your Supabase dashboard → Authentication → URL Configuration**:
   - Any staging/preview domains (e.g. `https://your-project.vercel.app/**`)
 
 ### Users migration
+
 Supabase's `auth.users` cannot be dumped through the public API (it lives in the `auth` schema, service-role-only). Two options:
 
 - **Manual export**: In the current Lovable Cloud Supabase dashboard, Authentication → Users → Export. Then in your new project, import the CSV through Authentication → Users → Add user (bulk).
@@ -210,18 +213,21 @@ See `docs/ENV.md` for what each variable does.
 Pick your target from `docs/DEPLOY.md`. Fastest options:
 
 **Docker:**
+
 ```bash
 docker compose up --build
 # → http://localhost:3000
 ```
 
 **Vercel:**
+
 ```bash
 vercel --prod
 # Set env vars in Vercel dashboard first
 ```
 
 **Cloudflare Workers:**
+
 ```bash
 bun run build
 wrangler secret put SUPABASE_URL       # (etc — see wrangler.toml)
@@ -235,7 +241,7 @@ wrangler deploy
 1. Load the deployed URL.
 2. Sign in with an admin account.
 3. Check `/admin` — you should see the exported product/order counts.
-4. `/admin/backups` still works and now exports from *your* database.
+4. `/admin/backups` still works and now exports from _your_ database.
 5. If images are broken: storage migration step didn't complete — re-run step 5.
 
 You're done. ELENORM is now 100% yours — no Lovable dependency at runtime.
@@ -244,11 +250,11 @@ You're done. ELENORM is now 100% yours — no Lovable dependency at runtime.
 
 ## What Lovable-specific pieces you shed
 
-| Was          | Now                                         |
-| ------------ | ------------------------------------------- |
-| Lovable Cloud (managed Supabase) | Your Supabase (managed or self-hosted) |
-| Lovable AI Gateway | Direct Gemini / OpenAI / Groq / OpenRouter API |
-| Lovable hosting  | Vercel / Netlify / Cloudflare / Docker / VPS |
-| Lovable secrets vault | `.env` file / hosting provider secret manager |
+| Was                              | Now                                            |
+| -------------------------------- | ---------------------------------------------- |
+| Lovable Cloud (managed Supabase) | Your Supabase (managed or self-hosted)         |
+| Lovable AI Gateway               | Direct Gemini / OpenAI / Groq / OpenRouter API |
+| Lovable hosting                  | Vercel / Netlify / Cloudflare / Docker / VPS   |
+| Lovable secrets vault            | `.env` file / hosting provider secret manager  |
 
 The code doesn't change — only env vars do.

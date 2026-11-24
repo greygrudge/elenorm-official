@@ -28,7 +28,12 @@ async function assertAdmin(context: { supabase: any; userId: string }) {
 }
 
 const rangeSchema = z.object({
-  windowHours: z.number().int().min(1).max(24 * 30).default(24 * 7),
+  windowHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 30)
+    .default(24 * 7),
 });
 
 // ============================================================
@@ -199,7 +204,7 @@ export const adminGetApiMetrics = createServerFn({ method: "POST" })
       .gte("created_at", since)
       .order("created_at", { ascending: false })
       .limit(20000);
-    const events = ((rows ?? []) as unknown) as Array<{
+    const events = (rows ?? []) as unknown as Array<{
       route: string;
       method: string;
       status: number;
@@ -228,10 +233,7 @@ export const adminGetApiMetrics = createServerFn({ method: "POST" })
       p95: percentile(durations, 0.95),
       p99: percentile(durations, 0.99),
       avg: durations.reduce((a, b) => a + b, 0) / durations.length,
-      largest_payload_bytes: events.reduce(
-        (max, e) => Math.max(max, e.payload_bytes ?? 0),
-        0,
-      ),
+      largest_payload_bytes: events.reduce((max, e) => Math.max(max, e.payload_bytes ?? 0), 0),
     };
     const routeMap = new Map<string, typeof events>();
     for (const e of events) {
@@ -493,7 +495,8 @@ export const sendTestOperationalAlert = createServerFn({ method: "POST" })
       severity: "info",
       title: "ELENORM Platform Test Alert",
       cause: "Manual alert-channel verification triggered from /admin/platform.",
-      suggested_fix: "No action required — verifies Slack, Discord, Push, and Admin Email delivery.",
+      suggested_fix:
+        "No action required — verifies Slack, Discord, Push, and Admin Email delivery.",
       affected_routes: ["/admin/platform"],
       dedupeKey: `manual_test:${Date.now()}`,
       forceTest: true,

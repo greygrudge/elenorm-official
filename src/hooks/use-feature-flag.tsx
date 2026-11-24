@@ -32,8 +32,10 @@ export function useFeatureFlag(key: string): {
   let enabled = true;
   if (flag) {
     enabled = flag.enabled && !flag.archived;
-    if (enabled && flag.enable_at && Date.now() < new Date(flag.enable_at).getTime()) enabled = false;
-    if (enabled && flag.disable_at && Date.now() >= new Date(flag.disable_at).getTime()) enabled = false;
+    if (enabled && flag.enable_at && Date.now() < new Date(flag.enable_at).getTime())
+      enabled = false;
+    if (enabled && flag.disable_at && Date.now() >= new Date(flag.disable_at).getTime())
+      enabled = false;
   }
   return { enabled, loading: q.isLoading, flag };
 }

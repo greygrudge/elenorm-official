@@ -118,7 +118,6 @@ function PlatformWorkspace() {
         )}
         {tab === "seo" && seoOn && <SeoPerformancePage />}
       </div>
-
     </AdminShell>
   );
 }
@@ -185,8 +184,7 @@ function PlatformOverview() {
     },
   });
 
-  const loading =
-    healthQ.isLoading || availQ.isLoading || vitalsQ.isLoading || alertsQ.isLoading;
+  const loading = healthQ.isLoading || availQ.isLoading || vitalsQ.isLoading || alertsQ.isLoading;
 
   const report = healthQ.data;
   const probes = report?.probes ?? [];
@@ -202,8 +200,9 @@ function PlatformOverview() {
   const lcp = metrics.find((m) => m.metric === "LCP");
   const inp = metrics.find((m) => m.metric === "INP");
   const cls = metrics.find((m) => m.metric === "CLS");
-  const perfScore = (vitalsQ.data as { scores?: { performance?: number; cwv?: number } } | undefined)
-    ?.scores;
+  const perfScore = (
+    vitalsQ.data as { scores?: { performance?: number; cwv?: number } } | undefined
+  )?.scores;
 
   const openAlerts = (alertsQ.data?.alerts ?? []) as Array<{
     id: string;
@@ -275,7 +274,11 @@ function PlatformOverview() {
           disabled={run.isPending}
           className="inline-flex items-center gap-2 border border-black bg-foreground px-3 py-2 text-xs uppercase tracking-[0.15em] text-background disabled:opacity-50"
         >
-          {run.isPending ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
+          {run.isPending ? (
+            <Loader2 size={13} className="animate-spin" />
+          ) : (
+            <ShieldCheck size={13} />
+          )}
           Run all checks
         </button>
         <button
@@ -333,7 +336,9 @@ function PlatformOverview() {
           label="Uptime (30d)"
           value={uptime != null ? `${uptime.toFixed(2)}%` : "No samples"}
           hint={uptime90 != null ? `90d ${uptime90.toFixed(2)}%` : undefined}
-          tone={uptime != null ? (uptime >= 99.5 ? "good" : uptime >= 99 ? "warn" : "bad") : "muted"}
+          tone={
+            uptime != null ? (uptime >= 99.5 ? "good" : uptime >= 99 ? "warn" : "bad") : "muted"
+          }
         />
         <Metric
           label="Open alerts"
@@ -370,9 +375,7 @@ function PlatformOverview() {
                 : `${syntheticRows.length} passing`
               : "No runs"
           }
-          tone={
-            !syntheticRows.length ? "muted" : syntheticFailing.length ? "bad" : "good"
-          }
+          tone={!syntheticRows.length ? "muted" : syntheticFailing.length ? "bad" : "good"}
         />
         <Metric
           label="LCP p75 (7d)"
@@ -427,7 +430,9 @@ function PlatformOverview() {
                   {p.status}
                 </span>
                 <span className="font-mono">{p.name}</span>
-                <span className="min-w-0 flex-1 truncate text-muted-foreground">{p.detail ?? "—"}</span>
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                  {p.detail ?? "—"}
+                </span>
                 <span className="tabular-nums text-muted-foreground">{p.latency_ms ?? "—"} ms</span>
               </li>
             ))}

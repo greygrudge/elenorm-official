@@ -105,7 +105,6 @@ export function ProductCard({
     toast.success(wished ? "Removed from wishlist" : "Saved to wishlist");
   }
 
-
   // Warm the product-detail query on hover so the click is instant.
   // Pointer-fine only: avoids burning mobile data on hover-style events
   // synthesised by touch scrolling.
@@ -122,11 +121,7 @@ export function ProductCard({
 
   return (
     <>
-      <div
-        className="group flex h-full flex-col"
-        onPointerEnter={prefetch}
-        onFocus={prefetch}
-      >
+      <div className="group flex h-full flex-col" onPointerEnter={prefetch} onFocus={prefetch}>
         <Link
           to="/product/$slug"
           params={{ slug: product.slug }}
@@ -140,12 +135,7 @@ export function ProductCard({
               background, corner radius and hover zoom all come from the active
               preset / Appearance-tab overrides. */}
           <div className="relative overflow-hidden">
-            <ProductImage
-              src={product.image}
-              alt={product.name}
-              appearance
-              priority={priority}
-            />
+            <ProductImage src={product.image} alt={product.name} appearance priority={priority} />
             {saleBadgesEnabled && product.sale_active && product.discount_percent !== null ? (
               <span
                 className="absolute left-2 top-2 bg-foreground/95 px-1.5 py-0.5 text-[10px] font-medium tabular-nums tracking-wide text-background sm:left-3 sm:top-3 sm:px-2 sm:py-1"

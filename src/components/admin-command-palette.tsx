@@ -164,8 +164,7 @@ export function AdminCommandPalette({
             list.map((entry, i) => {
               const isRecent = !q.trim() && recent.includes(entry);
               const showRecentHeader = !q.trim() && isRecent && i === 0;
-              const showAllHeader =
-                !q.trim() && !isRecent && i === recent.length;
+              const showAllHeader = !q.trim() && !isRecent && i === recent.length;
               return (
                 <div key={`${entry.to}-${i}`}>
                   {showRecentHeader && (

@@ -30,7 +30,7 @@ transient upstream failure doesn't poison the cache for the full window.
 
 ## Admin controls
 
-Panel: `/admin/pathao` → *Reliability cache*.
+Panel: `/admin/pathao` → _Reliability cache_.
 
 - **Refresh** — re-reads live stats (active / expired / total, top-hit phones,
   in-process entry count).

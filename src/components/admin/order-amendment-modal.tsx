@@ -30,7 +30,6 @@ const REASON_PRESETS = [
   "Price or delivery fee adjusted as agreed with the customer.",
 ];
 
-
 export function OrderAmendmentModal({
   open,
   order,
@@ -51,7 +50,6 @@ export function OrderAmendmentModal({
   const [reason, setReason] = useState(DEFAULT_REASON);
   const [saving, setSaving] = useState(false);
 
-
   const [unmatched, setUnmatched] = useState<string[]>([]);
 
   useEffect(() => {
@@ -61,19 +59,21 @@ export function OrderAmendmentModal({
     setLines(
       items.flatMap((item: any) =>
         item.variant_id
-          ? [{
-              variantId: item.variant_id,
-              name: item.name_snapshot,
-              size: item.size_snapshot,
-              color: item.color_snapshot,
-              stock: 0,
-              qty: item.qty,
-              price: item.price_snapshot,
-              image_url: item.image_snapshot,
-              custom_design_url: item.custom_design_url,
-              custom_design_file_path: item.custom_design_file_path,
-              custom_design_nobg_path: item.custom_design_nobg_path,
-            }]
+          ? [
+              {
+                variantId: item.variant_id,
+                name: item.name_snapshot,
+                size: item.size_snapshot,
+                color: item.color_snapshot,
+                stock: 0,
+                qty: item.qty,
+                price: item.price_snapshot,
+                image_url: item.image_snapshot,
+                custom_design_url: item.custom_design_url,
+                custom_design_file_path: item.custom_design_file_path,
+                custom_design_nobg_path: item.custom_design_nobg_path,
+              },
+            ]
           : [],
       ),
     );
@@ -98,12 +98,15 @@ export function OrderAmendmentModal({
             match =
               (found ?? []).find(
                 (variant: any) =>
-                  String(variant.size ?? "").toLowerCase() === String(item.size_snapshot ?? "").toLowerCase() &&
-                  String(variant.name ?? "").toLowerCase() === String(item.name_snapshot ?? "").toLowerCase(),
+                  String(variant.size ?? "").toLowerCase() ===
+                    String(item.size_snapshot ?? "").toLowerCase() &&
+                  String(variant.name ?? "").toLowerCase() ===
+                    String(item.name_snapshot ?? "").toLowerCase(),
               ) ??
               (found ?? []).find(
                 (variant: any) =>
-                  String(variant.size ?? "").toLowerCase() === String(item.size_snapshot ?? "").toLowerCase(),
+                  String(variant.size ?? "").toLowerCase() ===
+                  String(item.size_snapshot ?? "").toLowerCase(),
               ) ??
               null;
           } catch {
@@ -117,7 +120,9 @@ export function OrderAmendmentModal({
           setLines((current) =>
             current.some((line) => line.variantId === match.variant_id)
               ? current.map((line) =>
-                  line.variantId === match.variant_id ? { ...line, qty: line.qty + item.qty } : line,
+                  line.variantId === match.variant_id
+                    ? { ...line, qty: line.qty + item.qty }
+                    : line,
                 )
               : [
                   ...current,
@@ -146,14 +151,16 @@ export function OrderAmendmentModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, order]);
 
-
   const results = useQuery({
     queryKey: ["order-amendment-variants", query],
     queryFn: () => searchVariants({ data: { q: query.trim() } }),
     enabled: open,
     staleTime: 30_000,
   });
-  const subtotal = useMemo(() => lines.reduce((sum, line) => sum + line.qty * line.price, 0), [lines]);
+  const subtotal = useMemo(
+    () => lines.reduce((sum, line) => sum + line.qty * line.price, 0),
+    [lines],
+  );
   const total = Math.max(0, subtotal - Math.min(discount, subtotal) + deliveryFee);
   const valid = lines.length > 0 && reason.trim().length >= 5 && discount <= subtotal;
 
@@ -165,21 +172,26 @@ export function OrderAmendmentModal({
           line.variantId === variant.variant_id ? { ...line, qty: line.qty + 1 } : line,
         );
       }
-      return [...current, {
-        variantId: variant.variant_id,
-        name: variant.name,
-        size: variant.size,
-        color: variant.color,
-        stock: variant.stock,
-        qty: 1,
-        price: variant.price_bdt,
-        image_url: variant.image_url,
-      }];
+      return [
+        ...current,
+        {
+          variantId: variant.variant_id,
+          name: variant.name,
+          size: variant.size,
+          color: variant.color,
+          stock: variant.stock,
+          qty: 1,
+          price: variant.price_bdt,
+          image_url: variant.image_url,
+        },
+      ];
     });
   }
 
   function patchLine(variantId: string, patch: Partial<EditableLine>) {
-    setLines((current) => current.map((line) => line.variantId === variantId ? { ...line, ...patch } : line));
+    setLines((current) =>
+      current.map((line) => (line.variantId === variantId ? { ...line, ...patch } : line)),
+    );
   }
 
   async function save() {
@@ -204,7 +216,9 @@ export function OrderAmendmentModal({
           allow_backorder: true,
         },
       });
-      toast.success(result.customer_notified ? "Order amended and customer notified" : "Order amended");
+      toast.success(
+        result.customer_notified ? "Order amended and customer notified" : "Order amended",
+      );
       onSaved();
       onClose();
     } catch (error) {
@@ -223,11 +237,27 @@ export function OrderAmendmentModal({
       size="2xl"
       footer={
         <div className="flex items-center justify-between gap-3">
-          <div className="text-sm"><span className="text-muted-foreground">New total </span><strong>{formatBDT(total)}</strong></div>
+          <div className="text-sm">
+            <span className="text-muted-foreground">New total </span>
+            <strong>{formatBDT(total)}</strong>
+          </div>
           <div className="flex gap-2">
-            <button type="button" onClick={onClose} className="btn-elenorm-outline" disabled={saving}>Cancel</button>
-            <button type="button" onClick={save} className="btn-elenorm" disabled={!valid || saving}>
-              {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Save amendment
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-elenorm-outline"
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              className="btn-elenorm"
+              disabled={!valid || saving}
+            >
+              {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Save
+              amendment
             </button>
           </div>
         </div>
@@ -238,57 +268,193 @@ export function OrderAmendmentModal({
           <h3 className="text-xs font-medium uppercase tracking-[0.18em]">Order items</h3>
           <div className="mt-3 flex items-center gap-2 border border-border px-3">
             <Search size={14} className="text-muted-foreground" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products to add…" className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search products to add…"
+              className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
+            />
           </div>
           {query.trim() && (
             <div className="mt-2 max-h-48 divide-y divide-border overflow-y-auto border border-border">
-              {results.isPending ? <p className="p-3 text-sm text-muted-foreground">Searching…</p> : (results.data ?? []).map((variant: any) => (
-                <button key={variant.variant_id} type="button" onClick={() => addVariant(variant)} className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted">
-                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{variant.name}</span><span className="text-xs text-muted-foreground">{variant.size}{variant.color ? ` · ${variant.color}` : ""} · Stock {variant.stock}</span></span>
-                  <span className="text-sm tabular-nums">{formatBDT(variant.price_bdt)}</span><Plus size={14} />
-                </button>
-              ))}
+              {results.isPending ? (
+                <p className="p-3 text-sm text-muted-foreground">Searching…</p>
+              ) : (
+                (results.data ?? []).map((variant: any) => (
+                  <button
+                    key={variant.variant_id}
+                    type="button"
+                    onClick={() => addVariant(variant)}
+                    className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{variant.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {variant.size}
+                        {variant.color ? ` · ${variant.color}` : ""} · Stock {variant.stock}
+                      </span>
+                    </span>
+                    <span className="text-sm tabular-nums">{formatBDT(variant.price_bdt)}</span>
+                    <Plus size={14} />
+                  </button>
+                ))
+              )}
             </div>
           )}
           {unmatched.length > 0 && (
             <p className="mt-3 border border-border p-3 text-xs text-muted-foreground">
-              These original items are no longer in the catalogue, so add a replacement above if needed: {unmatched.join(", ")}.
+              These original items are no longer in the catalogue, so add a replacement above if
+              needed: {unmatched.join(", ")}.
             </p>
           )}
           <div className="mt-3 divide-y divide-border border border-border">
-
             {lines.map((line) => (
-              <div key={line.variantId} className="grid gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-center">
-                <div className="min-w-0"><p className="truncate text-sm font-medium">{line.name}</p><p className="text-xs text-muted-foreground">{line.size}{line.color ? ` · ${line.color}` : ""}</p></div>
-                <div className="flex h-10 items-center border border-border">
-                  <button type="button" aria-label="Decrease quantity" onClick={() => patchLine(line.variantId, { qty: Math.max(1, line.qty - 1) })} className="grid h-10 w-10 place-items-center"><Minus size={13} /></button>
-                  <input aria-label={`${line.name} quantity`} type="number" min={1} max={500} value={line.qty} onChange={(event) => patchLine(line.variantId, { qty: Math.max(1, Math.min(500, Number(event.target.value) || 1)) })} className="h-10 w-14 border-x border-border text-center text-sm tabular-nums outline-none" />
-                  <button type="button" aria-label="Increase quantity" onClick={() => patchLine(line.variantId, { qty: Math.min(500, line.qty + 1) })} className="grid h-10 w-10 place-items-center"><Plus size={13} /></button>
+              <div
+                key={line.variantId}
+                className="grid gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-center"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{line.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {line.size}
+                    {line.color ? ` · ${line.color}` : ""}
+                  </p>
                 </div>
-                <label className="flex items-center gap-2"><span className="text-xs text-muted-foreground">৳</span><input aria-label={`${line.name} unit price`} type="number" min={0} max={10000000} value={line.price} onChange={(event) => patchLine(line.variantId, { price: Math.max(0, Number(event.target.value) || 0) })} className="h-10 w-28 border border-border px-2 text-right text-sm tabular-nums outline-none" /></label>
-                <button type="button" aria-label={`Remove ${line.name}`} onClick={() => setLines((current) => current.filter((item) => item.variantId !== line.variantId))} className="grid h-10 w-10 place-items-center border border-border text-muted-foreground hover:text-foreground"><Trash2 size={14} /></button>
+                <div className="flex h-10 items-center border border-border">
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    onClick={() => patchLine(line.variantId, { qty: Math.max(1, line.qty - 1) })}
+                    className="grid h-10 w-10 place-items-center"
+                  >
+                    <Minus size={13} />
+                  </button>
+                  <input
+                    aria-label={`${line.name} quantity`}
+                    type="number"
+                    min={1}
+                    max={500}
+                    value={line.qty}
+                    onChange={(event) =>
+                      patchLine(line.variantId, {
+                        qty: Math.max(1, Math.min(500, Number(event.target.value) || 1)),
+                      })
+                    }
+                    className="h-10 w-14 border-x border-border text-center text-sm tabular-nums outline-none"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    onClick={() => patchLine(line.variantId, { qty: Math.min(500, line.qty + 1) })}
+                    className="grid h-10 w-10 place-items-center"
+                  >
+                    <Plus size={13} />
+                  </button>
+                </div>
+                <label className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">৳</span>
+                  <input
+                    aria-label={`${line.name} unit price`}
+                    type="number"
+                    min={0}
+                    max={10000000}
+                    value={line.price}
+                    onChange={(event) =>
+                      patchLine(line.variantId, {
+                        price: Math.max(0, Number(event.target.value) || 0),
+                      })
+                    }
+                    className="h-10 w-28 border border-border px-2 text-right text-sm tabular-nums outline-none"
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Remove ${line.name}`}
+                  onClick={() =>
+                    setLines((current) =>
+                      current.filter((item) => item.variantId !== line.variantId),
+                    )
+                  }
+                  className="grid h-10 w-10 place-items-center border border-border text-muted-foreground hover:text-foreground"
+                >
+                  <Trash2 size={14} />
+                </button>
               </div>
             ))}
-            {!lines.length && <p className="p-4 text-sm text-muted-foreground">Add at least one item to continue.</p>}
+            {!lines.length && (
+              <p className="p-4 text-sm text-muted-foreground">
+                Add at least one item to continue.
+              </p>
+            )}
           </div>
         </section>
 
         <section className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
-          <label><span className="text-xs text-muted-foreground">Delivery fee</span><input type="number" min={0} max={100000} value={deliveryFee} onChange={(event) => setDeliveryFee(Math.max(0, Number(event.target.value) || 0))} className="mt-1 h-11 w-full border border-border px-3 text-sm outline-none" /></label>
-          <label><span className="text-xs text-muted-foreground">Order discount</span><input type="number" min={0} max={subtotal} value={discount} onChange={(event) => setDiscount(Math.max(0, Number(event.target.value) || 0))} className="mt-1 h-11 w-full border border-border px-3 text-sm outline-none" /></label>
-          <div className="sm:col-span-2 grid gap-2 text-sm"><div className="flex justify-between"><span>Subtotal</span><span>{formatBDT(subtotal)}</span></div><div className="flex justify-between border-t border-border pt-2 font-medium"><span>New total</span><span>{formatBDT(total)}</span></div></div>
+          <label>
+            <span className="text-xs text-muted-foreground">Delivery fee</span>
+            <input
+              type="number"
+              min={0}
+              max={100000}
+              value={deliveryFee}
+              onChange={(event) => setDeliveryFee(Math.max(0, Number(event.target.value) || 0))}
+              className="mt-1 h-11 w-full border border-border px-3 text-sm outline-none"
+            />
+          </label>
+          <label>
+            <span className="text-xs text-muted-foreground">Order discount</span>
+            <input
+              type="number"
+              min={0}
+              max={subtotal}
+              value={discount}
+              onChange={(event) => setDiscount(Math.max(0, Number(event.target.value) || 0))}
+              className="mt-1 h-11 w-full border border-border px-3 text-sm outline-none"
+            />
+          </label>
+          <div className="sm:col-span-2 grid gap-2 text-sm">
+            <div className="flex justify-between">
+              <span>Subtotal</span>
+              <span>{formatBDT(subtotal)}</span>
+            </div>
+            <div className="flex justify-between border-t border-border pt-2 font-medium">
+              <span>New total</span>
+              <span>{formatBDT(total)}</span>
+            </div>
+          </div>
         </section>
 
         <section className="space-y-3 border-t border-border pt-5">
-          <label><span className="text-xs text-muted-foreground">Why is this order changing?</span><textarea value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} rows={2} placeholder="What changed and what was agreed with the customer?" className="mt-1 w-full border border-border p-3 text-sm outline-none" /></label>
+          <label>
+            <span className="text-xs text-muted-foreground">Why is this order changing?</span>
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              minLength={5}
+              maxLength={500}
+              rows={2}
+              placeholder="What changed and what was agreed with the customer?"
+              className="mt-1 w-full border border-border p-3 text-sm outline-none"
+            />
+          </label>
           <div className="flex flex-wrap gap-2">
             {REASON_PRESETS.map((preset) => (
-              <button key={preset} type="button" onClick={() => setReason(preset)} className="border border-border px-2 py-1 text-[11px] text-muted-foreground hover:border-foreground hover:text-foreground">{preset}</button>
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setReason(preset)}
+                className="border border-border px-2 py-1 text-[11px] text-muted-foreground hover:border-foreground hover:text-foreground"
+              >
+                {preset}
+              </button>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">{order.user_id ? "The customer gets an in-app notification with the new total." : "This is a guest order, so there is no account to notify — the change is still recorded."}</p>
+          <p className="text-xs text-muted-foreground">
+            {order.user_id
+              ? "The customer gets an in-app notification with the new total."
+              : "This is a guest order, so there is no account to notify — the change is still recorded."}
+          </p>
         </section>
-
       </div>
     </AdminModal>
   );

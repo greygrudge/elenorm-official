@@ -7,7 +7,6 @@ import { queryOptions } from "@tanstack/react-query";
 import { getSiteSettings } from "./settings.functions";
 import type { DocumentSettings } from "./documents/types";
 
-
 export type Brand = { name: string; tagline: string; logo_text: string };
 export type AnnouncementMessage = { text: string; link_url?: string; link_label?: string };
 export type AnnouncementStyle = "marquee" | "static" | "fade";
@@ -140,8 +139,6 @@ export type Analytics = {
   meta_domain_verification: string;
 };
 
-
-
 export type CatalogSort = "featured" | "newest" | "price-asc" | "price-desc";
 /** Storefront catalog behaviour (shop grid). */
 export type Catalog = {
@@ -171,7 +168,6 @@ export type Support = {
 
 export type Courier = "pathao" | "steadfast";
 export type Shipping = { default_courier: Courier };
-
 
 export type LayoutPreset = "classic" | "modern";
 /**
@@ -215,7 +211,6 @@ export type AppearanceOverride = {
    */
   tokens?: Record<string, string>;
 };
-
 
 export type Layout = {
   site_preset: LayoutPreset;
@@ -358,7 +353,6 @@ export type SiteSettings = {
    */
   documents?: Partial<DocumentSettings>;
 
-
   page_about: PageContent;
   page_privacy: PageContent;
   page_terms: PageContent;
@@ -475,7 +469,6 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     tiktok_pixel_id: "",
     clarity_id: "",
     meta_domain_verification: "",
-
   },
   catalog: {
     products_per_page: 24,
@@ -553,4 +546,3 @@ export const settingsQueryOptions = queryOptions({
   staleTime: 5 * 60_000,
   gcTime: 30 * 60_000,
 });
-

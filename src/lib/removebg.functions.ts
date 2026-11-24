@@ -36,7 +36,6 @@ export const removeCustomDesignBackground = createServerFn({ method: "POST" })
     const apiKey = process.env.REMOVEBG_API_KEY;
     if (!apiKey) throw new Error("REMOVEBG_API_KEY is not configured");
 
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getStorage } = await import("./storage/r2.server");
     const storage = await getStorage();
@@ -104,9 +103,7 @@ export const getCustomDesignSignedUrl = createServerFn({ method: "POST" })
     });
     if (!allowed) throw new Error("Forbidden");
     const { getStorage } = await import("./storage/r2.server");
-    const key = data.path.startsWith("custom-designs/")
-      ? data.path
-      : `custom-designs/${data.path}`;
+    const key = data.path.startsWith("custom-designs/") ? data.path : `custom-designs/${data.path}`;
     const url = await (await getStorage()).presignRead({ key, expiresIn: 60 * 60 });
     return { url };
   });

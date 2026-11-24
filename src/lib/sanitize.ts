@@ -56,12 +56,60 @@ export function stripHtmlTags(input: unknown): string {
 }
 
 const RICH_HTML_ALLOWED_TAGS = new Set([
-  "a", "abbr", "b", "blockquote", "br", "caption", "cite", "code", "col",
-  "colgroup", "dd", "del", "div", "dl", "dt", "em", "figcaption", "figure",
-  "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "ins", "kbd", "li",
-  "mark", "ol", "p", "pre", "q", "s", "samp", "section", "small", "span",
-  "strong", "sub", "sup", "table", "tbody", "td", "tfoot", "th", "thead",
-  "tr", "u", "ul", "video", "source",
+  "a",
+  "abbr",
+  "b",
+  "blockquote",
+  "br",
+  "caption",
+  "cite",
+  "code",
+  "col",
+  "colgroup",
+  "dd",
+  "del",
+  "div",
+  "dl",
+  "dt",
+  "em",
+  "figcaption",
+  "figure",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "i",
+  "img",
+  "ins",
+  "kbd",
+  "li",
+  "mark",
+  "ol",
+  "p",
+  "pre",
+  "q",
+  "s",
+  "samp",
+  "section",
+  "small",
+  "span",
+  "strong",
+  "sub",
+  "sup",
+  "table",
+  "tbody",
+  "td",
+  "tfoot",
+  "th",
+  "thead",
+  "tr",
+  "u",
+  "ul",
+  "video",
+  "source",
 ]);
 
 const RICH_HTML_GLOBAL_ATTRS = new Set(["class", "id", "aria-hidden", "role"]);
@@ -102,7 +150,15 @@ export function sanitizeRichHtmlClient(html: string): string {
         const el = child as Element;
         const tag = el.tagName.toLowerCase();
         if (!RICH_HTML_ALLOWED_TAGS.has(tag)) {
-          if (tag === "script" || tag === "style" || tag === "iframe" || tag === "object" || tag === "embed" || tag === "svg" || tag === "math") {
+          if (
+            tag === "script" ||
+            tag === "style" ||
+            tag === "iframe" ||
+            tag === "object" ||
+            tag === "embed" ||
+            tag === "svg" ||
+            tag === "math"
+          ) {
             node.removeChild(el);
             continue;
           }
@@ -120,7 +176,10 @@ export function sanitizeRichHtmlClient(html: string): string {
             el.removeAttribute(attr.name);
             continue;
           }
-          if ((name === "href" || name === "src" || name === "poster") && !isSafeRichUrl(attr.value, tag === "img" && name === "src")) {
+          if (
+            (name === "href" || name === "src" || name === "poster") &&
+            !isSafeRichUrl(attr.value, tag === "img" && name === "src")
+          ) {
             el.removeAttribute(attr.name);
           }
         }

@@ -20,10 +20,7 @@ type Props = {
   className?: string;
 };
 
-const SIZES: Record<
-  Size,
-  { track: string; thumb: string; thumbOn: string; thumbOff: string }
-> = {
+const SIZES: Record<Size, { track: string; thumb: string; thumbOn: string; thumbOff: string }> = {
   sm: {
     track: "h-5 w-9",
     thumb: "h-4 w-4",
@@ -38,48 +35,46 @@ const SIZES: Record<
   },
 };
 
-export const ElenormToggle = React.forwardRef<HTMLButtonElement, Props>(
-  function ElenormToggle(
-    { checked, onCheckedChange, disabled, size = "md", ariaLabel, id, className },
-    ref,
-  ) {
-    const s = SIZES[size];
-    return (
-      <button
-        ref={ref}
-        id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={ariaLabel}
-        disabled={disabled}
-        onClick={() => !disabled && onCheckedChange(!checked)}
-        data-state={checked ? "on" : "off"}
+export const ElenormToggle = React.forwardRef<HTMLButtonElement, Props>(function ElenormToggle(
+  { checked, onCheckedChange, disabled, size = "md", ariaLabel, id, className },
+  ref,
+) {
+  const s = SIZES[size];
+  return (
+    <button
+      ref={ref}
+      id={id}
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={() => !disabled && onCheckedChange(!checked)}
+      data-state={checked ? "on" : "off"}
+      className={cn(
+        "relative shrink-0 border transition-colors duration-200 ease-out",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "active:scale-[0.97]",
+        s.track,
+        checked
+          ? "border-foreground bg-foreground"
+          : "border-border bg-background hover:border-foreground",
+        disabled && "cursor-not-allowed opacity-50 active:scale-100",
+        className,
+      )}
+    >
+      <span
+        aria-hidden
         className={cn(
-          "relative shrink-0 border transition-colors duration-200 ease-out",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          "active:scale-[0.97]",
-          s.track,
+          "absolute top-1/2 -translate-y-1/2 border transition-[left,background-color,border-color] duration-200 ease-out",
+          s.thumb,
           checked
-            ? "border-foreground bg-foreground"
-            : "border-border bg-background hover:border-foreground",
-          disabled && "cursor-not-allowed opacity-50 active:scale-100",
-          className,
+            ? cn(s.thumbOn, "border-foreground bg-background")
+            : cn(s.thumbOff, "border-border bg-foreground"),
         )}
-      >
-        <span
-          aria-hidden
-          className={cn(
-            "absolute top-1/2 -translate-y-1/2 border transition-[left,background-color,border-color] duration-200 ease-out",
-            s.thumb,
-            checked
-              ? cn(s.thumbOn, "border-foreground bg-background")
-              : cn(s.thumbOff, "border-border bg-foreground"),
-          )}
-        />
-      </button>
-    );
-  },
-);
+      />
+    </button>
+  );
+});
 
 export default ElenormToggle;

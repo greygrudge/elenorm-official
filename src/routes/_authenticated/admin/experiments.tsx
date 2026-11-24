@@ -22,10 +22,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin/experiments")({
   head: () => ({
-    meta: [
-      { title: "Experiments — ELENORM Admin" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Experiments — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   errorComponent: adminErrorComponent("Experiments"),
   notFoundComponent: AdminNotFound,
@@ -235,7 +232,10 @@ function Editor({
                 className="w-full border border-input px-3 py-2 bg-background font-mono"
                 value={draft.key}
                 onChange={(e) =>
-                  onChange({ ...draft, key: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") })
+                  onChange({
+                    ...draft,
+                    key: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""),
+                  })
                 }
               />
             </Field>
@@ -259,7 +259,10 @@ function Editor({
                 className="w-full border border-input px-3 py-2 bg-background"
                 value={draft.traffic_percent}
                 onChange={(e) =>
-                  onChange({ ...draft, traffic_percent: Math.max(0, Math.min(100, Number(e.target.value))) })
+                  onChange({
+                    ...draft,
+                    traffic_percent: Math.max(0, Math.min(100, Number(e.target.value))),
+                  })
                 }
               />
             </Field>

@@ -49,7 +49,7 @@ const FALLBACK_CITIES = [
 export async function pathaoGetSettingsServer(
   supabase: SupabaseClient<Database>,
   userId: string,
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<{ settings: any; token_status: { has_token: boolean; expires_at: string | null } }> {
   await assertPathaoAdmin(supabase, userId, "read");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -99,7 +99,7 @@ export async function pathaoSaveSettingsServer(
 export async function pathaoTestConnectionServer(
   supabase: SupabaseClient<Database>,
   userId: string,
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<{ ok: boolean; stores?: any[]; error?: string }> {
   await assertPathaoAdmin(supabase, userId, "write");
   try {
@@ -115,7 +115,7 @@ export async function pathaoAdminLookupServer(
   supabase: SupabaseClient<Database>,
   userId: string,
   endpoint: string,
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any[]> {
   await assertPathaoAdmin(supabase, userId, "read");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -125,8 +125,7 @@ export async function pathaoAdminLookupServer(
 
 export async function pathaoPublicCitiesServer() {
   const cached = locationCache.get("cities") as
-    | LocationCacheEntry<typeof FALLBACK_CITIES>
-    | undefined;
+    LocationCacheEntry<typeof FALLBACK_CITIES> | undefined;
   const now = Date.now();
   if (cached && cached.expiresAt > now) return cached.data;
 
@@ -152,8 +151,7 @@ export async function pathaoPublicCitiesServer() {
 export async function pathaoPublicZonesServer(cityId: number) {
   const key = `zones:${cityId}`;
   const cached = locationCache.get(key) as
-    | LocationCacheEntry<Array<{ zone_id: number; zone_name: string }>>
-    | undefined;
+    LocationCacheEntry<Array<{ zone_id: number; zone_name: string }>> | undefined;
   const now = Date.now();
   if (cached && cached.expiresAt > now) return cached.data;
 
@@ -179,8 +177,7 @@ export async function pathaoPublicZonesServer(cityId: number) {
 export async function pathaoPublicAreasServer(zoneId: number) {
   const key = `areas:${zoneId}`;
   const cached = locationCache.get(key) as
-    | LocationCacheEntry<Array<{ area_id: number; area_name: string }>>
-    | undefined;
+    LocationCacheEntry<Array<{ area_id: number; area_name: string }>> | undefined;
   const now = Date.now();
   if (cached && cached.expiresAt > now) return cached.data;
 
@@ -286,11 +283,12 @@ export async function pathaoCreateOrderServer(
     .select("value")
     .eq("key", "pathao")
     .maybeSingle();
-  const s = (settingsRow?.value as {
-    default_store_id?: unknown;
-    store_id?: unknown;
-    stores?: Array<{ id?: unknown }>;
-  }) ?? {};
+  const s =
+    (settingsRow?.value as {
+      default_store_id?: unknown;
+      store_id?: unknown;
+      stores?: Array<{ id?: unknown }>;
+    }) ?? {};
 
   let storeId = data.store_id;
   if (!storeId) storeId = Number(s.default_store_id ?? 0);
@@ -409,7 +407,9 @@ async function getReliabilityTtlMs(
       .select("value")
       .eq("key", "pathao")
       .maybeSingle();
-    const mins = Number((data?.value as { reliability_cache_ttl_minutes?: unknown })?.reliability_cache_ttl_minutes);
+    const mins = Number(
+      (data?.value as { reliability_cache_ttl_minutes?: unknown })?.reliability_cache_ttl_minutes,
+    );
     if (Number.isFinite(mins) && mins > 0 && mins <= 60 * 24 * 30) {
       return mins * 60 * 1000;
     }
@@ -423,7 +423,7 @@ export async function pathaoCustomerReliabilityServer(
   supabase: SupabaseClient<Database>,
   userId: string,
   rawPhone: string,
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> {
   await assertPathaoAdmin(supabase, userId, "read");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -656,7 +656,9 @@ export async function pathaoRefreshStoresServer(
   await assertPathaoAdmin(supabase, userId, "write");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const r = (await pathaoFetch("/aladdin/api/v1/stores")) as {
-    data?: { data?: Array<{ store_id?: unknown; id?: unknown; store_name?: string; name?: string }> };
+    data?: {
+      data?: Array<{ store_id?: unknown; id?: unknown; store_name?: string; name?: string }>;
+    };
   };
   const remote = r?.data?.data ?? [];
   const stores = remote.map((s) => ({
@@ -715,15 +717,17 @@ export async function pathaoBulkDispatchServer(
     .select("value")
     .eq("key", "pathao")
     .maybeSingle();
-  const cfg = (cfgRow?.value as {
-    default_store_id?: unknown;
-    store_id?: unknown;
-    stores?: Array<{ id?: unknown }>;
-  }) ?? {};
+  const cfg =
+    (cfgRow?.value as {
+      default_store_id?: unknown;
+      store_id?: unknown;
+      stores?: Array<{ id?: unknown }>;
+    }) ?? {};
   const storeId = Number(cfg.default_store_id ?? cfg.store_id ?? cfg.stores?.[0]?.id ?? 0);
   if (!storeId) throw new Error("No default Pathao store configured.");
 
-  const results: Array<{ order_id: string; ok: boolean; consignment_id?: string; error?: string }> = [];
+  const results: Array<{ order_id: string; ok: boolean; consignment_id?: string; error?: string }> =
+    [];
   const payload = {
     orders: orders
       .filter((o) => o.pathao_city_id && o.pathao_zone_id)

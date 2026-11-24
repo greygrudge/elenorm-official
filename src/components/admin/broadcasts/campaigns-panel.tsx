@@ -262,7 +262,10 @@ export function CampaignsPanel() {
                 <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wider">
                   <span className={`border px-2 py-0.5 ${statusTone(c.status)}`}>{c.status}</span>
                   {chans.map((ch) => (
-                    <span key={ch} className="border border-border px-2 py-0.5 text-muted-foreground">
+                    <span
+                      key={ch}
+                      className="border border-border px-2 py-0.5 text-muted-foreground"
+                    >
                       {CHANNELS.find((x) => x.id === ch)?.label ?? ch}
                     </span>
                   ))}
@@ -280,14 +283,20 @@ export function CampaignsPanel() {
                 <h3 className="mt-2 text-sm font-medium">{c.title}</h3>
                 <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.content_text}</p>
                 <p className="mt-1.5 text-[11px] tabular-nums text-muted-foreground">
-                  {(c.sent_count ?? 0).toLocaleString()} sent · {(c.failed_count ?? 0).toLocaleString()}{" "}
-                  failed · {(c.total_recipients ?? 0).toLocaleString()} targeted
+                  {(c.sent_count ?? 0).toLocaleString()} sent ·{" "}
+                  {(c.failed_count ?? 0).toLocaleString()} failed ·{" "}
+                  {(c.total_recipients ?? 0).toLocaleString()} targeted
                 </p>
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {c.status !== "processing" && c.status !== "completed" && (
                     <>
-                      <ActionBtn icon={Pencil} label="Edit" disabled={busy} onClick={() => openEdit(c)} />
+                      <ActionBtn
+                        icon={Pencil}
+                        label="Edit"
+                        disabled={busy}
+                        onClick={() => openEdit(c)}
+                      />
                       <ActionBtn
                         icon={Send}
                         label="Test"
@@ -548,7 +557,10 @@ export function CampaignsPanel() {
                   className="input-elenorm w-full"
                   value={form.banner_variant}
                   onChange={(e) =>
-                    setForm((f) => ({ ...f, banner_variant: e.target.value as "solid" | "outline" }))
+                    setForm((f) => ({
+                      ...f,
+                      banner_variant: e.target.value as "solid" | "outline",
+                    }))
                   }
                 >
                   <option value="solid">Solid (inverted)</option>
@@ -562,9 +574,7 @@ export function CampaignsPanel() {
             <select
               className="input-elenorm w-full"
               value={form.segment_target}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, segment_target: e.target.value as any }))
-              }
+              onChange={(e) => setForm((f) => ({ ...f, segment_target: e.target.value as any }))}
             >
               {SEGMENTS.map((s) => (
                 <option key={s.id} value={s.id}>

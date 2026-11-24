@@ -150,7 +150,9 @@ export const resumeAbandonedCart = createServerFn({ method: "POST" })
 
     const { data: variants } = await supabaseAdmin
       .from("product_variants")
-      .select("id, product_id, size, color, stock, price_bdt, products!inner(name, slug, active, price_bdt)")
+      .select(
+        "id, product_id, size, color, stock, price_bdt, products!inner(name, slug, active, price_bdt)",
+      )
       .in("id", variantIds);
 
     const byId = new Map((variants ?? []).map((v: any) => [v.id, v]));

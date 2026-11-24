@@ -50,7 +50,12 @@ export const BACKUP_TABLES = [
   "email_send_log",
 ] as const;
 
-export const STORAGE_BUCKETS = ["product-images", "review-images", "custom-designs", "avatars"] as const;
+export const STORAGE_BUCKETS = [
+  "product-images",
+  "review-images",
+  "custom-designs",
+  "avatars",
+] as const;
 
 export const TABLE_DEPENDENCIES: Record<string, string> = {
   order_items: "orders",
@@ -396,7 +401,13 @@ export async function restorePreviewServer(
     }
   }
 
-  const diff: { table: string; incoming: number; existing: number; delta: number; selected: boolean }[] = [];
+  const diff: {
+    table: string;
+    incoming: number;
+    existing: number;
+    delta: number;
+    selected: boolean;
+  }[] = [];
   for (const table of BACKUP_TABLES) {
     const incoming = rows[table]?.length ?? 0;
     const { count } = await admin.from(table).select("*", { count: "exact", head: true });

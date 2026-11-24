@@ -50,10 +50,7 @@ export const Route = createFileRoute("/api/public/cms/reconcile-scheduled")({
           .select("id");
 
         if (pubErr) {
-          return Response.json(
-            { ok: false, error: pubErr.message },
-            { status: 500 },
-          );
+          return Response.json({ ok: false, error: pubErr.message }, { status: 500 });
         }
 
         // Auto-unpublish (back to draft)
@@ -69,10 +66,7 @@ export const Route = createFileRoute("/api/public/cms/reconcile-scheduled")({
           .select("id");
 
         if (unpubErr) {
-          return Response.json(
-            { ok: false, error: unpubErr.message },
-            { status: 500 },
-          );
+          return Response.json({ ok: false, error: unpubErr.message }, { status: 500 });
         }
 
         return Response.json({

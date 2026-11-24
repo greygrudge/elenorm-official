@@ -17,10 +17,7 @@ import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/
 
 export const Route = createFileRoute("/_authenticated/admin/pwa/analytics")({
   head: () => ({
-    meta: [
-      { title: "PWA Analytics — ELENORM Admin" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "PWA Analytics — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: Page,
   errorComponent: adminErrorComponent("PWA analytics"),
@@ -49,13 +46,13 @@ function Page() {
   const subs = pushTotals.subscribed ?? 0;
   const sent = pushTotals.sent ?? 0;
   const opened = pushTotals.opened ?? 0;
-  const optIn = permGranted + permDenied > 0
-    ? Math.round((permGranted / (permGranted + permDenied)) * 100)
-    : 0;
+  const optIn =
+    permGranted + permDenied > 0 ? Math.round((permGranted / (permGranted + permDenied)) * 100) : 0;
   const ctr = sent > 0 ? Math.round((opened / sent) * 100) : 0;
 
   const installDaily = useMemo(
-    () => flattenDaily(q.data?.installs.daily as Record<string, Record<string, number>> | undefined),
+    () =>
+      flattenDaily(q.data?.installs.daily as Record<string, Record<string, number>> | undefined),
     [q.data],
   );
   const pushDaily = useMemo(
@@ -87,9 +84,7 @@ function Page() {
         />
         <PwaAdminTabs />
 
-        {q.isLoading && (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        )}
+        {q.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
         {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}
 
         {q.data && (
@@ -139,13 +134,9 @@ function MiniTable({
   label: string;
 }) {
   if (rows.length === 0) {
-    return (
-      <p className="mt-4 text-xs text-muted-foreground">No events recorded in this window.</p>
-    );
+    return <p className="mt-4 text-xs text-muted-foreground">No events recorded in this window.</p>;
   }
-  const eventKeys = Array.from(
-    new Set(rows.flatMap((r) => Object.keys(r.events))),
-  ).sort();
+  const eventKeys = Array.from(new Set(rows.flatMap((r) => Object.keys(r.events)))).sort();
   return (
     <div className="mt-4 overflow-x-auto border border-border">
       <table className="w-full text-xs">

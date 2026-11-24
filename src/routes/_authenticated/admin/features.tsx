@@ -67,14 +67,7 @@ export const Route = createFileRoute("/_authenticated/admin/features")({
 
 const CATEGORY_ORDER = ["storefront", "checkout", "ai", "crm", "admin", "auth", "general"];
 type StatusFilter =
-  | "all"
-  | "on"
-  | "off"
-  | "scheduled"
-  | "rollout"
-  | "archived"
-  | "killed"
-  | "variants";
+  "all" | "on" | "off" | "scheduled" | "rollout" | "archived" | "killed" | "variants";
 
 function FeaturesPage() {
   const caps = useAdminCaps();
@@ -115,7 +108,16 @@ function FeaturesPage() {
       )
         scheduled++;
     }
-    return { total: flags.length, enabled, rollout, scheduled, archived, killed, variants, impressions };
+    return {
+      total: flags.length,
+      enabled,
+      rollout,
+      scheduled,
+      archived,
+      killed,
+      variants,
+      impressions,
+    };
   }, [flags, now]);
 
   const categories = useMemo(() => {
@@ -215,7 +217,6 @@ function FeaturesPage() {
       </AdminShell>
     );
   }
-
 
   return (
     <AdminShell>
@@ -528,7 +529,9 @@ function FlagRow({
         >
           <span
             className={`inline-block h-4 w-4 bg-white transition-transform ${
-              flag.enabled && !flag.archived && !flag.coming_soon ? "translate-x-6" : "translate-x-1"
+              flag.enabled && !flag.archived && !flag.coming_soon
+                ? "translate-x-6"
+                : "translate-x-1"
             }`}
           />
         </button>
@@ -587,11 +590,7 @@ function FlagDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true">
-      <button
-        aria-label="Close"
-        className="absolute inset-0 bg-black/40"
-        onClick={onClose}
-      />
+      <button aria-label="Close" className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div className="relative ml-auto flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-border bg-white">
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-white p-4">
           <div className="min-w-0">
@@ -630,129 +629,136 @@ function FlagDrawer({
         </div>
 
         <div className="p-4 space-y-6">
-          {tab === "basic" && (<>
-          <section>
+          {tab === "basic" && (
+            <>
+              <section>
+                <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                  Description
+                </label>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  onBlur={() =>
+                    description !== (flag.description ?? "") && persist({ description })
+                  }
+                  rows={2}
+                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                />
+              </section>
 
-            <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              Description
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              onBlur={() => description !== (flag.description ?? "") && persist({ description })}
-              rows={2}
-              className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
-            />
-          </section>
+              <section>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                    Rollout percentage
+                  </label>
+                  <span className="text-sm font-medium">{rollout}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={rollout}
+                  onChange={(e) => setRollout(Number(e.target.value))}
+                  onMouseUp={() =>
+                    rollout !== flag.rollout_percentage && persist({ rollout_percentage: rollout })
+                  }
+                  onTouchEnd={() =>
+                    rollout !== flag.rollout_percentage && persist({ rollout_percentage: rollout })
+                  }
+                  className="mt-2 w-full"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Deterministic per user id. 0% off, 100% everyone.
+                </p>
+              </section>
 
-          <section>
-            <div className="flex items-center justify-between">
-              <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                Rollout percentage
-              </label>
-              <span className="text-sm font-medium">{rollout}%</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={rollout}
-              onChange={(e) => setRollout(Number(e.target.value))}
-              onMouseUp={() => rollout !== flag.rollout_percentage && persist({ rollout_percentage: rollout })}
-              onTouchEnd={() => rollout !== flag.rollout_percentage && persist({ rollout_percentage: rollout })}
-              className="mt-2 w-full"
-            />
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Deterministic per user id. 0% off, 100% everyone.
-            </p>
-          </section>
+              <section>
+                <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                  Audience
+                </label>
+                <select
+                  value={audience}
+                  onChange={(e) => {
+                    const v = e.target.value as FeatureAudience;
+                    setAudience(v);
+                    persist({ audience: v });
+                  }}
+                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                >
+                  <option value="all">Everyone</option>
+                  <option value="anon">Signed-out visitors only</option>
+                  <option value="authenticated">Signed-in customers</option>
+                  <option value="staff">Staff only</option>
+                  <option value="admin">Admins only</option>
+                </select>
+              </section>
 
-          <section>
-            <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              Audience
-            </label>
-            <select
-              value={audience}
-              onChange={(e) => {
-                const v = e.target.value as FeatureAudience;
-                setAudience(v);
-                persist({ audience: v });
-              }}
-              className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
-            >
-              <option value="all">Everyone</option>
-              <option value="anon">Signed-out visitors only</option>
-              <option value="authenticated">Signed-in customers</option>
-              <option value="staff">Staff only</option>
-              <option value="admin">Admins only</option>
-            </select>
-          </section>
+              <section className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                    Enable at
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={enableAt ? new Date(enableAt).toISOString().slice(0, 16) : ""}
+                    onChange={(e) => setEnableAt(e.target.value)}
+                    onBlur={() => persist({ enable_at: toIsoOrNull(enableAt) })}
+                    className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                    Disable at
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={disableAt ? new Date(disableAt).toISOString().slice(0, 16) : ""}
+                    onChange={(e) => setDisableAt(e.target.value)}
+                    onBlur={() => persist({ disable_at: toIsoOrNull(disableAt) })}
+                    className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                  />
+                </div>
+              </section>
 
-          <section className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                Enable at
-              </label>
-              <input
-                type="datetime-local"
-                value={enableAt ? new Date(enableAt).toISOString().slice(0, 16) : ""}
-                onChange={(e) => setEnableAt(e.target.value)}
-                onBlur={() => persist({ enable_at: toIsoOrNull(enableAt) })}
-                className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
-              />
-            </div>
-            <div>
-              <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                Disable at
-              </label>
-              <input
-                type="datetime-local"
-                value={disableAt ? new Date(disableAt).toISOString().slice(0, 16) : ""}
-                onChange={(e) => setDisableAt(e.target.value)}
-                onBlur={() => persist({ disable_at: toIsoOrNull(disableAt) })}
-                className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
-              />
-            </div>
-          </section>
+              <section>
+                <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                  Owner
+                </label>
+                <input
+                  type="text"
+                  placeholder="team or person accountable"
+                  value={owner}
+                  onChange={(e) => setOwner(e.target.value)}
+                  onBlur={() => owner !== (flag.owner ?? "") && persist({ owner: owner || null })}
+                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                />
+              </section>
 
-          <section>
-            <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              Owner
-            </label>
-            <input
-              type="text"
-              placeholder="team or person accountable"
-              value={owner}
-              onChange={(e) => setOwner(e.target.value)}
-              onBlur={() => owner !== (flag.owner ?? "") && persist({ owner: owner || null })}
-              className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
-            />
-          </section>
-
-          <section className="flex items-center justify-between border-t border-border pt-4">
-            <div>
-              <p className="text-sm font-medium">Archive flag</p>
-              <p className="text-xs text-muted-foreground">
-                Hidden from evaluation without deleting history.
-              </p>
-            </div>
-            <button
-              onClick={() => persist({ archived: !flag.archived })}
-              className="inline-flex items-center gap-1 border border-foreground px-3 py-1.5 text-xs uppercase tracking-widest hover:bg-foreground hover:text-background transition"
-            >
-              {flag.archived ? (
-                <>
-                  <ArchiveRestore size={12} /> Restore
-                </>
-              ) : (
-                <>
-                  <Archive size={12} /> Archive
-                </>
-              )}
-            </button>
-          </section>
-          </>)}
+              <section className="flex items-center justify-between border-t border-border pt-4">
+                <div>
+                  <p className="text-sm font-medium">Archive flag</p>
+                  <p className="text-xs text-muted-foreground">
+                    Hidden from evaluation without deleting history.
+                  </p>
+                </div>
+                <button
+                  onClick={() => persist({ archived: !flag.archived })}
+                  className="inline-flex items-center gap-1 border border-foreground px-3 py-1.5 text-xs uppercase tracking-widest hover:bg-foreground hover:text-background transition"
+                >
+                  {flag.archived ? (
+                    <>
+                      <ArchiveRestore size={12} /> Restore
+                    </>
+                  ) : (
+                    <>
+                      <Archive size={12} /> Archive
+                    </>
+                  )}
+                </button>
+              </section>
+            </>
+          )}
 
           {tab === "targeting" && (
             <TargetingPanel flag={flag} persist={persist} allFlags={allFlags} />
@@ -796,26 +802,20 @@ function FlagDrawer({
               </h3>
               {saving && <Loader2 size={12} className="animate-spin text-muted-foreground" />}
             </div>
-            {history.isLoading && (
-              <p className="mt-2 text-xs text-muted-foreground">Loading…</p>
-            )}
+            {history.isLoading && <p className="mt-2 text-xs text-muted-foreground">Loading…</p>}
             {history.data && history.data.length === 0 && (
               <p className="mt-2 text-xs text-muted-foreground">No changes yet.</p>
             )}
             <ul className="mt-2 space-y-2">
               {(history.data ?? []).map((h) => (
                 <li key={h.id} className="border border-border p-2 text-xs">
-                  <p className="text-muted-foreground">
-                    {new Date(h.changed_at).toLocaleString()}
-                  </p>
+                  <p className="text-muted-foreground">{new Date(h.changed_at).toLocaleString()}</p>
                   <ul className="mt-1 space-y-0.5">
                     {h.diff &&
                       Object.entries(h.diff).map(([k, v]) => (
                         <li key={k} className="font-mono text-[11px]">
                           <span className="text-muted-foreground">{k}:</span>{" "}
-                          <span className="line-through opacity-60">
-                            {JSON.stringify(v.from)}
-                          </span>{" "}
+                          <span className="line-through opacity-60">{JSON.stringify(v.from)}</span>{" "}
                           → <span>{JSON.stringify(v.to)}</span>
                         </li>
                       ))}
@@ -866,7 +866,11 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+    >
       <button aria-label="Close" className="absolute inset-0 bg-black/40" onClick={onClose} />
       <form
         onSubmit={submit}
@@ -884,9 +888,7 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div>
-          <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-            Key
-          </label>
+          <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Key</label>
           <input
             required
             value={key}
@@ -900,9 +902,7 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
           </p>
         </div>
         <div>
-          <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-            Label
-          </label>
+          <label className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Label</label>
           <input
             required
             value={label}
@@ -1084,9 +1084,7 @@ function TargetingPanel({
                     checked={checked}
                     onChange={() => {
                       const cur = flag.prerequisites ?? [];
-                      const next = checked
-                        ? cur.filter((k) => k !== f.key)
-                        : [...cur, f.key];
+                      const next = checked ? cur.filter((k) => k !== f.key) : [...cur, f.key];
                       persist({ prerequisites: next });
                     }}
                   />
@@ -1260,9 +1258,7 @@ function AdvancedPanel({
 
       <section className="grid grid-cols-2 gap-3 text-xs">
         <div className="border border-border p-2">
-          <p className="text-muted-foreground uppercase tracking-widest text-[10px]">
-            Impressions
-          </p>
+          <p className="text-muted-foreground uppercase tracking-widest text-[10px]">Impressions</p>
           <p className="mt-1 text-lg font-medium">{(flag.impressions ?? 0).toLocaleString()}</p>
         </div>
         <div className="border border-border p-2">
@@ -1270,9 +1266,7 @@ function AdvancedPanel({
             Last evaluated
           </p>
           <p className="mt-1 text-[11px]">
-            {flag.last_evaluated_at
-              ? new Date(flag.last_evaluated_at).toLocaleString()
-              : "Never"}
+            {flag.last_evaluated_at ? new Date(flag.last_evaluated_at).toLocaleString() : "Never"}
           </p>
         </div>
       </section>
@@ -1295,13 +1289,7 @@ function AdvancedPanel({
   );
 }
 
-function SimulatorDialog({
-  flags,
-  onClose,
-}: {
-  flags: FeatureFlag[];
-  onClose: () => void;
-}) {
+function SimulatorDialog({ flags, onClose }: { flags: FeatureFlag[]; onClose: () => void }) {
   const run = useServerFn(simulateFeatureFlag);
   const [key, setKey] = useState(flags[0]?.key ?? "");
   const [userId, setUserId] = useState("");
@@ -1329,7 +1317,11 @@ function SimulatorDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+    >
       <button className="absolute inset-0 bg-black/40" onClick={onClose} aria-label="Close" />
       <div className="relative w-full max-w-md border border-border bg-white p-5">
         <div className="flex items-center justify-between">
@@ -1352,7 +1344,9 @@ function SimulatorDialog({
 
         <div className="mt-4 space-y-3">
           <div>
-            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">Flag</label>
+            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              Flag
+            </label>
             <select
               value={key}
               onChange={(e) => setKey(e.target.value)}
@@ -1366,7 +1360,9 @@ function SimulatorDialog({
             </select>
           </div>
           <div>
-            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">User ID (UUID)</label>
+            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              User ID (UUID)
+            </label>
             <input
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
@@ -1375,7 +1371,9 @@ function SimulatorDialog({
             />
           </div>
           <div>
-            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">Email</label>
+            <label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              Email
+            </label>
             <input
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -1395,17 +1393,27 @@ function SimulatorDialog({
         {result && (
           <div className="mt-4 border border-border p-3 text-xs">
             <p>
-              <span className="text-muted-foreground uppercase tracking-widest text-[10px]">Enabled: </span>
-              <span className={result.enabled ? "text-green-700 font-medium" : "text-red-700 font-medium"}>
+              <span className="text-muted-foreground uppercase tracking-widest text-[10px]">
+                Enabled:{" "}
+              </span>
+              <span
+                className={
+                  result.enabled ? "text-green-700 font-medium" : "text-red-700 font-medium"
+                }
+              >
                 {result.enabled ? "YES" : "NO"}
               </span>
             </p>
             <p className="mt-1">
-              <span className="text-muted-foreground uppercase tracking-widest text-[10px]">Variant: </span>
+              <span className="text-muted-foreground uppercase tracking-widest text-[10px]">
+                Variant:{" "}
+              </span>
               <span className="font-mono">{result.variant ?? "—"}</span>
             </p>
             <p className="mt-1">
-              <span className="text-muted-foreground uppercase tracking-widest text-[10px]">Reason: </span>
+              <span className="text-muted-foreground uppercase tracking-widest text-[10px]">
+                Reason:{" "}
+              </span>
               <span className="font-mono">{result.reason}</span>
             </p>
           </div>
@@ -1440,7 +1448,11 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+    >
       <button className="absolute inset-0 bg-black/40" onClick={onClose} aria-label="Close" />
       <div className="relative w-full max-w-lg border border-border bg-white p-5">
         <div className="flex items-center justify-between">
@@ -1459,14 +1471,12 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="mt-4">
-          <label className="text-[10px] uppercase tracking-widest text-muted-foreground">Mode</label>
+          <label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            Mode
+          </label>
           <div className="mt-1 flex gap-2 text-xs">
             <label className="inline-flex items-center gap-2">
-              <input
-                type="radio"
-                checked={mode === "upsert"}
-                onChange={() => setMode("upsert")}
-              />
+              <input type="radio" checked={mode === "upsert"} onChange={() => setMode("upsert")} />
               Upsert (safe)
             </label>
             <label className="inline-flex items-center gap-2">
@@ -1481,7 +1491,9 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="mt-3">
-          <label className="text-[10px] uppercase tracking-widest text-muted-foreground">JSON</label>
+          <label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            JSON
+          </label>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -1492,7 +1504,10 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="mt-4 flex justify-end gap-2">
-          <button onClick={onClose} className="border border-border px-3 py-2 text-xs uppercase tracking-widest">
+          <button
+            onClick={onClose}
+            className="border border-border px-3 py-2 text-xs uppercase tracking-widest"
+          >
             Cancel
           </button>
           <button

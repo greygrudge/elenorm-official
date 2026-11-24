@@ -206,7 +206,9 @@ function ChangelogPage() {
     setBusy(true);
     try {
       const res = await mergeFn({ data: { ids } });
-      toast.success(`Combined into ${res.keptVersion} — ${res.removed} entr${res.removed === 1 ? "y" : "ies"} folded in`);
+      toast.success(
+        `Combined into ${res.keptVersion} — ${res.removed} entr${res.removed === 1 ? "y" : "ies"} folded in`,
+      );
       setSelected([]);
       invalidate();
     } catch (e) {
@@ -243,7 +245,9 @@ function ChangelogPage() {
     setBusy(true);
     try {
       const res = await resequenceFn({});
-      toast.success(res.updated ? `${res.updated} version numbers realigned` : "Numbering already sequential");
+      toast.success(
+        res.updated ? `${res.updated} version numbers realigned` : "Numbering already sequential",
+      );
       invalidate();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Resequence failed");
@@ -251,7 +255,6 @@ function ChangelogPage() {
       setBusy(false);
     }
   }
-
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -306,9 +309,7 @@ function ChangelogPage() {
 
   async function handleDelete(row: VersionLogRow) {
     if (
-      !confirm(
-        `Delete ${row.version}? Later releases shift up to keep version numbers gap-free.`,
-      )
+      !confirm(`Delete ${row.version}? Later releases shift up to keep version numbers gap-free.`)
     )
       return;
     setBusy(true);
@@ -317,7 +318,9 @@ function ChangelogPage() {
       setSelected((prev) => prev.filter((x) => x !== row.id));
       invalidate();
       toast.success(
-        res.resequenced ? `Entry removed — ${res.resequenced} versions renumbered` : "Entry removed",
+        res.resequenced
+          ? `Entry removed — ${res.resequenced} versions renumbered`
+          : "Entry removed",
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Delete failed");

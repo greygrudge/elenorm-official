@@ -9,7 +9,9 @@ export function adminErrorComponent(label: string) {
     return (
       <AdminShell>
         <div className="mx-auto max-w-3xl px-6 py-10 text-sm">
-          <p className="text-red-600">Failed to load {label}: {String(error)}</p>
+          <p className="text-red-600">
+            Failed to load {label}: {String(error)}
+          </p>
           <button
             type="button"
             onClick={reset}

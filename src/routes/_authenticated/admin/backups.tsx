@@ -75,7 +75,9 @@ function downloadBlob(blob: Blob, filename: string) {
 
 function BackupsPage() {
   const [tab, setTab] = useState<Tab>("snapshots");
-  const [injectedPayload, setInjectedPayload] = useState<{ payload: string; name: string } | null>(null);
+  const [injectedPayload, setInjectedPayload] = useState<{ payload: string; name: string } | null>(
+    null,
+  );
 
   function handleSelectSnapshotForRestore(payload: string, name: string) {
     setInjectedPayload({ payload, name });
@@ -117,7 +119,9 @@ function BackupsPage() {
           ))}
         </div>
 
-        {tab === "snapshots" && <SnapshotsTab onSelectForRestore={handleSelectSnapshotForRestore} />}
+        {tab === "snapshots" && (
+          <SnapshotsTab onSelectForRestore={handleSelectSnapshotForRestore} />
+        )}
         {tab === "exports" && <DataExportsTab />}
         {tab === "export" && <ExportTab />}
         {tab === "storage" && <StorageTab />}
@@ -203,7 +207,9 @@ function SnapshotsTab({
             </h3>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Snapshot records tracked in <code className="bg-muted px-1">public.database_backups</code> with SHA-256 integrity checksums.
+            Snapshot records tracked in{" "}
+            <code className="bg-muted px-1">public.database_backups</code> with SHA-256 integrity
+            checksums.
           </p>
         </div>
         <button
@@ -228,7 +234,8 @@ function SnapshotsTab({
           </div>
         ) : snapshots.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted-foreground">
-            No snapshots recorded yet. Click &ldquo;Create Database Snapshot&rdquo; to generate your first manifest.
+            No snapshots recorded yet. Click &ldquo;Create Database Snapshot&rdquo; to generate your
+            first manifest.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -252,14 +259,18 @@ function SnapshotsTab({
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-muted-foreground font-sans">
-                      <span className="font-semibold text-foreground">{s.table_count}</span> tables &bull;{" "}
-                      <span className="font-semibold text-foreground">{s.row_count}</span> rows
+                      <span className="font-semibold text-foreground">{s.table_count}</span> tables
+                      &bull; <span className="font-semibold text-foreground">{s.row_count}</span>{" "}
+                      rows
                     </td>
                     <td className="px-4 py-2.5 text-muted-foreground font-sans">
                       {Math.round(s.size_bytes / 1024)} KB
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className="truncate inline-block max-w-[140px] text-[10px] text-muted-foreground" title={s.sha256_checksum}>
+                      <span
+                        className="truncate inline-block max-w-[140px] text-[10px] text-muted-foreground"
+                        title={s.sha256_checksum}
+                      >
                         {s.sha256_checksum}
                       </span>
                     </td>
@@ -495,7 +506,10 @@ function ExportTab() {
       const res = await runSql();
       setLastStats(res.stats);
       setHash(res.sha256_checksum);
-      downloadBlob(new Blob([res.sql], { type: "application/sql" }), `elenorm-data-${dateStamp()}.sql`);
+      downloadBlob(
+        new Blob([res.sql], { type: "application/sql" }),
+        `elenorm-data-${dateStamp()}.sql`,
+      );
       toast.success(`SQL dump generated (${res.stats.reduce((s, x) => s + x.rows, 0)} rows)`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Export failed");
@@ -628,7 +642,8 @@ function StorageTab() {
       <div className="border border-border p-4">
         <p className="text-sm font-medium">Cloudflare R2 / Supabase Storage Manifest</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Lists every object in the product, review, custom designs, and avatar buckets, with presigned download URLs valid for 6 hours.
+          Lists every object in the product, review, custom designs, and avatar buckets, with
+          presigned download URLs valid for 6 hours.
         </p>
         <div className="mt-4 flex gap-2">
           <button
@@ -653,8 +668,9 @@ function StorageTab() {
       {manifest && (
         <div className="space-y-4">
           <div className="text-xs text-muted-foreground">
-            Total files: <span className="font-semibold text-foreground">{manifest.total_files}</span> &bull; Generated:{" "}
-            {new Date(manifest.generated_at).toLocaleString()}
+            Total files:{" "}
+            <span className="font-semibold text-foreground">{manifest.total_files}</span> &bull;
+            Generated: {new Date(manifest.generated_at).toLocaleString()}
           </div>
           {Object.entries(manifest.buckets).map(([bucket, files]) => (
             <details key={bucket} className="border border-border">
@@ -707,9 +723,7 @@ function MigrateTab() {
         <div className="flex items-start gap-2">
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-700" />
           <div>
-            <p className="font-semibold text-amber-900">
-              Self-hosting database migration runbook.
-            </p>
+            <p className="font-semibold text-amber-900">Self-hosting database migration runbook.</p>
             <p className="mt-1 text-amber-800">
               This page prepares the artifacts. The switch itself happens when you deploy the
               exported code with your own Supabase env vars — see{" "}
@@ -777,12 +791,17 @@ function RestoreTab({
   const [file, setFile] = useState<File | null>(null);
   const [payloadJson, setPayloadJson] = useState<string | null>(null);
   const [diff, setDiff] = useState<any[] | null>(null);
-  const [checksumStatus, setChecksumStatus] = useState<{ declared: string | null; valid: boolean | null } | null>(null);
+  const [checksumStatus, setChecksumStatus] = useState<{
+    declared: string | null;
+    valid: boolean | null;
+  } | null>(null);
   const [dependencyWarnings, setDependencyWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [result, setResult] = useState<Awaited<ReturnType<typeof restoreApply>>["results"] | null>(null);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof restoreApply>>["results"] | null>(
+    null,
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -873,7 +892,8 @@ function RestoreTab({
               Restore replaces data in the selected tables.
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Export a full backup first. Auth users and storage buckets are NOT wiped by restore — only table rows.
+              Export a full backup first. Auth users and storage buckets are NOT wiped by restore —
+              only table rows.
             </p>
           </div>
         </div>
@@ -995,8 +1015,8 @@ function RestoreTab({
           </div>
           <div className="space-y-3 border-t border-border p-4 bg-muted/10">
             <label className="block text-xs">
-              Type <code className="bg-neutral-200 px-1 font-mono font-bold">REPLACE-DATA</code> to enable
-              Apply:
+              Type <code className="bg-neutral-200 px-1 font-mono font-bold">REPLACE-DATA</code> to
+              enable Apply:
             </label>
             <input
               value={confirm}
@@ -1024,7 +1044,13 @@ function RestoreTab({
             {result.map((r) => (
               <div key={r.table} className="flex justify-between py-1.5">
                 <span className="font-mono">{r.table}</span>
-                <span className={r.status === "ok" ? "text-green-700 font-medium" : "text-destructive font-medium"}>
+                <span
+                  className={
+                    r.status === "ok"
+                      ? "text-green-700 font-medium"
+                      : "text-destructive font-medium"
+                  }
+                >
                   {r.status === "ok" ? `✓ ${r.rows} rows restored` : `✗ ${r.error}`}
                 </span>
               </div>
@@ -1078,7 +1104,10 @@ function dateStamp() {
 function toCsv(rows: Record<string, unknown>[]): string {
   if (!rows.length) return "";
   const cols = Object.keys(rows[0]);
-  return [cols.map(csvCell).join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(","))].join("\n");
+  return [
+    cols.map(csvCell).join(","),
+    ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(",")),
+  ].join("\n");
 }
 
 // unused import guard

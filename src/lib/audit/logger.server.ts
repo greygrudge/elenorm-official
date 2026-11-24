@@ -30,9 +30,7 @@ export async function getEnrichedContext(): Promise<AuditRequestContext> {
 export async function logSecurityEvent(evt: SecurityEventInput): Promise<void> {
   try {
     const ctx = await getEnrichedContext();
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("security_events").insert({
       event_type: evt.event_type,
       event_category: evt.event_category ?? null,
@@ -81,9 +79,7 @@ export type PageViewInput = {
 export async function logPageView(pv: PageViewInput): Promise<void> {
   try {
     const ctx = await getEnrichedContext();
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("api_request_events" as any).insert({
       route: pv.path.slice(0, 500),
       method: "GET",

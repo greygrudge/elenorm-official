@@ -79,7 +79,10 @@ export type HomepageBlockConfig = {
     gap?: "sm" | "md" | "lg";
   };
   devices?: { desktop?: boolean; tablet?: boolean; mobile?: boolean };
-  spacing?: { top?: "none" | "sm" | "md" | "lg" | "xl"; bottom?: "none" | "sm" | "md" | "lg" | "xl" };
+  spacing?: {
+    top?: "none" | "sm" | "md" | "lg" | "xl";
+    bottom?: "none" | "sm" | "md" | "lg" | "xl";
+  };
   animation?: "none" | "fade" | "rise";
   anchor_id?: string;
   cta_label?: string;

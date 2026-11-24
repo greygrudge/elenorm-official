@@ -46,45 +46,53 @@ export const listMyNotifications = createServerFn({ method: "POST" })
       })
       .parse(data ?? {}),
   )
-  .handler(async ({ data, context }): Promise<{
-    items: CustomerNotification[];
-    total: number;
-    unread: number;
-  }> => {
-    const { supabase, userId } = context;
-    let q = supabase
-      .from("customer_notifications")
-      .select("*", { count: "exact" })
-      .eq("user_id", userId);
-    if (data.category) q = q.eq("category", data.category);
-    if (data.unread_only) q = q.is("read_at", null);
-    if (data.search && data.search.trim().length > 0) {
-      // Sanitize for PostgREST .or() filter syntax: commas, periods, parens,
-      // and backslashes are structural separators and must be stripped from
-      // user-supplied search text before interpolation.
-      const cleaned = data.search.trim().replace(/[,.()\\%*]/g, " ").trim();
-      if (cleaned.length > 0) {
-        const s = `*${cleaned}*`;
-        q = q.or(`title.ilike.${s},body.ilike.${s}`);
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{
+      items: CustomerNotification[];
+      total: number;
+      unread: number;
+    }> => {
+      const { supabase, userId } = context;
+      let q = supabase
+        .from("customer_notifications")
+        .select("*", { count: "exact" })
+        .eq("user_id", userId);
+      if (data.category) q = q.eq("category", data.category);
+      if (data.unread_only) q = q.is("read_at", null);
+      if (data.search && data.search.trim().length > 0) {
+        // Sanitize for PostgREST .or() filter syntax: commas, periods, parens,
+        // and backslashes are structural separators and must be stripped from
+        // user-supplied search text before interpolation.
+        const cleaned = data.search
+          .trim()
+          .replace(/[,.()\\%*]/g, " ")
+          .trim();
+        if (cleaned.length > 0) {
+          const s = `*${cleaned}*`;
+          q = q.or(`title.ilike.${s},body.ilike.${s}`);
+        }
       }
-    }
 
-    q = q
-      .order("created_at", { ascending: false })
-      .range(data.offset ?? 0, (data.offset ?? 0) + (data.limit ?? 50) - 1);
-    const { data: rows, count, error } = await q;
-    if (error) throw new Error(error.message);
-    const { count: unread } = await supabase
-      .from("customer_notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .is("read_at", null);
-    return {
-      items: (rows ?? []) as any,
-      total: count ?? 0,
-      unread: unread ?? 0,
-    };
-  });
+      q = q
+        .order("created_at", { ascending: false })
+        .range(data.offset ?? 0, (data.offset ?? 0) + (data.limit ?? 50) - 1);
+      const { data: rows, count, error } = await q;
+      if (error) throw new Error(error.message);
+      const { count: unread } = await supabase
+        .from("customer_notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .is("read_at", null);
+      return {
+        items: (rows ?? []) as any,
+        total: count ?? 0,
+        unread: unread ?? 0,
+      };
+    },
+  );
 
 // -------- Unread count (fast header badge) --------
 export const getMyUnreadCount = createServerFn({ method: "GET" })
@@ -102,9 +110,7 @@ export const getMyUnreadCount = createServerFn({ method: "GET" })
 // -------- Mark one read/unread --------
 export const setNotificationRead = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: unknown) =>
-    z.object({ id: z.string().uuid(), read: z.boolean() }).parse(data),
-  )
+  .validator((data: unknown) => z.object({ id: z.string().uuid(), read: z.boolean() }).parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { error } = await supabase
@@ -199,18 +205,16 @@ export const updateMyNotificationPref = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { error } = await supabase
-      .from("customer_notification_prefs")
-      .upsert(
-        {
-          user_id: userId,
-          category: data.category,
-          in_app: data.in_app,
-          push: data.push,
-          email: data.email,
-        },
-        { onConflict: "user_id,category" },
-      );
+    const { error } = await supabase.from("customer_notification_prefs").upsert(
+      {
+        user_id: userId,
+        category: data.category,
+        in_app: data.in_app,
+        push: data.push,
+        email: data.email,
+      },
+      { onConflict: "user_id,category" },
+    );
     if (error) throw new Error(error.message);
     return { ok: true };
   });

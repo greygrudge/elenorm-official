@@ -163,7 +163,10 @@ export function PageHero({
           className={`mt-10 flex flex-wrap justify-center gap-4 ${anim(240).className}`}
         >
           {primary && (
-            <HeroCta href={primary.href} className="btn-elenorm transition-opacity hover:opacity-85">
+            <HeroCta
+              href={primary.href}
+              className="btn-elenorm transition-opacity hover:opacity-85"
+            >
               {primary.label}
             </HeroCta>
           )}

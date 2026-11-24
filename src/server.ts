@@ -112,7 +112,6 @@ const TAG_IMG = [
   "https://*.clarity.ms",
 ].join(" ");
 
-
 const CSP = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -130,17 +129,13 @@ const CSP = [
   "upgrade-insecure-requests",
 ].join("; ");
 
-
 function applySecurityHeaders(request: Request, response: Response): Response {
   const headers = new Headers(response.headers);
   if (!headers.has("Content-Security-Policy")) headers.set("Content-Security-Policy", CSP);
   headers.set("X-Frame-Options", "DENY");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  headers.set(
-    "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-  );
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
   const url = new URL(request.url);
   if (url.protocol === "https:") {
     headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");

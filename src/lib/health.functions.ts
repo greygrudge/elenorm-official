@@ -108,7 +108,10 @@ export const getHealthReport = createServerFn({ method: "GET" })
     {
       const base = process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop";
       const r = await timed(async () => {
-        const res = await fetch(`${base}/health.txt`, { method: "HEAD", signal: AbortSignal.timeout(8000) });
+        const res = await fetch(`${base}/health.txt`, {
+          method: "HEAD",
+          signal: AbortSignal.timeout(8000),
+        });
         // Any response (200 or 404) indicates reachability. Only network failures throw.
         if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
         return res.status;
@@ -146,13 +149,29 @@ export const getHealthReport = createServerFn({ method: "GET" })
           enabledIds.map(async (id) => {
             const adapter = ADAPTERS[id];
             if (!adapter) {
-              return { id, configured: false, enabled: true, healthy: false, detail: "no adapter", is_primary: id === primary };
+              return {
+                id,
+                configured: false,
+                enabled: true,
+                healthy: false,
+                detail: "no adapter",
+                is_primary: id === primary,
+              };
             }
             const configured = await adapter.isConfigured().catch(() => false);
             if (!configured) {
-              return { id, configured: false, enabled: true, healthy: false, detail: "secret missing", is_primary: id === primary };
+              return {
+                id,
+                configured: false,
+                enabled: true,
+                healthy: false,
+                detail: "secret missing",
+                is_primary: id === primary,
+              };
             }
-            const hc = await adapter.healthCheck().catch((e) => ({ ok: false, detail: (e as Error).message }));
+            const hc = await adapter
+              .healthCheck()
+              .catch((e) => ({ ok: false, detail: (e as Error).message }));
             return {
               id,
               configured: true,
@@ -176,7 +195,9 @@ export const getHealthReport = createServerFn({ method: "GET" })
         detail = r.error ?? "email config unavailable";
       } else {
         breakdown = v.items;
-        const summary = v.items.map((x) => `${x.id}: ${x.healthy ? "ok" : x.detail || "fail"}`).join(" · ");
+        const summary = v.items
+          .map((x) => `${x.id}: ${x.healthy ? "ok" : x.detail || "fail"}`)
+          .join(" · ");
         if (v.total === 0) {
           status = "degraded";
           detail = "no email providers enabled";
@@ -196,7 +217,6 @@ export const getHealthReport = createServerFn({ method: "GET" })
       }
       probes.push({ name: "email", status, latency_ms: r.ms, detail, breakdown });
     }
-
 
     // 5. Payment methods active count
     {

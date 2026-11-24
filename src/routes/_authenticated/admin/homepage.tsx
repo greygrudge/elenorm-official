@@ -44,12 +44,7 @@ import {
 } from "@/lib/homepage-blocks.functions";
 import { adminListProducts } from "@/lib/admin.functions";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   ArrowUp,
   ArrowDown,
@@ -152,60 +147,176 @@ const CATEGORY_LABELS: Record<BlockCategory, string> = {
 const CATEGORY_ORDER: BlockCategory[] = ["products", "media", "conversion", "content"];
 
 const BLOCK_TYPES: BlockTypeMeta[] = [
-  { id: "featured", label: "Featured products", hasProducts: true, icon: Star,
-    category: "products", recommended: true, requires: ["Title", "Products or source"],
-    desc: "Grid of products — pick manually or from a source." },
-  { id: "bestsellers", label: "Best sellers", hasProducts: true, icon: Award,
-    category: "products", recommended: true, requires: ["Title"],
-    desc: "Auto-ranked from real order data (last 60 days)." },
-  { id: "new", label: "New arrivals", hasProducts: true, icon: Sparkles,
-    category: "products", recommended: true, requires: ["Title"],
-    desc: "Latest products, auto-refreshed." },
-  { id: "flashsale", label: "Flash sale", hasProducts: true, icon: Flame,
-    category: "products", requires: ["Title"],
-    desc: "Products currently on sale." },
-  { id: "recently_viewed", label: "Recently viewed", hasProducts: false, icon: History,
-    category: "products", requires: ["Title"],
-    desc: "Shows the visitor's recently viewed products." },
-  { id: "banner", label: "Promotional banner", hasProducts: false, icon: ImageIcon,
-    category: "media", recommended: true, requires: ["Image", "Title"],
-    desc: "Image + text, optionally a link." },
-  { id: "hero", label: "Hero", hasProducts: false, icon: LayoutIcon,
-    category: "media", recommended: true, requires: ["Image"],
-    desc: "Large full-width image block, usually first on the page." },
-  { id: "announcement", label: "Announcement", hasProducts: false, icon: Megaphone,
-    category: "conversion", requires: ["Message"],
-    desc: "One-line bar spanning the width — shipping offers, notices." },
-  { id: "newsletter", label: "Newsletter signup", hasProducts: false, icon: Mail,
-    category: "conversion", recommended: true, requires: ["Title"],
-    desc: "Renders the email newsletter capture form." },
-  { id: "trust_badges", label: "Trust badges", hasProducts: false, icon: ShieldCheck,
-    category: "conversion", requires: [],
-    desc: "Auto-renders the configured trust badges strip." },
-  { id: "testimonial", label: "Testimonial", hasProducts: false, icon: MessageSquare,
-    category: "content", requires: ["Quote", "Author"],
-    desc: "Single customer quote with attribution." },
-  { id: "faq", label: "FAQ accordion", hasProducts: false, icon: HelpCircle,
-    category: "content", recommended: true, requires: ["Title", "Questions"],
-    desc: "Expandable questions — also emits FAQ rich-result data for Google." },
-  { id: "stats", label: "Stats / proof points", hasProducts: false, icon: BarChart3,
-    category: "content", requires: ["Figures"],
-    desc: "Numbers strip — orders shipped, rating, delivery time." },
-  { id: "logo_strip", label: "Logo / press strip", hasProducts: false, icon: Building2,
-    category: "content", requires: ["Logo images"],
-    desc: "Row of partner or press logos, grayscale until hover." },
-  { id: "richtext", label: "Rich text", hasProducts: false, icon: FileText,
-    category: "content", requires: ["Body copy"],
-    desc: "Long-form copy at reading width — brand story, care notes, policies." },
-  { id: "split", label: "Image + text split", hasProducts: false, icon: Columns2,
-    category: "media", recommended: true, requires: ["Image", "Body copy"],
-    desc: "Editorial two-column layout — image one side, copy and link the other." },
-  { id: "video", label: "Video", hasProducts: false, icon: PlayCircle,
-    category: "media", requires: ["Video URL"],
-    desc: "Self-hosted mp4/webm or a YouTube / Vimeo link, lazy-loaded." },
-  { id: "countdown", label: "Countdown timer", hasProducts: false, icon: Timer,
-    category: "conversion", requires: ["Deadline"],
-    desc: "Live timer to a drop or sale deadline, with expired fallback copy." },
+  {
+    id: "featured",
+    label: "Featured products",
+    hasProducts: true,
+    icon: Star,
+    category: "products",
+    recommended: true,
+    requires: ["Title", "Products or source"],
+    desc: "Grid of products — pick manually or from a source.",
+  },
+  {
+    id: "bestsellers",
+    label: "Best sellers",
+    hasProducts: true,
+    icon: Award,
+    category: "products",
+    recommended: true,
+    requires: ["Title"],
+    desc: "Auto-ranked from real order data (last 60 days).",
+  },
+  {
+    id: "new",
+    label: "New arrivals",
+    hasProducts: true,
+    icon: Sparkles,
+    category: "products",
+    recommended: true,
+    requires: ["Title"],
+    desc: "Latest products, auto-refreshed.",
+  },
+  {
+    id: "flashsale",
+    label: "Flash sale",
+    hasProducts: true,
+    icon: Flame,
+    category: "products",
+    requires: ["Title"],
+    desc: "Products currently on sale.",
+  },
+  {
+    id: "recently_viewed",
+    label: "Recently viewed",
+    hasProducts: false,
+    icon: History,
+    category: "products",
+    requires: ["Title"],
+    desc: "Shows the visitor's recently viewed products.",
+  },
+  {
+    id: "banner",
+    label: "Promotional banner",
+    hasProducts: false,
+    icon: ImageIcon,
+    category: "media",
+    recommended: true,
+    requires: ["Image", "Title"],
+    desc: "Image + text, optionally a link.",
+  },
+  {
+    id: "hero",
+    label: "Hero",
+    hasProducts: false,
+    icon: LayoutIcon,
+    category: "media",
+    recommended: true,
+    requires: ["Image"],
+    desc: "Large full-width image block, usually first on the page.",
+  },
+  {
+    id: "announcement",
+    label: "Announcement",
+    hasProducts: false,
+    icon: Megaphone,
+    category: "conversion",
+    requires: ["Message"],
+    desc: "One-line bar spanning the width — shipping offers, notices.",
+  },
+  {
+    id: "newsletter",
+    label: "Newsletter signup",
+    hasProducts: false,
+    icon: Mail,
+    category: "conversion",
+    recommended: true,
+    requires: ["Title"],
+    desc: "Renders the email newsletter capture form.",
+  },
+  {
+    id: "trust_badges",
+    label: "Trust badges",
+    hasProducts: false,
+    icon: ShieldCheck,
+    category: "conversion",
+    requires: [],
+    desc: "Auto-renders the configured trust badges strip.",
+  },
+  {
+    id: "testimonial",
+    label: "Testimonial",
+    hasProducts: false,
+    icon: MessageSquare,
+    category: "content",
+    requires: ["Quote", "Author"],
+    desc: "Single customer quote with attribution.",
+  },
+  {
+    id: "faq",
+    label: "FAQ accordion",
+    hasProducts: false,
+    icon: HelpCircle,
+    category: "content",
+    recommended: true,
+    requires: ["Title", "Questions"],
+    desc: "Expandable questions — also emits FAQ rich-result data for Google.",
+  },
+  {
+    id: "stats",
+    label: "Stats / proof points",
+    hasProducts: false,
+    icon: BarChart3,
+    category: "content",
+    requires: ["Figures"],
+    desc: "Numbers strip — orders shipped, rating, delivery time.",
+  },
+  {
+    id: "logo_strip",
+    label: "Logo / press strip",
+    hasProducts: false,
+    icon: Building2,
+    category: "content",
+    requires: ["Logo images"],
+    desc: "Row of partner or press logos, grayscale until hover.",
+  },
+  {
+    id: "richtext",
+    label: "Rich text",
+    hasProducts: false,
+    icon: FileText,
+    category: "content",
+    requires: ["Body copy"],
+    desc: "Long-form copy at reading width — brand story, care notes, policies.",
+  },
+  {
+    id: "split",
+    label: "Image + text split",
+    hasProducts: false,
+    icon: Columns2,
+    category: "media",
+    recommended: true,
+    requires: ["Image", "Body copy"],
+    desc: "Editorial two-column layout — image one side, copy and link the other.",
+  },
+  {
+    id: "video",
+    label: "Video",
+    hasProducts: false,
+    icon: PlayCircle,
+    category: "media",
+    requires: ["Video URL"],
+    desc: "Self-hosted mp4/webm or a YouTube / Vimeo link, lazy-loaded.",
+  },
+  {
+    id: "countdown",
+    label: "Countdown timer",
+    hasProducts: false,
+    icon: Timer,
+    category: "conversion",
+    requires: ["Deadline"],
+    desc: "Live timer to a drop or sale deadline, with expired fallback copy.",
+  },
 ];
 
 /**
@@ -240,7 +351,6 @@ const ITEM_TEMPLATES: Record<string, HomepageBlockItem[]> = {
     { title: "Nagad", image_url: "" },
   ],
 };
-
 
 const TYPE_META = new Map(BLOCK_TYPES.map((t) => [t.id, t]));
 
@@ -365,8 +475,7 @@ function renderBlocker(b: HomepageBlockRow): string | null {
     case "bestsellers":
     case "new":
     case "flashsale":
-      return (cfg.source?.kind ?? "manual") === "manual" &&
-        (cfg.product_ids ?? []).length === 0
+      return (cfg.source?.kind ?? "manual") === "manual" && (cfg.product_ids ?? []).length === 0
         ? "No products picked"
         : null;
     case "banner":
@@ -378,9 +487,7 @@ function renderBlocker(b: HomepageBlockRow): string | null {
     case "hero":
       return text(cfg.title) || text(cfg.image_url) ? null : "No title or image";
     case "faq":
-      return items.some((it: any) => text(it?.title) && text(it?.body))
-        ? null
-        : "No complete Q&A";
+      return items.some((it: any) => text(it?.title) && text(it?.body)) ? null : "No complete Q&A";
     case "stats":
       return items.some((it: any) => text(it?.value)) ? null : "No figures";
     case "logo_strip":
@@ -388,9 +495,7 @@ function renderBlocker(b: HomepageBlockRow): string | null {
     case "richtext":
       return text(cfg.content) || text(cfg.body) ? null : "No copy";
     case "split":
-      return text(cfg.image_url) || text(cfg.content) || text(cfg.body)
-        ? null
-        : "No image or copy";
+      return text(cfg.image_url) || text(cfg.content) || text(cfg.body) ? null : "No image or copy";
     case "video":
       return text(cfg.video_url) ? null : "No video URL";
     case "countdown": {
@@ -401,7 +506,6 @@ function renderBlocker(b: HomepageBlockRow): string | null {
       return null;
   }
 }
-
 
 function HomepageBlocksAdmin() {
   const list = useServerFn(adminListHomepageBlocks);
@@ -438,10 +542,7 @@ function HomepageBlocksAdmin() {
   const [showKeyboardHelp, setShowKeyboardHelp] = useState(false);
 
   const blocks = (q.data ?? []) as HomepageBlockRow[];
-  const sorted = useMemo(
-    () => [...blocks].sort((a, b) => a.sort_order - b.sort_order),
-    [blocks],
-  );
+  const sorted = useMemo(() => [...blocks].sort((a, b) => a.sort_order - b.sort_order), [blocks]);
 
   // Filtered view
   const now = Date.now();
@@ -452,13 +553,7 @@ function HomepageBlocksAdmin() {
       if (typeFilter !== "all" && b.type !== typeFilter) return false;
       if (statusFilter !== "all" && computeStatus(b, now) !== statusFilter) return false;
       if (!term) return true;
-      const hay = [
-        b.config?.title,
-        b.config?.eyebrow,
-        b.config?.body,
-        b.config?.quote,
-        b.type,
-      ]
+      const hay = [b.config?.title, b.config?.eyebrow, b.config?.body, b.config?.quote, b.type]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -475,7 +570,10 @@ function HomepageBlocksAdmin() {
 
   // Stats
   const stats = useMemo(() => {
-    let live = 0, scheduled = 0, hidden = 0, expired = 0;
+    let live = 0,
+      scheduled = 0,
+      hidden = 0,
+      expired = 0;
     for (const b of blocks) {
       const s = computeStatus(b, now);
       if (s === "live") live++;
@@ -498,10 +596,7 @@ function HomepageBlocksAdmin() {
     }));
   }, [productsQ.data]);
 
-  const productById = useMemo(
-    () => new Map(productList.map((p) => [p.id, p])),
-    [productList],
-  );
+  const productById = useMemo(() => new Map(productList.map((p) => [p.id, p])), [productList]);
 
   // Merchandising qualifying counts
   const onSaleCount = useMemo(
@@ -592,7 +687,14 @@ function HomepageBlocksAdmin() {
   // Keyboard navigation & power-user shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (editing || creating || confirm || previewTarget || batchScheduleOpen || showKeyboardHelp) {
+      if (
+        editing ||
+        creating ||
+        confirm ||
+        previewTarget ||
+        batchScheduleOpen ||
+        showKeyboardHelp
+      ) {
         if (e.key === "Escape") {
           if (previewTarget) setPreviewTarget(null);
           if (batchScheduleOpen) setBatchScheduleOpen(false);
@@ -666,7 +768,18 @@ function HomepageBlocksAdmin() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, creating, confirm, previewTarget, batchScheduleOpen, showKeyboardHelp, focusedId, filtered, blocks, isFiltered]);
+  }, [
+    editing,
+    creating,
+    confirm,
+    previewTarget,
+    batchScheduleOpen,
+    showKeyboardHelp,
+    focusedId,
+    filtered,
+    blocks,
+    isFiltered,
+  ]);
 
   async function doDelete(ids: string[]) {
     try {
@@ -688,7 +801,8 @@ function HomepageBlocksAdmin() {
     const idx = sorted.findIndex((b) => b.id === id);
     const swap = idx + dir;
     if (idx < 0 || swap < 0 || swap >= sorted.length) return;
-    const a = sorted[idx], b = sorted[swap];
+    const a = sorted[idx],
+      b = sorted[swap];
     try {
       await reorder({
         data: {
@@ -792,7 +906,9 @@ function HomepageBlocksAdmin() {
           },
         });
       }
-      toast.success(`${enabled ? "Enabled" : "Disabled"} ${ids.length} section${ids.length > 1 ? "s" : ""}`);
+      toast.success(
+        `${enabled ? "Enabled" : "Disabled"} ${ids.length} section${ids.length > 1 ? "s" : ""}`,
+      );
       setSelected(new Set());
       qc.invalidateQueries({ queryKey: ["admin-homepage-blocks"] });
       qc.invalidateQueries({ queryKey: ["public-homepage-blocks"] });
@@ -833,7 +949,6 @@ function HomepageBlocksAdmin() {
       toast.error(e instanceof Error ? e.message : "Bulk duplicate failed");
     }
   }
-
 
   const allFilteredSelected = filtered.length > 0 && filtered.every((b) => selected.has(b.id));
 
@@ -886,9 +1001,11 @@ function HomepageBlocksAdmin() {
 
       {/* Toolbar — sticky so search/filters stay reachable on long lists */}
       <div className="sticky top-0 z-20 -mx-1 mb-4 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-
         <div className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search
+            size={14}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
@@ -905,7 +1022,9 @@ function HomepageBlocksAdmin() {
           >
             <option value="all">All types</option>
             {BLOCK_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>{t.label}</option>
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
             ))}
           </select>
           <select
@@ -929,16 +1048,28 @@ function HomepageBlocksAdmin() {
             <strong>{selected.size}</strong> selected
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => bulkSetEnabled(true)} className="border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100">
+            <button
+              onClick={() => bulkSetEnabled(true)}
+              className="border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100"
+            >
               Enable
             </button>
-            <button onClick={() => bulkSetEnabled(false)} className="border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100">
+            <button
+              onClick={() => bulkSetEnabled(false)}
+              className="border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100"
+            >
               Disable
             </button>
-            <button onClick={() => bulkDuplicate} className="inline-flex items-center gap-1 border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100">
+            <button
+              onClick={() => bulkDuplicate}
+              className="inline-flex items-center gap-1 border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100"
+            >
               <Copy size={11} /> Duplicate
             </button>
-            <button onClick={() => setBatchScheduleOpen(true)} className="inline-flex items-center gap-1 border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100">
+            <button
+              onClick={() => setBatchScheduleOpen(true)}
+              className="inline-flex items-center gap-1 border border-border bg-white px-3 py-1 uppercase tracking-[0.15em] hover:bg-neutral-100"
+            >
               <Clock size={11} /> Schedule
             </button>
 
@@ -948,7 +1079,10 @@ function HomepageBlocksAdmin() {
             >
               Delete
             </button>
-            <button onClick={() => setSelected(new Set())} className="text-muted-foreground underline">
+            <button
+              onClick={() => setSelected(new Set())}
+              className="text-muted-foreground underline"
+            >
               Clear
             </button>
           </div>
@@ -973,7 +1107,10 @@ function HomepageBlocksAdmin() {
           title="No homepage sections yet"
           description="Add your first section to start composing the homepage."
           action={
-            <button onClick={() => setCreating(true)} className="btn-elenorm inline-flex items-center gap-1">
+            <button
+              onClick={() => setCreating(true)}
+              className="btn-elenorm inline-flex items-center gap-1"
+            >
               <Plus size={14} /> Create section
             </button>
           }
@@ -982,7 +1119,11 @@ function HomepageBlocksAdmin() {
         <div className="border border-border p-10 text-center text-sm text-muted-foreground">
           No sections match your filters.{" "}
           <button
-            onClick={() => { setFilter(""); setTypeFilter("all"); setStatusFilter("all"); }}
+            onClick={() => {
+              setFilter("");
+              setTypeFilter("all");
+              setStatusFilter("all");
+            }}
             className="underline"
           >
             Clear filters
@@ -1004,7 +1145,9 @@ function HomepageBlocksAdmin() {
                 }}
                 aria-label="Select all"
               />
-              <span>Showing {filtered.length} of {blocks.length}</span>
+              <span>
+                Showing {filtered.length} of {blocks.length}
+              </span>
             </label>
             {isFiltered && (
               <span className="normal-case tracking-normal text-[11px] text-muted-foreground">
@@ -1030,7 +1173,8 @@ function HomepageBlocksAdmin() {
                 if (src === "manual") {
                   inventoryHint = (
                     <span>
-                      Source: <strong className="text-foreground">manual</strong> · {productCount} picked
+                      Source: <strong className="text-foreground">manual</strong> · {productCount}{" "}
+                      picked
                     </span>
                   );
                   if (productCount === 0) {
@@ -1039,7 +1183,8 @@ function HomepageBlocksAdmin() {
                 } else if (src === "on_sale") {
                   inventoryHint = (
                     <span>
-                      Source: <strong className="text-foreground">on_sale</strong> · {onSaleCount} qualify (limit {b.config?.source?.limit ?? 8})
+                      Source: <strong className="text-foreground">on_sale</strong> · {onSaleCount}{" "}
+                      qualify (limit {b.config?.source?.limit ?? 8})
                     </span>
                   );
                   if (onSaleCount === 0) {
@@ -1048,13 +1193,16 @@ function HomepageBlocksAdmin() {
                 } else if (src === "newest") {
                   inventoryHint = (
                     <span>
-                      Source: <strong className="text-foreground">newest</strong> · {activeProductCount} active catalog items (limit {b.config?.source?.limit ?? 8})
+                      Source: <strong className="text-foreground">newest</strong> ·{" "}
+                      {activeProductCount} active catalog items (limit{" "}
+                      {b.config?.source?.limit ?? 8})
                     </span>
                   );
                 } else if (src === "bestsellers") {
                   inventoryHint = (
                     <span>
-                      Source: <strong className="text-foreground">bestsellers</strong> · {activeProductCount} active items (limit {b.config?.source?.limit ?? 8})
+                      Source: <strong className="text-foreground">bestsellers</strong> ·{" "}
+                      {activeProductCount} active items (limit {b.config?.source?.limit ?? 8})
                     </span>
                   );
                 }
@@ -1068,10 +1216,13 @@ function HomepageBlocksAdmin() {
 
               const cta = b.config?.cta;
               const ctaSummary =
-                !cta || cta.kind === "none" ? null
-                  : cta.kind === "shop" ? "→ /shop"
-                  : cta.kind === "custom" ? `→ ${cta.href || "?"}`
-                  : null;
+                !cta || cta.kind === "none"
+                  ? null
+                  : cta.kind === "shop"
+                    ? "→ /shop"
+                    : cta.kind === "custom"
+                      ? `→ ${cta.href || "?"}`
+                      : null;
 
               // Preview thumbnail
               let thumbUrl: string | null = null;
@@ -1115,7 +1266,10 @@ function HomepageBlocksAdmin() {
                     setDragId(null);
                     setDragOverId(null);
                   }}
-                  onDragEnd={() => { setDragId(null); setDragOverId(null); }}
+                  onDragEnd={() => {
+                    setDragId(null);
+                    setDragOverId(null);
+                  }}
                   className={`group flex flex-wrap items-center gap-3 border bg-white p-3 transition-colors ${
                     isDragOver
                       ? "border-foreground bg-neutral-50"
@@ -1176,7 +1330,12 @@ function HomepageBlocksAdmin() {
                   {/* Thumbnail */}
                   <div className="hidden h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-border bg-muted sm:flex">
                     {thumbUrl ? (
-                      <img src={thumbUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      <img
+                        src={thumbUrl}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
                     ) : (
                       <Icon size={20} className="text-muted-foreground" />
                     )}
@@ -1214,7 +1373,9 @@ function HomepageBlocksAdmin() {
                     </div>
 
                     <div className="mt-0.5 truncate font-medium">
-                      {b.config?.title || <span className="text-muted-foreground italic">(untitled section)</span>}
+                      {b.config?.title || (
+                        <span className="text-muted-foreground italic">(untitled section)</span>
+                      )}
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
                       {inventoryHint}
@@ -1290,7 +1451,11 @@ function HomepageBlocksAdmin() {
                     </button>
                     <button
                       onClick={() =>
-                        setConfirm({ kind: "delete-one", id: b.id, title: b.config?.title || meta?.label || "section" })
+                        setConfirm({
+                          kind: "delete-one",
+                          id: b.id,
+                          title: b.config?.title || meta?.label || "section",
+                        })
                       }
                       title="Delete"
                       aria-label="Delete"
@@ -1362,10 +1527,7 @@ function HomepageBlocksAdmin() {
       />
 
       {/* Keyboard Shortcuts Help */}
-      <KeyboardHelpModal
-        open={showKeyboardHelp}
-        onClose={() => setShowKeyboardHelp(false)}
-      />
+      <KeyboardHelpModal open={showKeyboardHelp} onClose={() => setShowKeyboardHelp(false)} />
 
       <AdminConfirmDialog
         open={!!confirm}
@@ -1471,7 +1633,8 @@ function TypePickerDialog({
         {mainTab === "bundles" ? (
           <div className="space-y-4 pt-1">
             <p className="text-xs text-muted-foreground">
-              Deploy cohesive multi-section campaigns with 1 click. All sections are created enabled and appended in sequence.
+              Deploy cohesive multi-section campaigns with 1 click. All sections are created enabled
+              and appended in sequence.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {CAMPAIGN_BUNDLES.map((b) => (
@@ -1489,7 +1652,9 @@ function TypePickerDialog({
                       )}
                     </div>
                     <p className="mt-1 text-xs font-medium text-neutral-800">{b.tagline}</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{b.description}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                      {b.description}
+                    </p>
 
                     {/* Wireframe sequence */}
                     <div className="mt-3 border-t border-border pt-3">
@@ -1574,7 +1739,10 @@ function TypePickerDialog({
                         onClick={() => onPick(t.id)}
                         className="group flex items-start gap-3 border border-border bg-background p-3 text-left transition-colors hover:border-foreground hover:bg-muted/50"
                       >
-                        <SectionWireframeIcon type={t.id} className="group-hover:border-foreground" />
+                        <SectionWireframeIcon
+                          type={t.id}
+                          className="group-hover:border-foreground"
+                        />
                         <div className="min-w-0 flex-1">
                           <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
                             {t.label}
@@ -1586,7 +1754,9 @@ function TypePickerDialog({
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">{t.desc}</p>
                           <p className="mt-1 text-[10px] uppercase tracking-[0.13em] text-muted-foreground">
-                            {t.requires.length ? `Needs: ${t.requires.join(", ")}` : "No setup needed"}
+                            {t.requires.length
+                              ? `Needs: ${t.requires.join(", ")}`
+                              : "No setup needed"}
                           </p>
                         </div>
                       </button>
@@ -1700,7 +1870,6 @@ function BlockEditor({
     setConfig({ items: arr });
   }
 
-
   function changeType(newType: HomepageBlockType) {
     const newIsProduct = ["featured", "bestsellers", "new", "flashsale"].includes(newType);
     setD((prev) => ({
@@ -1756,8 +1925,7 @@ function BlockEditor({
     issues.push("Body copy is required for this section.");
   if (d.type === "split" && !d.config?.image_url?.trim())
     issues.push("Image is required for a split section.");
-  if (d.type === "video" && !d.config?.video_url?.trim())
-    issues.push("Video URL is required.");
+  if (d.type === "video" && !d.config?.video_url?.trim()) issues.push("Video URL is required.");
   if (d.type === "countdown") {
     const to = (d.config?.countdown_to || "").trim();
     if (!to) issues.push("Pick the date and time the countdown ends.");
@@ -1835,42 +2003,42 @@ function BlockEditor({
     </div>
   );
 
-
   return (
     <>
       <AdminModal
-      open
-      onClose={handleCancel}
-      title={
-        <div className="flex flex-wrap items-center gap-2">
-          <span>{d.id ? "Edit section" : "New section"}</span>
-          {dirty && (
-            <span className="text-[10px] font-normal uppercase tracking-[0.18em] text-amber-700">
-              · Unsaved
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setPreviewOpen(true)}
-            className="inline-flex items-center gap-1 border border-border bg-neutral-100 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] hover:bg-neutral-200"
-            title="Preview section across Desktop, Tablet, and Mobile"
-          >
-            <Monitor size={11} /> Live Preview
-          </button>
-        </div>
-      }
-      meta={typeInfo?.label}
-      size="xl"
-      footer={footer}
-    >
+        open
+        onClose={handleCancel}
+        title={
+          <div className="flex flex-wrap items-center gap-2">
+            <span>{d.id ? "Edit section" : "New section"}</span>
+            {dirty && (
+              <span className="text-[10px] font-normal uppercase tracking-[0.18em] text-amber-700">
+                · Unsaved
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="inline-flex items-center gap-1 border border-border bg-neutral-100 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] hover:bg-neutral-200"
+              title="Preview section across Desktop, Tablet, and Mobile"
+            >
+              <Monitor size={11} /> Live Preview
+            </button>
+          </div>
+        }
+        meta={typeInfo?.label}
+        size="xl"
+        footer={footer}
+      >
         <div className="space-y-6">
-
           {/* Validation banner */}
           {issues.length > 0 && (
             <div className="border border-amber-500 bg-amber-50 p-3 text-xs text-amber-900">
               <p className="font-semibold uppercase tracking-[0.15em]">Review before saving</p>
               <ul className="mt-1 list-disc pl-5">
-                {issues.map((issue, i) => <li key={i}>{issue}</li>)}
+                {issues.map((issue, i) => (
+                  <li key={i}>{issue}</li>
+                ))}
               </ul>
             </div>
           )}
@@ -1886,7 +2054,9 @@ function BlockEditor({
               className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm"
             >
               {BLOCK_TYPES.map((t) => (
-                <option key={t.id} value={t.id}>{t.label}</option>
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
               ))}
             </select>
             <p className="mt-1 text-[11px] text-muted-foreground">{typeInfo?.desc}</p>
@@ -1921,11 +2091,14 @@ function BlockEditor({
           <div className="border border-border p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em]">Schedule (optional)</p>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Leave empty to always show. Section only appears on the storefront between these dates.
+              Leave empty to always show. Section only appears on the storefront between these
+              dates.
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block text-sm">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">Starts at</span>
+                <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                  Starts at
+                </span>
                 <input
                   type="datetime-local"
                   value={isoToLocalInput(d.starts_at)}
@@ -1936,7 +2109,9 @@ function BlockEditor({
                 />
               </label>
               <label className="block text-sm">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">Ends at</span>
+                <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                  Ends at
+                </span>
                 <input
                   type="datetime-local"
                   value={isoToLocalInput(d.ends_at)}
@@ -2123,7 +2298,6 @@ function BlockEditor({
             </div>
           )}
 
-
           {/* Design: background · width · alignment · divider · heading size */}
           <details className="border border-border">
             <summary className="cursor-pointer list-none px-4 py-3">
@@ -2145,9 +2319,7 @@ function BlockEditor({
                   </span>
                   <select
                     value={d.config?.style?.background ?? "default"}
-                    onChange={(e) =>
-                      setStyle({ background: e.target.value as BlockBackground })
-                    }
+                    onChange={(e) => setStyle({ background: e.target.value as BlockBackground })}
                     className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm"
                   >
                     {(["default", "muted", "inverted"] as BlockBackground[]).map((b) => (
@@ -2208,9 +2380,7 @@ function BlockEditor({
                   </span>
                   <select
                     value={d.config?.style?.heading_size ?? "md"}
-                    onChange={(e) =>
-                      setStyle({ heading_size: e.target.value as BlockHeadingSize })
-                    }
+                    onChange={(e) => setStyle({ heading_size: e.target.value as BlockHeadingSize })}
                     className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm"
                   >
                     {(["sm", "md", "lg"] as BlockHeadingSize[]).map((v) => (
@@ -2223,7 +2393,6 @@ function BlockEditor({
               </div>
             </div>
           </details>
-
 
           {/* Advanced: device visibility · spacing · animation · anchor */}
           <details className="border border-border">
@@ -2323,9 +2492,7 @@ function BlockEditor({
                   </span>
                   <select
                     value={d.config?.animation ?? "none"}
-                    onChange={(e) =>
-                      setConfig({ animation: e.target.value as BlockAnimation })
-                    }
+                    onChange={(e) => setConfig({ animation: e.target.value as BlockAnimation })}
                     className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm"
                   >
                     {(["none", "fade", "rise"] as BlockAnimation[]).map((a) => (
@@ -2358,15 +2525,15 @@ function BlockEditor({
             </div>
           </details>
 
-
-
           {/* Products source */}
           {isProduct && (
             <div className="border border-border p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.16em]">Products</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <label className="block text-sm sm:col-span-2">
-                  <span className="text-xs uppercase tracking-widest text-muted-foreground">Source</span>
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                    Source
+                  </span>
                   <select
                     value={sourceKind}
                     onChange={(e) => setSource({ kind: e.target.value as SourceKind })}
@@ -2379,7 +2546,9 @@ function BlockEditor({
                   </select>
                 </label>
                 <label className="block text-sm">
-                  <span className="text-xs uppercase tracking-widest text-muted-foreground">Limit</span>
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                    Limit
+                  </span>
                   <input
                     type="number"
                     min={1}
@@ -2397,21 +2566,41 @@ function BlockEditor({
 
               {/* Dynamic Merchandising Inventory Intel */}
               {sourceKind === "on_sale" && (
-                <div className={`mt-3 flex items-center gap-2 p-2.5 text-xs border ${
-                  products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length > 0
-                    ? "border-neutral-300 bg-neutral-50 text-foreground"
-                    : "border-amber-500 bg-amber-50 text-amber-900"
-                }`}>
-                  <AlertTriangle size={13} className={products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length > 0 ? "text-neutral-500" : "text-amber-700"} />
+                <div
+                  className={`mt-3 flex items-center gap-2 p-2.5 text-xs border ${
+                    products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length > 0
+                      ? "border-neutral-300 bg-neutral-50 text-foreground"
+                      : "border-amber-500 bg-amber-50 text-amber-900"
+                  }`}
+                >
+                  <AlertTriangle
+                    size={13}
+                    className={
+                      products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length > 0
+                        ? "text-neutral-500"
+                        : "text-amber-700"
+                    }
+                  />
                   <span>
-                    <strong>{products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length}</strong> product{products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length === 1 ? "" : "s"} currently qualify for on-sale (compare_at_price_bdt &gt; price_bdt).
+                    <strong>
+                      {products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length}
+                    </strong>{" "}
+                    product
+                    {products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt).length ===
+                    1
+                      ? ""
+                      : "s"}{" "}
+                    currently qualify for on-sale (compare_at_price_bdt &gt; price_bdt).
                   </span>
                 </div>
               )}
               {sourceKind === "newest" && (
                 <div className="mt-3 flex items-center gap-2 border border-neutral-300 bg-neutral-50 p-2.5 text-xs text-foreground">
                   <span className="font-semibold uppercase tracking-[0.12em]">Live Catalog:</span>
-                  <span><strong>{products.filter((p) => p.active !== false).length}</strong> active products in catalog.</span>
+                  <span>
+                    <strong>{products.filter((p) => p.active !== false).length}</strong> active
+                    products in catalog.
+                  </span>
                 </div>
               )}
               {sourceKind === "bestsellers" && (
@@ -2436,10 +2625,16 @@ function BlockEditor({
                         const p = selectedById.get(id);
                         return (
                           <li key={id} className="flex items-center gap-3 p-2">
-                            <span className="w-6 text-right text-[11px] text-muted-foreground">{i + 1}</span>
+                            <span className="w-6 text-right text-[11px] text-muted-foreground">
+                              {i + 1}
+                            </span>
                             <div className="h-10 w-10 shrink-0 overflow-hidden border border-border bg-muted">
                               {p?.thumbnail && (
-                                <img src={p.thumbnail} alt="" className="h-full w-full object-cover" />
+                                <img
+                                  src={p.thumbnail}
+                                  alt=""
+                                  className="h-full w-full object-cover"
+                                />
                               )}
                             </div>
                             <div className="min-w-0 flex-1 text-sm">
@@ -2501,7 +2696,11 @@ function BlockEditor({
                           >
                             <div className="h-10 w-10 shrink-0 overflow-hidden border border-border bg-muted">
                               {p.thumbnail && (
-                                <img src={p.thumbnail} alt="" className="h-full w-full object-cover" />
+                                <img
+                                  src={p.thumbnail}
+                                  alt=""
+                                  className="h-full w-full object-cover"
+                                />
                               )}
                             </div>
                             <div className="min-w-0 flex-1 text-sm">
@@ -2532,7 +2731,9 @@ function BlockEditor({
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block text-sm">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">Behaviour</span>
+                <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                  Behaviour
+                </span>
                 <select
                   value={ctaKind}
                   onChange={(e) => setCta({ kind: e.target.value as CtaKind })}
@@ -2545,7 +2746,9 @@ function BlockEditor({
               </label>
               {ctaKind !== "none" && (
                 <label className="block text-sm">
-                  <span className="text-xs uppercase tracking-widest text-muted-foreground">Label (optional)</span>
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                    Label (optional)
+                  </span>
                   <input
                     value={d.config?.cta?.label ?? ""}
                     onChange={(e) => setCta({ label: e.target.value })}
@@ -2556,7 +2759,9 @@ function BlockEditor({
               )}
               {ctaKind === "custom" && (
                 <label className="block text-sm sm:col-span-2">
-                  <span className="text-xs uppercase tracking-widest text-muted-foreground">URL</span>
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                    URL
+                  </span>
                   <input
                     value={d.config?.cta?.href ?? ""}
                     onChange={(e) => setCta({ href: e.target.value })}
@@ -2586,7 +2791,9 @@ function BlockEditor({
                   />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block text-sm">
-                      <span className="text-xs uppercase tracking-widest text-muted-foreground">Alt text</span>
+                      <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                        Alt text
+                      </span>
                       <input
                         value={d.config?.image_alt ?? ""}
                         onChange={(e) => setConfig({ image_alt: e.target.value })}
@@ -2594,7 +2801,9 @@ function BlockEditor({
                       />
                     </label>
                     <label className="block text-sm">
-                      <span className="text-xs uppercase tracking-widest text-muted-foreground">Image link (optional)</span>
+                      <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                        Image link (optional)
+                      </span>
                       <input
                         value={d.config?.link_href ?? ""}
                         onChange={(e) => setConfig({ link_href: e.target.value })}
@@ -2604,7 +2813,9 @@ function BlockEditor({
                     </label>
                   </div>
                   <label className="block text-sm">
-                    <span className="text-xs uppercase tracking-widest text-muted-foreground">Body text</span>
+                    <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                      Body text
+                    </span>
                     <textarea
                       rows={3}
                       value={d.config?.body ?? ""}
@@ -2617,7 +2828,9 @@ function BlockEditor({
               {d.type === "testimonial" && (
                 <>
                   <label className="block text-sm">
-                    <span className="text-xs uppercase tracking-widest text-muted-foreground">Quote</span>
+                    <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                      Quote
+                    </span>
                     <textarea
                       rows={3}
                       value={d.config?.quote ?? ""}
@@ -2627,7 +2840,9 @@ function BlockEditor({
                   </label>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block text-sm">
-                      <span className="text-xs uppercase tracking-widest text-muted-foreground">Author</span>
+                      <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                        Author
+                      </span>
                       <input
                         value={d.config?.author ?? ""}
                         onChange={(e) => setConfig({ author: e.target.value })}
@@ -2635,7 +2850,9 @@ function BlockEditor({
                       />
                     </label>
                     <label className="block text-sm">
-                      <span className="text-xs uppercase tracking-widest text-muted-foreground">Author role</span>
+                      <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                        Author role
+                      </span>
                       <input
                         value={d.config?.author_role ?? ""}
                         onChange={(e) => setConfig({ author_role: e.target.value })}
@@ -2647,7 +2864,9 @@ function BlockEditor({
               )}
               {d.type === "announcement" && (
                 <label className="block text-sm">
-                  <span className="text-xs uppercase tracking-widest text-muted-foreground">Message</span>
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                    Message
+                  </span>
                   <input
                     value={d.config?.body ?? ""}
                     onChange={(e) => setConfig({ body: e.target.value })}
@@ -2765,7 +2984,6 @@ function BlockEditor({
                   </label>
                 </div>
               )}
-
             </div>
           )}
 
@@ -2872,7 +3090,6 @@ function BlockEditor({
             Enabled (show on homepage)
           </label>
         </div>
-
       </AdminModal>
 
       <AdminConfirmDialog

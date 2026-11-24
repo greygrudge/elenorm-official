@@ -87,7 +87,6 @@ export const checkMyCapabilities = createServerFn({ method: "GET" })
       "payment_methods",
       "roles",
       "api_keys",
-      
     ];
     // One round-trip per area/mode, issued concurrently. Sequential awaits here
     // cost ~28 serial round-trips on every admin page load.
@@ -193,7 +192,9 @@ export const adminSetUserRole = createServerFn({ method: "POST" })
     if (!userId) throw new Error("No account exists for that email. Ask them to sign up first.");
 
     if (data.role !== "admin" && userId === context.userId) {
-      await (await import("@/lib/staff-audit.server")).auditStaffAction(context.userId, "staff.role.denied", userId, {
+      await (
+        await import("@/lib/staff-audit.server")
+      ).auditStaffAction(context.userId, "staff.role.denied", userId, {
         email: data.email,
         requested_role: data.role,
         reason: "self_role_change",
@@ -215,7 +216,9 @@ export const adminSetUserRole = createServerFn({ method: "POST" })
         .select("user_id", { count: "exact", head: true })
         .eq("role", "admin");
       if ((count ?? 0) <= 1) {
-        await (await import("@/lib/staff-audit.server")).auditStaffAction(context.userId, "staff.role.denied", userId, {
+        await (
+          await import("@/lib/staff-audit.server")
+        ).auditStaffAction(context.userId, "staff.role.denied", userId, {
           email: data.email,
           requested_role: data.role,
           reason: "last_admin",
@@ -238,7 +241,9 @@ export const adminSetUserRole = createServerFn({ method: "POST" })
         .insert({ user_id: userId, role: data.role });
       if (insErr) throw new Error(insErr.message);
     }
-    await (await import("@/lib/staff-audit.server")).auditStaffAction(context.userId, "staff.role.changed", userId, {
+    await (
+      await import("@/lib/staff-audit.server")
+    ).auditStaffAction(context.userId, "staff.role.changed", userId, {
       email: data.email,
       previous_roles: previousRoles,
       new_role: data.role,
@@ -266,7 +271,9 @@ export const adminRemoveStaff = createServerFn({ method: "POST" })
         .select("user_id", { count: "exact", head: true })
         .eq("role", "admin");
       if ((count ?? 0) <= 1) {
-        await (await import("@/lib/staff-audit.server")).auditStaffAction(context.userId, "staff.remove.denied", data.user_id, {
+        await (
+          await import("@/lib/staff-audit.server")
+        ).auditStaffAction(context.userId, "staff.remove.denied", data.user_id, {
           reason: "last_admin",
         });
         throw new Error("This is the last remaining admin. Promote another admin first.");
@@ -279,9 +286,10 @@ export const adminRemoveStaff = createServerFn({ method: "POST" })
       .eq("user_id", data.user_id)
       .in("role", MANAGEABLE_ROLES);
     if (error) throw new Error(error.message);
-    await (await import("@/lib/staff-audit.server")).auditStaffAction(context.userId, "staff.removed", data.user_id, {
+    await (
+      await import("@/lib/staff-audit.server")
+    ).auditStaffAction(context.userId, "staff.removed", data.user_id, {
       previous_roles: previousRoles,
     });
     return { ok: true };
   });
-

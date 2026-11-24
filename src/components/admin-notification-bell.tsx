@@ -37,7 +37,9 @@ function readLastSeen(): Record<Bucket, string | undefined> {
 function writeLastSeen(next: Record<Bucket, string | undefined>) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch { /* best-effort */ }
+  } catch {
+    /* best-effort */
+  }
 }
 
 function relTime(iso: string): string {

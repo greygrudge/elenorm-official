@@ -6,7 +6,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { trackAddToCart, trackRemoveFromCart } from "@/lib/analytics/track";
 
-
 export type CartItem = {
   productId: string;
   variantId: string;

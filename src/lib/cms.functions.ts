@@ -156,10 +156,12 @@ export const getGlobalSectionById = createServerFn({ method: "GET" })
 
 export const listGlobalSectionsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<Array<Pick<CmsPageRow, "id" | "slug" | "title" | "status">>> => {
-    const { listGlobalSectionsAdminServer } = await import("./cms.server");
-    return listGlobalSectionsAdminServer(context.supabase);
-  });
+  .handler(
+    async ({ context }): Promise<Array<Pick<CmsPageRow, "id" | "slug" | "title" | "status">>> => {
+      const { listGlobalSectionsAdminServer } = await import("./cms.server");
+      return listGlobalSectionsAdminServer(context.supabase);
+    },
+  );
 
 export const listPagesAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -223,7 +225,13 @@ export const duplicatePage = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<CmsPageRow> => {
     const { duplicatePageServer } = await import("./cms.server");
-    return duplicatePageServer(context.supabase, context.userId, data.id, data.new_slug, data.new_title);
+    return duplicatePageServer(
+      context.supabase,
+      context.userId,
+      data.id,
+      data.new_slug,
+      data.new_title,
+    );
   });
 
 export const insertBlock = createServerFn({ method: "POST" })

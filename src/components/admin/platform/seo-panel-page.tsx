@@ -50,13 +50,14 @@ const RANGES: { label: string; hours: number }[] = [
   { label: "30d", hours: 24 * 30 },
 ];
 
-const METRIC_LABEL: Record<string, { name: string; unit: string; format: (v: number) => string }> = {
-  LCP: { name: "Largest Contentful Paint", unit: "ms", format: (v) => `${Math.round(v)} ms` },
-  CLS: { name: "Cumulative Layout Shift", unit: "", format: (v) => v.toFixed(3) },
-  INP: { name: "Interaction to Next Paint", unit: "ms", format: (v) => `${Math.round(v)} ms` },
-  FCP: { name: "First Contentful Paint", unit: "ms", format: (v) => `${Math.round(v)} ms` },
-  TTFB: { name: "Time to First Byte", unit: "ms", format: (v) => `${Math.round(v)} ms` },
-};
+const METRIC_LABEL: Record<string, { name: string; unit: string; format: (v: number) => string }> =
+  {
+    LCP: { name: "Largest Contentful Paint", unit: "ms", format: (v) => `${Math.round(v)} ms` },
+    CLS: { name: "Cumulative Layout Shift", unit: "", format: (v) => v.toFixed(3) },
+    INP: { name: "Interaction to Next Paint", unit: "ms", format: (v) => `${Math.round(v)} ms` },
+    FCP: { name: "First Contentful Paint", unit: "ms", format: (v) => `${Math.round(v)} ms` },
+    TTFB: { name: "Time to First Byte", unit: "ms", format: (v) => `${Math.round(v)} ms` },
+  };
 
 function fmtMetric(metric: string, v: number): string {
   const l = METRIC_LABEL[metric];
@@ -82,7 +83,6 @@ function budgetBreaches(
   }
   return out.sort((a, b) => b.value / b.limit - a.value / a.limit);
 }
-
 
 function RatingIcon({ rating }: { rating: string }) {
   if (rating === "good") return <CheckCircle2 className="h-4 w-4 text-emerald-600" />;
@@ -490,7 +490,10 @@ export function SeoPerformancePage() {
 
         {/* Diagnostics + recommendations */}
         {q.data && (q.data.diagnostics.length > 0 || q.data.recommendations.length > 0) && (
-          <section id="diagnostics" className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2 scroll-mt-24">
+          <section
+            id="diagnostics"
+            className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2 scroll-mt-24"
+          >
             <div>
               <h2 className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
                 Intelligent diagnostics
@@ -499,7 +502,9 @@ export function SeoPerformancePage() {
                 {q.data.diagnostics.map((d) => (
                   <div key={d!.metric} className="border border-border p-4">
                     <div className="flex items-center gap-2">
-                      <RatingIcon rating={d!.severity === "critical" ? "poor" : "needs-improvement"} />
+                      <RatingIcon
+                        rating={d!.severity === "critical" ? "poor" : "needs-improvement"}
+                      />
                       <p className="text-sm font-medium">{d!.headline}</p>
                     </div>
                     <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -542,7 +547,9 @@ export function SeoPerformancePage() {
                 {q.data.recommendations.map((r) => (
                   <div key={r.id} className="border border-border p-3">
                     <div className="flex items-start gap-2">
-                      <RatingIcon rating={r.severity === "critical" ? "poor" : "needs-improvement"} />
+                      <RatingIcon
+                        rating={r.severity === "critical" ? "poor" : "needs-improvement"}
+                      />
                       <div className="text-sm">
                         <p className="font-medium">{r.title}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">{r.detail}</p>
@@ -552,7 +559,8 @@ export function SeoPerformancePage() {
                 ))}
                 {q.data.recommendations.length === 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Nothing to recommend — collect more traffic or investigate specific routes below.
+                    Nothing to recommend — collect more traffic or investigate specific routes
+                    below.
                   </p>
                 )}
               </div>
@@ -636,7 +644,10 @@ export function SeoPerformancePage() {
               <tbody>
                 {filteredRoutes.map((r) => (
                   <tr key={r.route} className="border-t border-border">
-                    <td className="max-w-[280px] truncate px-3 py-2 font-mono text-xs" title={r.route}>
+                    <td
+                      className="max-w-[280px] truncate px-3 py-2 font-mono text-xs"
+                      title={r.route}
+                    >
                       {r.route}
                     </td>
                     <td className="px-3 py-2 text-xs">{r.samples}</td>
@@ -684,14 +695,25 @@ export function SeoPerformancePage() {
 
         {/* Breakdown */}
         {q.data && (
-          <section id="breakdown" className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3 scroll-mt-24">
-            <BreakdownCard title="Device" rows={q.data.breakdown.device} total={q.data.totalEvents} />
+          <section
+            id="breakdown"
+            className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3 scroll-mt-24"
+          >
+            <BreakdownCard
+              title="Device"
+              rows={q.data.breakdown.device}
+              total={q.data.totalEvents}
+            />
             <BreakdownCard
               title="Connection"
               rows={q.data.breakdown.connection}
               total={q.data.totalEvents}
             />
-            <BreakdownCard title="Browser" rows={q.data.breakdown.browser} total={q.data.totalEvents} />
+            <BreakdownCard
+              title="Browser"
+              rows={q.data.breakdown.browser}
+              total={q.data.totalEvents}
+            />
           </section>
         )}
 
@@ -707,7 +729,9 @@ export function SeoPerformancePage() {
             className="group flex items-center justify-between border border-border p-4 hover:bg-neutral-50"
           >
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">Sitemap Index</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                Sitemap Index
+              </p>
               <p className="mt-1 text-sm font-medium">/sitemap.xml</p>
               <p className="mt-1 text-xs text-muted-foreground">Static + products + CMS pages</p>
             </div>
@@ -742,7 +766,6 @@ export function SeoPerformancePage() {
             <ExternalLink className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
           </a>
         </section>
-
 
         {/* Live mode */}
         {live && (
@@ -982,23 +1005,13 @@ function SearchConsolePanel() {
           <>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Kpi label="Clicks" value={overviewQ.data.totals.clicks.toLocaleString()} />
-              <Kpi
-                label="Impressions"
-                value={overviewQ.data.totals.impressions.toLocaleString()}
-              />
+              <Kpi label="Impressions" value={overviewQ.data.totals.impressions.toLocaleString()} />
               <Kpi label="Avg CTR" value={pct(overviewQ.data.totals.ctr)} />
-              <Kpi
-                label="Avg Position"
-                value={overviewQ.data.totals.position.toFixed(1)}
-              />
+              <Kpi label="Avg Position" value={overviewQ.data.totals.position.toFixed(1)} />
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <GscTable
-                title="Top queries"
-                rows={overviewQ.data.topQueries}
-                keyLabel="Query"
-              />
+              <GscTable title="Top queries" rows={overviewQ.data.topQueries} keyLabel="Query" />
               <GscTable title="Top pages" rows={overviewQ.data.topPages} keyLabel="Page" />
             </div>
 
@@ -1141,9 +1154,7 @@ function UrlInspector({ siteUrl }: { siteUrl: string }) {
     <div className="mt-6 border border-border">
       <div className="flex items-center gap-2 border-b border-border bg-neutral-50 px-3 py-2">
         <LinkIcon className="h-3.5 w-3.5" />
-        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
-          URL Inspector
-        </p>
+        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">URL Inspector</p>
       </div>
       <div className="p-3">
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -1161,7 +1172,11 @@ function UrlInspector({ siteUrl }: { siteUrl: string }) {
             disabled={loading || !url}
             className="inline-flex items-center justify-center gap-1.5 border border-black bg-black px-4 py-2 text-[11px] uppercase tracking-widest text-white disabled:opacity-50"
           >
-            {loading ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Search className="h-3 w-3" />}
+            {loading ? (
+              <RefreshCw className="h-3 w-3 animate-spin" />
+            ) : (
+              <Search className="h-3 w-3" />
+            )}
             Inspect
           </button>
         </div>
@@ -1170,9 +1185,16 @@ function UrlInspector({ siteUrl }: { siteUrl: string }) {
         )}
         {result && (
           <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-            <InspectField label="Verdict" value={verdict} tone={verdict === "PASS" ? "good" : verdict === "FAIL" ? "poor" : "warn"} />
+            <InspectField
+              label="Verdict"
+              value={verdict}
+              tone={verdict === "PASS" ? "good" : verdict === "FAIL" ? "poor" : "warn"}
+            />
             <InspectField label="Coverage" value={coverage} />
-            <InspectField label="Last Crawl" value={lastCrawl ? new Date(lastCrawl).toLocaleString() : undefined} />
+            <InspectField
+              label="Last Crawl"
+              value={lastCrawl ? new Date(lastCrawl).toLocaleString() : undefined}
+            />
             <InspectField label="Google canonical" value={canonical} mono />
             <InspectField label="User canonical" value={userCanonical} mono />
             <InspectField label="Robots" value={indexStatus?.robotsTxtState} />
@@ -1207,11 +1229,7 @@ function InspectField({
   return (
     <div className="border border-border p-2">
       <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className={`mt-1 break-all ${mono ? "font-mono" : ""} ${toneClass}`}>
-        {value ?? "—"}
-      </p>
+      <p className={`mt-1 break-all ${mono ? "font-mono" : ""} ${toneClass}`}>{value ?? "—"}</p>
     </div>
   );
 }
-
-

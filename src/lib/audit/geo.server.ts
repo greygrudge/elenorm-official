@@ -15,9 +15,7 @@ export async function enrichGeo(ctx: AuditRequestContext): Promise<void> {
   if (ctx.ip.startsWith("127.") || ctx.ip === "::1") return;
 
   try {
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: cached } = await supabaseAdmin
       .from("geo_ip_cache" as any)
@@ -50,19 +48,17 @@ export async function enrichGeo(ctx: AuditRequestContext): Promise<void> {
     ctx.city ??= j.city ?? null;
     ctx.timezone ??= j.timezone ?? null;
 
-    await supabaseAdmin
-      .from("geo_ip_cache" as any)
-      .upsert(
-        {
-          ip: ctx.ip,
-          country: j.country ?? null,
-          region: j.regionName ?? null,
-          city: j.city ?? null,
-          timezone: j.timezone ?? null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "ip" },
-      );
+    await supabaseAdmin.from("geo_ip_cache" as any).upsert(
+      {
+        ip: ctx.ip,
+        country: j.country ?? null,
+        region: j.regionName ?? null,
+        city: j.city ?? null,
+        timezone: j.timezone ?? null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "ip" },
+    );
   } catch {
     /* fire-and-forget */
   }

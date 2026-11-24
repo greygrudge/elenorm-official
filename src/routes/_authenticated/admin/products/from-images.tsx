@@ -75,7 +75,9 @@ function loadDefaults(): Defaults {
   try {
     const raw = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
     if (raw) return { ...defaultDefaults(), ...JSON.parse(raw) };
-  } catch { /* best-effort */ }
+  } catch {
+    /* best-effort */
+  }
   return defaultDefaults();
 }
 function defaultDefaults(): Defaults {
@@ -110,7 +112,9 @@ function FromImagesPage() {
     setDefs(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
   }
 
   function addFiles(files: FileList | null) {

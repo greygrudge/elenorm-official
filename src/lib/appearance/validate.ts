@@ -74,12 +74,16 @@ export function sanitizeAppearanceOverride(input: unknown): AppearanceOverride {
   return out as AppearanceOverride;
 }
 
-
 /* ------------------------------ contrast ------------------------------ */
 
 function hexToRgb(v: string): [number, number, number] | null {
   let h = v.slice(1);
-  if (h.length === 3 || h.length === 4) h = h.slice(0, 3).split("").map((c) => c + c).join("");
+  if (h.length === 3 || h.length === 4)
+    h = h
+      .slice(0, 3)
+      .split("")
+      .map((c) => c + c)
+      .join("");
   if (h.length === 8) h = h.slice(0, 6);
   if (h.length !== 6) return null;
   const n = Number.parseInt(h, 16);
@@ -94,8 +98,17 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   const hp = (((h % 360) + 360) % 360) / 60;
   const x = c * (1 - Math.abs((hp % 2) - 1));
   const [r, g, b] =
-    hp < 1 ? [c, x, 0] : hp < 2 ? [x, c, 0] : hp < 3 ? [0, c, x]
-    : hp < 4 ? [0, x, c] : hp < 5 ? [x, 0, c] : [c, 0, x];
+    hp < 1
+      ? [c, x, 0]
+      : hp < 2
+        ? [x, c, 0]
+        : hp < 3
+          ? [0, c, x]
+          : hp < 4
+            ? [0, x, c]
+            : hp < 5
+              ? [x, 0, c]
+              : [c, 0, x];
   const m = L - c / 2;
   return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
 }
@@ -121,7 +134,10 @@ function luminance([r, g, b]: [number, number, number]): number {
 }
 
 /** WCAG 2.1 contrast ratio (1–21), or null when either colour is unparseable. */
-export function contrastRatio(a: string | null | undefined, b: string | null | undefined): number | null {
+export function contrastRatio(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): number | null {
   const ca = parseColorToRgb(a);
   const cb = parseColorToRgb(b);
   if (!ca || !cb) return null;

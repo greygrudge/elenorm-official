@@ -113,65 +113,67 @@ async function assertAdmin(context: any, mode: "read" | "write" = "write") {
 /** Admin: full waitlist joined with product/variant + live availability. */
 export const adminListBackInStock = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<{ rows: BackInStockRow[]; stats: Record<string, number> }> => {
-    await assertAdmin(context, "read");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  .handler(
+    async ({ context }): Promise<{ rows: BackInStockRow[]; stats: Record<string, number> }> => {
+      await assertAdmin(context, "read");
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data, error } = await supabaseAdmin
-      .from("back_in_stock_subscriptions")
-      .select(
-        "id, email, product_id, variant_id, source, created_at, notified_at, cancelled_at, notify_attempts, last_error",
-      )
-      .order("created_at", { ascending: false })
-      .limit(1000);
-    if (error) throw new Error(error.message);
+      const { data, error } = await supabaseAdmin
+        .from("back_in_stock_subscriptions")
+        .select(
+          "id, email, product_id, variant_id, source, created_at, notified_at, cancelled_at, notify_attempts, last_error",
+        )
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      if (error) throw new Error(error.message);
 
-    const subs = (data ?? []) as any[];
-    const productIds = [...new Set(subs.map((s) => s.product_id))];
-    const [{ data: products }, { data: variants }] = await Promise.all([
-      productIds.length
-        ? supabaseAdmin.from("products").select("id, name, slug").in("id", productIds)
-        : Promise.resolve({ data: [] as any[] } as any),
-      productIds.length
-        ? supabaseAdmin
-            .from("product_variants")
-            .select("id, product_id, size, color, stock")
-            .in("product_id", productIds)
-        : Promise.resolve({ data: [] as any[] } as any),
-    ]);
+      const subs = (data ?? []) as any[];
+      const productIds = [...new Set(subs.map((s) => s.product_id))];
+      const [{ data: products }, { data: variants }] = await Promise.all([
+        productIds.length
+          ? supabaseAdmin.from("products").select("id, name, slug").in("id", productIds)
+          : Promise.resolve({ data: [] as any[] } as any),
+        productIds.length
+          ? supabaseAdmin
+              .from("product_variants")
+              .select("id, product_id, size, color, stock")
+              .in("product_id", productIds)
+          : Promise.resolve({ data: [] as any[] } as any),
+      ]);
 
-    const productById = new Map((products ?? []).map((p: any) => [p.id, p]));
-    const variantById = new Map((variants ?? []).map((v: any) => [v.id, v]));
-    const stockByProduct = new Map<string, number>();
-    for (const v of variants ?? []) {
-      stockByProduct.set(
-        (v as any).product_id,
-        (stockByProduct.get((v as any).product_id) ?? 0) + Math.max(0, (v as any).stock ?? 0),
-      );
-    }
+      const productById = new Map((products ?? []).map((p: any) => [p.id, p]));
+      const variantById = new Map((variants ?? []).map((v: any) => [v.id, v]));
+      const stockByProduct = new Map<string, number>();
+      for (const v of variants ?? []) {
+        stockByProduct.set(
+          (v as any).product_id,
+          (stockByProduct.get((v as any).product_id) ?? 0) + Math.max(0, (v as any).stock ?? 0),
+        );
+      }
 
-    const rows: BackInStockRow[] = subs.map((s) => {
-      const p = productById.get(s.product_id) as any;
-      const v = s.variant_id ? (variantById.get(s.variant_id) as any) : null;
-      return {
-        ...s,
-        product_name: p?.name ?? null,
-        product_slug: p?.slug ?? null,
-        variant_label: v ? [v.size, v.color].filter(Boolean).join(" · ") : null,
-        in_stock: v ? (v.stock ?? 0) > 0 : (stockByProduct.get(s.product_id) ?? 0) > 0,
+      const rows: BackInStockRow[] = subs.map((s) => {
+        const p = productById.get(s.product_id) as any;
+        const v = s.variant_id ? (variantById.get(s.variant_id) as any) : null;
+        return {
+          ...s,
+          product_name: p?.name ?? null,
+          product_slug: p?.slug ?? null,
+          variant_label: v ? [v.size, v.color].filter(Boolean).join(" · ") : null,
+          in_stock: v ? (v.stock ?? 0) > 0 : (stockByProduct.get(s.product_id) ?? 0) > 0,
+        };
+      });
+
+      const stats = {
+        total: rows.length,
+        pending: rows.filter((r) => !r.notified_at && !r.cancelled_at).length,
+        ready: rows.filter((r) => !r.notified_at && !r.cancelled_at && r.in_stock).length,
+        notified: rows.filter((r) => !!r.notified_at).length,
+        failing: rows.filter((r) => !r.notified_at && r.notify_attempts > 0).length,
       };
-    });
 
-    const stats = {
-      total: rows.length,
-      pending: rows.filter((r) => !r.notified_at && !r.cancelled_at).length,
-      ready: rows.filter((r) => !r.notified_at && !r.cancelled_at && r.in_stock).length,
-      notified: rows.filter((r) => !!r.notified_at).length,
-      failing: rows.filter((r) => !r.notified_at && r.notify_attempts > 0).length,
-    };
-
-    return { rows, stats };
-  });
+      return { rows, stats };
+    },
+  );
 
 export const adminDeleteBackInStock = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

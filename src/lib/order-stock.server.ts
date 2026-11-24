@@ -18,7 +18,7 @@ export const REASON_RELEASE = "order_cancelled";
 export const REASON_REHOLD = "order_reinstated";
 export const REASON_AMENDED = "order_amended";
 
-type Admin = typeof import("@/integrations/supabase/client.server")["supabaseAdmin"];
+type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
 async function getAdmin(): Promise<Admin> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

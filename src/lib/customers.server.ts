@@ -84,6 +84,13 @@ export async function assertCustomerAdmin(
   if (!data) throw new Error("Forbidden");
 }
 
+type AdminCustomerSummaryRpcClient = {
+  rpc: (fn: string) => Promise<{
+    data: AdminCustomerSummaryRpcRow[] | null;
+    error: { message: string } | null;
+  }>;
+};
+
 export async function adminListCustomersServer(
   supabase: SupabaseClient<Database>,
   userId: string,
@@ -92,13 +99,7 @@ export async function adminListCustomersServer(
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const [{ data: rpcRows, error: rpcErr }, { data: loyaltyRow }] = await Promise.all([
-    (
-      supabaseAdmin as unknown as {
-        rpc: (
-          fn: string,
-        ) => Promise<{ data: AdminCustomerSummaryRpcRow[] | null; error: { message: string } | null }>;
-      }
-    ).rpc("admin_customers_summary"),
+    (supabaseAdmin as unknown as AdminCustomerSummaryRpcClient).rpc("admin_customers_summary"),
     supabaseAdmin.from("site_settings").select("value").eq("key", "loyalty").maybeSingle(),
   ]);
   if (rpcErr) throw new Error(rpcErr.message);
@@ -154,7 +155,7 @@ export async function adminGetCustomerDetailServer(
   supabase: SupabaseClient<Database>,
   userId: string,
   data: { email?: string; phone?: string },
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> {
   await assertCustomerAdmin(supabase, userId, "read");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

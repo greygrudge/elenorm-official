@@ -22,7 +22,8 @@ export const CAMPAIGN_BUNDLES: CampaignBundle[] = [
     id: "new-drop",
     name: "New Drop Release",
     tagline: "High-impact seasonal drop launch",
-    description: "Orchestrates a bold hero statement, active countdown clock, and a 4-column new arrivals showcase.",
+    description:
+      "Orchestrates a bold hero statement, active countdown clock, and a 4-column new arrivals showcase.",
     sectionCount: 3,
     badge: "Most Popular",
     blocks: [
@@ -64,7 +65,8 @@ export const CAMPAIGN_BUNDLES: CampaignBundle[] = [
     id: "social-proof",
     name: "Social Proof & Trust Stack",
     tagline: "Conversion accelerator for hesitant buyers",
-    description: "Pairs verifiable trust assurances with authentic customer feedback and an expandable FAQ.",
+    description:
+      "Pairs verifiable trust assurances with authentic customer feedback and an expandable FAQ.",
     sectionCount: 3,
     blocks: [
       {
@@ -79,7 +81,8 @@ export const CAMPAIGN_BUNDLES: CampaignBundle[] = [
         type: "testimonial",
         config: {
           eyebrow: "VERIFIED PATRONS",
-          quote: "The fabric weight, neckline resilience, and drape surpass any streetwear label in Dhaka. Truly international caliber.",
+          quote:
+            "The fabric weight, neckline resilience, and drape surpass any streetwear label in Dhaka. Truly international caliber.",
           author: "Rahim Chowdhury",
           author_role: "Architect & Collector, Dhaka",
           style: { background: "muted", align: "center" },
@@ -113,7 +116,8 @@ export const CAMPAIGN_BUNDLES: CampaignBundle[] = [
     id: "flash-sale",
     name: "Seasonal Flash Sale",
     tagline: "Urgency-driven clearance or weekend surge",
-    description: "Deploys a top notification bar, countdown deadline, and an auto-curated on-sale product rail.",
+    description:
+      "Deploys a top notification bar, countdown deadline, and an auto-curated on-sale product rail.",
     sectionCount: 3,
     badge: "High Urgency",
     blocks: [
@@ -153,7 +157,8 @@ export const CAMPAIGN_BUNDLES: CampaignBundle[] = [
     id: "editorial-story",
     name: "Editorial Brand Storytelling",
     tagline: "Luxury brand immersion & narrative",
-    description: "Elevates brand perception with a 50/50 split visual feature, key brand metrics, and VIP newsletter capture.",
+    description:
+      "Elevates brand perception with a 50/50 split visual feature, key brand metrics, and VIP newsletter capture.",
     sectionCount: 3,
     blocks: [
       {

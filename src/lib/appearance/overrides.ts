@@ -12,10 +12,7 @@
  * Shared TypeScript module:
  *   import { overrideToTokens, hasOverrides } from "@/lib/appearance/overrides";
  */
-import {
-  advancedTokensToTokens,
-  APPEARANCE_FONT_STACKS,
-} from "@/lib/appearance/schema";
+import { advancedTokensToTokens, APPEARANCE_FONT_STACKS } from "@/lib/appearance/schema";
 import type { AppearanceTokens } from "@/lib/appearance/tokens";
 import { isSafeCssColor } from "@/lib/appearance/validate";
 import type { AppearanceOverride } from "@/lib/settings";
@@ -23,8 +20,10 @@ import type { AppearanceOverride } from "@/lib/settings";
 /** Font families are limited to the ones already bundled — no new requests. */
 const FONT_STACKS: Record<string, string> = APPEARANCE_FONT_STACKS;
 
-
-const RADIUS_SCALES: Record<string, Required<Pick<NonNullable<AppearanceTokens["radius"]>, "xs" | "sm" | "md" | "lg" | "xl">>> = {
+const RADIUS_SCALES: Record<
+  string,
+  Required<Pick<NonNullable<AppearanceTokens["radius"]>, "xs" | "sm" | "md" | "lg" | "xl">>
+> = {
   sharp: { xs: "0px", sm: "0px", md: "0px", lg: "0px", xl: "0px" },
   subtle: { xs: "2px", sm: "4px", md: "6px", lg: "8px", xl: "10px" },
   soft: { xs: "6px", sm: "8px", md: "12px", lg: "16px", xl: "22px" },
@@ -64,17 +63,21 @@ const BUTTON_RADIUS: Record<string, string> = {
 /** True when at least one override field is set to a non-empty value. */
 export function hasOverrides(override: AppearanceOverride | null | undefined): boolean {
   if (!override) return false;
-  if (override.tokens && Object.values(override.tokens).some((v) => typeof v === "string" && v.trim() !== "")) {
+  if (
+    override.tokens &&
+    Object.values(override.tokens).some((v) => typeof v === "string" && v.trim() !== "")
+  ) {
     return true;
   }
   return Object.values(override).some((v) => typeof v === "string" && v.trim() !== "");
 }
 
 /** Convert admin choices into token overrides. Unset fields produce nothing. */
-export function overrideToTokens(override: AppearanceOverride | null | undefined): AppearanceTokens {
+export function overrideToTokens(
+  override: AppearanceOverride | null | undefined,
+): AppearanceTokens {
   const out: AppearanceTokens = {};
   if (!override) return out;
-
 
   // Colours are the only free-text fields, so they are the only injection
   // surface: never serialise a value that is not a plain colour literal.
@@ -85,7 +88,6 @@ export function overrideToTokens(override: AppearanceOverride | null | undefined
   if (isSafeCssColor(override.primary_foreground)) {
     out.colors = { ...out.colors, "primary-foreground": override.primary_foreground!.trim() };
   }
-
 
   const radius = override.radius && RADIUS_SCALES[override.radius];
   if (radius) {
@@ -123,7 +125,11 @@ export function overrideToTokens(override: AppearanceOverride | null | undefined
     };
   }
   if (override.button_case === "upper") {
-    out.components = { ...out.components, "button-transform": "uppercase", "button-tracking": "0.2em" };
+    out.components = {
+      ...out.components,
+      "button-transform": "uppercase",
+      "button-tracking": "0.2em",
+    };
   } else if (override.button_case === "normal") {
     out.components = { ...out.components, "button-transform": "none", "button-tracking": "0.02em" };
   }
@@ -139,7 +145,6 @@ export function overrideToTokens(override: AppearanceOverride | null | undefined
   // most specific thing the admin can express.
   return mergeTokens(out, advancedTokensToTokens(override.tokens));
 }
-
 
 /** Deep-ish merge: later layers win per token group key. */
 export function mergeTokens(base: AppearanceTokens, patch: AppearanceTokens): AppearanceTokens {

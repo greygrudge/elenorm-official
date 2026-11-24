@@ -14,10 +14,7 @@ const offlineOpts = queryOptions({
 
 export const Route = createFileRoute("/offline")({
   head: () => ({
-    meta: [
-      { title: "Offline — ELENORM" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Offline — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(offlineOpts),
   component: OfflinePage,
@@ -31,8 +28,7 @@ function OfflinePage() {
   const logo = s.offline_logo_url || s.icon_512_url || null;
   const illustration = s.offline_illustration_url || null;
   const message =
-    s.offline_message ||
-    "You appear to be offline. We'll reconnect the moment you're back.";
+    s.offline_message || "You appear to be offline. We'll reconnect the moment you're back.";
   const retry = s.offline_retry_label || "Try again";
 
   return (
@@ -55,7 +51,9 @@ function OfflinePage() {
             className="mx-auto mb-8 h-40 w-auto object-contain opacity-90"
           />
         )}
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] opacity-70">Offline Mode</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] opacity-70">
+          Offline Mode
+        </p>
         <h1 className="mt-4 text-3xl font-medium">Connection Lost</h1>
         <p className="mt-3 text-sm opacity-75 leading-relaxed">{message}</p>
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">

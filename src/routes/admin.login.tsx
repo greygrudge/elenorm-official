@@ -227,9 +227,7 @@ function AdminLoginPage() {
         <div className="w-full max-w-[360px]">
           {/* Headline */}
           <div className="mb-8">
-            <h1 className="text-2xl font-medium tracking-tight text-foreground">
-              Sign in
-            </h1>
+            <h1 className="text-2xl font-medium tracking-tight text-foreground">Sign in</h1>
             <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
               Enter your details to manage your store.
             </p>

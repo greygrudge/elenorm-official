@@ -41,7 +41,10 @@ export const listCmsMedia = createServerFn({ method: "GET" })
       .parse(d ?? {}),
   )
   .handler(async ({ data, context }): Promise<CmsMediaRow[]> => {
-    let q = context.supabase.from("cms_media").select("*").order("created_at", { ascending: false });
+    let q = context.supabase
+      .from("cms_media")
+      .select("*")
+      .order("created_at", { ascending: false });
     if (data.folder) q = q.eq("folder", data.folder);
     if (data.kind) q = q.eq("kind", data.kind);
     if (data.tag) q = q.contains("tags", [data.tag]);

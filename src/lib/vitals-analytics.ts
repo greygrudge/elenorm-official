@@ -110,7 +110,7 @@ const DIAGNOSTIC_LIBRARY: Record<string, { causes: string[]; actions: string[] }
       "Slow origin response (see TTFB)",
     ],
     actions: [
-      "Preload the LCP image with fetchpriority=\"high\"",
+      'Preload the LCP image with fetchpriority="high"',
       "Compress the hero to WebP/AVIF and add explicit width/height",
       "Defer non-critical JS below the fold",
       "Cache static assets aggressively at the CDN edge",
@@ -175,13 +175,8 @@ export function diagnose(stats: MetricStats): Diagnostic | null {
   if (!lib) return null;
   const severity: Diagnostic["severity"] = stats.rating === "poor" ? "critical" : "warning";
   const t = THRESHOLDS[stats.metric];
-  const formatted =
-    stats.metric === "CLS" ? stats.p75.toFixed(3) : `${Math.round(stats.p75)} ms`;
-  const target = t
-    ? stats.metric === "CLS"
-      ? t.good.toFixed(2)
-      : `${t.good} ms`
-    : "";
+  const formatted = stats.metric === "CLS" ? stats.p75.toFixed(3) : `${Math.round(stats.p75)} ms`;
+  const target = t ? (stats.metric === "CLS" ? t.good.toFixed(2) : `${t.good} ms`) : "";
   return {
     metric: stats.metric,
     severity,

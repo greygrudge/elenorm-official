@@ -35,8 +35,22 @@ export function BatchScheduleModal({
     const now = new Date();
     const day = now.getDay(); // 0 is Sunday, 5 is Friday
     const daysUntilFriday = (5 - day + 7) % 7;
-    const friday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntilFriday, 0, 0, 0);
-    const sunday = new Date(friday.getFullYear(), friday.getMonth(), friday.getDate() + 2, 23, 59, 59);
+    const friday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + daysUntilFriday,
+      0,
+      0,
+      0,
+    );
+    const sunday = new Date(
+      friday.getFullYear(),
+      friday.getMonth(),
+      friday.getDate() + 2,
+      23,
+      59,
+      59,
+    );
     setStartsAt(toLocalInput(friday));
     setEndsAt(toLocalInput(sunday));
   }
@@ -167,10 +181,14 @@ export function BatchScheduleModal({
           </button>
           <button
             type="submit"
-            disabled={isSubmitting || Boolean(startsAt && endsAt && new Date(startsAt) >= new Date(endsAt))}
+            disabled={
+              isSubmitting || Boolean(startsAt && endsAt && new Date(startsAt) >= new Date(endsAt))
+            }
             className="btn-elenorm disabled:opacity-50"
           >
-            {isSubmitting ? "Updating..." : `Apply to ${selectedCount} Section${selectedCount === 1 ? "" : "s"}`}
+            {isSubmitting
+              ? "Updating..."
+              : `Apply to ${selectedCount} Section${selectedCount === 1 ? "" : "s"}`}
           </button>
         </div>
       </form>

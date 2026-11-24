@@ -1,6 +1,7 @@
 # Environment Variables
 
 ELENORM strictly separates environment variables into two distinct execution tiers:
+
 1. **Client-side variables** (prefixed with `VITE_`): Baked into the browser bundle at build time. MUST be safe for public exposure.
 2. **Server-side variables** (unprefixed): Only accessible in server functions (`createServerFn`), server routes (`/api/*`), and middleware. Bypasses RLS or accesses private infrastructure. NEVER exposed in client bundles.
 
@@ -9,29 +10,33 @@ ELENORM strictly separates environment variables into two distinct execution tie
 ## 1. Required Variables
 
 ### Client-Side (Browser Bundle)
-| Variable | Audience | Purpose |
-| --- | --- | --- |
-| `VITE_SUPABASE_URL` | Client | Public endpoint of your Supabase project (`https://<ref>.supabase.co`). |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Client | `sb_publishable_...` (or legacy anon key) — RLS-scoped, safe in browser bundle. |
-| `VITE_SUPABASE_PROJECT_ID` | Client | Project ref subdomain (e.g. `<ref>` in `https://<ref>.supabase.co`). Builds MCP OAuth issuer URL. |
+
+| Variable                        | Audience | Purpose                                                                                           |
+| ------------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | Client   | Public endpoint of your Supabase project (`https://<ref>.supabase.co`).                           |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Client   | `sb_publishable_...` (or legacy anon key) — RLS-scoped, safe in browser bundle.                   |
+| `VITE_SUPABASE_PROJECT_ID`      | Client   | Project ref subdomain (e.g. `<ref>` in `https://<ref>.supabase.co`). Builds MCP OAuth issuer URL. |
 
 ### Server-Side (Server Functions, Routes & Middleware)
-| Variable | Audience | Purpose |
-| --- | --- | --- |
-| `SUPABASE_URL` | Server | Supabase project URL used by server runtimes (strictly required). |
-| `SUPABASE_PUBLISHABLE_KEY` | Server | Supabase publishable key used for SSR user session verification (strictly required). |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server | Service-role / secret key (`sb_secret_...`). Bypasses RLS for admin operations. **Never leak to client.** |
-| `SUPABASE_SECRET_KEY` | Server | Alias for `SUPABASE_SERVICE_ROLE_KEY`. |
-| `SUPABASE_JWKS_URL` | Server | `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json` — JWT verification key store. |
-| `PUBLIC_SITE_URL` / `SITE_URL` | Server | Canonical site URL (e.g. `https://elenormbd.com`). Used for email links, webhooks, and health monitors. Never resolved from untrusted headers. |
-| `CRON_SECRET` | Server | Secret used by pg_cron / scheduled tasks to invoke `/api/public/hooks/*`. |
+
+| Variable                       | Audience | Purpose                                                                                                                                        |
+| ------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`                 | Server   | Supabase project URL used by server runtimes (strictly required).                                                                              |
+| `SUPABASE_PUBLISHABLE_KEY`     | Server   | Supabase publishable key used for SSR user session verification (strictly required).                                                           |
+| `SUPABASE_SERVICE_ROLE_KEY`    | Server   | Service-role / secret key (`sb_secret_...`). Bypasses RLS for admin operations. **Never leak to client.**                                      |
+| `SUPABASE_SECRET_KEY`          | Server   | Alias for `SUPABASE_SERVICE_ROLE_KEY`.                                                                                                         |
+| `SUPABASE_JWKS_URL`            | Server   | `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json` — JWT verification key store.                                                        |
+| `PUBLIC_SITE_URL` / `SITE_URL` | Server   | Canonical site URL (e.g. `https://elenormbd.com`). Used for email links, webhooks, and health monitors. Never resolved from untrusted headers. |
+| `CRON_SECRET`                  | Server   | Secret used by pg_cron / scheduled tasks to invoke `/api/public/hooks/*`.                                                                      |
 
 ---
 
 ## 2. Platform-Specific Configuration
 
 ### A. Vercel
+
 In **Vercel Dashboard → Project Settings → Environment Variables**:
+
 - **Client variables** (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`):
   - Mark for **Production**, **Preview**, and **Development**.
   - Baked into static assets during `npm run build`.
@@ -40,7 +45,9 @@ In **Vercel Dashboard → Project Settings → Environment Variables**:
   - Can be rotated without redeploying static assets (though redeployment is recommended).
 
 ### B. Netlify
+
 In **Netlify Dashboard → Site configuration → Environment variables**:
+
 - **Client variables**:
   - Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`.
   - Netlify exposes them during the Vite build step.
@@ -49,7 +56,9 @@ In **Netlify Dashboard → Site configuration → Environment variables**:
   - Available to Netlify Functions / Nitro SSR runtime handlers.
 
 ### C. Docker / Self-Hosted Node
+
 When running under Docker (`Dockerfile` / `docker-compose.yml`):
+
 - **Build time (Client)**:
   - Passed via Docker build arguments:
     ```bash
@@ -76,33 +85,38 @@ When running under Docker (`Dockerfile` / `docker-compose.yml`):
 ## 3. Optional Integrations
 
 ### AI Studio & Providers (Server-side)
+
 Enable whichever providers you configure in `/admin/ai/settings`:
-| Variable | Provider |
-| --- | --- |
-| `GEMINI_API_KEY` | Google Gemini API direct |
-| `OPENAI_API_KEY` | OpenAI API direct |
-| `GROQ_API_KEY` | Groq high-speed inference API direct |
-| `OPENROUTER_API_KEY` | OpenRouter gateway |
+
+| Variable             | Provider                             |
+| -------------------- | ------------------------------------ |
+| `GEMINI_API_KEY`     | Google Gemini API direct             |
+| `OPENAI_API_KEY`     | OpenAI API direct                    |
+| `GROQ_API_KEY`       | Groq high-speed inference API direct |
+| `OPENROUTER_API_KEY` | OpenRouter gateway                   |
 
 ### Pathao Courier (Server-side)
-| Variable | Purpose |
-| --- | --- |
-| `PATHAO_CLIENT_ID` | Pathao Merchant API client ID |
-| `PATHAO_CLIENT_SECRET` | Pathao Merchant API client secret |
-| `PATHAO_BASE_URL` | `https://api-hermes.pathao.com` (prod) or sandbox URL |
+
+| Variable               | Purpose                                               |
+| ---------------------- | ----------------------------------------------------- |
+| `PATHAO_CLIENT_ID`     | Pathao Merchant API client ID                         |
+| `PATHAO_CLIENT_SECRET` | Pathao Merchant API client secret                     |
+| `PATHAO_BASE_URL`      | `https://api-hermes.pathao.com` (prod) or sandbox URL |
 
 ### Web Push (Admin Notifications)
-| Variable | Purpose |
-| --- | --- |
-| `VAPID_PUBLIC_KEY` | VAPID public key (also surfaced safely via API) |
-| `VAPID_PRIVATE_KEY` | VAPID private key (server-only) |
-| `VAPID_SUBJECT` | `mailto:admin@your-domain.com` |
+
+| Variable            | Purpose                                         |
+| ------------------- | ----------------------------------------------- |
+| `VAPID_PUBLIC_KEY`  | VAPID public key (also surfaced safely via API) |
+| `VAPID_PRIVATE_KEY` | VAPID private key (server-only)                 |
+| `VAPID_SUBJECT`     | `mailto:admin@your-domain.com`                  |
 
 Generate with: `npx web-push generate-vapid-keys`
 
 ### Transactional Email (Server-side)
-| Variable | Purpose |
-| --- | --- |
+
+| Variable         | Purpose                                 |
+| ---------------- | --------------------------------------- |
 | `RESEND_API_KEY` | Resend API key for transactional emails |
 
 ---

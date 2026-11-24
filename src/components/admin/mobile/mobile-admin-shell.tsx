@@ -60,9 +60,7 @@ export function MobileAdminShell({
               <Menu size={20} />
             </button>
             <div className="min-w-0 text-center">
-              {eyebrow && (
-                <p className="truncate text-[10px] text-muted-foreground">{eyebrow}</p>
-              )}
+              {eyebrow && <p className="truncate text-[10px] text-muted-foreground">{eyebrow}</p>}
               <h1 className="truncate text-base font-semibold tracking-tight">{title}</h1>
             </div>
             <div className="flex items-center justify-end gap-0.5">
@@ -102,7 +100,6 @@ export function MobileAdminShell({
     </AdminCapsProvider>
   );
 }
-
 
 /** Small inline banner offering a way back to the mobile layout from desktop. */
 export function MobileLayoutHint() {

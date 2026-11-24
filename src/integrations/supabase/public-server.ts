@@ -21,9 +21,7 @@ export function getSupabasePublicServer(): SupabaseClient<Database> {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) {
-    throw new Error(
-      "SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY missing on server. See docs/ENV.md.",
-    );
+    throw new Error("SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY missing on server. See docs/ENV.md.");
   }
   cached = createClient<Database>(url, key, {
     auth: {

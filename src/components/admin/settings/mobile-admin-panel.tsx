@@ -9,7 +9,6 @@ import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { readMobileOverride, writeMobileOverride } from "@/hooks/use-mobile-admin";
 import { DEFAULT_ADMIN_MOBILE, type AdminMobileSettings } from "@/lib/settings";
 
-
 function Row({
   label,
   hint,
@@ -144,14 +143,20 @@ export function MobileAdminPanel({
               ]}
             />
           </Row>
-          <Row label="Include tablets" hint="Treat 768–1023px as mobile instead of responsive desktop.">
+          <Row
+            label="Include tablets"
+            hint="Treat 768–1023px as mobile instead of responsive desktop."
+          >
             <Toggle
               label="Include tablets"
               value={cfg.include_tablet}
               onChange={(v) => set("include_tablet", v)}
             />
           </Row>
-          <Row label="This device" hint="Per-device override stored locally; does not affect other staff.">
+          <Row
+            label="This device"
+            hint="Per-device override stored locally; does not affect other staff."
+          >
             <Choice
               label="This device"
               value={readMobileOverride()}
@@ -184,7 +189,11 @@ export function MobileAdminPanel({
             />
           </Row>
           <Row label="Sticky search">
-            <Toggle label="Sticky search" value={cfg.sticky_search} onChange={(v) => set("sticky_search", v)} />
+            <Toggle
+              label="Sticky search"
+              value={cfg.sticky_search}
+              onChange={(v) => set("sticky_search", v)}
+            />
           </Row>
           <Row label="Sticky filters" hint="Keeps the segmented quick filters under the app bar.">
             <Toggle
@@ -234,8 +243,15 @@ export function MobileAdminPanel({
               ]}
             />
           </Row>
-          <Row label="Animations" hint="Respects the operating-system reduced-motion setting either way.">
-            <Toggle label="Animations" value={cfg.animations} onChange={(v) => set("animations", v)} />
+          <Row
+            label="Animations"
+            hint="Respects the operating-system reduced-motion setting either way."
+          >
+            <Toggle
+              label="Animations"
+              value={cfg.animations}
+              onChange={(v) => set("animations", v)}
+            />
           </Row>
         </div>
       </div>
@@ -243,7 +259,10 @@ export function MobileAdminPanel({
       <div className="border border-border p-4">
         <h3 className="text-xs font-semibold uppercase tracking-[0.2em]">Data & defaults</h3>
         <div className="mt-2">
-          <Row label="Items per load" hint="Rows fetched per page while infinite scrolling (5–100).">
+          <Row
+            label="Items per load"
+            hint="Rows fetched per page while infinite scrolling (5–100)."
+          >
             <input
               type="number"
               min={5}

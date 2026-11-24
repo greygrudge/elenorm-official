@@ -79,7 +79,9 @@ function stripUndefined(obj: Record<string, unknown>) {
   return obj;
 }
 
-async function resolveCapiCredentials(explicitPixelId?: string): Promise<{ token?: string; pixelId?: string }> {
+async function resolveCapiCredentials(
+  explicitPixelId?: string,
+): Promise<{ token?: string; pixelId?: string }> {
   let token = process.env["META_CAPI_ACCESS_TOKEN"];
   let pixelId = process.env["META_PIXEL_ID"] || explicitPixelId;
   if (token && pixelId) return { token, pixelId };
@@ -90,7 +92,11 @@ async function resolveCapiCredentials(explicitPixelId?: string): Promise<{ token
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     if (url && key) {
       const sb = createClient(url, key, { auth: { persistSession: false } });
-      const { data } = await sb.from("site_settings").select("value").eq("key", "analytics").single();
+      const { data } = await sb
+        .from("site_settings")
+        .select("value")
+        .eq("key", "analytics")
+        .single();
       const val = (data?.value ?? {}) as Record<string, string>;
       if (!token && val.meta_capi_token) token = val.meta_capi_token;
       if (!pixelId && val.meta_pixel_id) pixelId = val.meta_pixel_id;
@@ -124,7 +130,7 @@ export async function sendCapiEvent(payload: CapiPayload): Promise<CapiResult> {
         custom_data: payload.custom_data,
       }),
     ],
-    ...((payload.test_event_code || process.env["META_CAPI_TEST_CODE"])
+    ...(payload.test_event_code || process.env["META_CAPI_TEST_CODE"]
       ? { test_event_code: payload.test_event_code || process.env["META_CAPI_TEST_CODE"] }
       : {}),
   };

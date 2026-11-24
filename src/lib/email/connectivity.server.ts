@@ -212,19 +212,23 @@ const CACHE_TTL_MS = 60_000;
 export async function probeProviders(force = false): Promise<ProviderProbe[]> {
   if (!force && _cache && Date.now() - _cache.at < CACHE_TTL_MS) return _cache.data;
   const ids = Object.keys(PROBES) as ProviderId[];
-  const data = await Promise.all(ids.map((id) => PROBES[id]().catch((e): ProviderProbe => ({
-    provider: id,
-    configured: false,
-    reachable: false,
-    latency_ms: null,
-    error: (e as Error).message,
-    account: null,
-    plan: null,
-    credits: null,
-    senders: [],
-    stats: null,
-    breaker: stateOf(id),
-  }))));
+  const data = await Promise.all(
+    ids.map((id) =>
+      PROBES[id]().catch((e): ProviderProbe => ({
+        provider: id,
+        configured: false,
+        reachable: false,
+        latency_ms: null,
+        error: (e as Error).message,
+        account: null,
+        plan: null,
+        credits: null,
+        senders: [],
+        stats: null,
+        breaker: stateOf(id),
+      })),
+    ),
+  );
   _cache = { at: Date.now(), data };
   return data;
 }
@@ -236,7 +240,9 @@ export function senderAllowed(probe: ProviderProbe, address: string): boolean {
   const domain = email.split("@")[1] ?? "";
   return probe.senders.some((s) => {
     if (!s.verified) return false;
-    return s.kind === "address" ? s.value.toLowerCase() === email : s.value.toLowerCase() === domain;
+    return s.kind === "address"
+      ? s.value.toLowerCase() === email
+      : s.value.toLowerCase() === domain;
   });
 }
 

@@ -60,9 +60,7 @@ function ComponentRegistryPage() {
                     </td>
                     <td className="px-3 py-3 font-mono text-xs">{b.kind}</td>
                     <td className="px-3 py-3 text-xs text-muted-foreground">
-                      {b.fields.length === 0
-                        ? "—"
-                        : b.fields.map((f) => f.key).join(", ")}
+                      {b.fields.length === 0 ? "—" : b.fields.map((f) => f.key).join(", ")}
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums">{count}</td>
                     <td className="px-3 py-3">
@@ -78,8 +76,8 @@ function ComponentRegistryPage() {
         </div>
       )}
       <p className="mt-4 text-xs text-muted-foreground">
-        {CMS_BLOCKS.length} block types installed. Every block runs inside a
-        per-block error boundary — a broken block never breaks the page.
+        {CMS_BLOCKS.length} block types installed. Every block runs inside a per-block error
+        boundary — a broken block never breaks the page.
       </p>
     </AdminShell>
   );

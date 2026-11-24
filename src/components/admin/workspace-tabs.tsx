@@ -8,7 +8,6 @@ import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { AdminSegmentedGroup, adminSegmentClass } from "@/components/patterns/admin/AdminSegmented";
 
-
 export type WorkspaceTab = {
   id: string;
   label: string;
@@ -53,4 +52,3 @@ export function AdminWorkspaceTabs({
     </nav>
   );
 }
-

@@ -177,7 +177,12 @@ export function recordDedup(event: string, reason: string) {
 
 export function recordInvalid(event: string, problems: string[], payload: Record<string, unknown>) {
   counters.invalid += 1;
-  push({ kind: "invalid", label: event, detail: problems.join("; "), payload: maskPayload(payload) });
+  push({
+    kind: "invalid",
+    label: event,
+    detail: problems.join("; "),
+    payload: maskPayload(payload),
+  });
 }
 
 export function recordError(label: string, detail: string) {
@@ -187,7 +192,11 @@ export function recordError(label: string, detail: string) {
 
 export function recordScript(id: Destination, ok: boolean, detail?: string) {
   setProvider(id, { loaded: ok, failed: !ok, ...(detail ? { detail } : {}) });
-  push({ kind: "script", label: `${id} ${ok ? "loaded" : "failed"}`, ...(detail ? { detail } : {}) });
+  push({
+    kind: "script",
+    label: `${id} ${ok ? "loaded" : "failed"}`,
+    ...(detail ? { detail } : {}),
+  });
 }
 
 export function recordConsent(state: {
@@ -218,7 +227,6 @@ export function setProvider(id: Destination, patch: Partial<Omit<ProviderStatus,
   notify();
 }
 
-
 // -------------------------------------------------------------------- reading
 
 export type DiagSnapshot = {
@@ -239,7 +247,11 @@ export function setQueueDepthProbe(fn: () => number) {
 export function getDiagnostics(): DiagSnapshot {
   return {
     entries: [...entries].reverse(),
-    counters: { ...counters, byEvent: { ...counters.byEvent }, byDestination: { ...counters.byDestination } },
+    counters: {
+      ...counters,
+      byEvent: { ...counters.byEvent },
+      byDestination: { ...counters.byDestination },
+    },
     providers: Object.values(providers),
     consent: consentState,
     queueDepth: (() => {

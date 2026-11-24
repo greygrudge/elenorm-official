@@ -135,14 +135,17 @@ export function StorageUploadPanel() {
 
   const historyQ = useQuery({
     queryKey: ["storage-uploads", search, includeDeleted],
-    queryFn: () => listFn({ data: { search, includeDeleted, limit: 200 } }) as Promise<{ items: Uploaded[] }>,
+    queryFn: () =>
+      listFn({ data: { search, includeDeleted, limit: 200 } }) as Promise<{ items: Uploaded[] }>,
     staleTime: 15_000,
   });
   const all: Uploaded[] = historyQ.data?.items ?? [];
   const items: Uploaded[] = all.filter((it) => {
     if (typeFilter === "all") return true;
     if (typeFilter === "other")
-      return !/^(image|video|audio)\//.test(it.content_type) && it.content_type !== "application/pdf";
+      return (
+        !/^(image|video|audio)\//.test(it.content_type) && it.content_type !== "application/pdf"
+      );
     if (typeFilter === "pdf") return it.content_type === "application/pdf";
     return it.content_type.startsWith(`${typeFilter}/`);
   });
@@ -445,11 +448,7 @@ export function StorageUploadPanel() {
                   disabled={bulkBusy}
                   className="ml-auto inline-flex items-center gap-1 text-red-700 hover:underline disabled:opacity-50"
                 >
-                  {bulkBusy ? (
-                    <Loader2 size={12} className="animate-spin" />
-                  ) : (
-                    <Trash2 size={12} />
-                  )}
+                  {bulkBusy ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                   Delete selected from R2
                 </button>
                 <button type="button" onClick={() => setSel(new Set())} className="hover:underline">

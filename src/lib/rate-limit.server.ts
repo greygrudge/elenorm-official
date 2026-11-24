@@ -132,17 +132,14 @@ export async function assertRateLimit(
 ): Promise<void> {
   const allowed = await checkRateLimit(key, max, windowSeconds);
   if (!allowed) {
-    throw new Response(
-      JSON.stringify({ error: message, code: "RATE_LIMIT_EXCEEDED" }),
-      {
-        status: 429,
-        statusText: "Too Many Requests",
-        headers: {
-          "Content-Type": "application/json",
-          "Retry-After": String(windowSeconds),
-        },
+    throw new Response(JSON.stringify({ error: message, code: "RATE_LIMIT_EXCEEDED" }), {
+      status: 429,
+      statusText: "Too Many Requests",
+      headers: {
+        "Content-Type": "application/json",
+        "Retry-After": String(windowSeconds),
       },
-    );
+    });
   }
 }
 

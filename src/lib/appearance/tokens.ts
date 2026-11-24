@@ -137,7 +137,11 @@ export type AppearanceTokens = {
   components?: AppearanceComponentTokens;
 };
 
-function push(out: Record<string, string>, prefix: string, group?: Record<string, string | undefined>) {
+function push(
+  out: Record<string, string>,
+  prefix: string,
+  group?: Record<string, string | undefined>,
+) {
   if (!group) return;
   for (const [key, value] of Object.entries(group)) {
     if (value == null || value === "") continue;
@@ -175,7 +179,8 @@ export function tokensToCssVars(tokens: AppearanceTokens): Record<string, string
   push(out, "--ap-space-", tokens.spacing);
   if (tokens.spacing) {
     if (tokens.spacing["section-y"]) out["--ap-section-y"] = tokens.spacing["section-y"];
-    if (tokens.spacing["container-max"]) out["--ap-container-max"] = tokens.spacing["container-max"];
+    if (tokens.spacing["container-max"])
+      out["--ap-container-max"] = tokens.spacing["container-max"];
   }
   push(out, "--ap-shadow-", tokens.shadow);
   push(out, "--ap-border-", tokens.border);

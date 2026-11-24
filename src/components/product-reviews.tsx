@@ -431,7 +431,6 @@ function ReviewForm({
     }
   }
 
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -552,7 +551,9 @@ function ReviewForm({
             >
               <Star
                 size={22}
-                className={n <= rating ? "fill-foreground text-foreground" : "text-muted-foreground/60"}
+                className={
+                  n <= rating ? "fill-foreground text-foreground" : "text-muted-foreground/60"
+                }
               />
             </button>
           ))}

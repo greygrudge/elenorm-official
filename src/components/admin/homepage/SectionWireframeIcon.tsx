@@ -76,7 +76,10 @@ export function SectionWireframeIcon({ type, className = "" }: SectionWireframeI
           <div className="mx-auto h-1 w-8 bg-neutral-600" />
           <div className="mt-1 flex justify-center gap-0.5">
             {["D", "H", "M", "S"].map((t) => (
-              <div key={t} className="flex h-3 w-2.5 items-center justify-center border border-border bg-white text-[6px] font-mono font-bold text-foreground">
+              <div
+                key={t}
+                className="flex h-3 w-2.5 items-center justify-center border border-border bg-white text-[6px] font-mono font-bold text-foreground"
+              >
                 0
               </div>
             ))}
@@ -90,7 +93,10 @@ export function SectionWireframeIcon({ type, className = "" }: SectionWireframeI
         <div className={base} title="FAQ Accordion Layout">
           <div className="flex flex-col gap-0.5 w-full">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="flex items-center justify-between border-b border-border py-0.5">
+              <div
+                key={i}
+                className="flex items-center justify-between border-b border-border py-0.5"
+              >
                 <div className="h-1 w-8 bg-neutral-700" />
                 <div className="h-1 w-1 bg-neutral-400" />
               </div>
@@ -118,7 +124,10 @@ export function SectionWireframeIcon({ type, className = "" }: SectionWireframeI
         <div className={base} title="Logo Strip Layout">
           <div className="flex items-center justify-between gap-1 w-full h-full">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-3 flex-1 border border-dashed border-neutral-300 bg-white" />
+              <div
+                key={i}
+                className="h-3 flex-1 border border-dashed border-neutral-300 bg-white"
+              />
             ))}
           </div>
         </div>
@@ -127,7 +136,9 @@ export function SectionWireframeIcon({ type, className = "" }: SectionWireframeI
     case "testimonial":
       return (
         <div className={base} title="Testimonial Quote Layout">
-          <div className="text-center font-serif text-[10px] leading-none text-neutral-400">&ldquo;</div>
+          <div className="text-center font-serif text-[10px] leading-none text-neutral-400">
+            &ldquo;
+          </div>
           <div className="mx-auto -mt-0.5 h-1 w-10 bg-neutral-700" />
           <div className="mx-auto mt-0.5 h-0.5 w-7 bg-neutral-400" />
           <div className="mx-auto mt-1 h-0.5 w-4 bg-neutral-300" />
@@ -148,7 +159,10 @@ export function SectionWireframeIcon({ type, className = "" }: SectionWireframeI
         <div className={base} title="Trust Badges Layout">
           <div className="grid grid-cols-3 gap-0.5 w-full h-full items-center">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="flex flex-col items-center border border-border bg-white p-0.5">
+              <div
+                key={i}
+                className="flex flex-col items-center border border-border bg-white p-0.5"
+              >
                 <div className="h-1.5 w-1.5 bg-foreground" />
                 <div className="mt-0.5 h-0.5 w-2 bg-neutral-400" />
               </div>
@@ -192,7 +206,10 @@ export function SectionWireframeIcon({ type, className = "" }: SectionWireframeI
         <div className={base} title="Recently Viewed Layout">
           <div className="grid grid-cols-3 gap-0.5 w-full h-full">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="border border-border bg-neutral-100 p-0.5 flex flex-col justify-end">
+              <div
+                key={i}
+                className="border border-border bg-neutral-100 p-0.5 flex flex-col justify-end"
+              >
                 <div className="h-0.5 w-full bg-neutral-400" />
               </div>
             ))}

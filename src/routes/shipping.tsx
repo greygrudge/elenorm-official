@@ -110,17 +110,22 @@ function ShippingPage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-14 sm:px-6 md:py-20 animate-fade-in">
-        <p className="text-[11px] uppercase tracking-[0.28em] text-muted-foreground">Policies & Care</p>
+        <p className="text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
+          Policies & Care
+        </p>
         <h1 className="mt-3 text-3xl font-medium md:text-5xl">{s.page_shipping.title}</h1>
         <p className="mt-4 max-w-2xl text-sm text-muted-foreground md:text-base">
-          Transparent shipping timelines, flat-rate courier coverage across Bangladesh, and our 48-hour return commitment.
+          Transparent shipping timelines, flat-rate courier coverage across Bangladesh, and our
+          48-hour return commitment.
         </p>
 
         {/* Visual Zone & Rates Cards */}
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
           <div className="border border-border bg-white p-6">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Inside Dhaka</span>
+              <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                Inside Dhaka
+              </span>
               <span className="border border-foreground bg-foreground px-2 py-0.5 text-xs font-semibold text-background">
                 ৳{s.delivery.dhaka_fee} Flat
               </span>
@@ -131,14 +136,19 @@ function ShippingPage() {
               <p>• Handled via Pathao & Steadfast automated courier</p>
               <p>• Cash on Delivery (COD) available</p>
               {s.delivery.free_shipping_threshold > 0 && (
-                <p>• Free shipping on orders over ৳{s.delivery.free_shipping_threshold.toLocaleString("en-BD")}</p>
+                <p>
+                  • Free shipping on orders over ৳
+                  {s.delivery.free_shipping_threshold.toLocaleString("en-BD")}
+                </p>
               )}
             </div>
           </div>
 
           <div className="border border-border bg-white p-6">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Outside Dhaka</span>
+              <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                Outside Dhaka
+              </span>
               <span className="border border-border bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-foreground">
                 ৳{s.delivery.outside_fee} Flat
               </span>
@@ -158,8 +168,12 @@ function ShippingPage() {
           <div className="flex items-center gap-3">
             <Truck className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden />
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.15em]">Need live tracking for an active order?</p>
-              <p className="text-xs text-muted-foreground">Lookup status instantly with your order number and phone.</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.15em]">
+                Need live tracking for an active order?
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Lookup status instantly with your order number and phone.
+              </p>
             </div>
           </div>
           <Link
@@ -183,9 +197,13 @@ function ShippingPage() {
           <div className="flex items-start gap-4">
             <RotateCcw className="h-6 w-6 text-foreground shrink-0 mt-0.5" aria-hidden />
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-[0.15em]">48-Hour Return & Exchange Window</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.15em]">
+                48-Hour Return & Exchange Window
+              </h3>
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                If your order arrives damaged, defective, or incorrect, please submit a return request or contact our care team within 48 hours of doorstep delivery. Items must be unworn, unwashed, and in original packaging with intact tags.
+                If your order arrives damaged, defective, or incorrect, please submit a return
+                request or contact our care team within 48 hours of doorstep delivery. Items must be
+                unworn, unwashed, and in original packaging with intact tags.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link

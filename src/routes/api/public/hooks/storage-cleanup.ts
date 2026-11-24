@@ -57,14 +57,21 @@ export const Route = createFileRoute("/api/public/hooks/storage-cleanup")({
             "review-images": "reviews/",
             "custom-designs": "custom-designs/",
           };
-          const r2PublicBase = (process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop").replace(/\/+$/, "");
+          const r2PublicBase = (
+            process.env.R2_PUBLIC_URL || "https://assets.elenormbd.shop"
+          ).replace(/\/+$/, "");
 
           const results: any[] = [];
           for (const bucket of BUCKETS) {
             const prefix = PREFIX[bucket];
 
             // List all R2 objects under the logical bucket prefix.
-            const objects: { path: string; fullKey: string; size: number; updated_at: string | null }[] = [];
+            const objects: {
+              path: string;
+              fullKey: string;
+              size: number;
+              updated_at: string | null;
+            }[] = [];
             let token: string | undefined = undefined;
             do {
               const res = await storage.list({ prefix, maxKeys: 1000, continuationToken: token });
@@ -94,18 +101,28 @@ export const Route = createFileRoute("/api/public/hooks/storage-cleanup")({
               if (typeof u !== "string") return;
               const idx = u.indexOf(legacyNeedle);
               if (idx !== -1) {
-                let p = u.slice(idx + legacyNeedle.length).split("?")[0].split("#")[0];
+                let p = u
+                  .slice(idx + legacyNeedle.length)
+                  .split("?")[0]
+                  .split("#")[0];
                 try {
                   p = decodeURIComponent(p);
-                } catch { /* best-effort */ }
+                } catch {
+                  /* best-effort */
+                }
                 if (p) referenced.add(p);
                 return;
               }
               if (r2PublicBase && u.startsWith(r2PublicBase + "/")) {
-                let p = u.slice(r2PublicBase.length + 1).split("?")[0].split("#")[0];
+                let p = u
+                  .slice(r2PublicBase.length + 1)
+                  .split("?")[0]
+                  .split("#")[0];
                 try {
                   p = decodeURIComponent(p);
-                } catch { /* best-effort */ }
+                } catch {
+                  /* best-effort */
+                }
                 if (p.startsWith(prefix)) referenced.add(p.slice(prefix.length));
               }
             }
@@ -175,7 +192,6 @@ export const Route = createFileRoute("/api/public/hooks/storage-cleanup")({
 
             results.push({ bucket, orphans: orphans.length, removed, bytes_freed: bytesFreed });
           }
-
 
           return new Response(JSON.stringify({ ok: true, mode, results }), {
             headers: { "Content-Type": "application/json" },

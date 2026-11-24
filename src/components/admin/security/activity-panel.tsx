@@ -6,12 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { AdminPageHeader } from "@/components/patterns/admin/AdminPageHeader";
-import {
-  GhostButton,
-  IntelLink,
-  RiskBadge,
-  downloadCsv,
-} from "@/components/admin/security-ui";
+import { GhostButton, IntelLink, RiskBadge, downloadCsv } from "@/components/admin/security-ui";
 
 import {
   securityOverview,
@@ -27,16 +22,8 @@ import {
   securityRunRetentionNow,
 } from "@/lib/security-audit.functions";
 
-
 type Tab =
-  | "overview"
-  | "live"
-  | "logins"
-  | "orders"
-  | "customers"
-  | "devices"
-  | "alerts"
-  | "retention";
+  "overview" | "live" | "logins" | "orders" | "customers" | "devices" | "alerts" | "retention";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -113,15 +100,7 @@ export function SecurityPage({ windowHours: windowProp }: { windowHours?: number
   );
 }
 
-function Stat({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string | number;
-  hint?: string;
-}) {
+function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
     <div className="border border-border p-4">
       <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">{label}</div>
@@ -154,9 +133,7 @@ function OverviewTab({ windowHours }: { windowHours: number }) {
         <Stat label="Admin actions" value={t.admin_actions.toLocaleString()} />
         <Stat
           label="Login success rate"
-          value={
-            t.login_success_rate == null ? "—" : `${(t.login_success_rate * 100).toFixed(1)}%`
-          }
+          value={t.login_success_rate == null ? "—" : `${(t.login_success_rate * 100).toFixed(1)}%`}
           hint={`${t.login_success} ok · ${t.login_fail} failed`}
         />
         <Stat
@@ -296,9 +273,7 @@ function LiveTab() {
                   <td className="px-3 py-2 text-xs uppercase tracking-[0.15em]">{r.kind}</td>
                   <td className="px-3 py-2 font-mono text-xs">
                     {r.title}
-                    {r.subtitle ? (
-                      <div className="text-muted-foreground">{r.subtitle}</div>
-                    ) : null}
+                    {r.subtitle ? <div className="text-muted-foreground">{r.subtitle}</div> : null}
                   </td>
                   <td className="px-3 py-2 text-xs">
                     {r.ip ? (
@@ -338,7 +313,6 @@ function LiveTab() {
     </div>
   );
 }
-
 
 function LoginsTab() {
   const fn = useServerFn(securityLoginHistory);
@@ -550,7 +524,6 @@ function OrdersTab() {
   );
 }
 
-
 function CustomersTab() {
   const fn = useServerFn(securityCustomerSummary);
   const q = useQuery({
@@ -625,11 +598,7 @@ function CustomersTab() {
                     )}
                   </td>
                   <td className="px-3 py-2 text-right text-xs tabular-nums">
-                    {r.high_risk > 0 ? (
-                      <span className="font-medium">{r.high_risk}</span>
-                    ) : (
-                      0
-                    )}
+                    {r.high_risk > 0 ? <span className="font-medium">{r.high_risk}</span> : 0}
                   </td>
                 </tr>
               ))
@@ -640,7 +609,6 @@ function CustomersTab() {
     </div>
   );
 }
-
 
 function DevicesTab() {
   const listFn = useServerFn(securityListTrustedDevices);
@@ -767,8 +735,8 @@ function AlertsTab({ windowHours }: { windowHours: number }) {
                         a.severity === "critical"
                           ? "text-red-700"
                           : a.severity === "warning"
-                          ? "text-orange-700"
-                          : "text-muted-foreground"
+                            ? "text-orange-700"
+                            : "text-muted-foreground"
                       }
                     >
                       {a.severity}

@@ -61,29 +61,27 @@ export const Route = createFileRoute("/_authenticated/admin/notifications")({
 
 type Category = "access" | "business" | "system";
 
-const CATEGORY_META: Record<
-  Category,
-  { label: string; desc: string; icon: any; accent: string }
-> = {
-  access: {
-    label: "Access & security",
-    desc: "Admin sign-ins, staff role changes, access requests, credential changes, failed sign-in bursts.",
-    icon: ShieldCheck,
-    accent: "text-amber-700",
-  },
-  business: {
-    label: "Business events",
-    desc: "New orders, cancellations, refunds, manual discounts, low-stock alerts, product edits.",
-    icon: Zap,
-    accent: "text-emerald-700",
-  },
-  system: {
-    label: "System & errors",
-    desc: "Critical and error-level events, AI provider failures, and other system alerts.",
-    icon: ServerCrash,
-    accent: "text-sky-700",
-  },
-};
+const CATEGORY_META: Record<Category, { label: string; desc: string; icon: any; accent: string }> =
+  {
+    access: {
+      label: "Access & security",
+      desc: "Admin sign-ins, staff role changes, access requests, credential changes, failed sign-in bursts.",
+      icon: ShieldCheck,
+      accent: "text-amber-700",
+    },
+    business: {
+      label: "Business events",
+      desc: "New orders, cancellations, refunds, manual discounts, low-stock alerts, product edits.",
+      icon: Zap,
+      accent: "text-emerald-700",
+    },
+    system: {
+      label: "System & errors",
+      desc: "Critical and error-level events, AI provider failures, and other system alerts.",
+      icon: ServerCrash,
+      accent: "text-sky-700",
+    },
+  };
 
 /** Parse a User-Agent string into a compact { browser, os, device, icon } summary. */
 function parseUserAgent(ua: string | null | undefined) {
@@ -314,10 +312,8 @@ function NotificationsPage() {
     sent_devices: 0,
     failed_devices: 0,
   };
-  const eventTypes: { event_type: string; count: number }[] =
-    (logData as any)?.event_types ?? [];
+  const eventTypes: { event_type: string; count: number }[] = (logData as any)?.event_types ?? [];
   const logTotal: number = (logData as any)?.total ?? 0;
-
 
   const [supported, setSupported] = useState<boolean | null>(null);
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
@@ -401,9 +397,12 @@ function NotificationsPage() {
       console.error("[admin-push] enable failed:", e);
       const msg = e?.message ?? "Failed to enable";
       if (msg.toLowerCase().includes("push service error")) {
-        toast.error("Push service error: If using Brave, enable 'Google services for push messaging' in brave://settings/privacy. On Edge/Chrome, check network/VPN access to push services.", {
-          duration: 8000,
-        });
+        toast.error(
+          "Push service error: If using Brave, enable 'Google services for push messaging' in brave://settings/privacy. On Edge/Chrome, check network/VPN access to push services.",
+          {
+            duration: 8000,
+          },
+        );
       } else {
         toast.error(msg);
       }
@@ -512,9 +511,7 @@ function NotificationsPage() {
                 <Smartphone size={13} /> Devices enrolled
               </p>
               <p className="mt-1.5 text-2xl font-semibold tabular-nums">{subsList.length}</p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                across all your browsers
-              </p>
+              <p className="mt-0.5 text-[10px] text-muted-foreground">across all your browsers</p>
             </div>
             <div className="border border-border bg-white p-3">
               <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -524,9 +521,7 @@ function NotificationsPage() {
                 {enabledCategoryCount}
                 <span className="text-sm text-muted-foreground">/3</span>
               </p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                access · business · system
-              </p>
+              <p className="mt-0.5 text-[10px] text-muted-foreground">access · business · system</p>
             </div>
             <div className="border border-border bg-white p-3">
               <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -559,9 +554,7 @@ function NotificationsPage() {
                 <Zap size={13} /> Last delivery
               </p>
               <p className="mt-1.5 text-sm font-semibold">{relativeTime(lastActivityIso)}</p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                to any of your devices
-              </p>
+              <p className="mt-0.5 text-[10px] text-muted-foreground">to any of your devices</p>
             </div>
           </div>
 
@@ -623,10 +616,9 @@ function NotificationsPage() {
                 <div className="mb-3 flex items-start gap-2 border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                   <Info size={14} className="mt-0.5 shrink-0" />
                   <p>
-                    <span className="font-semibold">iOS requires "Add to Home Screen".</span>{" "}
-                    Web push only works when this site is installed to your home screen. Open in
-                    Safari, tap Share → Add to Home Screen, then open the installed app and enable
-                    below.
+                    <span className="font-semibold">iOS requires "Add to Home Screen".</span> Web
+                    push only works when this site is installed to your home screen. Open in Safari,
+                    tap Share → Add to Home Screen, then open the installed app and enable below.
                   </p>
                 </div>
               )}
@@ -710,10 +702,7 @@ function NotificationsPage() {
                 const enabled = prefs ? prefs[cat] : true;
                 const Icon = meta.icon;
                 return (
-                  <li
-                    key={cat}
-                    className="flex items-start justify-between gap-4 px-5 py-4"
-                  >
+                  <li key={cat} className="flex items-start justify-between gap-4 px-5 py-4">
                     <div className="flex min-w-0 gap-3">
                       <div
                         className={`flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-neutral-50 ${meta.accent}`}
@@ -773,8 +762,7 @@ function NotificationsPage() {
                 const info = parseUserAgent(s.user_agent);
                 const Icon = info.icon;
                 const isThis = s.endpoint && s.endpoint === currentEndpoint;
-                const isRevoking =
-                  revokeMut.isPending && revokeMut.variables === s.endpoint;
+                const isRevoking = revokeMut.isPending && revokeMut.variables === s.endpoint;
                 return (
                   <li key={s.id} className="flex items-start gap-3 px-5 py-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-neutral-50">
@@ -840,7 +828,6 @@ function NotificationsPage() {
           </section>
         </div>
       )}
-
 
       {tab === "log" && (
         <div className="space-y-5">
@@ -1051,7 +1038,7 @@ function NotificationsPage() {
                           <span>all admins</span>
                         )}
                         <p className="text-[10px]">
-                          {(row.meta?.recipients ?? "—")} recipient
+                          {row.meta?.recipients ?? "—"} recipient
                           {row.meta?.recipients === 1 ? "" : "s"}
                         </p>
                       </div>
@@ -1083,9 +1070,7 @@ function NotificationsPage() {
                             <dt className="font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                               Sent at
                             </dt>
-                            <dd className="mt-0.5">
-                              {new Date(row.created_at).toLocaleString()}
-                            </dd>
+                            <dd className="mt-0.5">{new Date(row.created_at).toLocaleString()}</dd>
                           </div>
                           <div>
                             <dt className="font-semibold uppercase tracking-[0.14em] text-muted-foreground">

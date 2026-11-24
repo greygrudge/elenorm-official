@@ -243,7 +243,13 @@ function Page() {
     const scheduled = items.filter((b) => b.status === "scheduled");
     const drafts = items.filter((b) => b.status === "draft");
     const recipients = sent.reduce((a, b) => a + (b.total_recipients ?? 0), 0);
-    return { total: items.length, sent: sent.length, scheduled: scheduled.length, drafts: drafts.length, recipients };
+    return {
+      total: items.length,
+      sent: sent.length,
+      scheduled: scheduled.length,
+      drafts: drafts.length,
+      recipients,
+    };
   }, [items]);
 
   const filtered = useMemo(() => {
@@ -252,9 +258,15 @@ function Page() {
       if (statusFilter !== "all" && b.status !== statusFilter) return false;
       if (!q) return true;
       return (
-        String(b.title ?? "").toLowerCase().includes(q) ||
-        String(b.body ?? "").toLowerCase().includes(q) ||
-        String(b.category ?? "").toLowerCase().includes(q)
+        String(b.title ?? "")
+          .toLowerCase()
+          .includes(q) ||
+        String(b.body ?? "")
+          .toLowerCase()
+          .includes(q) ||
+        String(b.category ?? "")
+          .toLowerCase()
+          .includes(q)
       );
     });
   }, [items, statusFilter, query]);
@@ -284,7 +296,8 @@ function Page() {
     if (!form.title.trim()) e.push("Title is required");
     if (!form.body.trim()) e.push("Message is required");
     if (form.channels.length === 0) e.push("Pick at least one channel");
-    if (form.image_url && !/^https?:\/\//i.test(form.image_url)) e.push("Image URL must be absolute");
+    if (form.image_url && !/^https?:\/\//i.test(form.image_url))
+      e.push("Image URL must be absolute");
     if (form.scheduled_at && new Date(form.scheduled_at).getTime() < Date.now())
       e.push("Scheduled time is in the past");
     return e;
@@ -358,13 +371,16 @@ function Page() {
       />
       <ModeTabs tab={tab} setTab={setTab} />
 
-
       <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi label="Broadcasts" value={String(kpis.total)} />
         <Kpi label="Sent" value={String(kpis.sent)} />
         <Kpi label="Scheduled" value={String(kpis.scheduled)} hint="Dispatched automatically" />
         <Kpi label="Drafts" value={String(kpis.drafts)} />
-        <Kpi label="Total reach" value={kpis.recipients.toLocaleString()} hint="Recipients notified" />
+        <Kpi
+          label="Total reach"
+          value={kpis.recipients.toLocaleString()}
+          hint="Recipients notified"
+        />
       </section>
 
       {editorOpen && (
@@ -384,7 +400,10 @@ function Page() {
             <div className="grid gap-3">
               <div>
                 <div className="flex items-baseline justify-between">
-                  <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="bc-title">
+                  <label
+                    className="text-xs uppercase tracking-wider text-muted-foreground"
+                    htmlFor="bc-title"
+                  >
                     Title
                   </label>
                   <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -403,7 +422,10 @@ function Page() {
 
               <div>
                 <div className="flex items-baseline justify-between">
-                  <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="bc-body">
+                  <label
+                    className="text-xs uppercase tracking-wider text-muted-foreground"
+                    htmlFor="bc-body"
+                  >
                     Message
                   </label>
                   <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -422,7 +444,10 @@ function Page() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="bc-cat">
+                  <label
+                    className="text-xs uppercase tracking-wider text-muted-foreground"
+                    htmlFor="bc-cat"
+                  >
                     Category
                   </label>
                   <select
@@ -442,7 +467,10 @@ function Page() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="bc-seg">
+                  <label
+                    className="text-xs uppercase tracking-wider text-muted-foreground"
+                    htmlFor="bc-seg"
+                  >
                     Audience
                   </label>
                   <select
@@ -468,7 +496,10 @@ function Page() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="bc-link">
+                  <label
+                    className="text-xs uppercase tracking-wider text-muted-foreground"
+                    htmlFor="bc-link"
+                  >
                     Deep link (optional)
                   </label>
                   <input
@@ -480,7 +511,10 @@ function Page() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="bc-img">
+                  <label
+                    className="text-xs uppercase tracking-wider text-muted-foreground"
+                    htmlFor="bc-img"
+                  >
                     Image URL (optional)
                   </label>
                   <input
@@ -494,7 +528,9 @@ function Page() {
               </div>
 
               <div>
-                <span className="text-xs uppercase tracking-wider text-muted-foreground">Channels</span>
+                <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                  Channels
+                </span>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(Object.keys(CHANNEL_META) as Array<keyof typeof CHANNEL_META>).map((c) => {
                     const active = form.channels.includes(c);
@@ -526,7 +562,10 @@ function Page() {
               </div>
 
               <div>
-                <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="bc-when">
+                <label
+                  className="text-xs uppercase tracking-wider text-muted-foreground"
+                  htmlFor="bc-when"
+                >
                   Schedule (optional)
                 </label>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -560,7 +599,11 @@ function Page() {
               )}
 
               <div className="flex flex-wrap gap-2">
-                <button className="btn-elenorm" disabled={saving || errors.length > 0} onClick={submit}>
+                <button
+                  className="btn-elenorm"
+                  disabled={saving || errors.length > 0}
+                  onClick={submit}
+                >
                   {saving ? "Saving…" : form.scheduled_at ? "Schedule" : "Save as draft"}
                 </button>
                 <button
@@ -574,7 +617,9 @@ function Page() {
 
             {/* Live preview */}
             <aside className="border border-border p-3">
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Preview</div>
+              <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                Preview
+              </div>
               <div className="mt-3 border border-border p-3">
                 <div className="flex items-start gap-2">
                   <BellRing className="mt-0.5 h-4 w-4 shrink-0" />
@@ -767,7 +812,8 @@ function Page() {
                   )}
                   {eng && (
                     <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
-                      Opened {eng.opened}/{eng.delivered} ({Math.round((eng.open_rate ?? 0) * 100)}%)
+                      Opened {eng.opened}/{eng.delivered} ({Math.round((eng.open_rate ?? 0) * 100)}
+                      %)
                     </p>
                   )}
                 </div>

@@ -5,13 +5,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 
-export function DeferredMount({
-  children,
-  delay = 1200,
-}: {
-  children: ReactNode;
-  delay?: number;
-}) {
+export function DeferredMount({ children, delay = 1200 }: { children: ReactNode; delay?: number }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let cancelled = false;

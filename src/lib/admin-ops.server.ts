@@ -28,7 +28,12 @@ export type AdminProductInput = {
 };
 
 const csvProductSchema = z.object({
-  slug: z.string().trim().min(2).max(100).regex(/^[a-z0-9-]+$/),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .regex(/^[a-z0-9-]+$/),
   name: z.string().trim().min(2).max(200),
   description: z.string().trim().max(4000).default(""),
   category: z.string().trim().max(80).nullable().optional(),
@@ -99,7 +104,10 @@ export async function adminStatsServer(
   ] = await Promise.all([
     supabaseAdmin.from("products").select("*", { count: "exact", head: true }),
     supabaseAdmin.from("orders").select("*", { count: "exact", head: true }),
-    supabaseAdmin.from("orders").select("*", { count: "exact", head: true }).eq("status", "pending"),
+    supabaseAdmin
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending"),
     supabaseAdmin.from("orders").select("total_bdt").neq("status", "cancelled"),
     supabaseAdmin
       .from("orders")
@@ -147,7 +155,9 @@ export async function adminStatsServer(
     }
   }
   for (const o of prevOrders.data ?? []) {
-    const shifted = new Date(new Date(o.created_at).getTime() + windowMs).toISOString().slice(0, 10);
+    const shifted = new Date(new Date(o.created_at).getTime() + windowMs)
+      .toISOString()
+      .slice(0, 10);
     const cur = daily.get(shifted);
     if (cur) {
       cur.prevOrders += 1;
@@ -169,7 +179,10 @@ export async function adminStatsServer(
     {
       stage: "Pending",
       count:
-        statusCounts.pending + statusCounts.confirmed + statusCounts.shipped + statusCounts.delivered,
+        statusCounts.pending +
+        statusCounts.confirmed +
+        statusCounts.shipped +
+        statusCounts.delivered,
     },
     {
       stage: "Confirmed",
@@ -365,9 +378,7 @@ export async function adminDeleteProductServer(
     .from("product_images")
     .select("storage_path")
     .eq("product_id", id);
-  const paths = (imgs ?? [])
-    .map((r) => r.storage_path)
-    .filter((p): p is string => !!p);
+  const paths = (imgs ?? []).map((r) => r.storage_path).filter((p): p is string => !!p);
   if (paths.length) {
     const { getStorage } = await import("@/lib/storage/r2.server");
     (await getStorage()).delete(paths).catch(() => {});
@@ -465,10 +476,7 @@ export async function adminQuickUpdateProductPriceServer(
   if (data.compare_at_price_bdt !== undefined) {
     patch.compare_at_price_bdt = data.compare_at_price_bdt;
   }
-  const { error } = await supabaseAdmin
-    .from("products")
-    .update(patch)
-    .eq("id", data.productId);
+  const { error } = await supabaseAdmin.from("products").update(patch).eq("id", data.productId);
   if (error) throw new Error(error.message);
   return { ok: true, price_bdt: data.price_bdt };
 }
@@ -601,7 +609,10 @@ export async function adminUpdateOrderStatusServer(
     .select("status, order_number, customer_name, email, total_bdt")
     .eq("id", data.id)
     .maybeSingle();
-  const { error } = await supabaseAdmin.from("orders").update({ status: data.status }).eq("id", data.id);
+  const { error } = await supabaseAdmin
+    .from("orders")
+    .update({ status: data.status })
+    .eq("id", data.id);
   if (error) throw new Error(error.message);
 
   if (before && before.status !== data.status) {
@@ -1044,7 +1055,9 @@ export async function importProductsCsvServer(
           .insert(parsed.images.map((url, i) => ({ product_id: productId, url, sort_order: i })));
       }
       await supabaseAdmin.from("product_variants").delete().eq("product_id", productId);
-      await supabaseAdmin.from("product_variants").insert(dedupeVariants(parsed.variants, productId));
+      await supabaseAdmin
+        .from("product_variants")
+        .insert(dedupeVariants(parsed.variants, productId));
       report.push({ line: r + 1, slug, action: existing ? "update" : "create" });
     } catch (e) {
       errors++;

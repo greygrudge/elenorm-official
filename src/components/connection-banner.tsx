@@ -32,9 +32,7 @@ export function ConnectionBanner() {
       role="status"
       aria-live="polite"
       className={`flex items-center justify-center gap-2 px-4 py-2 text-[11px] uppercase tracking-[0.16em] ${
-        online
-          ? "bg-foreground text-background"
-          : "border-b border-border bg-muted text-foreground"
+        online ? "bg-foreground text-background" : "border-b border-border bg-muted text-foreground"
       }`}
     >
       {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}

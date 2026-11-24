@@ -24,10 +24,14 @@ function recommendSize(heightCm: number, weightKg: number, fit: FitPref): string
   const h = Math.max(145, Math.min(210, heightCm));
   const w = Math.max(40, Math.min(130, weightKg));
   let score = 0;
-  if (w < 60 && h < 171) score = 0; // S
-  else if (w < 70 && h < 178) score = 1; // M
-  else if (w < 81 && h < 184) score = 2; // L
-  else if (w < 93 && h < 190) score = 3; // XL
+  if (w < 60 && h < 171)
+    score = 0; // S
+  else if (w < 70 && h < 178)
+    score = 1; // M
+  else if (w < 81 && h < 184)
+    score = 2; // L
+  else if (w < 93 && h < 190)
+    score = 3; // XL
   else score = 4; // XXL
 
   if (fit === "fitted") score = Math.max(0, score - 1);
@@ -80,7 +84,9 @@ export function SizeGuideModal({
       >
         <div className="mb-6 flex items-center justify-between border-b border-border pb-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Apparel Sizing</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              Apparel Sizing
+            </p>
             <h3 className="text-base font-medium tracking-tight mt-0.5">{title || "Size Guide"}</h3>
           </div>
           <button
@@ -95,7 +101,11 @@ export function SizeGuideModal({
         {/* Unit Toggle */}
         <div className="mb-4 flex items-center justify-between">
           <p className="text-xs text-muted-foreground">Garment measurements lying flat</p>
-          <div className="flex items-center border border-border p-0.5" role="group" aria-label="Measurement units">
+          <div
+            className="flex items-center border border-border p-0.5"
+            role="group"
+            aria-label="Measurement units"
+          >
             <button
               type="button"
               onClick={() => setUnit("in")}
@@ -210,7 +220,11 @@ export function SizeGuideModal({
                 <span className="block text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
                   Fit preference
                 </span>
-                <div className="mt-1.5 grid grid-cols-3 gap-1.5" role="group" aria-label="Fit preference">
+                <div
+                  className="mt-1.5 grid grid-cols-3 gap-1.5"
+                  role="group"
+                  aria-label="Fit preference"
+                >
                   {(["fitted", "regular", "relaxed"] as const).map((pref) => (
                     <button
                       key={pref}
@@ -234,7 +248,8 @@ export function SizeGuideModal({
               >
                 <span className="text-muted-foreground">Recommended size:</span>
                 <span className="font-semibold text-foreground">
-                  Size {recommended} ({toUnit(recRow.chestIn)} chest · {toUnit(recRow.lengthIn)} length)
+                  Size {recommended} ({toUnit(recRow.chestIn)} chest · {toUnit(recRow.lengthIn)}{" "}
+                  length)
                 </span>
               </div>
             </div>
@@ -243,9 +258,12 @@ export function SizeGuideModal({
 
         {/* Measuring Tip */}
         <div className="mt-5 border border-border/70 bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
-          <p className="font-medium text-foreground uppercase tracking-wider text-[10px]">Fit Recommendation:</p>
+          <p className="font-medium text-foreground uppercase tracking-wider text-[10px]">
+            Fit Recommendation:
+          </p>
           <p className="mt-1">
-            ELENORM t-shirts and drop shoulders feature a modern relaxed silhouette. If you prefer a tailored fit, choose your standard size. For an exaggerated streetwear drape, size up.
+            ELENORM t-shirts and drop shoulders feature a modern relaxed silhouette. If you prefer a
+            tailored fit, choose your standard size. For an exaggerated streetwear drape, size up.
           </p>
         </div>
 

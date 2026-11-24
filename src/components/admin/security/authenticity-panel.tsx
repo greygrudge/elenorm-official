@@ -88,11 +88,11 @@ export function AuthenticityPanel() {
           label="Suspicious devices"
           value={q.isLoading ? "…" : (data?.suspiciousDevices ?? 0)}
         />
-        <AdminStatCard label="Watchlist entries" value={q.isLoading ? "…" : (data?.activeFlags ?? 0)} />
         <AdminStatCard
-          label="Auto-detected"
-          value={q.isLoading ? "…" : (data?.autoFlags ?? 0)}
+          label="Watchlist entries"
+          value={q.isLoading ? "…" : (data?.activeFlags ?? 0)}
         />
+        <AdminStatCard label="Auto-detected" value={q.isLoading ? "…" : (data?.autoFlags ?? 0)} />
         <AdminStatCard
           label="Avg risk (30d)"
           value={q.isLoading ? "…" : (data?.avgRisk30d ?? 0)}
@@ -100,7 +100,11 @@ export function AuthenticityPanel() {
         />
       </div>
 
-      <FlaggedOrders rows={data?.flaggedOrders ?? []} loading={q.isLoading} onDone={() => q.refetch()} />
+      <FlaggedOrders
+        rows={data?.flaggedOrders ?? []}
+        loading={q.isLoading}
+        onDone={() => q.refetch()}
+      />
       <DevicesSection />
       <WatchlistSection onChanged={() => q.refetch()} />
       <IdentityLookup />
@@ -697,7 +701,11 @@ function IdentityLookup() {
           type="email"
         />
         <button type="submit" className={btnPrimary} disabled={busy}>
-          {busy ? <Loader2 className="size-3.5 animate-spin" /> : <UserCheck className="size-3.5" />}
+          {busy ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <UserCheck className="size-3.5" />
+          )}
           Assess
         </button>
       </form>

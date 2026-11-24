@@ -60,7 +60,15 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-function SectionHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+function SectionHeader({
+  title,
+  subtitle,
+  right,
+}: {
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+}) {
   return (
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
       <div className="min-w-0">
@@ -195,11 +203,7 @@ function KPI({
   tone?: "ok" | "warn" | "critical";
 }) {
   const border =
-    tone === "critical"
-      ? "border-red-500"
-      : tone === "warn"
-        ? "border-amber-500"
-        : "border-black";
+    tone === "critical" ? "border-red-500" : tone === "warn" ? "border-amber-500" : "border-black";
   return (
     <div className={`border ${border} p-3 sm:p-4`}>
       <div className="text-[10px] uppercase tracking-wide text-neutral-500">{label}</div>
@@ -235,11 +239,7 @@ function OverviewTab() {
           value={a.data ? `${(a.data["90d"].uptime_pct ?? 0).toFixed(2)}%` : "—"}
         />
         <KPI label="Components down" value={String(down)} tone={down ? "critical" : "ok"} />
-        <KPI
-          label="Components degraded"
-          value={String(degraded)}
-          tone={degraded ? "warn" : "ok"}
-        />
+        <KPI label="Components degraded" value={String(degraded)} tone={degraded ? "warn" : "ok"} />
       </div>
 
       <section>
@@ -551,9 +551,7 @@ function DependenciesTab() {
                   <div className="min-w-0 truncate font-mono text-xs">{r.dependency}</div>
                   <StatusPill status={r.status} />
                 </div>
-                <div className="mt-2 text-[11px] tabular-nums">
-                  {r.latency_ms ?? "—"} ms
-                </div>
+                <div className="mt-2 text-[11px] tabular-nums">{r.latency_ms ?? "—"} ms</div>
                 {r.error && (
                   <div className="mt-1 break-words text-[11px] text-red-700">{r.error}</div>
                 )}
@@ -768,9 +766,7 @@ function SecurityTab() {
                     <div className="truncate">{r.route ?? "—"}</div>
                   </div>
                 </div>
-                {r.message && (
-                  <div className="mt-2 break-words text-[11px]">{r.message}</div>
-                )}
+                {r.message && <div className="mt-2 break-words text-[11px]">{r.message}</div>}
                 <div className="mt-1 text-[10px] text-neutral-500">
                   {new Date(r.created_at).toLocaleString()}
                 </div>
@@ -798,9 +794,7 @@ function SecurityTab() {
                     </td>
                     <td className="px-3 py-2 font-mono text-xs">{r.ip ?? "—"}</td>
                     <td className="px-3 py-2 text-xs">{r.route ?? "—"}</td>
-                    <td className="px-3 py-2 max-w-[300px] truncate text-xs">
-                      {r.message ?? "—"}
-                    </td>
+                    <td className="px-3 py-2 max-w-[300px] truncate text-xs">{r.message ?? "—"}</td>
                     <td className="px-3 py-2 text-[11px] text-neutral-500">
                       {new Date(r.created_at).toLocaleString()}
                     </td>
@@ -848,9 +842,7 @@ function CapacityTab() {
                   {Number(last).toLocaleString()}{" "}
                   <span className="text-xs text-neutral-500">{arr[0]?.unit ?? ""}</span>
                 </div>
-                <div
-                  className={`mt-1 text-xs ${delta >= 0 ? "text-emerald-700" : "text-red-700"}`}
-                >
+                <div className={`mt-1 text-xs ${delta >= 0 ? "text-emerald-700" : "text-red-700"}`}>
                   {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toLocaleString()} over window
                 </div>
               </div>
@@ -887,9 +879,7 @@ function BackupsTab() {
                 <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
                   <div>
                     <div className="text-neutral-500">Integrity</div>
-                    <div>
-                      {r.integrity_ok == null ? "—" : r.integrity_ok ? "OK" : "FAIL"}
-                    </div>
+                    <div>{r.integrity_ok == null ? "—" : r.integrity_ok ? "OK" : "FAIL"}</div>
                   </div>
                   <div>
                     <div className="text-neutral-500">Restore</div>

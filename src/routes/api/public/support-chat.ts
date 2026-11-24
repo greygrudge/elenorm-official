@@ -29,7 +29,11 @@ export const Route = createFileRoute("/api/public/support-chat")({
           const sessionId = url.searchParams.get("sessionId");
 
           const { clientIpFromRequest, checkRateLimit } = await import("@/lib/rate-limit.server");
-          const ok = await checkRateLimit(`support-history:${clientIpFromRequest(request)}`, 30, 60);
+          const ok = await checkRateLimit(
+            `support-history:${clientIpFromRequest(request)}`,
+            30,
+            60,
+          );
           if (!ok) return Response.json({ error: "rate_limited" }, { status: 429 });
 
           const { resolveSupportIdentity, findCustomerConversation, linkGuestThreadsToAccount } =
@@ -66,8 +70,6 @@ export const Route = createFileRoute("/api/public/support-chat")({
               agent: r.meta?.agent === true,
             })),
           });
-
-
         } catch (e) {
           console.error("[support-chat] history error", e);
           return Response.json({ messages: [] });
@@ -75,7 +77,6 @@ export const Route = createFileRoute("/api/public/support-chat")({
       },
 
       POST: async ({ request }) => {
-
         try {
           // AI master kill-switch + support_chat sub-flag. Fail closed so
           // flipping the master switch OFF stops all customer AI traffic.
@@ -117,9 +118,8 @@ export const Route = createFileRoute("/api/public/support-chat")({
           // message opens a new one. Without this, identity resolution would
           // keep returning the same ongoing conversation.
           if (body?.action === "reset") {
-            const { resolveSupportIdentity, findCustomerConversation } = await import(
-              "@/lib/support-identity.server"
-            );
+            const { resolveSupportIdentity, findCustomerConversation } =
+              await import("@/lib/support-identity.server");
             const identity = await resolveSupportIdentity(request, sessionId);
             const conv = await findCustomerConversation(identity, conversationIdIn);
             if (conv) {
@@ -131,14 +131,11 @@ export const Route = createFileRoute("/api/public/support-chat")({
             return Response.json({ ok: true });
           }
 
-
-
           // Human hand-off: shopper asks for a person. Flag the conversation
           // for the support inbox instead of sending another AI turn.
           if (body?.action === "escalate") {
-            const { resolveSupportIdentity, findCustomerConversation } = await import(
-              "@/lib/support-identity.server"
-            );
+            const { resolveSupportIdentity, findCustomerConversation } =
+              await import("@/lib/support-identity.server");
             const identity = await resolveSupportIdentity(request, sessionId);
             const conv = await findCustomerConversation(identity, conversationIdIn);
             if (!conv) return Response.json({ error: "forbidden" }, { status: 403 });
@@ -187,15 +184,12 @@ export const Route = createFileRoute("/api/public/support-chat")({
             }
 
             return Response.json({ conversationId: conversationIdIn2, escalated: true });
-
           }
 
           const message = String(body?.message ?? "")
             .trim()
             .slice(0, 2000);
           if (!message) return Response.json({ error: "empty" }, { status: 400 });
-
-
 
           // Resolve or create THE conversation for this customer. Identity is
           // the signed-in account first, then the guest session id — so a
@@ -225,7 +219,6 @@ export const Route = createFileRoute("/api/public/support-chat")({
             conversationId = created.id;
             conversationStatus = created.status ?? null;
           }
-
 
           // Fetch prior history (limit last 12 turns for context window)
           const { data: history } = await (supabaseAdmin as any)
@@ -287,7 +280,6 @@ export const Route = createFileRoute("/api/public/support-chat")({
             return Response.json({ conversationId, handoff: true });
           }
 
-
           // Helper: format a product line with price + discount + variants
           const formatProduct = (p: any, variants?: any[]) => {
             const onSale =
@@ -296,11 +288,13 @@ export const Route = createFileRoute("/api/public/support-chat")({
                 : "";
             const sizes =
               variants && variants.length > 0
-                ? ` — sizes in stock: ${variants
-                    .filter((v: any) => v.product_id === p.id && (v.stock ?? 0) > 0)
-                    .map((v: any) => v.size)
-                    .filter(Boolean)
-                    .join(", ") || "check page"}`
+                ? ` — sizes in stock: ${
+                    variants
+                      .filter((v: any) => v.product_id === p.id && (v.stock ?? 0) > 0)
+                      .map((v: any) => v.size)
+                      .filter(Boolean)
+                      .join(", ") || "check page"
+                  }`
                 : "";
             return `- ${p.name} — BDT ${p.price_bdt}${onSale} — /product/${p.slug} [${p.category ?? "uncategorized"}]${sizes}\n  ${(p.description ?? "").slice(0, 180)}`;
           };
@@ -350,9 +344,7 @@ export const Route = createFileRoute("/api/public/support-chat")({
                 .eq("active", true),
               (supabaseAdmin as any)
                 .from("products")
-                .select(
-                  "id,name,slug,price_bdt,compare_at_price_bdt,description,category",
-                )
+                .select("id,name,slug,price_bdt,compare_at_price_bdt,description,category")
                 .eq("active", true)
                 .eq("featured", true)
                 .order("created_at", { ascending: false })
@@ -467,7 +459,9 @@ export const Route = createFileRoute("/api/public/support-chat")({
             policyBlock +
             navBlock +
             overviewBlock +
-            (hasCatalogMatches ? ragBlock : "\n\n(No semantic catalog matches for this query — lean on FEATURED and CATALOG OVERVIEW.)") +
+            (hasCatalogMatches
+              ? ragBlock
+              : "\n\n(No semantic catalog matches for this query — lean on FEATURED and CATALOG OVERVIEW.)") +
             contactLines;
 
           const messages = [
@@ -506,7 +500,10 @@ export const Route = createFileRoute("/api/public/support-chat")({
               `You can track an order at /track-order, browse everything at /shop, or check /size-guide for measurements.` +
               (contactLines
                 ? `\n\nPrefer to reach us directly?\n` +
-                  contactLines.split("\n").filter((l) => l.startsWith("- ")).join("\n")
+                  contactLines
+                    .split("\n")
+                    .filter((l) => l.startsWith("- "))
+                    .join("\n")
                 : "");
 
             try {
@@ -531,7 +528,6 @@ export const Route = createFileRoute("/api/public/support-chat")({
               console.warn("[support-chat] outage escalation failed", notifyErr);
             }
           }
-
 
           await (supabaseAdmin as any).from("support_messages").insert({
             conversation_id: conversationId,

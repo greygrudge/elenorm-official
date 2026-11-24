@@ -159,7 +159,6 @@ export async function orchestrate(input: OrchestratorInput): Promise<Orchestrato
     throw new Error(`This AI feature is turned off in Admin → Features (${subFlag}).`);
   }
 
-
   const cfg = await loadConfig();
   if (!cfg.enabled && !input.overrideProvider) {
     throw new Error("AI is disabled in settings.");
@@ -310,7 +309,6 @@ export async function orchestrate(input: OrchestratorInput): Promise<Orchestrato
   }
   throw new Error(`AI failed on all providers. ${failures.join(" | ")}`);
 }
-
 
 export async function isProviderConfigured(providerId: string): Promise<boolean> {
   try {

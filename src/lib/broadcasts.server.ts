@@ -4,10 +4,7 @@
  * both paths behave identically.
  */
 
-export type BroadcastStats = Record<
-  string,
-  { sent: number; failed: number; skipped: number }
->;
+export type BroadcastStats = Record<string, { sent: number; failed: number; skipped: number }>;
 
 /** Resolve a segment definition to a concrete list of customer user ids. */
 export async function resolveSegment(

@@ -200,7 +200,6 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
       if (hit.entity_type === "product")
         void navigate({ to: "/product/$slug", params: { slug: hit.slug } });
       else void navigate({ to: "/search", search: { ...DEFAULT_SEARCH_PAGE_SEARCH, q: hit.name } });
-
     },
     [term, signedIn, addRecent, onClose, navigate],
   );
@@ -289,7 +288,9 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                         if (signedIn) {
                           try {
                             await serverClear();
-                          } catch { /* best-effort */ }
+                          } catch {
+                            /* best-effort */
+                          }
                         }
                       }}
                       className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"

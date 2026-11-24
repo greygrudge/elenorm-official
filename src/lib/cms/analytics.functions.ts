@@ -59,7 +59,9 @@ export const getCxpAnalytics = createServerFn({ method: "GET" })
     const { fromIso, toIso } = defaultRange(data.from, data.to);
     let q = context.supabase
       .from("cms_events")
-      .select("event_type, block_id, block_kind, product_id, experiment_key, variant_id, session_id, created_at")
+      .select(
+        "event_type, block_id, block_kind, product_id, experiment_key, variant_id, session_id, created_at",
+      )
       .gte("created_at", fromIso)
       .lt("created_at", toIso)
       .limit(50000);
@@ -80,25 +82,32 @@ export const getCxpAnalytics = createServerFn({ method: "GET" })
     const byBlock = new Map<string, CxpKpiRow>();
     const byDay = new Map<string, { impressions: number; clicks: number }>();
     const productClicks = new Map<string, number>();
-    const experiments = new Map<string, { impressions: number; clicks: number; conversions: number; variant_id: string | null; experiment_key: string }>();
+    const experiments = new Map<
+      string,
+      {
+        impressions: number;
+        clicks: number;
+        conversions: number;
+        variant_id: string | null;
+        experiment_key: string;
+      }
+    >();
 
     for (const r of rows ?? []) {
       if (r.session_id) sessions.add(r.session_id);
       const day = (r.created_at as string).slice(0, 10);
       const bucket = byDay.get(day) ?? { impressions: 0, clicks: 0 };
       const key = r.block_id ?? `kind:${r.block_kind ?? "unknown"}`;
-      const b =
-        byBlock.get(key) ??
-        {
-          block_id: r.block_id,
-          block_kind: r.block_kind,
-          impressions: 0,
-          clicks: 0,
-          ctr: 0,
-          product_clicks: 0,
-          add_to_cart: 0,
-          conversions: 0,
-        };
+      const b = byBlock.get(key) ?? {
+        block_id: r.block_id,
+        block_kind: r.block_kind,
+        impressions: 0,
+        clicks: 0,
+        ctr: 0,
+        product_clicks: 0,
+        add_to_cart: 0,
+        conversions: 0,
+      };
       switch (r.event_type) {
         case "impression":
           totals.impressions++;
@@ -114,7 +123,8 @@ export const getCxpAnalytics = createServerFn({ method: "GET" })
         case "product_click":
           totals.product_clicks++;
           b.product_clicks++;
-          if (r.product_id) productClicks.set(r.product_id, (productClicks.get(r.product_id) ?? 0) + 1);
+          if (r.product_id)
+            productClicks.set(r.product_id, (productClicks.get(r.product_id) ?? 0) + 1);
           break;
         case "add_to_cart":
           totals.add_to_cart++;
@@ -126,17 +136,20 @@ export const getCxpAnalytics = createServerFn({ method: "GET" })
       }
       if (r.experiment_key) {
         const ekey = `${r.experiment_key}::${r.variant_id ?? ""}`;
-        const e =
-          experiments.get(ekey) ??
-          {
-            experiment_key: r.experiment_key,
-            variant_id: r.variant_id,
-            impressions: 0,
-            clicks: 0,
-            conversions: 0,
-          };
+        const e = experiments.get(ekey) ?? {
+          experiment_key: r.experiment_key,
+          variant_id: r.variant_id,
+          impressions: 0,
+          clicks: 0,
+          conversions: 0,
+        };
         if (r.event_type === "impression") e.impressions++;
-        else if (r.event_type === "click" || r.event_type === "cta_click" || r.event_type === "product_click") e.clicks++;
+        else if (
+          r.event_type === "click" ||
+          r.event_type === "cta_click" ||
+          r.event_type === "product_click"
+        )
+          e.clicks++;
         else if (r.event_type === "conversion") e.conversions++;
         experiments.set(ekey, e);
       }

@@ -204,7 +204,10 @@ export function PathaoOrderPanel({ order, onChanged }: Props) {
               </span>
             </p>
           )}
-          <button onClick={() => setExpanded(true)} className="btn-elenorm w-full px-4 py-3 text-xs sm:w-auto">
+          <button
+            onClick={() => setExpanded(true)}
+            className="btn-elenorm w-full px-4 py-3 text-xs sm:w-auto"
+          >
             Send to Pathao
           </button>
         </div>
@@ -363,7 +366,10 @@ export function PathaoOrderPanel({ order, onChanged }: Props) {
             >
               {send.isPending ? "Sending…" : "Confirm dispatch"}
             </button>
-            <button onClick={() => setExpanded(false)} className="btn-elenorm-outline px-4 py-3 text-xs">
+            <button
+              onClick={() => setExpanded(false)}
+              className="btn-elenorm-outline px-4 py-3 text-xs"
+            >
               Cancel
             </button>
           </div>

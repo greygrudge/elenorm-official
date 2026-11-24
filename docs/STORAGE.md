@@ -13,13 +13,13 @@ NOT call `supabase.storage`, `.storage.from(...)`, or the AWS SDK directly.
 R2 keys are namespaced by logical prefix (there are no buckets in the
 Supabase sense — just object key prefixes inside the single R2 bucket):
 
-| Prefix              | Notes                                |
-|---------------------|--------------------------------------|
-| `products/`         | Product/variant photos (public)      |
-| `reviews/`          | Review images (public read via CDN)  |
-| `custom-designs/`   | Customer-uploaded artwork (private)  |
-| `pwa/`              | Manifest icons / screenshots         |
-| `invoices/`         | Generated invoice PDFs               |
+| Prefix            | Notes                               |
+| ----------------- | ----------------------------------- |
+| `products/`       | Product/variant photos (public)     |
+| `reviews/`        | Review images (public read via CDN) |
+| `custom-designs/` | Customer-uploaded artwork (private) |
+| `pwa/`            | Manifest icons / screenshots        |
+| `invoices/`       | Generated invoice PDFs              |
 
 Public reads are served from `R2_PUBLIC_URL` (CDN-fronted). Private objects
 are served via presigned URLs from `StorageProvider.presignRead()`.

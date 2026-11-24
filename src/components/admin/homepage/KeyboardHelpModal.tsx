@@ -43,11 +43,7 @@ export function KeyboardHelpModal({ open, onClose }: KeyboardHelpModalProps) {
           ))}
         </div>
         <div className="flex justify-end pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-elenorm"
-          >
+          <button type="button" onClick={onClose} className="btn-elenorm">
             Got it
           </button>
         </div>

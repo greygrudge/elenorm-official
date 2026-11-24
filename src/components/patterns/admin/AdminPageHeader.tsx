@@ -35,10 +35,7 @@ export function AdminPageHeader({
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{description}</p>
         )}
       </div>
-      {actions && (
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>
-      )}
+      {actions && <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
     </div>
   );
 }
-

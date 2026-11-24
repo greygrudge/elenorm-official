@@ -44,15 +44,14 @@ import { listFeatureFlags } from "@/lib/feature-flags.functions";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { socialImageMeta } from "@/lib/seo/engine";
 
-
 const LOCKED_HOME_HERO = {
   eyebrow: "PREMIUM ESSENTIALS",
   heading: "Wear Confidence.",
-  subheading: "Premium minimalist t-shirts crafted for everyday wear. Clean cuts. Honest materials.",
+  subheading:
+    "Premium minimalist t-shirts crafted for everyday wear. Clean cuts. Honest materials.",
   primary: { label: "SHOP NOW", href: "/shop" },
   secondary: { label: "OUR STORY", href: "/about" },
 } as const;
-
 
 const blocksOpts = queryOptions({
   queryKey: ["public-homepage-blocks"],
@@ -85,13 +84,11 @@ const featureFlagsOpts = queryOptions({
   gcTime: 30 * 60_000,
 });
 
-
 export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
     const ld =
       (loaderData as
-        | { lcpImage?: string | null; ogImage?: string | null; jsonLd?: boolean }
-        | undefined) ?? {};
+        { lcpImage?: string | null; ogImage?: string | null; jsonLd?: boolean } | undefined) ?? {};
     const lcp = ld.lcpImage;
     const og = ld.ogImage || ld.lcpImage || null;
     return {
@@ -112,28 +109,27 @@ export const Route = createFileRoute("/")({
       ],
       links: [
         { rel: "canonical", href: "https://www.elenormbd.shop/" },
-        ...(lcp
-          ? [{ rel: "preload", as: "image", href: lcp }]
-          : []),
+        ...(lcp ? [{ rel: "preload", as: "image", href: lcp }] : []),
       ],
-      scripts: ld.jsonLd === false
-        ? []
-        : [
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: "ELENORM",
-            url: "https://www.elenormbd.shop/",
-            potentialAction: {
-              "@type": "SearchAction",
-              target: "https://www.elenormbd.shop/search?q={search_term_string}",
-              "query-input": "required name=search_term_string",
-            },
-          }),
-        },
-      ],
+      scripts:
+        ld.jsonLd === false
+          ? []
+          : [
+              {
+                type: "application/ld+json",
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "WebSite",
+                  name: "ELENORM",
+                  url: "https://www.elenormbd.shop/",
+                  potentialAction: {
+                    "@type": "SearchAction",
+                    target: "https://www.elenormbd.shop/search?q={search_term_string}",
+                    "query-input": "required name=search_term_string",
+                  },
+                }),
+              },
+            ],
     };
   },
   loader: async ({ context }) => {
@@ -183,8 +179,6 @@ function HomePage() {
     v2FlagEnabled &&
     cmsHome.data?.page?.status === "published" &&
     (cmsHome.data?.blocks?.length ?? 0) > 0;
-
-
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -278,9 +272,8 @@ function HomepageBlockSection({
   // block that emits JSON-LD, so it must respect the same flag as the routes.
   const structuredData = useQuery(seoFlagsOpts).data?.structuredData !== false;
 
-
   if (isProductBlock && products.length === 0) return null;
-  
+
   if (block.type === "banner" && !cfg.image_url) return null;
   if (block.type === "testimonial" && (!cfg.quote || !testimonialsEnabled)) return null;
   if (block.type === "announcement" && !cfg.body) return null;
@@ -295,7 +288,9 @@ function HomepageBlockSection({
   // per-section "Carousel" choice made by the admin.
   if (isProductBlock && railsEnabled && (v2 || isRailLayout(cfg.layout))) {
     return (
-      <section className={`${style.sectionClass} ${isAboveFold ? "" : "animate-fade-in"} py-12 md:py-20`}>
+      <section
+        className={`${style.sectionClass} ${isAboveFold ? "" : "animate-fade-in"} py-12 md:py-20`}
+      >
         <ProductRailBlock
           initialProducts={products as any}
           cfg={{
@@ -319,8 +314,6 @@ function HomepageBlockSection({
       </section>
     );
   }
-
-
 
   // Simple variants for non-product blocks
   if (block.type === "announcement") {
@@ -470,7 +463,6 @@ function HomepageBlockSection({
     return <LogoStripSection cfg={cfg} cta={cta} />;
   }
 
-
   // Media / long-form sections. Each one hides itself when its required field
   // is empty, exactly like the editorial sections above.
   if (block.type === "richtext") return <RichTextSection cfg={cfg} cta={cta} />;
@@ -492,7 +484,9 @@ function HomepageBlockSection({
                   className="group inline-flex items-center gap-1 text-xs uppercase tracking-[0.15em] underline-offset-4 hover:underline"
                 >
                   {cta.label}
-                  <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+                  <span aria-hidden className="transition-transform group-hover:translate-x-0.5">
+                    →
+                  </span>
                 </a>
               ) : null
             }
@@ -506,7 +500,6 @@ function HomepageBlockSection({
             ))}
           </div>
         ) : (
-
           <div className="mt-10 grid gap-8 md:grid-cols-2 md:items-center">
             {cfg.image_url &&
               (cfg.link_href ? (

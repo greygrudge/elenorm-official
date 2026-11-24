@@ -107,25 +107,25 @@ export function PathaoAddressPicker({ value, onChange, requireArea, showArea = t
         }
       />
       {showArea && (
-      <SelectField
-        label={requireArea ? "Area *" : "Area"}
-        disabled={!value.zone_id || areas.isLoading}
-        value={value.area_id ?? ""}
-        onChange={(id) => {
-          const a = areas.data?.find((x: any) => x.area_id === id);
-          onChange({ ...value, area_id: id || null, area_name: a?.area_name ?? "" });
-        }}
-        options={(areas.data ?? []).map((a: any) => ({ id: a.area_id, label: a.area_name }))}
-        placeholder={
-          !value.zone_id
-            ? "Select zone first"
-            : areas.isLoading
-              ? "Loading…"
-              : requireArea
-                ? "Select area"
-                : "Any area"
-        }
-      />
+        <SelectField
+          label={requireArea ? "Area *" : "Area"}
+          disabled={!value.zone_id || areas.isLoading}
+          value={value.area_id ?? ""}
+          onChange={(id) => {
+            const a = areas.data?.find((x: any) => x.area_id === id);
+            onChange({ ...value, area_id: id || null, area_name: a?.area_name ?? "" });
+          }}
+          options={(areas.data ?? []).map((a: any) => ({ id: a.area_id, label: a.area_name }))}
+          placeholder={
+            !value.zone_id
+              ? "Select zone first"
+              : areas.isLoading
+                ? "Loading…"
+                : requireArea
+                  ? "Select area"
+                  : "Any area"
+          }
+        />
       )}
     </div>
   );

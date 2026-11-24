@@ -79,12 +79,12 @@ export const securityOverview = createServerFn({ method: "POST" })
 
     const loginSuccess = evts.filter((e) => e.event_type === "auth.login_success").length;
     const loginFail = evts.filter((e) => e.event_type === "auth.login_failure").length;
-    const successRate = loginSuccess + loginFail > 0
-      ? loginSuccess / (loginSuccess + loginFail)
-      : null;
+    const successRate =
+      loginSuccess + loginFail > 0 ? loginSuccess / (loginSuccess + loginFail) : null;
 
     const countries = new Map<string, number>();
-    for (const p of pvs) if (p.country) countries.set(p.country, (countries.get(p.country) ?? 0) + 1);
+    for (const p of pvs)
+      if (p.country) countries.set(p.country, (countries.get(p.country) ?? 0) + 1);
     const topCountries = [...countries.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
@@ -275,11 +275,12 @@ export const securityOrderRisk = createServerFn({ method: "POST" })
     const list = (rows ?? []) as any[];
     // Rough per-IP order counts for risk hinting.
     const ipCounts = new Map<string, number>();
-    for (const r of list) if (r.ip_address) ipCounts.set(r.ip_address, (ipCounts.get(r.ip_address) ?? 0) + 1);
+    for (const r of list)
+      if (r.ip_address) ipCounts.set(r.ip_address, (ipCounts.get(r.ip_address) ?? 0) + 1);
     return {
       rows: list.map((r) => ({
         ...r,
-        orders_from_ip: r.ip_address ? ipCounts.get(r.ip_address) ?? 1 : 1,
+        orders_from_ip: r.ip_address ? (ipCounts.get(r.ip_address) ?? 1) : 1,
       })),
     };
   });
@@ -316,18 +317,16 @@ export const securityCustomerSummary = createServerFn({ method: "POST" })
       }
     >();
     for (const r of (rows ?? []) as any[]) {
-      const s =
-        map.get(r.user_id) ??
-        {
-          user_id: r.user_id,
-          last_active: r.created_at,
-          last_ip: r.ip ?? null,
-          last_country: r.country ?? null,
-          last_city: r.city ?? null,
-          events: 0,
-          failed_logins: 0,
-          high_risk: 0,
-        };
+      const s = map.get(r.user_id) ?? {
+        user_id: r.user_id,
+        last_active: r.created_at,
+        last_ip: r.ip ?? null,
+        last_country: r.country ?? null,
+        last_city: r.city ?? null,
+        events: 0,
+        failed_logins: 0,
+        high_risk: 0,
+      };
       s.events++;
       if (r.event_type === "auth.login_failure") s.failed_logins++;
       if (r.risk_level === "high") s.high_risk++;

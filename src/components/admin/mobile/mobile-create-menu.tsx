@@ -139,9 +139,7 @@ export function MobileCreateMenu({ module }: { module: "orders" | "products" }) 
         aria-label={single ? single.label : "Create"}
         aria-haspopup={single ? undefined : "dialog"}
         aria-expanded={single ? undefined : open}
-        title={
-          lastItem && !single ? `Create — hold to repeat “${lastItem.label}”` : single?.label
-        }
+        title={lastItem && !single ? `Create — hold to repeat “${lastItem.label}”` : single?.label}
         className="inline-flex h-11 w-11 touch-manipulation select-none items-center justify-center rounded-full border border-border bg-foreground text-background shadow-[var(--shadow-soft-sm)] transition-transform active:scale-90"
       >
         <Plus size={18} />

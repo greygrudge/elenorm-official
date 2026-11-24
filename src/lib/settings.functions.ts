@@ -99,7 +99,6 @@ export const adminUpdateSetting = createServerFn({ method: "POST" })
 
     cachedSiteSettings = null; // Bust in-memory server cache
 
-
     // System push: settings changed. Debounced per-key over 10 min so a burst
     // of edits on the same section collapses to one alert.
     try {

@@ -122,10 +122,11 @@ export const ASTRYX_APPEARANCE: AppearanceDefinition = {
       "divider-color": "#e4e4e7",
     },
     typography: {
-      "font-display": '"Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif',
+      "font-display":
+        '"Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif',
       "font-body": '"Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif',
       "font-ui": '"Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif',
-      "font-mono": 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+      "font-mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
       "display-weight": "600",
       "display-tracking": "-0.025em",
       "display-transform": "none",
@@ -231,7 +232,13 @@ export const LUXURY_APPEARANCE: AppearanceDefinition = {
     },
     radius: { xs: "0px", sm: "0px", md: "0px", lg: "0px", xl: "0px", pill: "0px" },
     spacing: { "section-y": "6rem", "container-max": "84rem" },
-    shadow: { xs: "none", sm: "none", md: "none", lg: "none", overlay: "0 24px 60px rgba(16,16,16,0.16)" },
+    shadow: {
+      xs: "none",
+      sm: "none",
+      md: "none",
+      lg: "none",
+      overlay: "0 24px 60px rgba(16,16,16,0.16)",
+    },
     border: { width: "1px", color: "#e2ded3", strong: "#101010", "divider-color": "#e2ded3" },
     typography: {
       "font-display": '"Fraunces", "Fraunces Fallback", Georgia, serif',
@@ -245,7 +252,12 @@ export const LUXURY_APPEARANCE: AppearanceDefinition = {
       "eyebrow-tracking": "0.32em",
       "eyebrow-transform": "uppercase",
     },
-    motion: { "duration-base": "260ms", "duration-slow": "520ms", "hover-lift": "0px", "image-zoom": "1.02" },
+    motion: {
+      "duration-base": "260ms",
+      "duration-slow": "520ms",
+      "hover-lift": "0px",
+      "image-zoom": "1.02",
+    },
     components: {
       "card-bg": "transparent",
       "card-shadow": "none",

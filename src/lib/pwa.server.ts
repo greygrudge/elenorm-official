@@ -257,7 +257,7 @@ export async function adminRollbackPwaServer(context: PwaContext, id: string) {
     .eq("id", id)
     .maybeSingle();
   if (!entry) throw new Error("Snapshot not found");
-  const snap = { ...((entry as { snapshot: Record<string, unknown> }).snapshot) };
+  const snap = { ...(entry as { snapshot: Record<string, unknown> }).snapshot };
   delete snap.updated_at;
   delete snap.updated_by;
 
@@ -276,7 +276,11 @@ export async function adminRollbackPwaServer(context: PwaContext, id: string) {
 
   const { error } = await supabaseAdmin
     .from("pwa_settings" as never)
-    .update({ ...snap, updated_by: context.userId, last_published_at: new Date().toISOString() } as never)
+    .update({
+      ...snap,
+      updated_by: context.userId,
+      last_published_at: new Date().toISOString(),
+    } as never)
     .eq("id", "singleton");
   if (error) throw new Error(error.message);
   cachedPwaSettings = null;
@@ -322,7 +326,10 @@ export async function deletePwaTableRowServer(
 ) {
   await assertSettingsAccess(context, "write");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin.from(table as never).delete().eq("id", id);
+  const { error } = await supabaseAdmin
+    .from(table as never)
+    .delete()
+    .eq("id", id);
   if (error) throw new Error(error.message);
   return { ok: true };
 }

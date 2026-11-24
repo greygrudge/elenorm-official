@@ -55,7 +55,9 @@ export function OrderHelpCard({
   const valid = placed && !Number.isNaN(placed.getTime());
   const [minDays, maxDays] = ETA_DAYS[(area ?? "").toLowerCase()] ?? ETA_DAYS.outside;
   const eta =
-    valid && !delivered ? `${fmt(addDays(placed!, minDays))} – ${fmt(addDays(placed!, maxDays))}` : null;
+    valid && !delivered
+      ? `${fmt(addDays(placed!, minDays))} – ${fmt(addDays(placed!, maxDays))}`
+      : null;
 
   const wa = whatsappHref(contact?.whatsapp || "");
   const phone = (contact?.phone || "").trim();

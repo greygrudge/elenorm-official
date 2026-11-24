@@ -48,16 +48,16 @@ export const getPublicOrderInvoice = createServerFn({ method: "GET" })
     try {
       const authHeader = req.headers.get("authorization") || "";
       const cookieHeader = req.headers.get("cookie") || "";
-      let token = authHeader.toLowerCase().startsWith("bearer ")
-        ? authHeader.slice(7).trim()
-        : "";
+      let token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
       if (!token && cookieHeader) {
         const match = cookieHeader.match(/sb-[a-z0-9]+-auth-token=([^;]+)/);
         if (match) {
           try {
             const parsed = JSON.parse(decodeURIComponent(match[1]));
             token = parsed?.[0] || parsed?.access_token || "";
-          } catch { /* best-effort */ }
+          } catch {
+            /* best-effort */
+          }
         }
       }
       if (token) {

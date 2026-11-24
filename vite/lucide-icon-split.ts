@@ -36,7 +36,14 @@ function toKebab(name: string): string {
  */
 function loadSymbolIconMap(): Map<string, string> {
   const map = new Map<string, string>();
-  const entryPath = path.join(process.cwd(), "node_modules", "lucide-react", "dist", "esm", "lucide-react.js");
+  const entryPath = path.join(
+    process.cwd(),
+    "node_modules",
+    "lucide-react",
+    "dist",
+    "esm",
+    "lucide-react.js",
+  );
   if (!existsSync(entryPath)) return map;
   const content = readFileSync(entryPath, "utf8");
   const exportRe = /export\s*\{([^}]+)\}\s*from\s*['"]\.\/icons\/([^'"]+\.js)['"]\s*;?/g;

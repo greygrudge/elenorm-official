@@ -76,7 +76,6 @@ const FILTER_LABELS: Record<keyof Filters, string> = {
   max_amount: "Max",
 };
 
-
 const STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"] as const;
 
 type Filters = {
@@ -147,8 +146,7 @@ export function MobileOrders({ config }: { config: AdminMobileSettings }) {
   const [draft, setDraft] = useState<Filters>(filters);
 
   const activeFilterCount = useMemo(
-    () =>
-      Object.entries(filters).filter(([, v]) => v !== "" && v !== "all").length,
+    () => Object.entries(filters).filter(([, v]) => v !== "" && v !== "all").length,
     [filters],
   );
 
@@ -249,7 +247,6 @@ export function MobileOrders({ config }: { config: AdminMobileSettings }) {
     }
   }
 
-
   async function copyPhone(phone: string) {
     try {
       await navigator.clipboard.writeText(phone);
@@ -295,7 +292,13 @@ export function MobileOrders({ config }: { config: AdminMobileSettings }) {
         placeholder="Order #, name, phone, email"
       />
       <div className="flex items-center gap-2">
-        <MButton onClick={() => { setDraft(filters); setFilterOpen(true); }} className="flex-1">
+        <MButton
+          onClick={() => {
+            setDraft(filters);
+            setFilterOpen(true);
+          }}
+          className="flex-1"
+        >
           <Filter size={14} aria-hidden />
           Filters
           {activeFilterCount > 0 && <span className="tabular-nums">{activeFilterCount}</span>}
@@ -364,7 +367,6 @@ export function MobileOrders({ config }: { config: AdminMobileSettings }) {
           }
         />
       ) : (
-
         <ul className="space-y-3">
           {rows.map((o) => (
             <li
@@ -476,12 +478,12 @@ export function MobileOrders({ config }: { config: AdminMobileSettings }) {
               </div>
 
               {canWrite && (
-              <button
-                onClick={() => setSheetOrder(o)}
-                className="mt-2 min-h-11 w-full rounded-full border border-border/70 bg-card text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                Update status
-              </button>
+                <button
+                  onClick={() => setSheetOrder(o)}
+                  className="mt-2 min-h-11 w-full rounded-full border border-border/70 bg-card text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  Update status
+                </button>
               )}
             </li>
           ))}
@@ -531,7 +533,12 @@ export function MobileOrders({ config }: { config: AdminMobileSettings }) {
       </MSheet>
 
       {/* Sort sheet */}
-      <MSheet open={sortOpen} onClose={() => setSortOpen(false)} title="Sort" animate={config.animations}>
+      <MSheet
+        open={sortOpen}
+        onClose={() => setSortOpen(false)}
+        title="Sort"
+        animate={config.animations}
+      >
         <div className="space-y-2">
           {[
             { v: "newest", l: "Newest first" },

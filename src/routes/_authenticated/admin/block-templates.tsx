@@ -126,10 +126,7 @@ function BlockTemplatesPage() {
               onChange={(e) => setTags(e.target.value)}
             />
           </div>
-          <Button
-            disabled={!name.trim() || createMut.isPending}
-            onClick={() => createMut.mutate()}
-          >
+          <Button disabled={!name.trim() || createMut.isPending} onClick={() => createMut.mutate()}>
             {createMut.isPending ? "Saving…" : "Save template"}
           </Button>
         </div>

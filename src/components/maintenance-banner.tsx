@@ -70,7 +70,9 @@ export function MaintenanceBanner() {
       {status.read_only && (
         <span className="ml-2 opacity-90">New orders are paused right now.</span>
       )}
-      <Link to="/status" className="ml-3 underline underline-offset-2">Status →</Link>
+      <Link to="/status" className="ml-3 underline underline-offset-2">
+        Status →
+      </Link>
     </div>
   );
 }

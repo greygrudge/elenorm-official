@@ -24,10 +24,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin/waitlist")({
   head: () => ({
-    meta: [
-      { title: "Restock waitlist — Admin | ELENORM" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Restock waitlist — Admin | ELENORM" }, { name: "robots", content: "noindex" }],
   }),
   component: WaitlistAdminPage,
   errorComponent: adminErrorComponent("Restock waitlist"),

@@ -14,7 +14,9 @@ function publicClient() {
   });
 }
 
-async function currentUserFromRequest(supabaseAdmin: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"]) {
+async function currentUserFromRequest(
+  supabaseAdmin: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"],
+) {
   try {
     const { getRequest } = await import("@tanstack/react-start/server");
     const req = getRequest();
@@ -141,9 +143,7 @@ export async function submitReviewServer(data: {
       const matches =
         (email && email === contact) ||
         (phone &&
-          (phone === contactPhone ||
-            phone.endsWith(contactPhone) ||
-            contactPhone.endsWith(phone)));
+          (phone === contactPhone || phone.endsWith(contactPhone) || contactPhone.endsWith(phone)));
       if (!matches) {
         throw new Error("Order details don't match. Use the same email or phone as on your order.");
       }

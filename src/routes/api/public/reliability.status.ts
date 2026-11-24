@@ -16,13 +16,18 @@ export const Route = createFileRoute("/api/public/reliability/status")({
             global: {
               fetch: (input, init) => {
                 const h = new Headers(init?.headers);
-                if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+                if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
+                  h.delete("Authorization");
                 h.set("apikey", key);
                 return fetch(input, { ...init, headers: h });
               },
             },
           });
-          const { data } = await sb.from("site_settings").select("value").eq("key", "public_status").maybeSingle();
+          const { data } = await sb
+            .from("site_settings")
+            .select("value")
+            .eq("key", "public_status")
+            .maybeSingle();
           const v = (data?.value ?? {}) as any;
 
           // Overlay the LIVE maintenance switch so toggling it in admin takes
@@ -35,7 +40,7 @@ export const Route = createFileRoute("/api/public/reliability/status")({
             JSON.stringify({
               overall: m.enabled ? "maintenance" : (v.overall ?? "operational"),
               components: v.components ?? [],
-              message: m.enabled ? (m.message || null) : (v.message ?? null),
+              message: m.enabled ? m.message || null : (v.message ?? null),
               read_only: m.enabled ? m.read_only : false,
               scheduled_until: m.enabled ? m.scheduled_until : null,
               updated_at: v.updated_at ?? null,

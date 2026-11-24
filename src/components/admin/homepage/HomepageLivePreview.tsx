@@ -1,5 +1,15 @@
 import React, { useState } from "react";
-import { Monitor, Tablet, Smartphone, X, ExternalLink, Check, Clock, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Monitor,
+  Tablet,
+  Smartphone,
+  X,
+  ExternalLink,
+  Check,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import type { HomepageBlockType, HomepageBlockConfig } from "@/lib/homepage-blocks.functions";
 
 export interface PreviewProduct {
@@ -47,15 +57,15 @@ export function HomepageLivePreview({
   if (isProduct) {
     if (sourceKind === "manual") {
       const byId = new Map(products.map((p) => [p.id, p]));
-      displayProducts = selectedProductIds.map((id) => byId.get(id)).filter(Boolean) as PreviewProduct[];
+      displayProducts = selectedProductIds
+        .map((id) => byId.get(id))
+        .filter(Boolean) as PreviewProduct[];
     } else if (sourceKind === "on_sale") {
-      displayProducts = products.filter(
-        (p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt,
-      );
+      displayProducts = products.filter((p) => (p.compare_at_price_bdt ?? 0) > p.price_bdt);
     } else {
       displayProducts = [...products];
     }
-    const limit = config.source?.limit ?? (config.columns ?? 4);
+    const limit = config.source?.limit ?? config.columns ?? 4;
     displayProducts = displayProducts.slice(0, Math.max(1, limit));
   }
 
@@ -156,7 +166,11 @@ export function HomepageLivePreview({
           {/* Section Render Target */}
           <div
             className={`min-h-[260px] p-6 sm:p-12 transition-colors ${
-              isDark ? "bg-black text-white" : bg === "muted" ? "bg-neutral-100 text-black" : "bg-white text-black"
+              isDark
+                ? "bg-black text-white"
+                : bg === "muted"
+                  ? "bg-neutral-100 text-black"
+                  : "bg-white text-black"
             }`}
           >
             {/* Header / Titles */}
@@ -206,7 +220,8 @@ export function HomepageLivePreview({
                           : "border-black bg-black text-white"
                       }`}
                     >
-                      {config.cta.label || (config.cta.kind === "shop" ? "Shop Collection" : "Learn More")}
+                      {config.cta.label ||
+                        (config.cta.kind === "shop" ? "Shop Collection" : "Learn More")}
                       <ExternalLink size={11} />
                     </span>
                   </div>
@@ -312,7 +327,9 @@ export function HomepageLivePreview({
                   {config.image_url ? (
                     <img src={config.image_url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-xs font-mono uppercase text-neutral-400">Feature Image</span>
+                    <span className="text-xs font-mono uppercase text-neutral-400">
+                      Feature Image
+                    </span>
                   )}
                 </div>
                 <div className="space-y-3">
@@ -325,7 +342,8 @@ export function HomepageLivePreview({
                     {config.title || "Split Feature Headline"}
                   </h3>
                   <p className="text-sm leading-relaxed text-neutral-600">
-                    {config.body || "Detailed editorial narrative explaining the fabric, cuts, or philosophy behind this release."}
+                    {config.body ||
+                      "Detailed editorial narrative explaining the fabric, cuts, or philosophy behind this release."}
                   </p>
                   {config.cta?.label && (
                     <span className="inline-block border border-black px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em]">
@@ -340,7 +358,8 @@ export function HomepageLivePreview({
             {type === "announcement" && (
               <div className="border border-neutral-800 bg-neutral-900 px-4 py-3 text-center text-white">
                 <p className="text-xs uppercase tracking-[0.15em] font-medium">
-                  {config.body || "Limited Release: Complimentary Express Shipping Across Bangladesh"}
+                  {config.body ||
+                    "Limited Release: Complimentary Express Shipping Across Bangladesh"}
                 </p>
                 {config.cta?.label && (
                   <span className="mt-1 inline-block text-[11px] underline uppercase tracking-[0.12em] text-neutral-300">
@@ -363,11 +382,15 @@ export function HomepageLivePreview({
                     <div
                       key={unit.label}
                       className={`flex flex-col items-center border p-2 sm:p-3 min-w-[50px] sm:min-w-[65px] ${
-                        isDark ? "border-neutral-700 bg-neutral-900" : "border-neutral-300 bg-neutral-50"
+                        isDark
+                          ? "border-neutral-700 bg-neutral-900"
+                          : "border-neutral-300 bg-neutral-50"
                       }`}
                     >
                       <span className="font-mono text-xl sm:text-2xl font-bold">{unit.val}</span>
-                      <span className="text-[9px] uppercase tracking-widest text-neutral-400">{unit.label}</span>
+                      <span className="text-[9px] uppercase tracking-widest text-neutral-400">
+                        {unit.label}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -392,10 +415,18 @@ export function HomepageLivePreview({
             {/* FAQ */}
             {type === "faq" && (
               <div className="divide-y divide-neutral-200 border border-neutral-200 max-w-2xl mx-auto">
-                {(config.items ?? [
-                  { title: "What is your return policy?", body: "7-day doorstep exchange across Bangladesh." },
-                  { title: "How do I care for the cotton?", body: "Wash inside-out in cold water." },
-                ]).map((item, idx) => (
+                {(
+                  config.items ?? [
+                    {
+                      title: "What is your return policy?",
+                      body: "7-day doorstep exchange across Bangladesh.",
+                    },
+                    {
+                      title: "How do I care for the cotton?",
+                      body: "Wash inside-out in cold water.",
+                    },
+                  ]
+                ).map((item, idx) => (
                   <div key={idx} className="bg-white">
                     <button
                       type="button"
@@ -418,13 +449,17 @@ export function HomepageLivePreview({
             {/* Stats */}
             {type === "stats" && (
               <div className="grid grid-cols-3 gap-4 text-center max-w-2xl mx-auto">
-                {(config.items ?? [
-                  { value: "280 GSM", title: "Heavyweight Cotton" },
-                  { value: "10K+", title: "Orders Delivered" },
-                  { value: "100%", title: "Bangladeshi Made" },
-                ]).map((st, i) => (
+                {(
+                  config.items ?? [
+                    { value: "280 GSM", title: "Heavyweight Cotton" },
+                    { value: "10K+", title: "Orders Delivered" },
+                    { value: "100%", title: "Bangladeshi Made" },
+                  ]
+                ).map((st, i) => (
                   <div key={i} className="flex flex-col items-center">
-                    <span className="font-mono text-xl sm:text-3xl font-bold">{st.value || "0"}</span>
+                    <span className="font-mono text-xl sm:text-3xl font-bold">
+                      {st.value || "0"}
+                    </span>
                     <span className="mt-1 text-[10px] uppercase tracking-[0.15em] text-neutral-400">
                       {st.title || "Metric"}
                     </span>
@@ -436,16 +471,16 @@ export function HomepageLivePreview({
             {/* Logo Strip */}
             {type === "logo_strip" && (
               <div className="flex flex-wrap items-center justify-center gap-6 opacity-70">
-                {(config.items ?? [{ title: "Brand A" }, { title: "Brand B" }, { title: "Brand C" }]).map(
-                  (logo, i) => (
-                    <div
-                      key={i}
-                      className="flex h-10 w-24 items-center justify-center border border-dashed border-neutral-300 text-[10px] uppercase font-mono text-neutral-400"
-                    >
-                      {logo.title || "Partner"}
-                    </div>
-                  ),
-                )}
+                {(
+                  config.items ?? [{ title: "Brand A" }, { title: "Brand B" }, { title: "Brand C" }]
+                ).map((logo, i) => (
+                  <div
+                    key={i}
+                    className="flex h-10 w-24 items-center justify-center border border-dashed border-neutral-300 text-[10px] uppercase font-mono text-neutral-400"
+                  >
+                    {logo.title || "Partner"}
+                  </div>
+                ))}
               </div>
             )}
 
@@ -457,7 +492,10 @@ export function HomepageLivePreview({
                   { title: "Doorstep Exchange", desc: "7-day seamless size swap" },
                   { title: "Nationwide COD", desc: "Cash on delivery across Bangladesh" },
                 ].map((tb, i) => (
-                  <div key={i} className="flex items-center gap-3 border border-neutral-200 p-3 bg-neutral-50 text-black">
+                  <div
+                    key={i}
+                    className="flex items-center gap-3 border border-neutral-200 p-3 bg-neutral-50 text-black"
+                  >
                     <Check size={16} className="text-black shrink-0" />
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide">{tb.title}</p>
@@ -472,14 +510,19 @@ export function HomepageLivePreview({
             {type === "newsletter" && (
               <div className="border border-neutral-300 p-6 sm:p-8 text-center max-w-lg mx-auto bg-neutral-50 text-black">
                 <p className="text-xs uppercase tracking-[0.2em] font-semibold">Join The Society</p>
-                <p className="mt-1 text-xs text-neutral-500">Receive private preview links prior to public drop dates.</p>
+                <p className="mt-1 text-xs text-neutral-500">
+                  Receive private preview links prior to public drop dates.
+                </p>
                 <div className="mt-4 flex gap-2">
                   <input
                     readOnly
                     placeholder="Enter your email address"
                     className="flex-1 border border-neutral-300 bg-white px-3 py-2 text-xs"
                   />
-                  <button type="button" className="bg-black text-white px-4 py-2 text-xs uppercase font-semibold tracking-wider">
+                  <button
+                    type="button"
+                    className="bg-black text-white px-4 py-2 text-xs uppercase font-semibold tracking-wider"
+                  >
                     Subscribe
                   </button>
                 </div>

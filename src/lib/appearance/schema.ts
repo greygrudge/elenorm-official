@@ -27,14 +27,7 @@ import type { AppearanceTokens } from "@/lib/appearance/tokens";
 import { isSafeCssColor } from "@/lib/appearance/validate";
 
 export type AppearanceTokenGroup =
-  | "colors"
-  | "radius"
-  | "spacing"
-  | "shadow"
-  | "border"
-  | "typography"
-  | "motion"
-  | "components";
+  "colors" | "radius" | "spacing" | "shadow" | "border" | "typography" | "motion" | "components";
 
 export type AppearanceTokenKind =
   | "color"
@@ -258,7 +251,14 @@ export const APPEARANCE_TOKEN_BY_KEY: Record<string, AppearanceTokenField> = Obj
 
 /* ----------------------------- value grammar ----------------------------- */
 
-const COLOR_KEYWORDS = new Set(["transparent", "currentcolor", "inherit", "white", "black", "none"]);
+const COLOR_KEYWORDS = new Set([
+  "transparent",
+  "currentcolor",
+  "inherit",
+  "white",
+  "black",
+  "none",
+]);
 const LENGTH = /^-?(?:\d+|\d*\.\d+)(?:px|rem|em|%|vw|vh|vmin|vmax|ch|pt)$/;
 const ZERO = /^-?0$/;
 const NUMBER = /^\d*\.?\d+$/;
@@ -277,15 +277,17 @@ function isSafeShadow(v: string): boolean {
   if (/[;{}<>\\"']/.test(v)) return false;
   if (/url\(|var\(|expression|@import/i.test(v)) return false;
   if (v.trim().toLowerCase() === "none") return true;
-  return v
-    .split(",")
-    .map((layer) => layer.trim())
-    // Colour functions contain commas, so re-join them before tokenising.
-    .join(" ")
-    .replace(/(rgba?|hsla?)\(([^()]*)\)/gi, (m) => m.replace(/\s+/g, ""))
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((tok) => SHADOW_TOKEN.test(tok));
+  return (
+    v
+      .split(",")
+      .map((layer) => layer.trim())
+      // Colour functions contain commas, so re-join them before tokenising.
+      .join(" ")
+      .replace(/(rgba?|hsla?)\(([^()]*)\)/gi, (m) => m.replace(/\s+/g, ""))
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((tok) => SHADOW_TOKEN.test(tok))
+  );
 }
 
 function isSafeColorValue(v: string): boolean {

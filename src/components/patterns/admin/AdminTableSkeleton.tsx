@@ -8,11 +8,7 @@ export type AdminTableSkeletonProps = {
   className?: string;
 };
 
-export function AdminTableSkeleton({
-  rows = 5,
-  columns = 4,
-  className,
-}: AdminTableSkeletonProps) {
+export function AdminTableSkeleton({ rows = 5, columns = 4, className }: AdminTableSkeletonProps) {
   return (
     <div
       role="status"
@@ -22,7 +18,11 @@ export function AdminTableSkeleton({
     >
       <div className="flex flex-col divide-y divide-border border border-border">
         {Array.from({ length: rows }).map((_, r) => (
-          <div key={r} className="grid gap-3 p-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+          <div
+            key={r}
+            className="grid gap-3 p-3"
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+          >
             {Array.from({ length: columns }).map((_, c) => (
               <div
                 key={c}

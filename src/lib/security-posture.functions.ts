@@ -53,7 +53,12 @@ function count(res: { count: number | null } | any): number {
 
 export const securityPostureAudit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({}).passthrough().parse(d ?? {}))
+  .validator((d: unknown) =>
+    z
+      .object({})
+      .passthrough()
+      .parse(d ?? {}),
+  )
   .handler(async ({ context }) => {
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -93,11 +98,7 @@ export const securityPostureAudit = createServerFn({ method: "POST" })
         .select("id", head)
         .eq("resolved", false)
         .in("severity", ["error", "fatal", "critical"]),
-      db
-        .from("email_send_log")
-        .select("id", head)
-        .eq("status", "failed")
-        .gte("created_at", ago(7)),
+      db.from("email_send_log").select("id", head).eq("status", "failed").gte("created_at", ago(7)),
       db
         .from("storage_quarantine")
         .select("id", head)
@@ -125,7 +126,10 @@ export const securityPostureAudit = createServerFn({ method: "POST" })
         .eq("action", "security.retention_run")
         .order("created_at", { ascending: false })
         .limit(1),
-      db.rpc("get_rls_posture").then((r: any) => r.data).catch(() => null),
+      db
+        .rpc("get_rls_posture")
+        .then((r: any) => r.data)
+        .catch(() => null),
     ]);
 
     const roles = (rolesRes.data ?? []) as Array<{ user_id: string; role: string }>;
@@ -177,7 +181,8 @@ export const securityPostureAudit = createServerFn({ method: "POST" })
         pendingStaff === 0
           ? "No access request is waiting for review."
           : `${pendingStaff} request${pendingStaff === 1 ? " is" : "s are"} waiting for approval or rejection.`,
-      remediation: "Review each request and approve only with the least role that unblocks the work.",
+      remediation:
+        "Review each request and approve only with the least role that unblocks the work.",
       link: "/admin/admins",
       linkLabel: "Review requests",
     });

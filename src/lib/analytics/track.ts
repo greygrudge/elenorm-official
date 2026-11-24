@@ -25,12 +25,7 @@
  * Browser-only module — every export is a safe no-op during SSR.
  */
 
-import {
-  campaignParams,
-  captureAttribution,
-  getAttribution,
-  getSessionId,
-} from "./attribution";
+import { campaignParams, captureAttribution, getAttribution, getSessionId } from "./attribution";
 import {
   recordDedup,
   recordDispatch,
@@ -44,7 +39,6 @@ import {
 import { initMetaDebug, logMetaDispatch } from "./debug";
 import { sendMetaConversion } from "./meta-capi.functions";
 import { validateEvent } from "./validate";
-
 
 export type EcomItem = {
   item_id: string;
@@ -480,7 +474,9 @@ const recent = new Map<string, number>();
 
 function fingerprint(event: TrackEvent, params: TrackParams): string {
   try {
-    const items = (params.items ?? []).map((i) => `${i.item_id}:${i.quantity}:${i.price}`).join(",");
+    const items = (params.items ?? [])
+      .map((i) => `${i.item_id}:${i.quantity}:${i.price}`)
+      .join(",");
     return `${event}|${params.value ?? ""}|${params.item_list_name ?? ""}|${
       params.transaction_id ?? ""
     }|${params.search_term ?? ""}|${params.page_path ?? ""}|${items}`;
@@ -492,7 +488,8 @@ function fingerprint(event: TrackEvent, params: TrackParams): string {
 function isDuplicate(event: TrackEvent, params: TrackParams): boolean {
   const now = Date.now();
   // Opportunistic sweep keeps the map bounded without a timer.
-  if (recent.size > 60) for (const [k, at] of recent) if (now - at > DEDUP_WINDOW_MS) recent.delete(k);
+  if (recent.size > 60)
+    for (const [k, at] of recent) if (now - at > DEDUP_WINDOW_MS) recent.delete(k);
   const key = fingerprint(event, params);
   const prev = recent.get(key);
   recent.set(key, now);
@@ -505,7 +502,6 @@ function isDuplicate(event: TrackEvent, params: TrackParams): boolean {
  * Server-side mirror. Fire-and-forget: a CAPI failure is invisible to the
  * customer because the browser pixel already carried the same event id.
  */
-
 
 function mirrorToCapi(
   event: TrackEvent,
@@ -591,8 +587,6 @@ export function mirrorInitialPageView(path: string) {
   // The SSR bootstrap already fired the browser half of this hit.
   mirrorToCapi("page_view", params, eventId, "sent");
 }
-
-
 
 function fanOut(event: TrackEvent, params: TrackParams) {
   const w = window as unknown as Record<string, any>;
@@ -721,7 +715,8 @@ export function track(event: TrackEvent, params: TrackParams = {}) {
     // GA4 requires `currency` on any event that carries `value` or `items`, or
     // the monetary side of the report is dropped silently.
     const needsCurrency =
-      params.currency === undefined && (params.value !== undefined || (params.items?.length ?? 0) > 0);
+      params.currency === undefined &&
+      (params.value !== undefined || (params.items?.length ?? 0) > 0);
     const withCurrency: TrackParams = needsCurrency ? { ...params, currency: CURRENCY } : params;
 
     const problems = validateEvent(event, withCurrency);
@@ -858,7 +853,10 @@ export function trackAddPaymentInfo(lines: CartLike[], paymentType?: string, val
 
 /** Shipping option chosen, before the checkout step is completed. */
 export function trackSelectShippingMethod(tier: string, cost?: number) {
-  track("select_shipping_method", { shipping_tier: tier, ...(cost === undefined ? {} : { value: cost }) });
+  track("select_shipping_method", {
+    shipping_tier: tier,
+    ...(cost === undefined ? {} : { value: cost }),
+  });
 }
 
 /** Payment option chosen, before the checkout step is completed. */
@@ -966,7 +964,10 @@ export function trackOrderCancelled(transactionId: string, value?: number, reaso
 }
 
 export function trackViewOrder(transactionId: string, status?: string) {
-  track("view_order", { transaction_id: transactionId, ...(status ? { order_status: status } : {}) });
+  track("view_order", {
+    transaction_id: transactionId,
+    ...(status ? { order_status: status } : {}),
+  });
 }
 
 export function trackSearch(term: string, results?: number) {
@@ -980,7 +981,10 @@ export function trackViewItemList(listName: string, lines: CartLike[]) {
   if (lines.length === 0) return;
   track("view_item_list", {
     item_list_name: listName,
-    item_list_id: listName.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 40),
+    item_list_id: listName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .slice(0, 40),
     items: lines.map((l, index) => toEcomItem({ ...l, qty: 1, index, listName })),
   });
 }

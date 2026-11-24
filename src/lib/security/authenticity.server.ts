@@ -88,7 +88,11 @@ function botSuspected(input: DeviceSignalInput, ua: string | null): boolean {
   if (input.webdriver) return true;
   const u = (ua ?? "").toLowerCase();
   if (!u) return true;
-  if (/headless|puppeteer|playwright|phantomjs|selenium|bot|crawler|spider|curl|python-requests/.test(u))
+  if (
+    /headless|puppeteer|playwright|phantomjs|selenium|bot|crawler|spider|curl|python-requests/.test(
+      u,
+    )
+  )
     return true;
   if (input.storage_available === false && input.cookies_enabled === false) return true;
   if ((input.hardware_concurrency ?? 1) === 0) return true;
@@ -283,7 +287,6 @@ export async function assessOrderAuthenticity(orderId: string): Promise<Authenti
         .from("identity_flags")
         .update({ last_hit_at: new Date().toISOString() })
         .eq("id", f.id);
-
     }
 
     // --- Cancellation history by contact ---------------------------------
@@ -301,7 +304,11 @@ export async function assessOrderAuthenticity(orderId: string): Promise<Authenti
         matches.map((r: any) => normalizeEmail(r.email)).filter(Boolean) as string[],
       );
       if (cancelled >= 3) {
-        add("repeat_canceller", 30, `${cancelled} previously cancelled orders on this phone number`);
+        add(
+          "repeat_canceller",
+          30,
+          `${cancelled} previously cancelled orders on this phone number`,
+        );
         await autoFlag("phone", phoneKey, `${cancelled} cancelled orders (auto-detected)`, "high");
       } else if (cancelled === 2) {
         add("some_cancellations", 15, "2 previously cancelled orders on this phone number");
@@ -328,7 +335,6 @@ export async function assessOrderAuthenticity(orderId: string): Promise<Authenti
         add("phone_velocity", 18, `${recentSamePhone} orders on this phone in the last hour`);
       }
     }
-
 
     // --- Device sharing ----------------------------------------------------
     if (fp) {
@@ -359,7 +365,8 @@ export async function assessOrderAuthenticity(orderId: string): Promise<Authenti
       const recent = rows.filter(
         (r: any) => Date.now() - new Date(r.created_at).getTime() < 3600_000,
       ).length;
-      if (recent >= 3) add("device_velocity", 18, `${recent} orders from this device in the last hour`);
+      if (recent >= 3)
+        add("device_velocity", 18, `${recent} orders from this device in the last hour`);
 
       const { data: dev } = await db
         .from("device_signals")
@@ -563,7 +570,13 @@ export async function identityStrength(args: {
 
     out.score = Math.max(0, Math.min(100, out.score));
     out.grade =
-      out.score >= 70 ? "strong" : out.score >= 40 ? "moderate" : out.score > 0 ? "weak" : "unknown";
+      out.score >= 70
+        ? "strong"
+        : out.score >= 40
+          ? "moderate"
+          : out.score > 0
+            ? "weak"
+            : "unknown";
     return out;
   } catch {
     return out;

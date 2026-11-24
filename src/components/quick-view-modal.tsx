@@ -21,7 +21,6 @@ import { useQuery } from "@tanstack/react-query";
 import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
 import { useDialogA11y } from "@/lib/focus-trap";
 
-
 type ContentType = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf";
 
 function estimatedDelivery(): string {
@@ -81,9 +80,7 @@ export function QuickViewModal({
         setDetail(p);
         // Honor caller pre-selected size when in stock; otherwise fall back to first in-stock combo.
         const preferred =
-          initialSize && p
-            ? p.variants.find((v) => v.size === initialSize && v.stock > 0)
-            : null;
+          initialSize && p ? p.variants.find((v) => v.size === initialSize && v.stock > 0) : null;
         const firstStock = preferred ?? p?.variants.find((v) => v.stock > 0);
         if (firstStock) {
           setSize(firstStock.size);
@@ -258,7 +255,10 @@ export function QuickViewModal({
         aria-modal="true"
         aria-label={`Quick view: ${product.name}`}
         tabIndex={-1}
-        style={{ transform: dragY > 0 ? `translateY(${dragY}px)` : undefined, transition: dragY > 0 ? "none" : "transform 200ms ease-out" }}
+        style={{
+          transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
+          transition: dragY > 0 ? "none" : "transform 200ms ease-out",
+        }}
         className="relative flex max-h-[94dvh] w-full flex-col overflow-hidden bg-background shadow-2xl outline-none animate-modal-sheet-in sm:max-h-[90vh] sm:max-w-4xl sm:flex-row sm:animate-modal-card-in"
         onClick={(e) => e.stopPropagation()}
       >
@@ -354,11 +354,13 @@ export function QuickViewModal({
           )}
         </div>
 
-
         {/* Info column — scrollable, with sticky action bar at bottom */}
         <div className="flex flex-1 flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
-            <div className="animate-modal-content-in" style={{ "--modal-content-delay": "60ms" } as React.CSSProperties}>
+            <div
+              className="animate-modal-content-in"
+              style={{ "--modal-content-delay": "60ms" } as React.CSSProperties}
+            >
               {product.category && (
                 <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                   {product.category}
@@ -380,10 +382,13 @@ export function QuickViewModal({
               </div>
             </div>
 
-          {loading ? (
-            <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
-          ) : detail ? (
-            <div className="mt-6 space-y-6 animate-modal-content-in" style={{ "--modal-content-delay": "100ms" } as React.CSSProperties}>
+            {loading ? (
+              <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
+            ) : detail ? (
+              <div
+                className="mt-6 space-y-6 animate-modal-content-in"
+                style={{ "--modal-content-delay": "100ms" } as React.CSSProperties}
+              >
                 {/* Color */}
                 {hasColor && (
                   <div>
@@ -394,9 +399,7 @@ export function QuickViewModal({
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {colors.map((c) => {
-                        const anyStock = detail.variants.some(
-                          (v) => v.color === c && v.stock > 0,
-                        );
+                        const anyStock = detail.variants.some((v) => v.color === c && v.stock > 0);
                         const active = color === c;
                         return (
                           <button
@@ -577,13 +580,19 @@ export function QuickViewModal({
           {/* Sticky action bar */}
           <div
             className="border-t border-border bg-background px-4 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,0.04)] animate-modal-content-in sm:p-4"
-            style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.75rem)", "--modal-content-delay": "140ms" } as React.CSSProperties}
+            style={
+              {
+                paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.75rem)",
+                "--modal-content-delay": "140ms",
+              } as React.CSSProperties
+            }
           >
             {/* Mobile-only summary row */}
             <div className="mb-2 flex items-center justify-between gap-3 sm:hidden">
               <div className="min-w-0">
                 <p className="truncate text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                  {qty} × {size ?? "—"}{color ? ` · ${color}` : ""}
+                  {qty} × {size ?? "—"}
+                  {color ? ` · ${color}` : ""}
                 </p>
                 <p className="text-sm font-medium tabular-nums">
                   {formatBDT((detail?.price_bdt ?? product.price_bdt) * qty)}
@@ -614,7 +623,6 @@ export function QuickViewModal({
               </button>
             </div>
           </div>
-
         </div>
       </div>
     </div>,

@@ -121,9 +121,7 @@ const adminSubdomainMiddleware = createMiddleware().server(async ({ next, reques
   }
 
   // ---- Gate check (before Supabase auth by design) ----
-  const { readGateCookieFromRequest, isGateConfigured } = await import(
-    "./lib/admin-gate.server"
-  );
+  const { readGateCookieFromRequest, isGateConfigured } = await import("./lib/admin-gate.server");
   // Zero-config installs (fresh project / remix) have no gate passphrase yet.
   // The admin panel must stay reachable — Supabase auth + the staff-role check
   // in /_authenticated remain the security boundary. Setting

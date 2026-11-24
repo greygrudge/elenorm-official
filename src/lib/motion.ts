@@ -68,9 +68,14 @@ export function isLowPowerDevice(): boolean {
     connection?: { saveData?: boolean };
   };
   if (nav.connection?.saveData) return true;
-  if (typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency > 0 && nav.hardwareConcurrency <= 4) {
+  if (
+    typeof nav.hardwareConcurrency === "number" &&
+    nav.hardwareConcurrency > 0 &&
+    nav.hardwareConcurrency <= 4
+  ) {
     return true;
   }
-  if (typeof nav.deviceMemory === "number" && nav.deviceMemory > 0 && nav.deviceMemory <= 4) return true;
+  if (typeof nav.deviceMemory === "number" && nav.deviceMemory > 0 && nav.deviceMemory <= 4)
+    return true;
   return false;
 }

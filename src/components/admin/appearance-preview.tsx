@@ -35,11 +35,7 @@ export function AppearancePreview({
   return (
     <div className="space-y-2">
       <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Live preview</p>
-      <div
-        style={style}
-        className="border p-5"
-        data-appearance-preview={appearance.id}
-      >
+      <div style={style} className="border p-5" data-appearance-preview={appearance.id}>
         <div
           style={{
             background: "var(--ap-card-bg)",
@@ -184,7 +180,6 @@ export function AppearancePreview({
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );

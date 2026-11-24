@@ -9,7 +9,11 @@ import { toast } from "sonner";
 import { AdminShell } from "@/components/admin-shell";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { AdminModuleDisabled } from "@/components/admin/feature-gate";
-import { AdminEmptyState, AdminTableSkeleton, AdminConfirmDialog } from "@/components/patterns/admin";
+import {
+  AdminEmptyState,
+  AdminTableSkeleton,
+  AdminConfirmDialog,
+} from "@/components/patterns/admin";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import {
   adminListReviews,
@@ -66,7 +70,10 @@ function ReviewsAdminPage() {
   const [replyOpen, setReplyOpen] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [socialOpen, setSocialOpen] = useState(false);
-  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{ id: string; customerName: string } | null>(null);
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{
+    id: string;
+    customerName: string;
+  } | null>(null);
   const [confirmBulkDeleteOpen, setConfirmBulkDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -74,7 +81,11 @@ function ReviewsAdminPage() {
   // Global keyboard shortcuts: '/' to focus search
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key === "/") {
@@ -118,7 +129,7 @@ function ReviewsAdminPage() {
       if (r.status === "pending") pending++;
       else if (r.status === "approved") approved++;
       else if (r.status === "rejected") rejected++;
-      ratingSum += (r.rating ?? 0);
+      ratingSum += r.rating ?? 0;
     }
     return {
       total,
@@ -161,7 +172,10 @@ function ReviewsAdminPage() {
     return Array.from(map.values()).sort((a, b) => b.reviews.length - a.reviews.length);
   }, [rows, query]);
 
-  const visibleIds = useMemo(() => groups.flatMap((g) => g.reviews.map((r: any) => r.id)), [groups]);
+  const visibleIds = useMemo(
+    () => groups.flatMap((g) => g.reviews.map((r: any) => r.id)),
+    [groups],
+  );
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
 
   function toggle(id: string) {
@@ -247,7 +261,9 @@ function ReviewsAdminPage() {
                 key={s}
                 onClick={() => setStatus(s)}
                 className={`min-h-[38px] px-3.5 py-2 text-xs uppercase tracking-[0.15em] touch-manipulation transition-colors ${
-                  status === s ? "bg-foreground text-background font-medium" : "hover:bg-neutral-100"
+                  status === s
+                    ? "bg-foreground text-background font-medium"
+                    : "hover:bg-neutral-100"
                 }`}
               >
                 {s}
@@ -266,32 +282,46 @@ function ReviewsAdminPage() {
       {/* KPI Metrics Strip */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="border border-border bg-white p-3.5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Total Reviews</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Total Reviews
+          </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-xl font-medium">{metrics.total}</span>
             <span className="text-xs text-muted-foreground flex items-center gap-0.5">
-              <Star size={11} className="fill-foreground text-foreground inline" /> {metrics.avg} avg
+              <Star size={11} className="fill-foreground text-foreground inline" /> {metrics.avg}{" "}
+              avg
             </span>
           </div>
         </div>
         <div className="border border-border bg-white p-3.5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Pending Moderation</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Pending Moderation
+          </div>
           <div className="mt-1 flex items-center justify-between">
-            <span className={`text-xl font-medium ${metrics.pending > 0 ? "text-amber-600 font-semibold" : ""}`}>
+            <span
+              className={`text-xl font-medium ${metrics.pending > 0 ? "text-amber-600 font-semibold" : ""}`}
+            >
               {metrics.pending}
             </span>
-            <Clock size={16} className={metrics.pending > 0 ? "text-amber-600" : "text-muted-foreground"} />
+            <Clock
+              size={16}
+              className={metrics.pending > 0 ? "text-amber-600" : "text-muted-foreground"}
+            />
           </div>
         </div>
         <div className="border border-border bg-white p-3.5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Approved Live</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Approved Live
+          </div>
           <div className="mt-1 flex items-center justify-between">
             <span className="text-xl font-medium">{metrics.approved}</span>
             <CheckCircle2 size={16} className="text-emerald-600" />
           </div>
         </div>
         <div className="border border-border bg-white p-3.5">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Rejected</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Rejected
+          </div>
           <div className="mt-1 flex items-center justify-between">
             <span className="text-xl font-medium">{metrics.rejected}</span>
             <ThumbsDown size={16} className="text-muted-foreground" />
@@ -359,7 +389,10 @@ function ReviewsAdminPage() {
             return (
               <div key={g.productId} className="border border-border bg-white">
                 <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-                  <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2" title={`Select all reviews for ${g.productName}`}>
+                  <label
+                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2"
+                    title={`Select all reviews for ${g.productName}`}
+                  >
                     <input
                       type="checkbox"
                       className="h-4 w-4 cursor-pointer rounded-none border-border"
@@ -405,7 +438,10 @@ function ReviewsAdminPage() {
                   <div className="divide-y divide-border">
                     {g.reviews.map((r: any) => (
                       <div key={r.id} className="flex gap-3 p-4">
-                        <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2 -mt-1" title="Select review">
+                        <label
+                          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center -ml-2 -mt-1"
+                          title="Select review"
+                        >
                           <input
                             type="checkbox"
                             className="h-4 w-4 cursor-pointer rounded-none border-border"
@@ -497,7 +533,9 @@ function ReviewsAdminPage() {
                               <MessageSquare size={13} /> {r.admin_reply ? "Edit reply" : "Reply"}
                             </button>
                             <button
-                              onClick={() => setConfirmDeleteTarget({ id: r.id, customerName: r.customer_name })}
+                              onClick={() =>
+                                setConfirmDeleteTarget({ id: r.id, customerName: r.customer_name })
+                              }
                               className="inline-flex min-h-[38px] items-center gap-1.5 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.12em] text-muted-foreground hover:text-red-600 hover:border-red-600 hover:bg-red-50 transition-colors ml-auto touch-manipulation"
                             >
                               <Trash2 size={13} /> Delete

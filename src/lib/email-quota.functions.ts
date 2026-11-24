@@ -23,9 +23,8 @@ export const getEmailQuota = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context, "read");
-    const { getQuotaStatus, FREE_PLAN_LIMITS, CRITICAL_EVENTS } = await import(
-      "./email/quota.server"
-    );
+    const { getQuotaStatus, FREE_PLAN_LIMITS, CRITICAL_EVENTS } =
+      await import("./email/quota.server");
     const status = await getQuotaStatus(true);
 
     // Today's low-priority holdbacks, for transparency in the panel.

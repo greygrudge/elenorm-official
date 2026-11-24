@@ -34,9 +34,7 @@ const productsInput = z.object({
   limit: z.number().int().min(5).max(100).default(25),
   q: z.string().trim().max(120).default(""),
   category: z.string().trim().max(80).default("all"),
-  status: z
-    .enum(["all", "active", "hidden", "featured", "sale", "low", "out"])
-    .default("all"),
+  status: z.enum(["all", "active", "hidden", "featured", "sale", "low", "out"]).default("all"),
   min_price: z.number().int().min(0).nullable().default(null),
   max_price: z.number().int().min(0).nullable().default(null),
   sort: z.enum(["newest", "name", "price_asc", "price_desc", "stock_asc"]).default("newest"),
