@@ -9,16 +9,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { settingsQueryOptions } from "@/lib/settings";
 import { setCurrencySymbol } from "@/lib/format";
-import {
-  APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID,
-  applyAppearanceTheme,
-  buildAppearanceOverrideCss,
-} from "@/lib/appearance/engine";
+import { applyAppearanceTheme } from "@/lib/appearance/engine";
 
 /**
  * Applies the active appearance to <html> via `data-theme`, using the shared
  * appearance engine so static presets (classic, soft) and any registry-driven
  * preset behave identically. Storefront and admin select independently.
+ *
+ * The active override stylesheet (#elenorm-appearance-overrides) is SSR-rendered
+ * inside <head> by RootShell; this component syncs updates on navigation or edits.
  *
  * It also publishes the admin-configured currency symbol to the money
  * formatter so Settings → Store & Invoicing drives every price label.
@@ -33,13 +32,10 @@ export function ThemeApplier() {
   useEffect(() => {
     if (!layout) return;
     const active = (isAdmin ? layout.admin_theme : layout.theme) ?? "classic";
-    applyAppearanceTheme(
-      active,
-      isAdmin ? layout.admin_appearance_overrides : layout.appearance_overrides,
-    );
-    try {
-      localStorage.setItem("elenorm_theme", active);
-    } catch {}
+    const overrides = isAdmin ? layout.admin_appearance_overrides : layout.appearance_overrides;
+    applyAppearanceTheme(active, overrides, {
+      storageKey: isAdmin ? "elenorm_admin_theme" : "elenorm_theme",
+    });
   }, [
     isAdmin,
     layout?.theme,
@@ -52,19 +48,5 @@ export function ThemeApplier() {
     setCurrencySymbol(symbol);
   }, [symbol]);
 
-  // Both stylesheets are rendered during SSR (not injected in an effect) so a
-  // token-driven appearance — preset *and* its customisation layer — paints
-  // correctly on the very first frame, with no flash of the classic baseline.
-  const overrideCss = buildAppearanceOverrideCss(
-    isAdmin ? layout?.admin_appearance_overrides : layout?.appearance_overrides,
-  );
-  return (
-    <>
-      <style
-        id={APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID}
-        // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: overrideCss }}
-      />
-    </>
-  );
+  return null;
 }

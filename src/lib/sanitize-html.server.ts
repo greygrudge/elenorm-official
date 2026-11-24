@@ -1,9 +1,9 @@
 /**
- * HTML sanitization for editor-controlled rich content (CMS blocks).
+ * Server-only HTML sanitization for editor-controlled rich content (CMS blocks).
  *
- * Editors can legitimately paste markup, but anything that can execute script
- * (script/iframe/object/embed tags, event handler attributes, javascript:
- * URLs) is stripped before the HTML reaches a visitor's browser.
+ * Uses `sanitize-html` strictly inside `.server.ts` / server functions so
+ * `sanitize-html`, `htmlparser2`, and `postcss` are never bundled into client
+ * storefront assets.
  */
 import sanitize from "sanitize-html";
 

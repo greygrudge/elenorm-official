@@ -97,6 +97,7 @@ function applyOverrideLayer(override: AppearanceOverride | null | undefined): vo
 export function applyAppearanceTheme(
   id: string | null | undefined,
   override?: AppearanceOverride | null,
+  options?: { storageKey?: string },
 ): void {
   if (typeof document === "undefined") return;
   installAppearanceStyles();
@@ -104,8 +105,10 @@ export function applyAppearanceTheme(
   const html = document.documentElement;
   html.setAttribute("data-theme", appearance.id);
   try {
-    localStorage.setItem("elenorm_theme", appearance.id);
-  } catch {}
+    localStorage.setItem(options?.storageKey ?? "elenorm_theme", appearance.id);
+  } catch {
+    /* storage unavailable */
+  }
   applyOverrideLayer(override);
 }
 

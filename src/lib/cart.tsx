@@ -220,6 +220,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      {hydrated && (
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {count > 0 ? `Shopping bag updated: ${count} ${count === 1 ? "item" : "items"}.` : ""}
+        </div>
+      )}
     </Ctx.Provider>
   );
 }

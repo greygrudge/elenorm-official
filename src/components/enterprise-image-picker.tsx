@@ -133,7 +133,7 @@ export function EnterpriseImagePicker({
           toast.error("File failed asset integrity verification: unrecognized image signature");
           return;
         }
-      } catch {}
+      } catch { /* best-effort */ }
 
       const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
       const key =

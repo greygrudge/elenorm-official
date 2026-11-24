@@ -153,7 +153,7 @@ export const adminDeleteApiKey = createServerFn({ method: "POST" })
         entity: "api_key",
         entity_id: data.name,
       });
-    } catch {}
+    } catch { /* best-effort */ }
     return { ok: true };
   });
 
@@ -177,7 +177,7 @@ export const adminRevealApiKey = createServerFn({ method: "POST" })
           entity_id: data.name,
           meta: { reason: "sealed" },
         });
-      } catch {}
+      } catch { /* best-effort */ }
       throw new Error(
         "This credential is write-only. It can be rotated here but never displayed.",
       );
@@ -217,7 +217,7 @@ export const adminRevealApiKey = createServerFn({ method: "POST" })
         entity_id: data.name,
         meta: { source },
       });
-    } catch {}
+    } catch { /* best-effort */ }
     return { name: data.name, value: value ?? "", source };
   });
 
@@ -259,6 +259,6 @@ export const adminExportApiKeys = createServerFn({ method: "POST" })
         entity: "api_key",
         meta: { count: out.length, omitted_sealed: omitted.length },
       });
-    } catch {}
+    } catch { /* best-effort */ }
     return out;
   });

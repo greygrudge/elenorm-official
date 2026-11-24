@@ -170,6 +170,48 @@ export async function runHealthChecks() {
   if (results.length) {
     await supabaseAdmin.from("health_checks" as any).insert(results as any);
   }
+
+  // Fan out operational alerts for any failed dependency/endpoint check
+  const failedHealth = results.filter((r) => r.status === "down");
+  if (failedHealth.length > 0) {
+    try {
+      const { dispatchOperationalAlert } = await import("./alerting.server");
+      for (const item of failedHealth) {
+        const category =
+          item.target === "supabase_db"
+            ? "database"
+            : item.target === "r2"
+              ? "storage"
+              : item.target === "cloudflare"
+                ? "cloudflare"
+                : "infrastructure";
+        const title = `Health check DOWN: ${item.target}`;
+        const cause = item.error || `Probe failed with HTTP ${item.http_status ?? "error"}`;
+        await supabaseAdmin.from("observability_alerts" as never).insert({
+          category,
+          severity: "critical",
+          title,
+          cause,
+          confidence: 0.98,
+          suggested_fix: `Investigate ${item.target} connectivity and review /admin/platform probes.`,
+          affected_routes: [item.category === "endpoint" ? `/${item.target === "homepage" ? "" : item.target}` : "/admin/platform"],
+          meta: { target: item.target, http_status: item.http_status, latency_ms: item.latency_ms },
+        } as never);
+        await dispatchOperationalAlert({
+          category,
+          severity: "critical",
+          title,
+          cause,
+          suggested_fix: `Investigate ${item.target} connectivity and review /admin/platform probes.`,
+          affected_routes: [item.target],
+          dedupeKey: `health_down:${item.target}`,
+          meta: { latency_ms: item.latency_ms, http_status: item.http_status },
+        });
+      }
+    } catch (e) {
+      console.warn("[reliability] health alert fan-out skipped:", (e as Error).message);
+    }
+  }
   return results;
 }
 
@@ -193,6 +235,39 @@ export async function runSyntheticChecks() {
     });
   }
   await supabaseAdmin.from("synthetic_checks" as any).insert(results as any);
+
+  const failedSynthetics = results.filter((r) => r.status === "down");
+  if (failedSynthetics.length > 0) {
+    try {
+      const { dispatchOperationalAlert } = await import("./alerting.server");
+      const failedRoutes = failedSynthetics.map((r) => String(r.route));
+      const title = `Synthetic monitor DOWN on ${failedRoutes.join(", ")}`;
+      const cause = failedSynthetics
+        .map((r) => `${r.route}: ${r.error ?? `HTTP ${r.http_status ?? "?"}`}`)
+        .join("; ");
+      await supabaseAdmin.from("observability_alerts" as never).insert({
+        category: "infrastructure",
+        severity: "critical",
+        title,
+        cause,
+        confidence: 0.99,
+        suggested_fix: "Check SSR route handlers, Supabase connectivity, and deployment logs.",
+        affected_routes: failedRoutes,
+        meta: { failed: failedSynthetics },
+      } as never);
+      await dispatchOperationalAlert({
+        category: "infrastructure",
+        severity: "critical",
+        title,
+        cause,
+        suggested_fix: "Check SSR route handlers, Supabase connectivity, and deployment logs.",
+        affected_routes: failedRoutes,
+        dedupeKey: `synthetic_down:${failedRoutes.sort().join(",")}`,
+      });
+    } catch (e) {
+      console.warn("[reliability] synthetic alert fan-out skipped:", (e as Error).message);
+    }
+  }
   return results;
 }
 

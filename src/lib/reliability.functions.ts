@@ -40,7 +40,7 @@ export const triggerReliabilityRun = createServerFn({ method: "POST" })
 // ============================================================
 export const getHealthSummary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => windowSchema.parse(d ?? {}))
+  .validator((d: unknown) => windowSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -123,7 +123,7 @@ export const getHealthSummary = createServerFn({ method: "GET" })
 // ============================================================
 export const getSyntheticSummary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => windowSchema.parse(d ?? {}))
+  .validator((d: unknown) => windowSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -206,7 +206,7 @@ export const getAvailability = createServerFn({ method: "GET" })
 // ============================================================
 export const getSecurityEvents = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => windowSchema.parse(d ?? {}))
+  .validator((d: unknown) => windowSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -230,7 +230,7 @@ export const getSecurityEvents = createServerFn({ method: "GET" })
 // ============================================================
 export const getCapacity = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => windowSchema.parse(d ?? { windowHours: 24 * 30 }))
+  .validator((d: unknown) => windowSchema.parse(d ?? { windowHours: 24 * 30 }))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

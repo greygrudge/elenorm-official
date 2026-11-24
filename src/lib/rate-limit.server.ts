@@ -28,6 +28,63 @@ export function checkMemoryRateLimit(key: string, max: number, windowSeconds: nu
   return true;
 }
 
+// Cooldown prevents alert storms if Supabase Postgres / RPC experiences an outage.
+const OUTAGE_ALERT_COOLDOWN_MS = 5 * 60_000;
+let lastOutageAlertAt = 0;
+
+function reportRateLimitOutage(key: string, reason: string): void {
+  const keyPrefix = key.split(":").slice(0, 2).join(":") || "unknown";
+  const payload = {
+    kind: "rate_limit_rpc_outage",
+    key_prefix: keyPrefix,
+    reason: reason.slice(0, 500),
+    fallback: "in_memory_sliding_window",
+    ts: new Date().toISOString(),
+  };
+  console.error(JSON.stringify(payload));
+
+  // Skip DB telemetry writes in unconfigured CLI/unit-test environments.
+  if (reason.includes("Missing Supabase server environment variable")) return;
+
+  const now = Date.now();
+  if (now - lastOutageAlertAt < OUTAGE_ALERT_COOLDOWN_MS) return;
+  lastOutageAlertAt = now;
+
+  void (async () => {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await supabaseAdmin.from("observability_alerts" as never).insert({
+        category: "database",
+        severity: "warning",
+        title: "Rate limit DB RPC unavailable — in-memory limiter active",
+        cause: `check_rate_limit RPC failed (${keyPrefix}): ${reason.slice(0, 400)}`,
+        confidence: 0.95,
+        suggested_fix:
+          "Inspect Supabase Postgres health and verify public.check_rate_limit RPC execution grants.",
+        affected_routes: ["/checkout", "/track-order"],
+        meta: payload,
+      } as never);
+      const { dispatchOperationalAlert } = await import("./alerting.server");
+      await dispatchOperationalAlert({
+        category: "database",
+        severity: "warning",
+        title: "Rate limit DB RPC unavailable — in-memory limiter active",
+        cause: `check_rate_limit RPC failed (${keyPrefix}): ${reason.slice(0, 400)}`,
+        suggested_fix:
+          "Inspect Supabase Postgres health and verify public.check_rate_limit RPC execution grants.",
+        affected_routes: ["/checkout", "/track-order"],
+        dedupeKey: "rate_limit_rpc_outage",
+        meta: payload,
+      });
+    } catch (alertErr) {
+      console.warn(
+        "[rate-limit] failed to persist outage alert:",
+        alertErr instanceof Error ? alertErr.message : String(alertErr),
+      );
+    }
+  })();
+}
+
 export async function checkRateLimit(
   key: string,
   max: number,
@@ -38,6 +95,12 @@ export async function checkRateLimit(
     return false;
   }
 
+  // If server Supabase credentials are not configured (e.g. standalone unit tests),
+  // rely on the in-memory sliding window without emitting synthetic outage noise.
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return true;
+  }
+
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin.rpc("check_rate_limit", {
@@ -46,13 +109,14 @@ export async function checkRateLimit(
       _window_seconds: windowSeconds,
     });
     if (error) {
-      // In-memory already allowed; log and pass through
-      console.warn("[rate-limit] DB rpc warning, using memory limiter:", error.message);
+      // In-memory already allowed; emit structured outage alert + pass through
+      reportRateLimitOutage(key, error.message);
       return true;
     }
     return data === true;
   } catch (err) {
-    console.warn("[rate-limit] DB rpc failed, memory limiter active:", err);
+    const msg = err instanceof Error ? err.message : String(err);
+    reportRateLimitOutage(key, msg);
     return true;
   }
 }

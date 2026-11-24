@@ -1291,3 +1291,45 @@ export async function notifyAdminsReviewSubmitted(input: {
     console.warn("[email] admin review notify skipped:", (e as Error).message);
   }
 }
+
+export async function notifyAdminsOperationalAlert(input: {
+  severity: "info" | "warning" | "critical";
+  category: string;
+  title: string;
+  cause?: string | null;
+  suggested_fix?: string | null;
+  affected_routes?: string[] | null;
+}): Promise<{ sent: number; error?: string }> {
+  try {
+    const recipients = await loadAdminRecipients();
+    if (recipients.length === 0) return { sent: 0, error: "no admin recipients" };
+    const routes = (input.affected_routes ?? []).filter(Boolean);
+    const inner = `
+<h1 class="hero-h1 fg" style="margin:0 0 8px;font-size:20px;font-weight:600;color:#0a0a0a">[${esc(input.severity.toUpperCase())}] ${esc(input.title)}</h1>
+<p class="fg-mute" style="margin:0 0 14px;font-size:13px;color:#424242">Category: <strong>${esc(input.category)}</strong></p>
+${input.cause ? `<div style="padding:12px 16px;background:#faf9f5;border:1px solid #eeece5;font-size:13px;line-height:1.6;color:#212121;margin-bottom:12px"><strong>Cause:</strong><br/>${esc(input.cause)}</div>` : ""}
+${input.suggested_fix ? `<div style="padding:12px 16px;background:#ffffff;border:1px solid #eeece5;font-size:13px;line-height:1.6;color:#212121;margin-bottom:12px"><strong>Suggested fix:</strong><br/>${esc(input.suggested_fix)}</div>` : ""}
+${routes.length ? `<p style="font-size:12px;color:#525252">Affected routes: ${esc(routes.join(", "))}</p>` : ""}
+<div style="margin:20px 0 4px">${ctaButton(`${SITE_URL}/admin/platform`, "Open Platform Health")}</div>`;
+    const html = await wrap(`Ops Alert · ${input.title}`, inner, {
+      preheader: `${input.severity.toUpperCase()}: ${input.title}`,
+      isAdmin: true,
+    });
+    const subject = `[ELENORM ${input.severity.toUpperCase()}] ${input.title}`;
+    let sent = 0;
+    for (const to of recipients) {
+      const res = await sendEmail({
+        to,
+        subject,
+        html,
+        event: "admin_new_order",
+        triggered_by: "ops_alerting",
+        bypassToggle: true,
+      });
+      if (res.status === "sent") sent++;
+    }
+    return { sent };
+  } catch (e) {
+    return { sent: 0, error: (e as Error).message };
+  }
+}

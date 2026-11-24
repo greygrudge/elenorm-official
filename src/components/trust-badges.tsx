@@ -5,8 +5,39 @@
  *   import { ... } from "@/components/trust-badges";
  */
 import { useQuery, queryOptions } from "@tanstack/react-query";
-import * as LucideIcons from "lucide-react";
-import { ShieldCheck, type LucideIcon } from "lucide-react";
+import {
+  Award,
+  BadgeCheck,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Gift,
+  Globe,
+  Headphones,
+  Heart,
+  Leaf,
+  Lock,
+  type LucideIcon,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Package,
+  PackageCheck,
+  Phone,
+  Recycle,
+  RefreshCcw,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Store,
+  ThumbsUp,
+  Timer,
+  Truck,
+  Undo2,
+  Users,
+  Wallet,
+  Zap,
+} from "lucide-react";
 import { listTrustBadges, type TrustBadgeLocation } from "@/lib/trust-badges.functions";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 
@@ -19,43 +50,44 @@ export const trustBadgesQueryOptions = (location: TrustBadgeLocation) =>
     gcTime: 30 * 60_000,
   });
 
+const TRUST_ICON_MAP: Record<string, LucideIcon> = {
+  ShieldCheck,
+  Award,
+  BadgeCheck,
+  CheckCircle2,
+  Truck,
+  Package,
+  PackageCheck,
+  CreditCard,
+  Wallet,
+  Lock,
+  Sparkles,
+  Star,
+  Heart,
+  Gift,
+  RefreshCcw,
+  Undo2,
+  Phone,
+  MessageCircle,
+  Mail,
+  Headphones,
+  Clock,
+  Timer,
+  MapPin,
+  Globe,
+  Leaf,
+  Recycle,
+  Zap,
+  ThumbsUp,
+  Users,
+  Store,
+};
+
 // Curated icon set — must stay in sync with the admin picker.
-export const TRUST_ICONS: string[] = [
-  "ShieldCheck",
-  "Award",
-  "BadgeCheck",
-  "CheckCircle2",
-  "Truck",
-  "Package",
-  "PackageCheck",
-  "CreditCard",
-  "Wallet",
-  "Lock",
-  "Sparkles",
-  "Star",
-  "Heart",
-  "Gift",
-  "RefreshCcw",
-  "Undo2",
-  "Phone",
-  "MessageCircle",
-  "Mail",
-  "Headphones",
-  "Clock",
-  "Timer",
-  "MapPin",
-  "Globe",
-  "Leaf",
-  "Recycle",
-  "Zap",
-  "ThumbsUp",
-  "Users",
-  "Store",
-];
+export const TRUST_ICONS: string[] = Object.keys(TRUST_ICON_MAP);
 
 function resolveIcon(name: string): LucideIcon {
-  const Icon = (LucideIcons as unknown as Record<string, LucideIcon>)[name];
-  return Icon ?? ShieldCheck;
+  return TRUST_ICON_MAP[name] ?? ShieldCheck;
 }
 
 export function TrustBadges({

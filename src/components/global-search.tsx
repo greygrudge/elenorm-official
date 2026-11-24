@@ -289,7 +289,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                         if (signedIn) {
                           try {
                             await serverClear();
-                          } catch {}
+                          } catch { /* best-effort */ }
                         }
                       }}
                       className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"

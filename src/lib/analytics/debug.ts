@@ -74,7 +74,6 @@ export function setMetaDebug(on: boolean) {
     /* private mode — keep the in-memory flag */
   }
   if (on) {
-    // eslint-disable-next-line no-console
     console.info(
       "%c[meta-debug] enabled",
       "color:#000;background:#fff;border:1px solid #000;padding:1px 4px",
@@ -171,7 +170,6 @@ export function logMetaDispatch(input: {
   const tag = input.channel === "pixel" ? "fbq" : "CAPI";
   const bad = entry.warnings.length > 0;
   try {
-    // eslint-disable-next-line no-console
     console.groupCollapsed(
       `%c[meta-debug]%c ${tag} ${entry.metaEvent}${input.custom ? " (custom)" : ""} ${
         bad ? "⚠︎" : "✓"
@@ -179,21 +177,14 @@ export function logMetaDispatch(input: {
       `color:#fff;background:${bad ? "#7f1d1d" : "#000"};padding:1px 4px`,
       "color:inherit",
     );
-    // eslint-disable-next-line no-console
     console.log("eventID:", entry.eventId, "| internal event:", entry.event);
-    // eslint-disable-next-line no-console
     console.log("currency:", entry.currency, "| value:", entry.value, "| content_type:", entry.content_type);
-    // eslint-disable-next-line no-console
     console.log("content_ids:", entry.content_ids);
-    // eslint-disable-next-line no-console
     console.log("contents:", entry.contents);
-    // eslint-disable-next-line no-console
     console.log("full payload:", payload);
     if (bad) {
-      // eslint-disable-next-line no-console
       console.warn("payload problems:", entry.warnings);
     }
-    // eslint-disable-next-line no-console
     console.groupEnd();
   } catch {
     /* console shapes differ across browsers — the buffer still has it */

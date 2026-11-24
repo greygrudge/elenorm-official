@@ -83,6 +83,10 @@ export const KNOWN_API_KEYS = [
   "ADMIN_SUBDOMAIN_ACCESS_KEY",
   "ADMIN_SUBDOMAIN_GATE_SECRET_CURRENT",
   "ADMIN_SUBDOMAIN_GATE_SECRET_PREVIOUS",
+
+  // Operational alerting webhooks
+  "ALERT_SLACK_WEBHOOK_URL",
+  "ALERT_DISCORD_WEBHOOK_URL",
 ] as const;
 export type KnownApiKey = (typeof KNOWN_API_KEYS)[number];
 
@@ -107,6 +111,8 @@ export const SEALED_API_KEYS: readonly string[] = [
   "ADMIN_SUBDOMAIN_GATE_SECRET_CURRENT",
   "ADMIN_SUBDOMAIN_GATE_SECRET_PREVIOUS",
   "CLOUDFLARE_API_TOKEN",
+  "ALERT_SLACK_WEBHOOK_URL",
+  "ALERT_DISCORD_WEBHOOK_URL",
 ];
 
 export function isSealedApiKey(name: string): boolean {

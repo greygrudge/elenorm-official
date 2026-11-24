@@ -74,7 +74,7 @@ export async function initRustEngine(): Promise<boolean> {
             isWasmActive = true;
             return true;
           }
-        } catch {}
+        } catch { /* best-effort */ }
       }
 
       await module.default();
@@ -127,7 +127,7 @@ export async function computeSha256(data: Uint8Array | string): Promise<string> 
     try {
       const { createHash } = await import("node:crypto");
       return createHash("sha256").update(bytes).digest("hex");
-    } catch {}
+    } catch { /* best-effort */ }
   }
 
   if (typeof crypto !== "undefined" && crypto.subtle) {

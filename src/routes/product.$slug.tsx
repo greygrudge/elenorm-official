@@ -61,9 +61,13 @@ const relatedOpts = (excludeId: string) =>
   });
 
 export const Route = createFileRoute("/product/$slug")({
-  validateSearch: (search: Record<string, unknown>): { review?: string } => {
+  validateSearch: (search: Record<string, unknown>): { review?: string; size?: string } => {
     const review = typeof search.review === "string" ? search.review : undefined;
-    return review ? { review } : {};
+    const size = typeof search.size === "string" ? search.size : undefined;
+    return {
+      ...(review ? { review } : {}),
+      ...(size ? { size } : {}),
+    };
   },
   loader: async ({ context, params }) => {
     const [data, seo] = await Promise.all([
@@ -222,7 +226,10 @@ function ProductPage() {
     new Set(inStockVariants.map((v) => v.color ?? "").filter((c) => c !== "")),
   );
   const hasColorAxis = availableColors.length > 0;
-  const [selectedSize, setSelectedSize] = useState<string | null>(availableSizes[0] ?? null);
+  const requestedSize = search.size && availableSizes.includes(search.size) ? search.size : null;
+  const [selectedSize, setSelectedSize] = useState<string | null>(
+    requestedSize ?? availableSizes[0] ?? null,
+  );
   const [selectedColor, setSelectedColor] = useState<string | null>(availableColors[0] ?? null);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [designUrl, setDesignUrl] = useState("");
@@ -697,7 +704,7 @@ function ProductPage() {
               )}
 
               {variant && (
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-4 flex items-center gap-2" aria-live="polite">
                   <span
                     className={`inline-block h-2 w-2 rounded-full ${
                       variant.stock > 0
@@ -983,7 +990,7 @@ function ProductPage() {
       {stickyCtaEnabled && (
         <div
           aria-hidden={!showStickyBar}
-          className={`sticky bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-4 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_-8px_rgba(0,0,0,0.15)] md:hidden transition-all duration-200 ${
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-4 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_-8px_rgba(0,0,0,0.15)] md:hidden transition-all duration-200 ${
             showStickyBar
               ? "translate-y-0 opacity-100 pointer-events-auto"
               : "translate-y-full opacity-0 pointer-events-none"
@@ -999,7 +1006,9 @@ function ProductPage() {
               </p>
             </div>
             <button
+              type="button"
               onClick={handleAdd}
+              tabIndex={showStickyBar ? 0 : -1}
               disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
               className="motion-press motion-focus-ring shrink-0 border border-foreground bg-background px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
             >
@@ -1009,7 +1018,9 @@ function ProductPage() {
               </span>
             </button>
             <button
+              type="button"
               onClick={handleBuyNow}
+              tabIndex={showStickyBar ? 0 : -1}
               disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
               className="motion-press motion-focus-ring shrink-0 border border-foreground bg-foreground px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] text-background transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
             >

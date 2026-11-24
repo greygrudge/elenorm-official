@@ -144,6 +144,100 @@ export const listProducts = createServerFn({ method: "GET" }).handler(
   },
 );
 
+export type CatalogSort = "newest" | "price-asc" | "price-desc" | "featured";
+
+export interface CatalogPageInput {
+  page?: number;
+  pageSize?: number;
+  category?: string;
+  search?: string;
+  sort?: CatalogSort;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+export interface CatalogPageResult {
+  items: ProductListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+function parseCatalogPageInput(raw: unknown): Required<Pick<CatalogPageInput, "page" | "pageSize" | "sort">> &
+  Omit<CatalogPageInput, "page" | "pageSize" | "sort"> {
+  const input = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const rawPage = Number(input.page);
+  const rawPageSize = Number(input.pageSize);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const pageSize =
+    Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.min(Math.floor(rawPageSize), 100) : 24;
+  const sortRaw = input.sort;
+  const sort: CatalogSort =
+    sortRaw === "price-asc" || sortRaw === "price-desc" || sortRaw === "featured" ? sortRaw : "newest";
+  const category =
+    typeof input.category === "string" && input.category.trim() && input.category !== "all"
+      ? input.category.trim().slice(0, 80)
+      : undefined;
+  const search =
+    typeof input.search === "string" && input.search.trim() ? input.search.trim().slice(0, 120) : undefined;
+  const minPrice =
+    typeof input.minPrice === "number" && Number.isFinite(input.minPrice) && input.minPrice >= 0
+      ? Math.floor(input.minPrice)
+      : undefined;
+  const maxPrice =
+    typeof input.maxPrice === "number" && Number.isFinite(input.maxPrice) && input.maxPrice >= 0
+      ? Math.floor(input.maxPrice)
+      : undefined;
+  return { page, pageSize, sort, category, search, minPrice, maxPrice };
+}
+
+/**
+ * SQL-filtered and range-paginated catalog query backed by active product
+ * indexes, ready for stores exceeding 500 SKUs without shipping full catalogs.
+ */
+export const queryCatalogPage = createServerFn({ method: "GET" })
+  .validator(parseCatalogPageInput)
+  .handler(async ({ data }): Promise<CatalogPageResult> => {
+    const sb = publicClient();
+    let q = sb
+      .from("products")
+      .select(PRODUCT_LIST_SELECT, { count: "exact" })
+      .eq("active", true);
+
+    if (data.category) q = q.eq("category", data.category);
+    if (typeof data.minPrice === "number") q = q.gte("price_bdt", data.minPrice);
+    if (typeof data.maxPrice === "number") q = q.lte("price_bdt", data.maxPrice);
+    if (data.search) {
+      const safe = data.search.replace(/[%_\\,()]/g, "").trim();
+      if (safe) {
+        q = q.or(`name.ilike.%${safe}%,category.ilike.%${safe}%,slug.ilike.%${safe}%`);
+      }
+    }
+
+    if (data.sort === "price-asc") q = q.order("price_bdt", { ascending: true });
+    else if (data.sort === "price-desc") q = q.order("price_bdt", { ascending: false });
+    else if (data.sort === "featured") {
+      q = q.order("featured", { ascending: false }).order("created_at", { ascending: false });
+    } else q = q.order("created_at", { ascending: false });
+
+    const from = (data.page - 1) * data.pageSize;
+    const to = from + data.pageSize - 1;
+    const { data: rowsData, error, count } = await q.range(from, to);
+    if (error) throw new Error(error.message);
+
+    const rows = rowsData ?? [];
+    const ratings = await fetchRatingsMap(sb, rows.map((p: { id: string }) => p.id));
+    const total = count ?? rows.length;
+    return {
+      items: rows.map((p: unknown) => hydrateProductRow(p, ratings)),
+      total,
+      page: data.page,
+      pageSize: data.pageSize,
+      totalPages: Math.max(1, Math.ceil(total / data.pageSize)),
+    };
+  });
+
 export const listFeaturedProducts = createServerFn({ method: "GET" }).handler(
   async (): Promise<ProductListItem[]> => {
     const all = await listProducts();

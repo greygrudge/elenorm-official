@@ -30,7 +30,7 @@ function safeKey(key: string) {
   const k = key.replace(/^\/+/, "").trim();
   if (!k) throw new Error("Empty key");
   if (k.includes("..")) throw new Error("Invalid key");
-  if (!/^[a-zA-Z0-9/_.\-]+$/.test(k)) throw new Error("Invalid key characters");
+  if (!/^[a-zA-Z0-9/_.-]+$/.test(k)) throw new Error("Invalid key characters");
   if (k.length > 512) throw new Error("Key too long");
   return k;
 }

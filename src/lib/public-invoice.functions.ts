@@ -57,7 +57,7 @@ export const getPublicOrderInvoice = createServerFn({ method: "GET" })
           try {
             const parsed = JSON.parse(decodeURIComponent(match[1]));
             token = parsed?.[0] || parsed?.access_token || "";
-          } catch {}
+          } catch { /* best-effort */ }
         }
       }
       if (token) {

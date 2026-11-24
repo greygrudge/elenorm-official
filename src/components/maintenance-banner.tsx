@@ -18,7 +18,6 @@ export function MaintenanceBanner() {
 
   useEffect(() => {
     let cancelled = false;
-    let timer: ReturnType<typeof setInterval> | undefined;
     // Load via a lightweight fetch to a public JSON endpoint (site_settings public policy allows public_status).
     // We defer the import to avoid pulling server code into the client bundle.
     const load = async () => {
@@ -36,10 +35,10 @@ export function MaintenanceBanner() {
     };
     void load();
     // Re-check periodically so switching maintenance on/off reaches open tabs.
-    timer = setInterval(load, 60_000);
+    const timer = setInterval(load, 60_000);
     return () => {
       cancelled = true;
-      if (timer) clearInterval(timer);
+      clearInterval(timer);
     };
   }, []);
 

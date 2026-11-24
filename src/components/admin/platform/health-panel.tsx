@@ -5,12 +5,18 @@
  * All checks run server-side via a single admin-guarded server function.
  */
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/patterns/admin/AdminPageHeader";
 import { AdminSection } from "@/components/patterns/admin/AdminSection";
 import { getHealthReport, type Probe, type ProbeStatus } from "@/lib/health.functions";
 import { getReleaseInfo } from "@/lib/release-info.functions";
+import {
+  getAlertingChannelsStatus,
+  saveAlertingSettings,
+  sendTestOperationalAlert,
+} from "@/lib/observability.functions";
 
 function StatusPill({ status }: { status: ProbeStatus }) {
   const cls: Record<ProbeStatus, string> = {
@@ -260,6 +266,219 @@ export function HealthPage() {
           </table>
         </div>
       </AdminSection>
+
+      <AlertChannelsPanel />
     </>
+  );
+}
+
+function AlertChannelsPanel() {
+  const qc = useQueryClient();
+  const fetchChannels = useServerFn(getAlertingChannelsStatus);
+  const saveFn = useServerFn(saveAlertingSettings);
+  const testFn = useServerFn(sendTestOperationalAlert);
+
+  const channels = useQuery({
+    queryKey: ["admin", "alerting-channels"],
+    queryFn: () => fetchChannels({}),
+    staleTime: 30_000,
+  });
+
+  const [slackInput, setSlackInput] = useState("");
+  const [discordInput, setDiscordInput] = useState("");
+  const [emailEnabled, setEmailEnabled] = useState(true);
+  const [minSeverity, setMinSeverity] = useState<"warning" | "critical">("warning");
+  const [cooldownMin, setCooldownMin] = useState(30);
+
+  useEffect(() => {
+    if (!channels.data) return;
+    setEmailEnabled(channels.data.email_enabled);
+    setMinSeverity(channels.data.min_severity);
+    setCooldownMin(channels.data.cooldown_minutes);
+  }, [channels.data]);
+
+  const saveMut = useMutation({
+    mutationFn: () =>
+      saveFn({
+        data: {
+          slack_webhook_url: slackInput.trim() || undefined,
+          discord_webhook_url: discordInput.trim() || undefined,
+          email_enabled: emailEnabled,
+          min_severity: minSeverity,
+          cooldown_minutes: cooldownMin,
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Alert channel configuration saved");
+      setSlackInput("");
+      setDiscordInput("");
+      void qc.invalidateQueries({ queryKey: ["admin", "alerting-channels"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Failed to save alert settings"),
+  });
+
+  const testMut = useMutation({
+    mutationFn: () => testFn({}),
+    onSuccess: (res) => {
+      const summary = res.results.map((r) => `${r.channel}: ${r.status}`).join(" · ");
+      toast.success(summary || "Test alert processed");
+      void qc.invalidateQueries({ queryKey: ["admin", "alerting-channels"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Failed to send test alert"),
+  });
+
+  const cfg = channels.data;
+  const deliveries = cfg?.deliveries ?? [];
+
+  return (
+    <AdminSection title="Alert Channels & Webhook Fan-Out">
+      <div className="space-y-4 p-4">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wider">
+          <span
+            className={`border px-2 py-0.5 font-semibold ${
+              cfg?.slack_configured
+                ? "border-black bg-black text-white"
+                : "border-neutral-300 text-neutral-500"
+            }`}
+          >
+            Slack: {cfg?.slack_configured ? `Active (${cfg.slack_masked})` : "Unconfigured"}
+          </span>
+          <span
+            className={`border px-2 py-0.5 font-semibold ${
+              cfg?.discord_configured
+                ? "border-black bg-black text-white"
+                : "border-neutral-300 text-neutral-500"
+            }`}
+          >
+            Discord: {cfg?.discord_configured ? `Active (${cfg.discord_masked})` : "Unconfigured"}
+          </span>
+          <span
+            className={`border px-2 py-0.5 font-semibold ${
+              cfg?.email_enabled !== false
+                ? "border-black bg-black text-white"
+                : "border-neutral-300 text-neutral-500"
+            }`}
+          >
+            Admin Critical Email: {cfg?.email_enabled !== false ? "Enabled" : "Disabled"}
+          </span>
+          <button
+            type="button"
+            disabled={testMut.isPending}
+            onClick={() => testMut.mutate()}
+            className="ml-auto border border-black bg-black px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-white hover:bg-neutral-800 disabled:opacity-50"
+          >
+            {testMut.isPending ? "Sending…" : "Send test alert"}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <label className="block">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">
+              Slack Incoming Webhook (HTTPS)
+            </span>
+            <input
+              type="url"
+              value={slackInput}
+              onChange={(e) => setSlackInput(e.target.value)}
+              placeholder={
+                cfg?.slack_configured
+                  ? `Configured (${cfg.slack_masked}) — paste new URL to replace`
+                  : "https://hooks.slack.com/services/..."
+              }
+              className="mt-1 w-full border border-neutral-300 px-2.5 py-1.5 font-mono text-xs"
+            />
+          </label>
+          <label className="block">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">
+              Discord Webhook URL (HTTPS)
+            </span>
+            <input
+              type="url"
+              value={discordInput}
+              onChange={(e) => setDiscordInput(e.target.value)}
+              placeholder={
+                cfg?.discord_configured
+                  ? `Configured (${cfg.discord_masked}) — paste new URL to replace`
+                  : "https://discord.com/api/webhooks/..."
+              }
+              className="mt-1 w-full border border-neutral-300 px-2.5 py-1.5 font-mono text-xs"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 border-t border-neutral-200 pt-3 text-xs">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={emailEnabled}
+              onChange={(e) => setEmailEnabled(e.target.checked)}
+            />
+            <span>Email admins on critical alerts</span>
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="text-neutral-500">Min webhook severity:</span>
+            <select
+              value={minSeverity}
+              onChange={(e) => setMinSeverity(e.target.value as "warning" | "critical")}
+              className="border border-neutral-300 px-2 py-1 text-xs"
+            >
+              <option value="warning">Warning + Critical</option>
+              <option value="critical">Critical only</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="text-neutral-500">Dedupe cooldown (min):</span>
+            <input
+              type="number"
+              min={1}
+              max={1440}
+              value={cooldownMin}
+              onChange={(e) => setCooldownMin(Number(e.target.value) || 30)}
+              className="w-20 border border-neutral-300 px-2 py-1 text-xs tabular-nums"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={saveMut.isPending}
+            onClick={() => saveMut.mutate()}
+            className="ml-auto border border-neutral-300 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest hover:border-black disabled:opacity-50"
+          >
+            {saveMut.isPending ? "Saving…" : "Save config"}
+          </button>
+        </div>
+
+        {deliveries.length > 0 && (
+          <div className="overflow-x-auto border-t border-neutral-200 pt-3">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-neutral-500">
+              Recent Alert Deliveries
+            </p>
+            <table className="w-full text-xs">
+              <thead className="bg-neutral-50 text-left text-[10px] uppercase tracking-widest text-neutral-600">
+                <tr>
+                  <th className="px-2 py-1.5">Channel</th>
+                  <th className="px-2 py-1.5">Status</th>
+                  <th className="px-2 py-1.5">Alert</th>
+                  <th className="px-2 py-1.5">Latency</th>
+                  <th className="px-2 py-1.5">Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {deliveries.slice(0, 10).map((d) => (
+                  <tr key={d.id} className="border-b border-neutral-100 last:border-b-0">
+                    <td className="px-2 py-1.5 font-mono uppercase">{d.channel}</td>
+                    <td className="px-2 py-1.5 uppercase">{d.status}{d.error ? ` (${d.error})` : ""}</td>
+                    <td className="px-2 py-1.5">[{d.severity}] {d.title}</td>
+                    <td className="px-2 py-1.5 tabular-nums">{d.latency_ms ?? 0} ms</td>
+                    <td className="px-2 py-1.5 text-neutral-500">
+                      {new Date(d.created_at).toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </AdminSection>
   );
 }

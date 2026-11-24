@@ -8,12 +8,31 @@
  * - Real-time free delivery calculation & cash-on-delivery reassurance
  */
 import { Link, useNavigate } from "@tanstack/react-router";
-import { X, Minus, Plus, ShoppingBag, ArrowRight, ShieldCheck, Truck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  X,
+  Minus,
+  Plus,
+  ShoppingBag,
+  ArrowRight,
+  ShieldCheck,
+  Truck,
+  Heart,
+  Tag,
+  ChevronDown,
+  Loader2,
+} from "lucide-react";
+import { toast } from "sonner";
 import { useCart } from "@/lib/cart";
+import { useWishlist } from "@/lib/wishlist";
 import { formatBDT } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { settingsQueryOptions } from "@/lib/settings";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { validatePromoCode, type PromoValidationResult } from "@/lib/promo.functions";
+import { readPendingPromo, writePendingPromo } from "@/lib/promo-session";
+import { trackAddToWishlist } from "@/lib/analytics/track";
 import { ProductImage } from "@/components/product-image";
 import {
   Sheet,
@@ -24,11 +43,84 @@ import {
 
 export function CartDrawer() {
   const { items, subtotal, count, updateQty, removeItem, isOpen, closeCart } = useCart();
+  const wishlist = useWishlist();
   const navigate = useNavigate();
+  const validatePromo = useServerFn(validatePromoCode);
   const settingsQ = useQuery(settingsQueryOptions);
   const delivery = settingsQ.data?.delivery;
   const freeShippingThreshold = delivery?.free_shipping_threshold ?? 1500;
   const freeShippingProgressEnabled = useFeatureFlag("free_shipping_progress").enabled;
+  const promoCodesEnabled = useFeatureFlag("promo_codes").enabled;
+  const wishlistEnabled = useFeatureFlag("wishlist").enabled;
+
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoResult, setPromoResult] = useState<PromoValidationResult | null>(null);
+
+  // Hydrate previously applied drawer promo code and keep it re-validated when subtotal changes.
+  useEffect(() => {
+    const saved = readPendingPromo();
+    if (saved) {
+      setPromoInput(saved.code);
+      setPromoOpen(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!promoCodesEnabled || !promoResult?.ok || !promoResult.code) return;
+    if (items.length === 0) {
+      setPromoResult(null);
+      writePendingPromo(null);
+      return;
+    }
+    let cancelled = false;
+    void validatePromo({ data: { code: promoResult.code, subtotal } })
+      .then((res) => {
+        if (cancelled) return;
+        setPromoResult(res);
+        if (res.ok) writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
+        else writePendingPromo(null);
+      })
+      .catch(() => {
+        /* ignore background refresh error */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [promoCodesEnabled, promoResult?.ok, promoResult?.code, subtotal, items.length, validatePromo]);
+
+  async function handleApplyPromo(e: React.FormEvent) {
+    e.preventDefault();
+    const code = promoInput.trim();
+    if (!code || promoBusy) return;
+    setPromoBusy(true);
+    try {
+      const res = await validatePromo({ data: { code, subtotal } });
+      setPromoResult(res);
+      if (res.ok) {
+        writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
+        toast.success(res.message);
+      } else {
+        writePendingPromo(null);
+        toast.error(res.message);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not validate promo code.");
+    } finally {
+      setPromoBusy(false);
+    }
+  }
+
+  function handleClearPromo() {
+    setPromoResult(null);
+    setPromoInput("");
+    writePendingPromo(null);
+  }
+
+  const appliedDiscount =
+    promoCodesEnabled && promoResult?.ok ? Math.min(promoResult.discount, subtotal) : 0;
+  const estimatedTotal = Math.max(0, subtotal - appliedDiscount);
 
   const showFreeShipping = freeShippingProgressEnabled && freeShippingThreshold > 0;
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
@@ -147,14 +239,52 @@ export function CartDrawer() {
                         >
                           {item.name}
                         </Link>
-                        <button
-                          type="button"
-                          onClick={() => removeItem(idx)}
-                          className="motion-press flex h-8 w-8 min-h-[32px] min-w-[32px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                          aria-label={`Remove ${item.name} from bag`}
-                        >
-                          <X size={15} />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          {wishlistEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const already = wishlist.has(item.productId);
+                                wishlist.toggle(item.productId);
+                                if (!already) {
+                                  trackAddToWishlist({
+                                    productId: item.productId,
+                                    name: item.name,
+                                    price: item.price,
+                                    qty: 1,
+                                  });
+                                }
+                                toast.success(
+                                  already ? "Removed from wishlist" : "Saved to wishlist",
+                                );
+                              }}
+                              aria-label={
+                                wishlist.has(item.productId)
+                                  ? `Remove ${item.name} from wishlist`
+                                  : `Save ${item.name} to wishlist`
+                              }
+                              aria-pressed={wishlist.has(item.productId)}
+                              title={
+                                wishlist.has(item.productId) ? "Saved in wishlist" : "Save to wishlist"
+                              }
+                              className="motion-press flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                              <Heart
+                                size={14}
+                                aria-hidden="true"
+                                className={wishlist.has(item.productId) ? "fill-foreground text-foreground" : ""}
+                              />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeItem(idx)}
+                            className="motion-press flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                            aria-label={`Remove ${item.name} from bag`}
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
@@ -217,6 +347,70 @@ export function CartDrawer() {
         {/* Drawer Footer */}
         {items.length > 0 && (
           <div className="border-t border-border bg-background p-4 sm:p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
+            {/* Collapsible Promo Code Validation */}
+            {promoCodesEnabled && (
+              <div className="mb-3 border-b border-border/70 pb-3">
+                <button
+                  type="button"
+                  onClick={() => setPromoOpen((v) => !v)}
+                  aria-expanded={promoOpen}
+                  className="flex w-full items-center justify-between py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Tag size={13} aria-hidden="true" />
+                    <span>{promoResult?.ok ? `Promo: ${promoResult.code}` : "Have a promo code?"}</span>
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    aria-hidden="true"
+                    className={`transition-transform duration-150 ${promoOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {promoOpen && (
+                  <form onSubmit={handleApplyPromo} className="mt-2.5 space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => setPromoInput(e.target.value)}
+                        placeholder="Enter promo code"
+                        aria-label="Promo code"
+                        className="h-9 min-w-0 flex-1 border border-border bg-background px-2.5 text-xs uppercase tracking-wider focus:border-foreground focus:outline-none"
+                      />
+                      {promoResult?.ok ? (
+                        <button
+                          type="button"
+                          onClick={handleClearPromo}
+                          className="shrink-0 border border-border px-3 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="submit"
+                          disabled={promoBusy || !promoInput.trim()}
+                          className="shrink-0 border border-foreground bg-foreground px-3.5 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+                        >
+                          {promoBusy ? <Loader2 size={13} className="animate-spin" /> : "Apply"}
+                        </button>
+                      )}
+                    </div>
+                    {promoResult && (
+                      <p
+                        role="status"
+                        aria-live="polite"
+                        className={`text-[11px] ${
+                          promoResult.ok ? "font-medium text-foreground" : "text-destructive"
+                        }`}
+                      >
+                        {promoResult.message}
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
+            )}
+
             {/* Reassurance strip */}
             <div className="mb-3 flex items-center justify-center gap-3 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -229,12 +423,30 @@ export function CartDrawer() {
               <span>7-Day Exchange</span>
             </div>
 
-            {/* Subtotal */}
-            <div className="mb-3 flex items-center justify-between text-sm">
-              <span className="uppercase tracking-wider text-muted-foreground">Estimated Subtotal</span>
-              <span className="text-base font-semibold tabular-nums text-foreground">
-                {formatBDT(subtotal)}
-              </span>
+            {/* Subtotal + Optional Promo Discount */}
+            <div className="mb-3 space-y-1.5 text-sm" aria-live="polite">
+              <div className="flex items-center justify-between">
+                <span className="uppercase tracking-wider text-muted-foreground">Estimated Subtotal</span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {formatBDT(subtotal)}
+                </span>
+              </div>
+              {appliedDiscount > 0 && (
+                <>
+                  <div className="flex items-center justify-between text-xs text-foreground">
+                    <span>Promo ({promoResult?.code})</span>
+                    <span className="font-medium tabular-nums">−{formatBDT(appliedDiscount)}</span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border/60 pt-1.5 text-sm">
+                    <span className="font-medium uppercase tracking-wider text-foreground">
+                      Estimated Total
+                    </span>
+                    <span className="text-base font-semibold tabular-nums text-foreground">
+                      {formatBDT(estimatedTotal)}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             <p className="mb-4 text-[11px] text-muted-foreground">

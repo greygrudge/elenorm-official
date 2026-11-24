@@ -133,7 +133,7 @@ export const upsertRule = createServerFn({ method: "POST" })
         entity_id: row.id,
         meta: { name: data.name, trigger: data.trigger },
       });
-    } catch {}
+    } catch { /* best-effort */ }
     return { id: row.id };
   });
 
@@ -260,7 +260,7 @@ export const runRuleNow = createServerFn({ method: "POST" })
         entity_id: data.id,
         meta: { matched, ran },
       });
-    } catch {}
+    } catch { /* best-effort */ }
 
     return { matched, ran, results: results.slice(0, 200), truncated: results.length > 200 };
   });

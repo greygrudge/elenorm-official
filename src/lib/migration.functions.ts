@@ -198,7 +198,7 @@ export const runR2Migration = createServerFn({ method: "POST" })
     const planSample: Array<{ target: string; url: string; provider: string; toKey: string }> = [];
     let done = 0;
     let failed = 0;
-    let skipped = 0;
+    const skipped = 0;
     let bytesTransferred = 0;
 
     async function fetchAndUpload(

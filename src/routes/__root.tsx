@@ -26,9 +26,12 @@ import poppins500Url from "@fontsource/poppins/files/poppins-latin-500-normal.wo
 import inter400Url from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter600Url from "@fontsource/inter/files/inter-latin-600-normal.woff2?url";
 import {
+  APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID,
   APPEARANCE_STYLE_ELEMENT_ID,
+  buildAppearanceOverrideCss,
   buildAppearanceStylesheet,
 } from "../lib/appearance/engine";
+import { getAppearance } from "../lib/appearance/registry";
 import { reportClientError } from "../lib/client-error-reporting";
 import { CartProvider } from "../lib/cart";
 import { currentIsAdminHost, isAdminHostAllowedPath } from "../lib/admin-host";
@@ -123,6 +126,7 @@ interface RootLoaderData {
   meta_tracking_implied?: boolean;
   same_as: string[];
   theme: string;
+  appearanceOverrideCss: string;
   pwa: {
     app_name: string;
     short_name: string;
@@ -176,6 +180,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         fb_domain_verification: "",
         same_as: [] as string[],
         theme: "classic",
+        appearanceOverrideCss: "",
         pwa: adminPwa,
       };
 
@@ -205,7 +210,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         : "0";
       const withV = (u: string) => (u ? (u.includes("?") ? `${u}&v=${v}` : `${u}?v=${v}`) : "");
       const sLayout = (s as any)?.layout;
-      const theme = (sLayout?.theme as string) || "classic";
+      const theme = getAppearance(sLayout?.theme as string | undefined).id;
+      const appearanceOverrideCss = buildAppearanceOverrideCss(sLayout?.appearance_overrides);
       return {
         google_verification: (s as any)?.seo?.google_verification ?? "",
         bing_verification: (s as any)?.seo?.bing_verification ?? "",
@@ -216,6 +222,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           (s as any)?.cookie_consent?.enabled !== true,
         same_as,
         theme,
+        appearanceOverrideCss,
 
         pwa: {
           app_name: p.app_name ?? "ELENORM",
@@ -243,6 +250,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         meta_tracking_implied: false,
         same_as: [] as string[],
         theme: "classic",
+        appearanceOverrideCss: "",
 
         pwa: {
           app_name: "ELENORM",
@@ -422,7 +430,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const loaderData = Route.useLoaderData();
-  const theme = loaderData?.theme || "classic";
+  const theme = getAppearance(loaderData?.theme).id;
+  const appearanceOverrideCss = loaderData?.appearanceOverrideCss ?? "";
   const rawPixelId = loaderData?.meta_pixel_id ?? "";
   const metaPixelId = /^\d{5,30}$/.test(rawPixelId) ? rawPixelId : "";
   const metaBootstrap = metaPixelId
@@ -434,13 +443,17 @@ function RootShell({ children }: { children: ReactNode }) {
         <script
           id="elenorm-theme-init"
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('elenorm_theme')||'${theme}';document.documentElement.setAttribute('data-theme',t||'classic');}catch(e){}`,
+            __html: `try{var isAdmin=location.pathname.indexOf('/admin')===0||location.hostname.indexOf('admin.')===0;var serverTheme=${JSON.stringify(theme)};var t=isAdmin?(localStorage.getItem('elenorm_admin_theme')||serverTheme):serverTheme;document.documentElement.setAttribute('data-theme',t||'classic');if(!isAdmin){localStorage.setItem('elenorm_theme',t||'classic');}}catch(e){}`,
           }}
         />
         <HeadContent />
         <style
           id={APPEARANCE_STYLE_ELEMENT_ID}
           dangerouslySetInnerHTML={{ __html: buildAppearanceStylesheet() }}
+        />
+        <style
+          id={APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID}
+          dangerouslySetInnerHTML={{ __html: appearanceOverrideCss }}
         />
         {metaBootstrap ? (
           <script

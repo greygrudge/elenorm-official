@@ -4,7 +4,7 @@
  * UI component. Import it from anywhere with:
  *   import { ... } from "@/components/product-card";
  */
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
@@ -41,6 +41,7 @@ export function ProductCard({
     qty: 1,
   });
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const fetchProduct = useServerFn(getProductBySlug);
   const { has, toggle } = useWishlist();
   const preset = useSitePreset();
@@ -65,6 +66,7 @@ export function ProductCard({
     Date.now() - new Date(product.created_at).getTime() < newBadgeDays * 86_400_000;
   const showStars = catalog.show_review_stars !== false;
   const [quick, setQuick] = useState(false);
+  const [quickSize, setQuickSize] = useState<string | null>(null);
   const [prefetched, setPrefetched] = useState(false);
   const wished = has(product.id);
 
@@ -73,10 +75,23 @@ export function ProductCard({
     e.stopPropagation();
     // Unified flow: open the variant/options popup. Purchase always goes through the cart.
     if (quickBuyEnabled) {
+      setQuickSize(null);
       setQuick(true);
     } else {
-      // Fallback when quick buy is disabled — navigate to PDP.
-      window.location.assign(`/product/${product.slug}`);
+      // Fallback when quick buy is disabled — SPA navigate to PDP so prefetched queries stay warm.
+      navigate({ to: "/product/$slug", params: { slug: product.slug } });
+    }
+  }
+
+  function handleQuickSize(e: React.MouseEvent, sz: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    trackSelectItem(listName, measureLine());
+    if (quickBuyEnabled) {
+      setQuickSize(sz);
+      setQuick(true);
+    } else {
+      navigate({ to: "/product/$slug", params: { slug: product.slug }, search: { size: sz } });
     }
   }
 
@@ -158,21 +173,36 @@ export function ProductCard({
                 />
               </button>
             )}
-            {/* Luxury Apparel Size Availability Bar */}
+            {/* Interactive Apparel Size Quick-Select Bar */}
             {product.sizes_in_stock && product.sizes_in_stock.length > 0 && (
-              <div className="absolute inset-x-0 bottom-0 border-t border-border bg-background/95 px-2 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-all duration-200 backdrop-blur-sm sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
+              <div
+                className="absolute inset-x-0 bottom-0 border-t border-border bg-background/95 px-2 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-all duration-200 backdrop-blur-sm sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100"
+                aria-label="Quick select size"
+              >
                 <span className="mr-1 text-muted-foreground">Sizes:</span>
                 {["S", "M", "L", "XL", "XXL"].map((sz) => {
                   const available = product.sizes_in_stock.includes(sz);
+                  if (!available) {
+                    return (
+                      <span
+                        key={sz}
+                        aria-disabled="true"
+                        className="mx-0.5 inline-block px-1 py-0.5 font-medium text-muted-foreground/45 line-through"
+                      >
+                        {sz}
+                      </span>
+                    );
+                  }
                   return (
-                    <span
+                    <button
                       key={sz}
-                      className={`mx-1 font-medium ${
-                        available ? "text-foreground" : "text-muted-foreground/35 line-through"
-                      }`}
+                      type="button"
+                      onClick={(e) => handleQuickSize(e, sz)}
+                      aria-label={`Select size ${sz} for ${product.name}`}
+                      className="mx-0.5 inline-flex min-h-[26px] min-w-[24px] items-center justify-center px-1.5 font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"
                     >
                       {sz}
-                    </span>
+                    </button>
                   );
                 })}
               </div>
@@ -225,7 +255,15 @@ export function ProductCard({
       {/* QuickView mounts on demand; the modal itself renders nothing when closed. */}
       {quick && (
         <Suspense fallback={null}>
-          <QuickViewModal product={product} open={quick} onClose={() => setQuick(false)} />
+          <QuickViewModal
+            product={product}
+            open={quick}
+            initialSize={quickSize}
+            onClose={() => {
+              setQuick(false);
+              setQuickSize(null);
+            }}
+          />
         </Suspense>
       )}
     </>

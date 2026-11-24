@@ -19,6 +19,7 @@ import {
 import { useCart } from "@/lib/cart";
 import { useQuery } from "@tanstack/react-query";
 import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
+import { useDialogA11y } from "@/lib/focus-trap";
 
 
 type ContentType = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf";
@@ -36,18 +37,21 @@ export function QuickViewModal({
   product,
   open,
   onClose,
+  initialSize,
 }: {
   product: ProductListItem | null;
   open: boolean;
   onClose: () => void;
+  initialSize?: string | null;
 }) {
   const fetchProduct = useServerFn(getProductBySlug);
   const { addItem } = useCart();
   const navigate = useNavigate();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
-  const [size, setSize] = useState<string | null>(null);
+  const [size, setSize] = useState<string | null>(initialSize ?? null);
   const [color, setColor] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState("");
@@ -64,7 +68,7 @@ export function QuickViewModal({
     if (!open || !product) return;
     setDetail(null);
     setImgIdx(0);
-    setSize(null);
+    setSize(initialSize ?? null);
     setColor(null);
     setQty(1);
     setNote("");
@@ -75,8 +79,12 @@ export function QuickViewModal({
     fetchProduct({ data: { slug: product.slug } })
       .then((p) => {
         setDetail(p);
-        // Preselect first in-stock combo.
-        const firstStock = p?.variants.find((v) => v.stock > 0);
+        // Honor caller pre-selected size when in stock; otherwise fall back to first in-stock combo.
+        const preferred =
+          initialSize && p
+            ? p.variants.find((v) => v.size === initialSize && v.stock > 0)
+            : null;
+        const firstStock = preferred ?? p?.variants.find((v) => v.stock > 0);
         if (firstStock) {
           setSize(firstStock.size);
           if (firstStock.color) setColor(firstStock.color);
@@ -84,18 +92,9 @@ export function QuickViewModal({
       })
       .catch(() => toast.error("Could not load product"))
       .finally(() => setLoading(false));
-  }, [open, product, fetchProduct]);
+  }, [open, product, initialSize, fetchProduct]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [open, onClose]);
+  useDialogA11y(open, dialogRef, onClose);
 
   const sizes = useMemo(
     () => (detail ? Array.from(new Set(detail.variants.map((v) => v.size))) : []),
@@ -254,11 +253,13 @@ export function QuickViewModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Quick view: ${product.name}`}
+        tabIndex={-1}
         style={{ transform: dragY > 0 ? `translateY(${dragY}px)` : undefined, transition: dragY > 0 ? "none" : "transform 200ms ease-out" }}
-        className="relative flex max-h-[94dvh] w-full flex-col overflow-hidden bg-background shadow-2xl animate-modal-sheet-in sm:max-h-[90vh] sm:max-w-4xl sm:flex-row sm:animate-modal-card-in"
+        className="relative flex max-h-[94dvh] w-full flex-col overflow-hidden bg-background shadow-2xl outline-none animate-modal-sheet-in sm:max-h-[90vh] sm:max-w-4xl sm:flex-row sm:animate-modal-card-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile grab handle — drag down to close */}

@@ -72,7 +72,13 @@ export function AnalyticsScripts() {
     if (!consentMode) return;
     const w = window as any;
     w.dataLayer = w.dataLayer || [];
-    if (!w.gtag) w.gtag = function () { w.dataLayer.push(arguments); };
+    if (!w.gtag) {
+      // Google Consent Mode v2 expects native `arguments` objects pushed to `dataLayer`.
+      w.gtag = function () {
+        // eslint-disable-next-line prefer-rest-params
+        w.dataLayer.push(arguments);
+      };
+    }
     if (!w.__elenormConsentDefault) {
       w.__elenormConsentDefault = true;
       w.gtag("consent", "default", {
@@ -192,7 +198,10 @@ export function AnalyticsScripts() {
       /* ignore */
     }
     try {
-      if (w.ttq) granted ? w.ttq.enableCookie() : w.ttq.disableCookie();
+      if (w.ttq) {
+        if (granted) w.ttq.enableCookie();
+        else w.ttq.disableCookie();
+      }
     } catch {
       /* ignore */
     }

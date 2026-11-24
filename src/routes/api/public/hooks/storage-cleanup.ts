@@ -97,7 +97,7 @@ export const Route = createFileRoute("/api/public/hooks/storage-cleanup")({
                 let p = u.slice(idx + legacyNeedle.length).split("?")[0].split("#")[0];
                 try {
                   p = decodeURIComponent(p);
-                } catch {}
+                } catch { /* best-effort */ }
                 if (p) referenced.add(p);
                 return;
               }
@@ -105,7 +105,7 @@ export const Route = createFileRoute("/api/public/hooks/storage-cleanup")({
                 let p = u.slice(r2PublicBase.length + 1).split("?")[0].split("#")[0];
                 try {
                   p = decodeURIComponent(p);
-                } catch {}
+                } catch { /* best-effort */ }
                 if (p.startsWith(prefix)) referenced.add(p.slice(prefix.length));
               }
             }

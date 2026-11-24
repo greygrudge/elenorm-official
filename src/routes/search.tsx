@@ -274,7 +274,7 @@ function SearchPage() {
               if (signedIn) {
                 try {
                   await serverClear();
-                } catch {}
+                } catch { /* best-effort */ }
               }
             }}
           />

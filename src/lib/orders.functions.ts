@@ -78,6 +78,19 @@ export const createOrder = createServerFn({ method: "POST" })
     const { assertWritesAllowed } = await import("./maintenance.server");
     await assertWritesAllowed();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Duplicate-submit guard. Checked before the rate limiter so an honest
+    // retry of an order that already landed never counts against the limit.
+    const submissionKey = data.submission_key ?? null;
+    if (submissionKey) {
+      const { data: existing } = await supabaseAdmin
+        .from("orders")
+        .select("id, order_number")
+        .eq("idempotency_key", submissionKey)
+        .maybeSingle();
+      if (existing) return { id: existing.id, order_number: existing.order_number };
+    }
+
     const { assertCheckoutRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
     const { getRequest } = await import("@tanstack/react-start/server");
     const req = getRequest();
@@ -99,18 +112,6 @@ export const createOrder = createServerFn({ method: "POST" })
       }
     } catch {
       /* ignore — order remains a guest order */
-    }
-
-    // Duplicate-submit guard. Checked before the rate limiter so an honest
-    // retry of an order that already landed never counts against the limit.
-    const submissionKey = data.submission_key ?? null;
-    if (submissionKey) {
-      const { data: existing } = await supabaseAdmin
-        .from("orders")
-        .select("id, order_number")
-        .eq("idempotency_key", submissionKey)
-        .maybeSingle();
-      if (existing) return { id: existing.id, order_number: existing.order_number };
     }
 
 
@@ -405,188 +406,29 @@ export const createOrder = createServerFn({ method: "POST" })
     // NON-BLOCKING ASYNCHRONOUS BACKGROUND JOBS:
     // Decouple all third-party network APIs, emails, push alerts, and CAPI tracking
     // so the server returns the order ID in sub-second latency (<500ms).
-    const backgroundJobs = Promise.allSettled([
-      // 1. Authenticity / fraud assessment (writes risk score to order, never blocks)
-      (async () => {
-        try {
-          const { assessOrderAuthenticity } = await import("./security/authenticity.server");
-          await assessOrderAuthenticity(order.id);
-        } catch (e) {
-          console.warn("[order bg] authenticity assessment skipped:", (e as Error).message);
-        }
-      })(),
-
-      // 2. Low-stock trigger & notification
-      (async () => {
-        try {
-          const threshold = Math.max(
-            0,
-            Number(store?.low_stock_threshold ?? legacyThresholdVal ?? 5) || 5,
-          );
-          const vIds = lineItems.map((li) => li.variant.id);
-          const { data: afterRows } = await supabaseAdmin
-            .from("product_variants")
-            .select("id, product_id, size, color, stock, products(name)")
-            .in("id", vIds);
-          const lowVariants = (afterRows ?? []).filter(
-            (v: any) => typeof v.stock === "number" && v.stock <= threshold,
-          );
-          if (lowVariants.length > 0) {
-            const { sendNotification } = await import("./notifications.server");
-            for (const v of lowVariants as any[]) {
-              const label = [v.size, v.color].filter(Boolean).join(" / ");
-              const pname = v.products?.name ?? "Product";
-              await sendNotification({
-                category: "business",
-                event_type: "inventory.low_stock",
-                title: v.stock <= 0 ? `Out of stock · ${pname}` : `Low stock · ${pname}`,
-                body: `${label ? label + " · " : ""}${v.stock} left (threshold ${threshold})`,
-                url: `/admin/products/${v.product_id}`,
-                tag: `low_stock:${v.id}`,
-                debounce_key: `low_stock:${v.id}`,
-                debounce_window_seconds: 3600,
-                debounce_summary: `${pname} restocking alert fired {count} times in the last hour.`,
-                meta: { variant_id: v.id, product_id: v.product_id, stock: v.stock, threshold },
-              });
-            }
-          }
-        } catch (e) {
-          console.warn("[order bg] low-stock check skipped:", (e as Error).message);
-        }
-      })(),
-
-      // 3. Mark abandoned-cart record recovered
-      (async () => {
-        try {
-          const { markCartRecovered } = await import("./abandoned-cart.server");
-          await markCartRecovered(data.email, order.id);
-        } catch (e) {
-          console.warn("[order bg] abandoned-cart close skipped:", (e as Error).message);
-        }
-      })(),
-
-      // 4. Customer order confirmation email
-      (async () => {
-        try {
-          const { sendEmail, tplOrderConfirmation } = await import("./email.server");
-          const t = await tplOrderConfirmation({
-            order_number: order.order_number,
-            customer_name: data.customer_name,
-            subtotal_bdt: subtotal,
-            delivery_fee_bdt: deliveryFee,
-            discount_bdt: discount,
-            total_bdt: total,
-            payment_method: data.payment_method,
-            items: lineItems.map((li) => ({
-              name_snapshot: li.variant.products!.name,
-              size_snapshot: li.variant.size,
-              qty: li.qty,
-              price_snapshot: li.price,
-            })),
-          });
-          await sendEmail({
-            to: data.email,
-            subject: t.subject,
-            html: t.html,
-            event: "order_confirmed",
-            order_id: order.id,
-            triggered_by: "checkout",
-          });
-        } catch (e) {
-          console.warn("[order bg] confirmation email skipped:", (e as Error).message);
-        }
-      })(),
-
-      // 5. Admin push notification (business category)
-      (async () => {
-        try {
-          const { sendNotification } = await import("./notifications.server");
-          await sendNotification({
-            category: "business",
-            event_type: "order.created",
-            title: `New order · ${order.order_number}`,
-            body: `${data.customer_name} · ৳${total} · ${lineItems.reduce((n, li) => n + li.qty, 0)} item(s) · ${data.area === "dhaka" ? "Dhaka" : "Outside Dhaka"}`,
-            url: `/admin/orders/${order.id}`,
-            tag: order.order_number,
-            meta: { order_id: order.id, order_number: order.order_number, total_bdt: total },
-          });
-        } catch (e) {
-          console.warn("[order bg] admin push skipped:", (e as Error).message);
-        }
-      })(),
-
-      // 6. Admin email notification
-      (async () => {
-        try {
-          const { notifyAdminsOrderPlaced } = await import("./email.server");
-          await notifyAdminsOrderPlaced({
-            order_number: order.order_number,
-            order_id: order.id,
-            customer_name: data.customer_name,
-            email: data.email,
-            phone: data.phone,
-            address: data.address,
-            district: (data as any).district ?? null,
-            area: data.area,
-            payment_method: data.payment_method,
-            payment_status: null,
-            transaction_number: (data as any).transaction_number ?? null,
-            subtotal_bdt: subtotal,
-            discount_bdt: discount,
-            delivery_fee_bdt: deliveryFee,
-            total_bdt: total,
-            customer_notes: (data as any).customer_notes ?? null,
-            items: lineItems.map((li) => ({
-              name_snapshot: li.variant.products!.name,
-              size_snapshot: li.variant.size,
-              qty: li.qty,
-              price_snapshot: li.price,
-            })),
-            admin_url: `https://www.elenormbd.shop/admin/orders/${order.id}`,
-          });
-        } catch (e) {
-          console.warn("[order bg] admin email skipped:", (e as Error).message);
-        }
-      })(),
-
-      // 7. Server-side Meta Conversions API (Conversions API / CAPI)
-      (async () => {
-        try {
-          const { mirrorPurchaseToMeta } = await import("./analytics/purchase-capi.server");
-          const pixelId = (analyticsCfg?.meta_pixel_id as string | undefined) ?? null;
-          await mirrorPurchaseToMeta({
-            order_id: order.id,
-            order_number: order.order_number,
-            total_bdt: total,
-            pixel_id: pixelId,
-            cookie_header: req.headers.get("cookie"),
-            event_source_url: "https://www.elenormbd.shop/checkout",
-            customer: {
-              email: data.email,
-              phone: data.phone,
-              name: data.customer_name,
-              city: (data as any).pathao_city_name ?? (data as any).district ?? null,
-              user_id: userId,
-            },
-            items: lineItems.map((li) => ({
-              product_id: li.variant.product_id,
-              qty: li.qty,
-              price: li.price,
-            })),
-          });
-        } catch (e) {
-          console.warn("[order bg] meta purchase mirror skipped:", (e as Error).message);
-        }
-      })(),
-    ]);
-
-    // Hand off to environment waitUntil if present (Vercel Serverless / Edge)
-    try {
-      if (typeof (globalThis as any).waitUntil === "function") {
-        (globalThis as any).waitUntil(backgroundJobs);
-      }
-    } catch {}
-    void backgroundJobs;
+    const { runOrderPostCommitJobs } = await import("./order-post-commit.server");
+    await runOrderPostCommitJobs({
+      supabaseAdmin,
+      order,
+      lineItems: lineItems as any,
+      lowStockThreshold: Number(store?.low_stock_threshold ?? legacyThresholdVal ?? 5) || 5,
+      analyticsPixelId: (analyticsCfg?.meta_pixel_id as string | undefined) ?? null,
+      cookieHeader: req.headers.get("cookie"),
+      userId,
+      customer: {
+        email: data.email,
+        phone: data.phone,
+        customer_name: data.customer_name,
+        address: data.address,
+        district: (data as any).district ?? null,
+        cityName: (data as any).pathao_city_name ?? null,
+        area: data.area,
+        payment_method: data.payment_method,
+        transaction_number: (data as any).transaction_number ?? null,
+        customer_notes: (data as any).customer_notes ?? null,
+      },
+      totals: { subtotal, discount, deliveryFee, total },
+    });
 
     return { id: order.id, order_number: order.order_number };
   });
@@ -619,7 +461,7 @@ export const getOrder = createServerFn({ method: "GET" })
           try {
             const parsed = JSON.parse(decodeURIComponent(match[1]));
             token = parsed?.[0] || parsed?.access_token || "";
-          } catch {}
+          } catch { /* best-effort */ }
         }
       }
       if (token) {
@@ -727,66 +569,12 @@ export const lookupOrder = createServerFn({ method: "POST" })
     // Build a lightweight status timeline from what we know.
     const s = (order.status ?? "pending").toLowerCase();
     const STEPS = ["pending", "processing", "shipped", "delivered"] as const;
-    type Step = (typeof STEPS)[number];
-    const CANCELLED = s === "cancelled" || s === "refunded";
-    const currentIdx = STEPS.indexOf(s as Step);
-    const timeline = STEPS.map((step, i) => ({
-      key: step,
-      label: step.charAt(0).toUpperCase() + step.slice(1),
-      state: CANCELLED
-        ? i === 0
-          ? "done"
-          : "skipped"
-        : currentIdx < 0
-          ? i === 0
-            ? "active"
-            : "todo"
-          : i < currentIdx
-            ? "done"
-            : i === currentIdx
-              ? "active"
-              : "todo",
-      at:
-        step === "pending"
-          ? order.created_at
-          : step === (order.status ?? "").toLowerCase()
-            ? order.updated_at
-            : null,
-    })) as {
-      key: string;
-      label: string;
-      state: "done" | "active" | "todo" | "skipped";
-      at: string | null;
-    }[];
-
-    return {
-      found: true as const,
-      order: {
-        order_number: order.order_number,
-        status: order.status,
-        cancelled: CANCELLED,
-        placed_at: order.created_at,
-        updated_at: order.updated_at,
-        subtotal_bdt: order.subtotal_bdt,
-        shipping_bdt: order.delivery_fee_bdt,
-        discount_bdt: order.discount_bdt,
-        total_bdt: order.total_bdt,
-        payment_method_label: pm?.name ?? order.payment_method,
-        area: order.area,
-        district: order.district,
-        masked_address: maskedAddress,
-        pathao_status: order.pathao_status,
-        pathao_tracking_url: order.pathao_tracking_url,
-        pathao_consignment_id: order.pathao_consignment_id,
-        pathao_last_synced_at: order.pathao_last_synced_at,
-        timeline,
-        items: (order.order_items ?? []).map((i: any) => ({
-          name: i.name_snapshot,
-          image: i.image_snapshot ?? null,
-          variant_label: [i.size_snapshot, i.color_snapshot].filter(Boolean).join(" · "),
-          qty: i.qty,
-          unit_price_bdt: i.price_snapshot,
-        })),
-      },
-    };
+    const { buildOrderTrackingResult } = await import("./order-post-commit.server");
+    return buildOrderTrackingResult({
+      order,
+      statusLower: s,
+      steps: STEPS,
+      paymentMethodLabel: pm?.name ?? order.payment_method,
+      maskedAddress,
+    });
   });

@@ -68,7 +68,7 @@ export function PWAInstallPrompt() {
       if (!localStorage.getItem(VISITED_KEY)) {
         localStorage.setItem(VISITED_KEY, String(Date.now()));
       }
-    } catch {}
+    } catch { /* best-effort */ }
 
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -103,7 +103,7 @@ export function PWAInstallPrompt() {
   function dismiss() {
     try {
       localStorage.setItem(KEY, String(Date.now()));
-    } catch {}
+    } catch { /* best-effort */ }
     setVisible(false);
     recordPwaInstallEvent({ data: { event: "dismissed", ua: navigator.userAgent.slice(0, 500) } }).catch(() => {});
   }
@@ -119,7 +119,7 @@ export function PWAInstallPrompt() {
           ua: navigator.userAgent.slice(0, 500),
         },
       }).catch(() => {});
-    } catch {}
+    } catch { /* best-effort */ }
     setVisible(false);
     setDeferred(null);
   }

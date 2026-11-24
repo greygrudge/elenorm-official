@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { trackCxp, useCxpImpression } from "@/lib/cms/tracker";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
-import { sanitizeRichHtml } from "@/lib/sanitize-html";
+import { sanitizeRichHtmlClient } from "@/lib/sanitize";
 
 import { getGlobalSectionById, type CmsBlockRow, type JsonValue } from "@/lib/cms.functions";
 import {
@@ -252,7 +252,7 @@ function RichTextBlock({ cfg, align }: BlockProps) {
       ) : null}
       <div
         className="prose prose-sm max-w-none"
-        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(String(cfg.body_html || "")) }}
+        dangerouslySetInnerHTML={{ __html: sanitizeRichHtmlClient(String(cfg.body_html || "")) }}
       />
     </div>
   );
@@ -355,7 +355,7 @@ function CustomHtmlBlock({ cfg }: BlockProps) {
   return (
     <div
       className="mx-auto max-w-7xl"
-      dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(String(cfg.html || "")) }}
+      dangerouslySetInnerHTML={{ __html: sanitizeRichHtmlClient(String(cfg.html || "")) }}
     />
   );
 }

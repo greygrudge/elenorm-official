@@ -71,6 +71,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { settingsQueryOptions } from "@/lib/settings";
 import { listPaymentMethods, type PaymentMethod } from "@/lib/payments.functions";
 import { validatePromoCode, type PromoValidationResult } from "@/lib/promo.functions";
+import { readPendingPromo, writePendingPromo } from "@/lib/promo-session";
 import { pathaoPublicPrice } from "@/lib/pathao.functions";
 import { getDeliveryEta } from "@/lib/free-apis.functions";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
@@ -165,8 +166,9 @@ function CheckoutPage() {
   // (validatePromoInternal reads the same flag), so this is cosmetic-safe.
   const promoCodesEnabled = useFeatureFlag("promo_codes").enabled;
   const abandonedCartEnabled = useFeatureFlag("abandoned_cart_email").enabled;
-  const newsletterEnabled =
-    useFeatureFlag("newsletter").enabled && useFeatureFlag("newsletter_signup").enabled;
+  const newsletterMainEnabled = useFeatureFlag("newsletter").enabled;
+  const newsletterSignupEnabled = useFeatureFlag("newsletter_signup").enabled;
+  const newsletterEnabled = newsletterMainEnabled && newsletterSignupEnabled;
 
   // Report device authenticity signals once per session on checkout. Purely
   // for staff fraud review — never blocks or delays the order.
@@ -348,6 +350,30 @@ function CheckoutPage() {
   const [promo, setPromo] = useState<PromoValidationResult | null>(null);
   const [promoBusy, setPromoBusy] = useState(false);
 
+  // Hydrate validated promo code carried over from Cart Drawer and re-verify server-side.
+  const pendingPromoHydratedRef = useRef(false);
+  useEffect(() => {
+    if (!hydrated || !promoCodesEnabled || pendingPromoHydratedRef.current || activeItems.length === 0) {
+      return;
+    }
+    pendingPromoHydratedRef.current = true;
+    const pending = readPendingPromo();
+    if (!pending?.code) return;
+    setPromoInput(pending.code);
+    void validate({
+      data: { code: pending.code, subtotal, email: email.trim() || null },
+    })
+      .then((res) => {
+        setPromo(res);
+        if (res.ok) writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
+        else writePendingPromo(null);
+      })
+      .catch(() => {
+        /* user can retry apply manually */
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, promoCodesEnabled, activeItems.length]);
+
   const freeShipping =
     settings.delivery.free_shipping_threshold > 0 &&
     subtotal >= settings.delivery.free_shipping_threshold;
@@ -418,8 +444,13 @@ function CheckoutPage() {
         },
       });
       setPromo(res);
-      if (res.ok) toast.success(res.message);
-      else toast.error(res.message);
+      if (res.ok) {
+        writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
+        toast.success(res.message);
+      } else {
+        writePendingPromo(null);
+        toast.error(res.message);
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not validate code.");
     } finally {
@@ -429,6 +460,7 @@ function CheckoutPage() {
   function removePromo() {
     setPromo(null);
     setPromoInput("");
+    writePendingPromo(null);
   }
 
   /**
@@ -556,6 +588,7 @@ function CheckoutPage() {
       });
 
       clear();
+      writePendingPromo(null);
 
       // Always cache delivery details locally so next checkout is instant (guest or signed-in)
       setLocalAccount({
@@ -946,9 +979,9 @@ function CheckoutPage() {
 
             {/* Promo */}
             {promoCodesEnabled && (
-              <div className="mt-6 border-t border-border pt-4">
+              <div className="mt-6 border-t border-border pt-4" aria-live="polite">
                 {promo?.ok ? (
-                  <div className="motion-swap flex items-center justify-between text-sm">
+                  <div className="motion-swap flex items-center justify-between text-sm" role="status">
                     <div>
                       <p className="flex items-center gap-1.5 font-medium">
                         <Check size={13} strokeWidth={2.2} />

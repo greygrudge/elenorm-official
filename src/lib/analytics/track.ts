@@ -728,7 +728,6 @@ export function track(event: TrackEvent, params: TrackParams = {}) {
     if (problems.length) {
       recordInvalid(event, problems, withCurrency);
       if (import.meta.env?.DEV) {
-        // eslint-disable-next-line no-console
         console.warn(`[analytics] ${event}: ${problems.join("; ")}`, withCurrency);
       }
     }

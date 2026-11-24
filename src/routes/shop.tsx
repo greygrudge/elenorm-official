@@ -153,20 +153,29 @@ function ShopPage() {
     return counts;
   }, [baseAvailableProducts, search.category]);
 
-  const [density, setDensity] = useState<"comfortable" | "compact">(() => {
-    if (typeof window !== "undefined") {
+  // SSR-safe: always initialize to "comfortable" to guarantee 0 hydration mismatch,
+  // then sync saved density preference immediately on client mount.
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+
+  useEffect(() => {
+    try {
       const saved = localStorage.getItem("elenorm_shop_density");
-      if (saved === "compact" || saved === "comfortable") return saved;
+      if (saved === "compact" || saved === "comfortable") {
+        setDensity(saved);
+      }
+    } catch {
+      /* ignore unavailable storage */
     }
-    return "comfortable";
-  });
+  }, []);
 
   const handleDensityChange = (newDensity: "comfortable" | "compact") => {
     setDensity(newDensity);
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem("elenorm_shop_density", newDensity);
-      } catch {}
+      } catch {
+        /* ignore unavailable storage */
+      }
     }
   };
 
@@ -362,8 +371,9 @@ function ShopPage() {
             <h1 className="mt-3 text-3xl font-medium md:text-4xl">
               {search.category ?? "Men's Apparel"}
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
               {filtered.length} {filtered.length === 1 ? "product" : "products"}
+              {activeCount > 0 ? " matching active filters" : ""}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -374,6 +384,7 @@ function ShopPage() {
                 onClick={() => handleDensityChange("comfortable")}
                 title="Comfortable layout (3 columns)"
                 aria-label="Comfortable layout"
+                aria-pressed={density === "comfortable"}
                 className={`p-1.5 transition-colors ${
                   density === "comfortable"
                     ? "bg-foreground text-background"
@@ -387,6 +398,7 @@ function ShopPage() {
                 onClick={() => handleDensityChange("compact")}
                 title="Compact layout (4 columns)"
                 aria-label="Compact layout"
+                aria-pressed={density === "compact"}
                 className={`p-1.5 transition-colors ${
                   density === "compact"
                     ? "bg-foreground text-background"

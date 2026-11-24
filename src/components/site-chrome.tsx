@@ -90,6 +90,7 @@ export function Header() {
   const { count, openCart } = useCart();
   const { count: wishCount } = useWishlist();
   const wishlistEnabled = useFeatureFlag("wishlist").enabled;
+  const notificationCenterEnabled = useFeatureFlag("notification_center").enabled;
   const { userId, isStaff } = useAuthSession();
   const signedIn = !!userId;
 
@@ -177,7 +178,6 @@ export function Header() {
       // Return focus where the user left it (falls back to the menu button).
       (menuButtonRef.current ?? opener)?.focus?.();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
 
@@ -266,13 +266,17 @@ export function Header() {
             {s.brand.logo_text || s.brand.name}
           </Link>
 
-          {/* Right: action cluster with even 20-24px spacing */}
+          {/* Right: action cluster with even 20-24px spacing; reserve fixed notification bell slot to prevent CLS on auth resolve */}
           <div className="flex items-center justify-end gap-0 -mr-2">
             <GlobalSearchTrigger
               className="hidden md:inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground"
               iconOnly
             />
-            {signedIn && <CustomerNotificationBell />}
+            {notificationCenterEnabled && (
+              <span className="inline-flex h-11 w-10 shrink-0 items-center justify-center">
+                {signedIn ? <CustomerNotificationBell /> : null}
+              </span>
+            )}
             <Link
               to="/account"
               className="motion-press inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground transition-colors"

@@ -404,7 +404,7 @@ Return this exact shape:
           activated: results.filter((r) => r.active).length,
         },
       });
-    } catch {}
+    } catch { /* best-effort */ }
 
     return { results };
   });

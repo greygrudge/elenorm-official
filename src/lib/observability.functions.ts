@@ -47,7 +47,7 @@ const deploymentSchema = z.object({
 
 export const recordDeployment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => deploymentSchema.parse(d))
+  .validator((d: unknown) => deploymentSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -71,7 +71,7 @@ export const recordDeployment = createServerFn({ method: "POST" })
 
 export const listDeployments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
   .handler(async ({ data, context }) => {
@@ -133,7 +133,7 @@ function confidenceFor(sampleBefore: number, sampleAfter: number): MetricDelta["
 
 export const analyzeDeploymentRegressions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(10).default(5) }).parse(d ?? {}),
   )
   .handler(async ({ data, context }) => {
@@ -188,7 +188,7 @@ export const analyzeDeploymentRegressions = createServerFn({ method: "POST" })
 // ============================================================
 export const adminGetApiMetrics = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => rangeSchema.parse(d))
+  .validator((d: unknown) => rangeSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const since = new Date(Date.now() - data.windowHours * 3600 * 1000).toISOString();
@@ -267,7 +267,7 @@ export const adminGetApiMetrics = createServerFn({ method: "POST" })
 // ============================================================
 export const adminGetInfraSnapshot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => rangeSchema.parse(d))
+  .validator((d: unknown) => rangeSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const [cf, r2, gsc, db] = await Promise.all([
@@ -305,7 +305,7 @@ const alertCreateSchema = z.object({
 
 export const listAlerts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         includeResolved: z.boolean().default(false),
@@ -328,7 +328,7 @@ export const listAlerts = createServerFn({ method: "GET" })
 
 export const createAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => alertCreateSchema.parse(d))
+  .validator((d: unknown) => alertCreateSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -338,12 +338,28 @@ export const createAlert = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
+    if (data.severity === "warning" || data.severity === "critical") {
+      try {
+        const { dispatchOperationalAlert } = await import("./alerting.server");
+        await dispatchOperationalAlert({
+          category: data.category,
+          severity: data.severity,
+          title: data.title,
+          cause: data.cause,
+          suggested_fix: data.suggested_fix,
+          affected_routes: data.affected_routes,
+          meta: data.meta,
+        });
+      } catch (e) {
+        console.warn("[alerts] fan-out skipped:", (e as Error).message);
+      }
+    }
     return row;
   });
 
 export const resolveAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -353,4 +369,133 @@ export const resolveAlert = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+// ============================================================
+// Operational Alert Channels & Delivery Ledger (Phase 4.3)
+// ============================================================
+export type AlertDeliverySummary = {
+  id: string;
+  channel: string;
+  severity: string;
+  category: string;
+  title: string;
+  status: string;
+  error: string | null;
+  latency_ms: number | null;
+  created_at: string;
+};
+
+export const getAlertingChannelsStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertStaff(context);
+    const { isValidWebhookUrl, loadAlertingConfig } = await import("./alerting.server");
+    const { maskKey } = await import("./api-keys.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const [cfg, { data: deliveries }] = await Promise.all([
+      loadAlertingConfig(),
+      supabaseAdmin
+        .from("alert_deliveries" as never)
+        .select("id, channel, severity, category, title, status, error, latency_ms, created_at")
+        .order("created_at", { ascending: false })
+        .limit(20),
+    ]);
+
+    return {
+      slack_configured: isValidWebhookUrl(cfg.slack_webhook_url),
+      discord_configured: isValidWebhookUrl(cfg.discord_webhook_url),
+      slack_masked: maskKey(cfg.slack_webhook_url),
+      discord_masked: maskKey(cfg.discord_webhook_url),
+      email_enabled: cfg.email_enabled,
+      min_severity: cfg.min_severity,
+      cooldown_minutes: cfg.cooldown_minutes,
+      deliveries: (deliveries ?? []) as AlertDeliverySummary[],
+    };
+  });
+
+const alertingSettingsSchema = z.object({
+  slack_webhook_url: z.string().trim().max(500).optional(),
+  discord_webhook_url: z.string().trim().max(500).optional(),
+  clear_slack: z.boolean().optional(),
+  clear_discord: z.boolean().optional(),
+  email_enabled: z.boolean().optional(),
+  min_severity: z.enum(["warning", "critical"]).optional(),
+  cooldown_minutes: z.number().int().min(1).max(1440).optional(),
+});
+
+export const saveAlertingSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => alertingSettingsSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { isValidWebhookUrl, loadAlertingConfig } = await import("./alerting.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const cur = await loadAlertingConfig();
+    if (data.slack_webhook_url && !isValidWebhookUrl(data.slack_webhook_url)) {
+      throw new Error("Slack webhook must be a public HTTPS URL.");
+    }
+    if (data.discord_webhook_url && !isValidWebhookUrl(data.discord_webhook_url)) {
+      throw new Error("Discord webhook must be a public HTTPS URL.");
+    }
+
+    const next = {
+      slack_webhook_url: data.clear_slack
+        ? ""
+        : data.slack_webhook_url
+          ? data.slack_webhook_url
+          : cur.slack_webhook_url,
+      discord_webhook_url: data.clear_discord
+        ? ""
+        : data.discord_webhook_url
+          ? data.discord_webhook_url
+          : cur.discord_webhook_url,
+      email_enabled: data.email_enabled ?? cur.email_enabled,
+      min_severity: data.min_severity ?? cur.min_severity,
+      cooldown_minutes: data.cooldown_minutes ?? cur.cooldown_minutes,
+    };
+
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .upsert({ key: "alerting", value: next as never }, { onConflict: "key" });
+    if (error) throw new Error(error.message);
+
+    try {
+      const { logAdminActivity } = await import("./admin-log.server");
+      await logAdminActivity({
+        user_id: context.userId,
+        action: "alerting.settings.update",
+        entity: "site_settings",
+        entity_id: "alerting",
+        meta: {
+          slack_set: Boolean(next.slack_webhook_url),
+          discord_set: Boolean(next.discord_webhook_url),
+          email_enabled: next.email_enabled,
+          min_severity: next.min_severity,
+          cooldown_minutes: next.cooldown_minutes,
+        },
+      });
+    } catch {
+      /* audit log best-effort */
+    }
+    return { ok: true };
+  });
+
+export const sendTestOperationalAlert = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { dispatchOperationalAlert } = await import("./alerting.server");
+    return dispatchOperationalAlert({
+      category: "infrastructure",
+      severity: "info",
+      title: "ELENORM Platform Test Alert",
+      cause: "Manual alert-channel verification triggered from /admin/platform.",
+      suggested_fix: "No action required — verifies Slack, Discord, Push, and Admin Email delivery.",
+      affected_routes: ["/admin/platform"],
+      dedupeKey: `manual_test:${Date.now()}`,
+      forceTest: true,
+    });
   });

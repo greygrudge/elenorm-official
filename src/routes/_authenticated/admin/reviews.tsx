@@ -166,12 +166,14 @@ function ReviewsAdminPage() {
 
   function toggle(id: string) {
     const next = new Set(selected);
-    next.has(id) ? next.delete(id) : next.add(id);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
     setSelected(next);
   }
   function toggleGroup(productId: string) {
     const next = new Set(expanded);
-    next.has(productId) ? next.delete(productId) : next.add(productId);
+    if (next.has(productId)) next.delete(productId);
+    else next.add(productId);
     setExpanded(next);
   }
   function selectGroup(reviews: Row[], checked: boolean) {

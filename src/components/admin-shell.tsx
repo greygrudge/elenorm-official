@@ -687,12 +687,12 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     try {
       const v = localStorage.getItem("admin_sidebar_collapsed");
       if (v === "1") setDesktopCollapsed(true);
-    } catch {}
+    } catch { /* best-effort */ }
   }, []);
   useEffect(() => {
     try {
       localStorage.setItem("admin_sidebar_collapsed", desktopCollapsed ? "1" : "0");
-    } catch {}
+    } catch { /* best-effort */ }
   }, [desktopCollapsed]);
 
   // close drawer + track recent on route change

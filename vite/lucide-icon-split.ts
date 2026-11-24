@@ -13,7 +13,7 @@
  * else (types, helpers, `icons`, unknown names) stays on the barrel import, so
  * the plugin can never break a build by guessing wrong.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
 
@@ -27,6 +27,29 @@ function toKebab(name: string): string {
     .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
     .replace(/([A-Z])(?=[A-Z])/g, "$1-")
     .toLowerCase();
+}
+
+/**
+ * Parses `lucide-react`'s ESM barrel once so icon aliases (`LinkIcon`,
+ * `ImageIcon`, `ChevronDownIcon`, `Fingerprint` -> `fingerprint-pattern.js`,
+ * `Grid2X2` -> `grid-2x2.js`) resolve with zero heuristics.
+ */
+function loadSymbolIconMap(): Map<string, string> {
+  const map = new Map<string, string>();
+  const entryPath = path.join(process.cwd(), "node_modules", "lucide-react", "dist", "esm", "lucide-react.js");
+  if (!existsSync(entryPath)) return map;
+  const content = readFileSync(entryPath, "utf8");
+  const exportRe = /export\s*\{([^}]+)\}\s*from\s*['"]\.\/icons\/([^'"]+\.js)['"]\s*;?/g;
+  for (const m of content.matchAll(exportRe)) {
+    const iconFile = m[2];
+    for (const part of m[1].split(",")) {
+      const asMatch = /default\s+as\s+([A-Za-z_$][\w$]*)/.exec(part);
+      if (asMatch) {
+        map.set(asMatch[1], `${ICON_DIR}/${iconFile}`);
+      }
+    }
+  }
+  return map;
 }
 
 type Specifier = { imported: string; local: string; typeOnly: boolean };
@@ -47,14 +70,19 @@ function parseSpecifiers(body: string): Specifier[] | null {
 
 export function lucideIconSplit(): Plugin {
   const iconRoot = path.join(process.cwd(), "node_modules", ICON_DIR);
+  const symbolMap = loadSymbolIconMap();
   const resolvable = new Map<string, boolean>();
 
-  const hasIcon = (kebab: string) => {
-    const cached = resolvable.get(kebab);
-    if (cached !== undefined) return cached;
-    const ok = existsSync(path.join(iconRoot, `${kebab}.js`));
-    resolvable.set(kebab, ok);
-    return ok;
+  const resolveDeepPath = (symbol: string): string | null => {
+    const mapped = symbolMap.get(symbol);
+    if (mapped) return mapped;
+    const kebab = toKebab(symbol);
+    let ok = resolvable.get(kebab);
+    if (ok === undefined) {
+      ok = existsSync(path.join(iconRoot, `${kebab}.js`));
+      resolvable.set(kebab, ok);
+    }
+    return ok ? `${ICON_DIR}/${kebab}.js` : null;
   };
 
   return {
@@ -74,20 +102,33 @@ export function lucideIconSplit(): Plugin {
           if (!specs) return full;
 
           const deep: string[] = [];
-          const keep: string[] = [];
+          const keep: Specifier[] = [];
           for (const spec of specs) {
-            const kebab = toKebab(spec.imported);
-            if (spec.typeOnly || !hasIcon(kebab)) {
-              keep.push(spec.typeOnly ? `type ${spec.imported}` : spec.imported);
+            if (spec.typeOnly) {
+              keep.push(spec);
               continue;
             }
-            deep.push(`import ${spec.local} from "${ICON_DIR}/${kebab}.js";`);
+            const deepPath = resolveDeepPath(spec.imported);
+            if (!deepPath) {
+              keep.push(spec);
+              continue;
+            }
+            deep.push(`import ${spec.local} from "${deepPath}";`);
           }
           if (deep.length === 0) return full;
 
           changed = true;
           const lines = [...deep];
-          if (keep.length > 0) lines.push(`import { ${keep.join(", ")} } from "lucide-react";`);
+          if (keep.length > 0) {
+            const allTypes = keep.every((s) => s.typeOnly);
+            const list = keep
+              .map((s) => {
+                const alias = s.local !== s.imported ? `${s.imported} as ${s.local}` : s.imported;
+                return !allTypes && s.typeOnly ? `type ${alias}` : alias;
+              })
+              .join(", ");
+            lines.push(`import ${allTypes ? "type " : ""}{ ${list} } from "lucide-react";`);
+          }
           return lines.join("\n");
         },
       );
