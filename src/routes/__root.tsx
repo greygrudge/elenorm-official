@@ -26,11 +26,13 @@ import poppins500Url from "@fontsource/poppins/files/poppins-latin-500-normal.wo
 import inter400Url from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter600Url from "@fontsource/inter/files/inter-latin-600-normal.woff2?url";
 import {
-  APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID,
-  APPEARANCE_STYLE_ELEMENT_ID,
   buildAppearanceOverrideCss,
   buildAppearanceStylesheet,
+  APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID,
+  APPEARANCE_STYLE_ELEMENT_ID,
 } from "../lib/appearance/engine";
+import type { SiteSettings } from "../lib/settings";
+import type { FeatureFlag } from "../lib/feature-flags.functions";
 import { getAppearance } from "../lib/appearance/registry";
 import { reportClientError } from "../lib/client-error-reporting";
 import { CartProvider } from "../lib/cart";
@@ -133,6 +135,8 @@ interface RootLoaderData {
   same_as: string[];
   theme: string;
   appearanceOverrideCss: string;
+  siteSettings?: SiteSettings;
+  featureFlags?: FeatureFlag[];
   pwa: {
     app_name: string;
     short_name: string;
@@ -194,7 +198,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     try {
       const { getSiteSettings } = await import("../lib/settings.functions");
       const { getPwaSettings } = await import("../lib/pwa.functions");
-      const [s, pwa] = await Promise.all([
+      const { listFeatureFlags } = await import("../lib/feature-flags.functions");
+      const [s, pwa, featureFlags] = await Promise.all([
         context.queryClient.ensureQueryData({
           queryKey: ["site-settings"],
           queryFn: () => getSiteSettings(),
@@ -203,6 +208,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           queryKey: ["pwa-settings-public"],
           queryFn: () => getPwaSettings(),
         }),
+        context.queryClient
+          .ensureQueryData({
+            queryKey: ["feature-flags"],
+            queryFn: () => listFeatureFlags(),
+          })
+          .catch(() => undefined),
       ]);
       const socials = (s as any)?.socials ?? {};
       const same_as = [socials.facebook, socials.instagram, socials.tiktok, socials.youtube].filter(
@@ -226,6 +237,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         same_as,
         theme,
         appearanceOverrideCss,
+        siteSettings: s as SiteSettings,
+        featureFlags,
 
         pwa: {
           app_name: p.app_name ?? "ELENORM",
@@ -444,7 +457,7 @@ function RootShell({ children }: { children: ReactNode }) {
     ? `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.__elenormMetaPixelId='${metaPixelId}';${loaderData?.meta_tracking_implied ? "" : "fbq('consent','revoke');"}fbq('init','${metaPixelId}');var _elnPv='pv.'+((window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10));window.__elenormMetaPageViewId=_elnPv;fbq('track','PageView',{},{eventID:_elnPv});`
     : "";
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <head>
         <script
           id="elenorm-theme-init"
@@ -494,8 +507,21 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const rootLoaderData = Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
+
+  // Synchronously seed SSR site-settings & feature-flags into client QueryClient
+  // before initial child render so non-suspending header components hydrate with
+  // identical data across every route.
+  useState(() => {
+    if (rootLoaderData?.siteSettings && !queryClient.getQueryData(["site-settings"])) {
+      queryClient.setQueryData(["site-settings"], rootLoaderData.siteSettings);
+    }
+    if (rootLoaderData?.featureFlags && !queryClient.getQueryData(["feature-flags"])) {
+      queryClient.setQueryData(["feature-flags"], rootLoaderData.featureFlags);
+    }
+  });
   useEffect(() => {
     let mounted = true;
     let unsub: (() => void) | null = null;
