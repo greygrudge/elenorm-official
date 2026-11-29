@@ -56,6 +56,7 @@ export function ProductCard({
   const wishlistEnabled = useFeatureFlag("wishlist").enabled;
   // Visual acknowledgement for the heart; the toast carries the announcement.
   const [wishPulse, flashWish] = useTransientFlag(500);
+  const [bagPulse, flashBag] = useTransientFlag(480);
   const saleBadgesEnabled = useFeatureFlag("sale_badges").enabled;
   // Catalog & Grid settings (Admin → Settings) drive the "New" badge window
   // and whether rating stars appear on tiles.
@@ -73,6 +74,7 @@ export function ProductCard({
   function handleBuyNow(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
+    flashBag();
     // Unified flow: open the variant/options popup. Purchase always goes through the cart.
     if (quickBuyEnabled) {
       setQuickSize(null);
@@ -86,6 +88,7 @@ export function ProductCard({
   function handleQuickSize(e: React.MouseEvent, sz: string) {
     e.preventDefault();
     e.stopPropagation();
+    flashBag();
     trackSelectItem(listName, measureLine());
     if (quickBuyEnabled) {
       setQuickSize(sz);
@@ -121,7 +124,11 @@ export function ProductCard({
 
   return (
     <>
-      <div className="group flex h-full flex-col" onPointerEnter={prefetch} onFocus={prefetch}>
+      <div
+        className="uiverse-product-card group flex h-full flex-col"
+        onPointerEnter={prefetch}
+        onFocus={prefetch}
+      >
         <Link
           to="/product/$slug"
           params={{ slug: product.slug }}
@@ -134,17 +141,17 @@ export function ProductCard({
           {/* Media surface is driven by the appearance layer: aspect ratio, fit,
               background, corner radius and hover zoom all come from the active
               preset / Appearance-tab overrides. */}
-          <div className="relative overflow-hidden">
+          <div className="uiverse-product-media relative overflow-hidden">
             <ProductImage src={product.image} alt={product.name} appearance priority={priority} />
             {saleBadgesEnabled && product.sale_active && product.discount_percent !== null ? (
               <span
-                className="absolute left-2 top-2 bg-foreground/95 px-1.5 py-0.5 text-[10px] font-medium tabular-nums tracking-wide text-background sm:left-3 sm:top-3 sm:px-2 sm:py-1"
+                className="uiverse-badge uiverse-badge-sale absolute left-2 top-2 bg-foreground/95 px-1.5 py-0.5 text-[10px] font-medium tabular-nums tracking-wide text-background sm:left-3 sm:top-3 sm:px-2 sm:py-1"
                 aria-label={`${product.discount_percent} percent off`}
               >
                 −{product.discount_percent}%
               </span>
             ) : isNew ? (
-              <span className="absolute left-2 top-2 bg-background/95 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground shadow-sm sm:left-3 sm:top-3 sm:px-2 sm:py-1">
+              <span className="uiverse-badge uiverse-badge-new absolute left-2 top-2 bg-background/95 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground shadow-sm sm:left-3 sm:top-3 sm:px-2 sm:py-1">
                 New
               </span>
             ) : null}
@@ -154,8 +161,14 @@ export function ProductCard({
                 onClick={handleWish}
                 aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
                 aria-pressed={wished}
-                className="absolute right-2 top-2 grid h-11 w-11 place-items-center bg-background/90 shadow-sm backdrop-blur-sm transition-all hover:bg-background hover:scale-105 focus-visible:bg-background active:scale-95 md:h-9 md:w-9 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                className="uiverse-wish-btn absolute right-2 top-2 grid h-11 w-11 place-items-center overflow-hidden isolate bg-background/90 shadow-sm backdrop-blur-sm transition-[opacity,transform,background-color] hover:bg-background hover:scale-105 focus-visible:bg-background active:scale-95 md:h-9 md:w-9 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
               >
+                {wishPulse && wished && (
+                  <span
+                    aria-hidden="true"
+                    className="uiverse-wish-burst pointer-events-none absolute inset-2 rounded-full border border-foreground/60"
+                  />
+                )}
                 <Heart
                   size={16}
                   aria-hidden="true"
@@ -166,10 +179,10 @@ export function ProductCard({
             {/* Interactive Apparel Size Quick-Select Bar */}
             {product.sizes_in_stock && product.sizes_in_stock.length > 0 && (
               <div
-                className="absolute inset-x-0 bottom-0 border-t border-border bg-background/95 px-2 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-all duration-200 backdrop-blur-sm sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100"
+                className="uiverse-size-bar absolute inset-x-0 bottom-0 grid min-w-0 max-w-full grid-cols-5 items-center gap-0.5 border-t border-border bg-background/95 px-1 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-[transform,opacity] duration-200 backdrop-blur-sm sm:flex sm:flex-wrap sm:justify-center sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100"
                 aria-label="Quick select size"
               >
-                <span className="mr-1 text-muted-foreground">Sizes:</span>
+                <span className="hidden sm:inline mr-1 text-muted-foreground">Sizes:</span>
                 {["S", "M", "L", "XL", "XXL"].map((sz) => {
                   const available = product.sizes_in_stock.includes(sz);
                   if (!available) {
@@ -177,7 +190,7 @@ export function ProductCard({
                       <span
                         key={sz}
                         aria-disabled="true"
-                        className="mx-0.5 inline-block px-1 py-0.5 font-medium text-muted-foreground/45 line-through"
+                        className="mx-0 inline-flex min-h-[44px] items-center justify-center px-0.5 py-0.5 text-[10px] font-medium tracking-[0.02em] text-muted-foreground/45 line-through sm:mx-0.5 sm:inline-block sm:min-h-0 sm:px-1 sm:tracking-[0.15em]"
                       >
                         {sz}
                       </span>
@@ -189,7 +202,7 @@ export function ProductCard({
                       type="button"
                       onClick={(e) => handleQuickSize(e, sz)}
                       aria-label={`Select size ${sz} for ${product.name}`}
-                      className="mx-0.5 inline-flex min-h-[26px] min-w-[24px] items-center justify-center px-1.5 font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"
+                      className="uiverse-chip-compact mx-0 inline-flex min-h-[44px] min-w-0 items-center justify-center px-0.5 text-[10px] font-medium tracking-[0.02em] text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none sm:mx-0.5 sm:min-h-[26px] sm:min-w-[24px] sm:px-1.5 sm:tracking-[0.15em]"
                     >
                       {sz}
                     </button>
@@ -198,7 +211,7 @@ export function ProductCard({
               </div>
             )}
           </div>
-          <div className="mt-3 flex flex-1 flex-col sm:mt-4">
+          <div className="uiverse-product-info mt-3 flex flex-1 flex-col sm:mt-4">
             <h3
               className="min-h-[2.5rem] overflow-hidden text-[13px] font-medium leading-snug sm:text-sm"
               title={product.name}
@@ -234,13 +247,21 @@ export function ProductCard({
             </div>
           </div>
         </Link>
-        <button
-          type="button"
-          onClick={handleBuyNow}
-          className="motion-press motion-focus-ring mt-3 w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-transform duration-120 hover:opacity-85 active:scale-[0.97] sm:mt-4 sm:text-xs"
-        >
-          Buy Now
-        </button>
+        <div className="uiverse-product-footer mt-3 sm:mt-4">
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            className="uiverse-btn-primary uiverse-buy-cta motion-press motion-focus-ring relative min-h-[44px] sm:min-h-[40px] w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-transform duration-120 hover:opacity-85 active:scale-[0.97] sm:text-xs"
+          >
+            {bagPulse && (
+              <span
+                aria-hidden="true"
+                className="uiverse-bag-burst pointer-events-none absolute inset-0"
+              />
+            )}
+            Buy Now
+          </button>
+        </div>
       </div>
       {/* QuickView mounts on demand; the modal itself renders nothing when closed. */}
       {quick && (

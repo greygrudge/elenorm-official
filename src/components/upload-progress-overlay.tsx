@@ -14,7 +14,8 @@ import {
   formatEta,
   type UploadItem,
 } from "@/lib/upload-progress";
-import { X, CheckCircle2, AlertCircle, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { X, CheckCircle2, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
+import { BrandLoader } from "@/components/ui/brand-loader";
 
 export function UploadProgressOverlay() {
   const [items, setItems] = useState<UploadItem[]>([]);
@@ -37,50 +38,49 @@ export function UploadProgressOverlay() {
       aria-live="polite"
       className="fixed bottom-4 right-4 z-[100] w-[min(94vw,380px)] border border-border bg-background shadow-lg"
     >
-      <button
-        type="button"
-        onClick={() => setCollapsed((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 border-b border-border px-3 py-2 text-left"
-      >
-        <div className="flex items-center gap-2">
-          {active.length > 0 ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : errorCount > 0 ? (
-            <AlertCircle size={14} className="text-destructive" />
-          ) : (
-            <CheckCircle2 size={14} />
-          )}
-          <div className="text-xs">
-            <p className="font-medium">
-              {active.length > 0
-                ? `Uploading ${active.length} file${active.length === 1 ? "" : "s"} · ${pct}%`
-                : errorCount > 0
-                  ? `${doneCount} done · ${errorCount} failed`
-                  : `${doneCount} upload${doneCount === 1 ? "" : "s"} complete`}
-            </p>
-            <p className="text-[10px] text-muted-foreground">
-              {formatBytes(loadedBytes)} / {formatBytes(totalBytes)}
-            </p>
+      <div className="flex w-full items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <button
+          type="button"
+          onClick={() => setCollapsed((v) => !v)}
+          aria-expanded={!collapsed}
+          className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 text-left sm:min-h-0"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            {active.length > 0 ? (
+              <BrandLoader size="sm" className="shrink-0 text-foreground" />
+            ) : errorCount > 0 ? (
+              <AlertCircle size={14} className="shrink-0 text-destructive" />
+            ) : (
+              <CheckCircle2 size={14} className="shrink-0" />
+            )}
+            <div className="min-w-0 text-xs">
+              <p className="truncate font-medium">
+                {active.length > 0
+                  ? `Uploading ${active.length} file${active.length === 1 ? "" : "s"} · ${pct}%`
+                  : errorCount > 0
+                    ? `${doneCount} done · ${errorCount} failed`
+                    : `${doneCount} upload${doneCount === 1 ? "" : "s"} complete`}
+              </p>
+              <p className="text-[10px] text-muted-foreground">
+                {formatBytes(loadedBytes)} / {formatBytes(totalBytes)}
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-1">
-          {active.length === 0 && (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation();
-                clearFinishedUploads();
-              }}
-              className="rounded p-1 hover:bg-neutral-100"
-              aria-label="Clear"
-            >
-              <X size={12} />
-            </span>
-          )}
-          {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        </div>
-      </button>
+          <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+            {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </span>
+        </button>
+        {active.length === 0 && (
+          <button
+            type="button"
+            onClick={clearFinishedUploads}
+            className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--ap-radius-sm)] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0"
+            aria-label="Clear finished uploads"
+          >
+            <X size={12} aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
       {!collapsed && (
         <ul className="max-h-[50vh] divide-y divide-border overflow-y-auto">
@@ -94,8 +94,9 @@ export function UploadProgressOverlay() {
                   </p>
                   {it.status === "uploading" && (
                     <button
+                      type="button"
                       onClick={() => cancelUpload(it.id)}
-                      className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                      className="min-h-[44px] px-2 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground sm:min-h-0 sm:px-0"
                     >
                       Cancel
                     </button>
@@ -105,16 +106,18 @@ export function UploadProgressOverlay() {
                     <AlertCircle size={12} className="mt-0.5 shrink-0 text-destructive" />
                   )}
                 </div>
-                <div className="mt-1 h-1 w-full overflow-hidden bg-neutral-200">
+                <div className="mt-1 h-1 w-full overflow-hidden bg-border">
                   <div
-                    className={`h-full transition-[width] duration-200 ${
+                    className={`h-full w-full origin-left transition-transform duration-200 ${
                       it.status === "error"
                         ? "bg-destructive"
                         : it.status === "done"
                           ? "bg-foreground"
                           : "bg-foreground/70"
                     }`}
-                    style={{ width: `${it.status === "done" ? 100 : pctItem}%` }}
+                    style={{
+                      transform: `scaleX(${Math.max(0, Math.min(100, it.status === "done" ? 100 : pctItem)) / 100})`,
+                    }}
                   />
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground tabular-nums">

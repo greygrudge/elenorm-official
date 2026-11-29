@@ -49,12 +49,12 @@ export function NewsletterForm({ source }: { source?: string }) {
         placeholder="Your email"
         aria-label="Email address for newsletter"
         maxLength={200}
-        className="w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+        className="uiverse-input min-h-[44px] sm:min-h-0 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
       />
       <button
         type="submit"
         disabled={busy}
-        className="border border-foreground bg-foreground px-4 py-2 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-80 disabled:opacity-40"
+        className="uiverse-btn-primary min-h-[44px] sm:min-h-0 border border-foreground bg-foreground px-4 py-2 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-80 disabled:opacity-40"
       >
         {busy ? "…" : "Join"}
       </button>

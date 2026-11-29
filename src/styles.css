@@ -13,6 +13,7 @@
 @import "@fontsource/inter/600.css";
 @import "@fontsource/fraunces/400.css";
 @import "@fontsource/fraunces/500.css";
+@import "./styles/uiverse-primitives.css";
 
 /* Metric-compatible fallback faces. The browser paints text in these
    size-adjusted system fonts before the web font arrives, then swaps
@@ -438,8 +439,8 @@
 }
 
 /* 2. Universal Opaque Navigation Surface & Structural Rhythm (Zero Bleed-Through) */
-header.sticky,
-header[class*="sticky"],
+html:not([data-theme="uiverse"]) header.sticky,
+html:not([data-theme="uiverse"]) header[class*="sticky"],
 [data-theme="astryx"] header.sticky,
 [data-theme="astryx"] header[class*="sticky"],
 [data-theme="classic"] header.sticky,
@@ -453,8 +454,8 @@ header[class*="sticky"],
   backface-visibility: hidden;
 }
 
-.dark header.sticky,
-.dark header[class*="sticky"],
+html.dark:not([data-theme="uiverse"]) header.sticky,
+html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
 [data-theme="astryx"].dark header.sticky,
 .dark[data-theme="astryx"] header.sticky {
   background-color: var(--background, #09090b) !important;

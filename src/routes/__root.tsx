@@ -344,7 +344,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      ...(loaderData?.theme === "astryx"
+      ...(loaderData?.theme === "astryx" || loaderData?.theme === "uiverse"
         ? [
             {
               rel: "preload",

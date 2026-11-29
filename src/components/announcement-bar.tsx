@@ -244,7 +244,7 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
           type="button"
           onClick={dismiss}
           aria-label="Dismiss announcement"
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 opacity-70 transition-opacity hover:opacity-100"
+          className="absolute right-0 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center opacity-70 transition-opacity hover:opacity-100 sm:right-2 sm:min-h-0 sm:min-w-0 sm:p-1"
         >
           <X size={14} />
         </button>

@@ -246,7 +246,7 @@ export function QuickViewModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm animate-modal-backdrop-in sm:items-center sm:p-4"
+      className="uiverse-modal-backdrop fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm animate-modal-backdrop-in sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -259,7 +259,7 @@ export function QuickViewModal({
           transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
           transition: dragY > 0 ? "none" : "transform 200ms ease-out",
         }}
-        className="relative flex max-h-[94dvh] w-full flex-col overflow-hidden bg-background shadow-2xl outline-none animate-modal-sheet-in sm:max-h-[90vh] sm:max-w-4xl sm:flex-row sm:animate-modal-card-in"
+        className="uiverse-modal-card relative flex max-h-[94dvh] w-full flex-col overflow-hidden bg-background shadow-2xl outline-none animate-modal-sheet-in sm:max-h-[90vh] sm:max-w-4xl sm:flex-row sm:animate-modal-card-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile grab handle — drag down to close */}
@@ -279,13 +279,17 @@ export function QuickViewModal({
             touchStartY.current = null;
           }}
         >
-          <span aria-hidden="true" className="h-1.5 w-12 rounded-none bg-border" />
+          <span
+            aria-hidden="true"
+            className="uiverse-grab-pill h-1.5 w-12 rounded-none bg-border"
+          />
         </div>
 
         <button
+          type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-2.5 top-2.5 z-20 grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center bg-background/95 shadow-sm hover:bg-muted touch-manipulation"
+          className="uiverse-icon-btn absolute right-2.5 top-2.5 z-20 grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center bg-background/95 shadow-sm hover:bg-muted touch-manipulation"
         >
           <X size={18} />
         </button>
@@ -318,7 +322,7 @@ export function QuickViewModal({
                     type="button"
                     onClick={() => setImgIdx((i) => (i - 1 + images.length) % images.length)}
                     aria-label="Previous image"
-                    className="absolute left-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center bg-background/90 shadow-sm hover:bg-background sm:grid"
+                    className="uiverse-icon-btn absolute left-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center bg-background/90 shadow-sm hover:bg-background sm:grid"
                   >
                     <ChevronLeft size={18} />
                   </button>
@@ -326,21 +330,26 @@ export function QuickViewModal({
                     type="button"
                     onClick={() => setImgIdx((i) => (i + 1) % images.length)}
                     aria-label="Next image"
-                    className="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center bg-background/90 shadow-sm hover:bg-background sm:grid"
+                    className="uiverse-icon-btn absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center bg-background/90 shadow-sm hover:bg-background sm:grid"
                   >
                     <ChevronRight size={18} />
                   </button>
-                  <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
+                  <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2 gap-1.5 sm:bottom-2">
                     {images.map((_, i) => (
                       <button
                         key={i}
                         type="button"
                         aria-label={`Image ${i + 1}`}
                         onClick={() => setImgIdx(i)}
-                        className={`h-1.5 transition-all ${
-                          i === imgIdx ? "w-5 bg-foreground" : "w-1.5 bg-foreground/30"
-                        }`}
-                      />
+                        className="inline-flex h-11 min-w-[36px] items-center justify-center bg-transparent px-1 sm:h-6 sm:min-w-0"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`uiverse-carousel-dot block h-1.5 transition-[transform,opacity,background-color] ${
+                            i === imgIdx ? "w-5 bg-foreground" : "w-1.5 bg-foreground/30"
+                          }`}
+                        />
+                      </button>
                     ))}
                   </div>
                   <div className="pointer-events-none absolute right-2 top-2 bg-background/90 px-2 py-0.5 text-[10px] tabular-nums text-foreground sm:hidden">
@@ -375,7 +384,7 @@ export function QuickViewModal({
                   </span>
                 )}
                 {product.sale_active && product.discount_percent != null && (
-                  <span className="bg-foreground px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-background">
+                  <span className="uiverse-badge uiverse-badge-sale bg-foreground px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-background">
                     −{product.discount_percent}%
                   </span>
                 )}
@@ -407,7 +416,8 @@ export function QuickViewModal({
                             type="button"
                             onClick={() => setColor(c)}
                             disabled={!anyStock}
-                            className={`min-h-11 border px-3 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
+                            aria-pressed={active}
+                            className={`uiverse-chip min-h-11 border px-3 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
                               !anyStock
                                 ? "cursor-not-allowed border-border text-muted-foreground line-through opacity-50"
                                 : active
@@ -442,8 +452,9 @@ export function QuickViewModal({
                           key={sz}
                           type="button"
                           disabled={!anyStock}
+                          aria-pressed={active}
                           onClick={() => setSize(sz)}
-                          className={`min-h-11 min-w-11 border px-3 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
+                          className={`uiverse-chip min-h-11 min-w-11 border px-3 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
                             !anyStock
                               ? "cursor-not-allowed border-border text-muted-foreground line-through opacity-50"
                               : active
@@ -519,9 +530,9 @@ export function QuickViewModal({
                       value={designUrl}
                       onChange={(e) => setDesignUrl(e.target.value)}
                       placeholder="https://…"
-                      className="mt-2 h-11 w-full border border-border bg-background px-3 text-base outline-none focus:border-foreground sm:h-10 sm:text-xs"
+                      className="uiverse-input mt-2 h-11 w-full border border-border bg-background px-3 text-base outline-none focus:border-foreground sm:h-10 sm:text-xs"
                     />
-                    <label className="mt-2 flex h-10 cursor-pointer items-center justify-between gap-2 border border-border px-3 text-xs hover:bg-muted">
+                    <label className="uiverse-chip mt-2 flex min-h-[44px] cursor-pointer items-center justify-between gap-2 border border-border px-3 text-xs hover:bg-muted sm:h-10 sm:min-h-0">
                       <span className="flex items-center gap-2 truncate text-muted-foreground">
                         <Upload size={12} />
                         <span className="truncate">{designName ?? "Choose file…"}</span>
@@ -554,7 +565,7 @@ export function QuickViewModal({
                     rows={2}
                     maxLength={500}
                     placeholder="Notes for this item (size tweaks, gift wrap, printing…)"
-                    className="mt-2 w-full resize-none border border-border bg-background px-3 py-2 text-base outline-none focus:border-foreground sm:text-xs"
+                    className="uiverse-input mt-2 w-full resize-none border border-border bg-background px-3 py-2 text-base outline-none focus:border-foreground sm:text-xs"
                   />
                   <p className="mt-1 text-right text-[10px] text-muted-foreground">
                     {note.length}/500
@@ -567,7 +578,7 @@ export function QuickViewModal({
                     onClose();
                     navigate({ to: "/product/$slug", params: { slug: product.slug } });
                   }}
-                  className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:underline"
+                  className="inline-flex min-h-[44px] items-center text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:underline sm:min-h-0"
                 >
                   View full details →
                 </button>
@@ -579,7 +590,7 @@ export function QuickViewModal({
 
           {/* Sticky action bar */}
           <div
-            className="border-t border-border bg-background px-4 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,0.04)] animate-modal-content-in sm:p-4"
+            className="uiverse-modal-footer border-t border-border bg-background px-4 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,0.04)] animate-modal-content-in sm:p-4"
             style={
               {
                 paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.75rem)",
@@ -599,7 +610,7 @@ export function QuickViewModal({
                 </p>
               </div>
               {variant && variant.stock > 0 && variant.stock <= 5 && (
-                <span className="shrink-0 bg-foreground/90 px-1.5 py-0.5 text-[10px] tracking-wide text-background">
+                <span className="uiverse-badge shrink-0 bg-foreground/90 px-1.5 py-0.5 text-[10px] tracking-wide text-background">
                   {variant.stock} left
                 </span>
               )}

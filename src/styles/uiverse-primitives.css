@@ -1,0 +1,1242 @@
+/* ===========================================================================
+   UIVERSE STUDIO PRIMITIVES & TOKEN SCOPING
+   ---------------------------------------------------------------------------
+   Active exclusively when <html data-theme="uiverse"> (or scoped preview).
+   Classic Monochrome (:root, [data-theme="classic"]) remains 100% untouched.
+   Rules:
+     - Zero external URLs / CDN imports (strict CSP in src/server.ts)
+     - Zero hardcoded hex inside component rules (tokens only)
+     - Compositor-only keyframes: transform, opacity, clip-path, background-position
+     - Full @media (prefers-reduced-motion: reduce) guards
+   =========================================================================== */
+
+/* 1. Light Mode Studio Surface, Ambient, Motion & Kinetic Tokens */
+[data-theme="uiverse"] {
+  --ap-glass-bg: rgb(255 255 255 / 0.78);
+  --ap-glass-bg-elevated: rgb(255 255 255 / 0.9);
+  --ap-glass-border: color-mix(in oklab, var(--border, #e2e8f0) 80%, transparent);
+  --ap-glass-blur: 14px;
+  --ap-shadow-ambient: 0 8px 24px -6px rgb(15 23 42 / 0.1), 0 2px 6px -2px rgb(15 23 42 / 0.05);
+  --ap-duration-fast: 120ms;
+  --ap-duration-base: 180ms;
+  --ap-duration-slow: 360ms;
+
+  --uiverse-glass-bg: var(--ap-glass-bg);
+  --uiverse-glass-bg-elevated: var(--ap-glass-bg-elevated);
+  --uiverse-glass-border: var(--ap-glass-border);
+  --uiverse-glass-blur: var(--ap-glass-blur);
+  --uiverse-surface-pattern: color-mix(in oklab, var(--foreground, #09090b) 7%, transparent);
+  --uiverse-beam-color: color-mix(in oklab, var(--foreground, #09090b) 22%, transparent);
+  --uiverse-beam-strong: var(--ring, #0f172a);
+  --uiverse-glow-soft:
+    0 0 0 1px color-mix(in oklab, var(--foreground, #09090b) 10%, transparent),
+    0 10px 26px -6px rgb(15 23 42 / 0.12);
+  --uiverse-shimmer-via: color-mix(in oklab, var(--foreground, #09090b) 9%, transparent);
+  --uiverse-pulse-dot: var(--foreground, #09090b);
+  --uiverse-focus-aura: color-mix(in oklab, var(--ring, #0f172a) 22%, transparent);
+  --uiverse-track-bg: color-mix(in oklab, var(--foreground, #09090b) 10%, transparent);
+  --uiverse-track-fill: var(--primary, #0f172a);
+  --uiverse-card-hover-border: color-mix(in oklab, var(--foreground, #09090b) 28%, transparent);
+}
+
+/* 2. Dark Mode High-Contrast WCAG AA Palette (overrides styles.css:594-597 .dark neutralizer) */
+[data-theme="uiverse"].dark,
+.dark[data-theme="uiverse"],
+[data-theme="uiverse"] .dark {
+  --background: #09090b;
+  --foreground: #f8fafc;
+  --card: #111114;
+  --card-foreground: #f8fafc;
+  --popover: #141418;
+  --popover-foreground: #f8fafc;
+  --primary: #f8fafc;
+  --primary-foreground: #09090b;
+  --secondary: #18181b;
+  --secondary-foreground: #f8fafc;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --destructive-foreground: #09090b;
+  --border: #27272a;
+  --input: #3f3f46;
+  --ring: #f8fafc;
+
+  /* Appearance contract dark surface overrides */
+  --ap-glass-bg: rgb(9 9 11 / 0.76);
+  --ap-glass-bg-elevated: rgb(17 17 20 / 0.9);
+  --ap-glass-border: rgb(255 255 255 / 0.12);
+  --ap-glass-blur: 14px;
+  --ap-shadow-ambient: 0 12px 30px -6px rgb(0 0 0 / 0.55), 0 4px 10px -2px rgb(0 0 0 / 0.4);
+  --ap-border-color: #27272a;
+  --ap-border-strong: #f8fafc;
+  --ap-divider-color: #27272a;
+  --ap-card-bg: #111114;
+  --ap-card-border: #27272a;
+  --ap-card-shadow: 0 2px 8px -1px rgb(0 0 0 / 0.45), 0 14px 30px -8px rgb(0 0 0 / 0.5);
+  --ap-input-bg: #111114;
+  --ap-input-border: #3f3f46;
+  --ap-input-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+  --ap-overlay-bg: rgb(0 0 0 / 0.76);
+  --ap-table-header-bg: #18181b;
+  --ap-table-row-hover: rgb(255 255 255 / 0.05);
+  --ap-product-media-bg: #141418;
+
+  /* Uiverse dark glass & kinetic tokens */
+  --uiverse-glass-bg: var(--ap-glass-bg);
+  --uiverse-glass-bg-elevated: var(--ap-glass-bg-elevated);
+  --uiverse-glass-border: var(--ap-glass-border);
+  --uiverse-glass-blur: var(--ap-glass-blur);
+  --uiverse-surface-pattern: rgb(255 255 255 / 0.07);
+  --uiverse-beam-color: rgb(255 255 255 / 0.22);
+  --uiverse-beam-strong: var(--ring, #f8fafc);
+  --uiverse-glow-soft: 0 0 0 1px rgb(255 255 255 / 0.12), 0 12px 30px -6px rgb(0 0 0 / 0.55);
+  --uiverse-shimmer-via: rgb(255 255 255 / 0.1);
+  --uiverse-pulse-dot: var(--foreground, #f8fafc);
+  --uiverse-focus-aura: rgb(248 250 252 / 0.22);
+  --uiverse-track-bg: rgb(255 255 255 / 0.12);
+  --uiverse-track-fill: var(--primary, #f8fafc);
+  --uiverse-card-hover-border: rgb(255 255 255 / 0.28);
+}
+
+/* 3. Sticky Header Frosted Glass Surface (classic remains 100% opaque via styles.css) */
+html[data-theme="uiverse"] header.sticky,
+html[data-theme="uiverse"] header[class*="sticky"] {
+  background-color: var(--ap-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  border-bottom-color: var(--ap-glass-border);
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 50 !important;
+  isolation: isolate !important;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+html[data-theme="uiverse"].dark header.sticky,
+html.dark[data-theme="uiverse"] header.sticky,
+html[data-theme="uiverse"].dark header[class*="sticky"],
+html.dark[data-theme="uiverse"] header[class*="sticky"],
+[data-theme="uiverse"] .dark header.sticky {
+  background-color: var(--ap-glass-bg) !important;
+  border-bottom-color: var(--ap-glass-border);
+  isolation: isolate !important;
+}
+
+/* 4. Base Structural & Accessibility Rules under [data-theme="uiverse"] */
+[data-theme="uiverse"]
+  :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):not(
+    .uiverse-toggle
+  ):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--uiverse-focus-aura);
+}
+
+[data-theme="uiverse"] .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5. Pure-CSS Surface & Pattern Primitives (zero external URLs) */
+[data-theme="uiverse"] .uiverse-glass {
+  background-color: var(--ap-glass-bg);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  border: 1px solid var(--ap-glass-border);
+}
+
+[data-theme="uiverse"] .uiverse-dot-pattern {
+  background-image: radial-gradient(var(--uiverse-surface-pattern) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+[data-theme="uiverse"] .uiverse-grid-pattern {
+  background-image:
+    linear-gradient(to right, var(--uiverse-surface-pattern) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--uiverse-surface-pattern) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* 6. Compositor-Only Keyframe Primitives (transform, opacity, clip-path, background-position) */
+@keyframes uiverse-shimmer-sweep {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes uiverse-sheen-slide {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(120%, 0, 0);
+  }
+}
+
+@keyframes uiverse-orbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes uiverse-orbit-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes uiverse-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes uiverse-burst {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes uiverse-beam-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes uiverse-check-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes uiverse-core-pulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+}
+
+@keyframes uiverse-skeleton-sweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* 8. Focus-Visible Radius Preservation (beats @layer base styles.css:669-673) */
+[data-theme="uiverse"]
+  :where(button, [type="button"], [type="submit"], [type="reset"], [role="button"]):not(
+    .uiverse-toggle,
+    .uiverse-wish-btn,
+    .uiverse-icon-btn,
+    .uiverse-sheet-close,
+    .uiverse-search-trigger,
+    .uiverse-nav-link,
+    .uiverse-search-row,
+    .uiverse-chip,
+    .uiverse-chip-compact,
+    .uiverse-drawer-link,
+    .uiverse-checkbox
+  ):focus-visible {
+  border-radius: var(--ap-button-radius, 12px);
+}
+
+[data-theme="uiverse"] :where(input, select, textarea):focus-visible {
+  border-radius: var(--ap-input-radius, 12px);
+}
+
+[data-theme="uiverse"] .btn-elenorm:focus-visible,
+[data-theme="uiverse"] .btn-elenorm-outline:focus-visible {
+  border-radius: var(--ap-radius-pill, 9999px);
+}
+
+/* 9. Kinetic CTA Buttons (Primary & Outline — compositor-only transform/opacity, no box-shadow transition) */
+[data-theme="uiverse"] .btn-elenorm:not(.absolute):not(.fixed):not(.sticky),
+[data-theme="uiverse"] .uiverse-btn-primary:not(.absolute):not(.fixed):not(.sticky),
+[data-theme="uiverse"] .btn-elenorm-outline:not(.absolute):not(.fixed):not(.sticky),
+[data-theme="uiverse"] .uiverse-btn-outline:not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+
+[data-theme="uiverse"] .btn-elenorm,
+[data-theme="uiverse"] .uiverse-btn-primary {
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--ap-button-radius, 12px);
+  box-shadow: var(--ap-button-shadow, var(--ap-shadow-sm));
+  transition:
+    transform var(--ap-duration-fast, 120ms) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--ap-duration-fast, 120ms) ease;
+}
+
+[data-theme="uiverse"] .btn-elenorm {
+  border-radius: var(--ap-radius-pill, 9999px);
+}
+
+[data-theme="uiverse"] .btn-elenorm::before,
+[data-theme="uiverse"] .uiverse-btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    color-mix(in oklab, var(--primary-foreground) 8%, transparent) 0%,
+    color-mix(in oklab, var(--primary-foreground) 18%, transparent) 55%,
+    color-mix(in oklab, var(--primary-foreground) 6%, transparent) 100%
+  );
+  transform: translate3d(-101%, 0, 0);
+  opacity: 0;
+  transition:
+    transform var(--ap-duration-slow, 360ms) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--ap-duration-fast, 120ms) ease;
+}
+
+[data-theme="uiverse"] .btn-elenorm-outline,
+[data-theme="uiverse"] .uiverse-btn-outline {
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--ap-button-radius, 12px);
+  border-color: var(--ap-border-strong, var(--foreground));
+  transition:
+    transform var(--ap-duration-fast, 120ms) cubic-bezier(0.22, 1, 0.36, 1),
+    color var(--ap-duration-base, 180ms) ease,
+    border-color var(--ap-duration-base, 180ms) ease;
+}
+
+[data-theme="uiverse"] .btn-elenorm-outline {
+  border-radius: var(--ap-radius-pill, 9999px);
+}
+
+[data-theme="uiverse"] .btn-elenorm-outline::before,
+[data-theme="uiverse"] .uiverse-btn-outline::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--primary);
+  transform: translate3d(-101%, 0, 0);
+  transition: transform var(--ap-duration-base, 180ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-theme="uiverse"] .btn-elenorm:hover:not(:disabled):not([aria-disabled="true"]),
+  [data-theme="uiverse"] .uiverse-btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    opacity: 1;
+    transform: translate3d(0, -1px, 0);
+    box-shadow: var(--ap-shadow-md), var(--uiverse-glow-soft);
+  }
+
+  [data-theme="uiverse"] .btn-elenorm:hover:not(:disabled):not([aria-disabled="true"])::before,
+  [data-theme="uiverse"]
+    .uiverse-btn-primary:hover:not(:disabled):not([aria-disabled="true"])::before {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+
+  [data-theme="uiverse"] .btn-elenorm-outline:hover:not(:disabled):not([aria-disabled="true"]),
+  [data-theme="uiverse"] .uiverse-btn-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+    opacity: 1;
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+    box-shadow: var(--uiverse-glow-soft);
+  }
+
+  [data-theme="uiverse"]
+    .btn-elenorm-outline:hover:not(:disabled):not([aria-disabled="true"])::before,
+  [data-theme="uiverse"]
+    .uiverse-btn-outline:hover:not(:disabled):not([aria-disabled="true"])::before {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+[data-theme="uiverse"] .btn-elenorm:active:not(:disabled):not([aria-disabled="true"]),
+[data-theme="uiverse"] .uiverse-btn-primary:active:not(:disabled):not([aria-disabled="true"]),
+[data-theme="uiverse"] .btn-elenorm-outline:active:not(:disabled):not([aria-disabled="true"]),
+[data-theme="uiverse"] .uiverse-btn-outline:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate3d(0, 0, 0) scale(0.97);
+}
+
+@media (max-width: 640px) {
+  [data-theme="uiverse"] .btn-elenorm,
+  [data-theme="uiverse"] .btn-elenorm-outline {
+    min-height: 2.75rem;
+  }
+}
+
+/* 10. Architectural & Floating-Label Inputs (compositor-only background-position + scaleX) */
+[data-theme="uiverse"] .uiverse-input,
+[data-theme="uiverse"] .form-input {
+  border-radius: var(--ap-input-radius, 12px);
+  background-color: var(--ap-input-bg, var(--card));
+  border-color: var(--ap-input-border, var(--input));
+  box-shadow: var(--ap-input-shadow, none);
+  background-image: linear-gradient(90deg, var(--ring) 0%, var(--ring) 50%, transparent 50%);
+  background-size: 200% 2px;
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  transition:
+    border-color var(--ap-duration-base, 180ms) ease,
+    background-position var(--ap-duration-slow, 360ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="uiverse"] .uiverse-input:focus,
+[data-theme="uiverse"] .form-input:focus {
+  border-color: var(--ring);
+  background-position: 0% 100%;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent),
+    0 0 0 3px var(--uiverse-focus-aura);
+}
+
+[data-theme="uiverse"] .uiverse-input[aria-invalid="true"],
+[data-theme="uiverse"] .form-input[aria-invalid="true"] {
+  border-color: var(--destructive);
+  background-image: linear-gradient(
+    90deg,
+    var(--destructive) 0%,
+    var(--destructive) 50%,
+    transparent 50%
+  );
+  animation: mo-nudge var(--ap-duration-base, 180ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Field label float/highlight + bottom scaleX beam for wrapped fields (checkout/auth) */
+[data-theme="uiverse"] .uiverse-field-label {
+  transition:
+    color var(--ap-duration-fast, 120ms) ease,
+    transform var(--ap-duration-base, 180ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="uiverse"] .uiverse-field-label:not(.flex):not(.inline-flex):not(.grid) {
+  display: inline-block;
+}
+
+[data-theme="uiverse"] .uiverse-field:focus-within .uiverse-field-label {
+  color: var(--foreground);
+  transform: translate3d(0, -1px, 0);
+}
+
+[data-theme="uiverse"] .uiverse-field-wrap:not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+
+[data-theme="uiverse"] .uiverse-field-wrap::after {
+  content: "";
+  position: absolute;
+  left: var(--ap-input-radius, 12px);
+  right: var(--ap-input-radius, 12px);
+  bottom: 0;
+  height: 2px;
+  pointer-events: none;
+  background: var(--ring);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--ap-duration-base, 180ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="uiverse"] .uiverse-field-wrap:focus-within::after {
+  transform: scaleX(1);
+}
+
+/* 11. Tactile Switches, SVG Checkboxes & Radio/Size Chips */
+[data-theme="uiverse"] .uiverse-toggle-track {
+  border-radius: var(--ap-radius-pill, 9999px);
+  box-shadow: inset 0 1px 2px color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+[data-theme="uiverse"] .uiverse-toggle:focus-visible .uiverse-toggle-track {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow:
+    inset 0 1px 2px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 0 0 4px var(--uiverse-focus-aura);
+}
+
+[data-theme="uiverse"] .uiverse-toggle-thumb {
+  border-radius: var(--ap-radius-pill, 9999px);
+  box-shadow: var(--ap-shadow-sm);
+  transition-timing-function: cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+[data-theme="uiverse"] .uiverse-toggle:active:not(:disabled) .uiverse-toggle-thumb {
+  transform: scaleX(1.12);
+}
+
+[data-theme="uiverse"] .uiverse-checkbox {
+  border-radius: var(--ap-radius-xs, 6px);
+  transition:
+    background-color var(--ap-duration-fast, 120ms) ease,
+    border-color var(--ap-duration-fast, 120ms) ease,
+    transform var(--ap-duration-fast, 120ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="uiverse"] .uiverse-checkbox:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+[data-theme="uiverse"] .uiverse-checkbox-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+[data-theme="uiverse"] .uiverse-checkbox[data-state="checked"] .uiverse-checkbox-path {
+  animation: uiverse-check-draw 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="uiverse"] .uiverse-chip {
+  border-radius: var(--ap-radius-sm, 8px);
+  transition:
+    transform var(--ap-duration-fast, 120ms) cubic-bezier(0.22, 1, 0.36, 1),
+    background-color var(--ap-duration-fast, 120ms) ease,
+    border-color var(--ap-duration-fast, 120ms) ease;
+}
+
+[data-theme="uiverse"] .uiverse-chip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+[data-theme="uiverse"] .uiverse-chip[aria-pressed="true"] {
+  box-shadow: var(--ap-shadow-sm);
+}
+
+[data-theme="uiverse"] .uiverse-chip-compact {
+  border-radius: var(--ap-radius-xs, 6px);
+  transition:
+    transform var(--ap-duration-fast, 120ms) ease,
+    background-color var(--ap-duration-fast, 120ms) ease,
+    color var(--ap-duration-fast, 120ms) ease;
+}
+
+/* 12. Expressive Status & Discount Badges */
+[data-theme="uiverse"] .uiverse-badge {
+  border-radius: var(--ap-badge-radius, 9999px);
+}
+
+[data-theme="uiverse"] .uiverse-badge-sale {
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: var(--ap-shadow-sm);
+}
+
+[data-theme="uiverse"] .uiverse-badge-sale:not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+
+[data-theme="uiverse"] .uiverse-badge-sale::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    color-mix(in oklab, var(--primary-foreground) 26%, transparent) 50%,
+    transparent 80%
+  );
+  animation: uiverse-shimmer-sweep 3.2s ease-in-out infinite;
+}
+
+[data-theme="uiverse"] .uiverse-badge-new {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--uiverse-glass-border);
+  box-shadow: var(--ap-shadow-sm);
+}
+
+[data-theme="uiverse"] .uiverse-stock-dot:not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+
+[data-theme="uiverse"] .uiverse-stock-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: inherit;
+  opacity: 0.45;
+  animation: uiverse-pulse-ring 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* 13. Pure-CSS Orbital BrandLoader (theme-agnostic monochrome base + uiverse core pulse) */
+.uiverse-brand-loader {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+.uiverse-brand-loader-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in oklab, currentColor 16%, transparent);
+  pointer-events: none;
+}
+
+.uiverse-brand-loader-outer {
+  inset: 0;
+  border-top-color: currentColor;
+  border-right-color: color-mix(in oklab, currentColor 55%, transparent);
+  animation: uiverse-orbit 0.85s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+}
+
+.uiverse-brand-loader-inner {
+  inset: 22%;
+  border-bottom-color: currentColor;
+  border-left-color: color-mix(in oklab, currentColor 45%, transparent);
+  animation: uiverse-orbit-reverse 1.2s linear infinite;
+}
+
+.uiverse-brand-loader-core {
+  width: 18%;
+  height: 18%;
+  border-radius: 9999px;
+  background-color: currentColor;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+[data-theme="uiverse"] .uiverse-brand-loader-core {
+  animation: uiverse-core-pulse 1.2s ease-in-out infinite;
+}
+
+/* 14. Diagonal Skeleton Shimmer (scoped exclusively to [data-theme="uiverse"]) */
+[data-theme="uiverse"] .skeleton-shimmer::after {
+  background: linear-gradient(
+    112deg,
+    transparent 15%,
+    var(--uiverse-shimmer-via) 42%,
+    color-mix(in oklab, var(--foreground) 14%, transparent) 50%,
+    var(--uiverse-shimmer-via) 58%,
+    transparent 85%
+  );
+  animation: uiverse-skeleton-sweep 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* 15. Route Progress, Shipping Tracker & Wishlist/Bag Micro-Feedback */
+[data-theme="uiverse"] .uiverse-route-progress-bar {
+  box-shadow: 0 0 8px var(--uiverse-beam-color);
+}
+
+[data-theme="uiverse"] .uiverse-shipping-track {
+  border-radius: var(--ap-radius-pill, 9999px);
+  background-color: var(--uiverse-track-bg);
+}
+
+[data-theme="uiverse"] .uiverse-shipping-fill {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ap-radius-pill, 9999px);
+  background-color: var(--uiverse-track-fill);
+}
+
+[data-theme="uiverse"] .uiverse-shipping-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--primary-foreground) 40%, transparent) 50%,
+    transparent 100%
+  );
+  animation: uiverse-sheen-slide 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+[data-theme="uiverse"] .uiverse-shipping-fill.is-complete {
+  box-shadow: 0 0 10px var(--uiverse-beam-color);
+}
+
+.uiverse-wish-burst,
+.uiverse-bag-burst {
+  display: none;
+}
+
+[data-theme="uiverse"] .uiverse-wish-burst {
+  display: block;
+  border-radius: var(--ap-radius-pill, 9999px);
+  border: 1.5px solid color-mix(in oklab, var(--foreground) 65%, transparent);
+  animation: uiverse-burst 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+[data-theme="uiverse"] .uiverse-bag-burst {
+  display: block;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--primary-foreground) 32%, transparent) 0%,
+    transparent 72%
+  );
+  animation: uiverse-pulse-ring 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 16. Storefront Product Cards (border illumination, 1.04 zoom, frosted size bar, Buy Now reveal) */
+[data-theme="uiverse"] .uiverse-product-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--ap-product-card-radius, 16px);
+  background-color: var(--ap-card-bg, var(--card));
+  border: 1px solid var(--ap-card-border, var(--border));
+  box-shadow: var(--ap-card-shadow);
+  transition: transform var(--ap-duration-base, 180ms)
+    var(--ap-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+[data-theme="uiverse"] .uiverse-product-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  border: 1.5px solid var(--uiverse-card-hover-border);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--foreground) 7%, transparent) 0%,
+    transparent 50%,
+    color-mix(in srgb, var(--foreground) 5%, transparent) 100%
+  );
+  opacity: 0;
+  transition: opacity var(--ap-duration-base, 180ms) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-theme="uiverse"] .uiverse-product-card:hover,
+  [data-theme="uiverse"] .uiverse-product-card:focus-within {
+    transform: translate3d(0, var(--ap-hover-lift, -3px), 0);
+  }
+
+  [data-theme="uiverse"] .uiverse-product-card:hover::before,
+  [data-theme="uiverse"] .uiverse-product-card:focus-within::before {
+    opacity: 1;
+  }
+
+  [data-theme="uiverse"] .uiverse-product-card:hover .ap-product-media-img,
+  [data-theme="uiverse"] .uiverse-product-card:focus-within .ap-product-media-img {
+    transform: scale(var(--ap-image-zoom, 1.04));
+  }
+}
+
+[data-theme="uiverse"] .uiverse-product-card .ap-product-media {
+  border-radius: 0;
+}
+
+[data-theme="uiverse"] .uiverse-product-card .ap-product-media-img {
+  transition: transform var(--ap-duration-slow, 360ms)
+    var(--ap-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+[data-theme="uiverse"] .uiverse-product-info {
+  margin-top: 0;
+  padding: 0.625rem 0.625rem 0.25rem;
+}
+
+@media (min-width: 640px) {
+  [data-theme="uiverse"] .uiverse-product-info {
+    padding: 0.75rem 0.875rem 0.25rem;
+  }
+}
+
+[data-theme="uiverse"] .uiverse-product-footer {
+  margin-top: 0;
+  padding: 0.5rem 0.625rem 0.625rem;
+}
+
+@media (min-width: 640px) {
+  [data-theme="uiverse"] .uiverse-product-footer {
+    padding: 0.625rem 0.875rem 0.875rem;
+  }
+}
+
+[data-theme="uiverse"] .uiverse-wish-btn {
+  border-radius: var(--ap-radius-pill, 9999px);
+  background-color: var(--ap-glass-bg-elevated);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  border: 1px solid var(--ap-glass-border);
+}
+
+[data-theme="uiverse"] .uiverse-size-bar {
+  inset-inline: 0.375rem;
+  bottom: 0.375rem;
+  border-radius: var(--ap-radius-md, 12px);
+  border: 1px solid var(--ap-glass-border);
+  background-color: var(--ap-glass-bg-elevated);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  box-shadow: var(--ap-shadow-sm);
+}
+
+[data-theme="uiverse"] .uiverse-buy-cta {
+  margin-top: 0;
+  box-shadow: var(--ap-shadow-sm);
+  transition:
+    transform var(--ap-duration-base, 180ms) var(--ap-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--ap-duration-base, 180ms) ease;
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-theme="uiverse"] .uiverse-product-card:not(:hover):not(:focus-within) .uiverse-buy-cta {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+
+  [data-theme="uiverse"] .uiverse-product-card:hover .uiverse-buy-cta,
+  [data-theme="uiverse"] .uiverse-product-card:focus-within .uiverse-buy-cta {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* 17. Frosted Header Scrolled State, Sliding Nav, Drawer & Command Search */
+html[data-theme="uiverse"] header[data-scrolled="true"],
+html[data-theme="uiverse"].dark header[data-scrolled="true"],
+html.dark[data-theme="uiverse"] header[data-scrolled="true"],
+[data-theme="uiverse"] .dark header[data-scrolled="true"] {
+  border-bottom-color: var(--ap-glass-border);
+  box-shadow: var(--ap-shadow-sm);
+}
+
+html[data-theme="uiverse"] header[data-scrolled="false"],
+html[data-theme="uiverse"].dark header[data-scrolled="false"],
+html.dark[data-theme="uiverse"] header[data-scrolled="false"],
+[data-theme="uiverse"] .dark header[data-scrolled="false"] {
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+[data-theme="uiverse"] .uiverse-nav {
+  gap: 0.25rem;
+}
+
+@media (min-width: 1024px) {
+  [data-theme="uiverse"] .uiverse-nav {
+    gap: 0.5rem;
+  }
+}
+
+[data-theme="uiverse"] .uiverse-nav-link {
+  position: relative;
+  isolation: isolate;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--ap-radius-pill, 9999px);
+}
+
+@media (min-width: 1024px) {
+  [data-theme="uiverse"] .uiverse-nav-link {
+    padding: 0.375rem 0.75rem;
+  }
+}
+
+[data-theme="uiverse"] .uiverse-nav-link::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity var(--ap-duration-base, 180ms) ease,
+    transform var(--ap-duration-base, 180ms) var(--ap-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+[data-theme="uiverse"] .uiverse-nav-link:hover::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+[data-theme="uiverse"] .uiverse-nav-link[data-status="active"]::before,
+[data-theme="uiverse"] .uiverse-nav-link[aria-current="page"]::before {
+  opacity: 1;
+  transform: scale(1);
+  background-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+[data-theme="uiverse"] .uiverse-nav-link::after {
+  bottom: 2px;
+  left: 0.625rem;
+  right: 0.625rem;
+  width: auto;
+  height: 2px;
+  border-radius: var(--ap-radius-pill, 9999px);
+  background-color: var(--foreground);
+}
+
+[data-theme="uiverse"] .uiverse-drawer-panel {
+  background-color: var(--ap-glass-bg-elevated);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  border-right: 1px solid var(--ap-glass-border);
+  box-shadow: var(--ap-modal-shadow);
+}
+
+[data-theme="uiverse"] .uiverse-drawer-link {
+  border-radius: var(--ap-radius-sm, 8px);
+  margin-inline: 0.25rem;
+  transition:
+    background-color var(--ap-duration-fast, 120ms) ease,
+    transform var(--ap-duration-fast, 120ms) ease;
+}
+
+[data-theme="uiverse"] .uiverse-search-trigger {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: auto;
+  min-height: 2.75rem;
+  padding-inline: 0.625rem;
+  gap: 0.4375rem;
+  border-radius: var(--ap-radius-pill, 9999px);
+  border: 1px solid var(--ap-glass-border);
+  background-color: var(--ap-glass-bg-elevated);
+  box-shadow: var(--ap-shadow-xs);
+  transition:
+    transform var(--ap-duration-fast, 120ms) var(--ap-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--ap-duration-base, 180ms) ease,
+    background-color var(--ap-duration-base, 180ms) ease;
+}
+
+@media (min-width: 768px) {
+  [data-theme="uiverse"] .uiverse-search-trigger {
+    height: 2.25rem;
+    min-height: 2.25rem;
+  }
+}
+
+[data-theme="uiverse"] .uiverse-search-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, var(--uiverse-focus-aura) 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity var(--ap-duration-base, 180ms) ease;
+}
+
+[data-theme="uiverse"] .uiverse-search-trigger:hover::before,
+[data-theme="uiverse"] .uiverse-search-trigger:focus-visible::before {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-theme="uiverse"] .uiverse-search-trigger:hover {
+    border-color: var(--uiverse-card-hover-border);
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+@media (min-width: 768px) {
+  [data-theme="uiverse"] .uiverse-kbd-pill {
+    display: inline-flex;
+    border-radius: var(--ap-radius-xs, 6px);
+    border: 1px solid var(--ap-glass-border);
+    background-color: var(--muted);
+    color: var(--foreground);
+    box-shadow: 0 0 10px var(--uiverse-focus-aura);
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-theme="uiverse"] .uiverse-search-label {
+    display: inline;
+  }
+}
+
+[data-theme="uiverse"] .uiverse-command-dialog {
+  overflow: hidden;
+  border-radius: var(--ap-modal-radius, 16px);
+  border-color: var(--ap-glass-border);
+  background-color: var(--ap-glass-bg-elevated);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  box-shadow: var(--ap-modal-shadow);
+}
+
+[data-theme="uiverse"] .uiverse-search-row {
+  border-radius: var(--ap-radius-sm, 8px);
+  margin-inline: 0.5rem;
+  width: calc(100% - 1rem);
+}
+
+/* 18. Hero/Trust Micro-Patterns, QuickView & Sheet Polish */
+[data-theme="uiverse"] .uiverse-hero-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--foreground) 12%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 72% at 50% 45%, rgb(0 0 0) 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 72% at 50% 45%, rgb(0 0 0) 35%, transparent 100%);
+}
+
+[data-theme="uiverse"] .uiverse-hero-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 65% 55% at 50% 0%,
+    color-mix(in srgb, var(--foreground) 5%, transparent) 0%,
+    transparent 72%
+  );
+}
+
+[data-theme="uiverse"] .uiverse-pattern-band {
+  background-color: color-mix(in srgb, var(--muted) 72%, var(--background));
+}
+
+[data-theme="uiverse"] .uiverse-pattern-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--foreground) 5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--foreground) 5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 28px 28px;
+}
+
+[data-theme="uiverse"] .uiverse-modal-backdrop {
+  background-color: var(--ap-overlay-bg);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+[data-theme="uiverse"] .uiverse-modal-card {
+  border-top-left-radius: var(--ap-modal-radius, 16px);
+  border-top-right-radius: var(--ap-modal-radius, 16px);
+  border: 1px solid var(--ap-glass-border);
+  background-color: var(--ap-glass-bg-elevated);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  box-shadow: var(--ap-modal-shadow);
+}
+
+@media (min-width: 640px) {
+  [data-theme="uiverse"] .uiverse-modal-card {
+    border-radius: var(--ap-modal-radius, 16px);
+  }
+}
+
+[data-theme="uiverse"] .uiverse-modal-footer {
+  background-color: var(--ap-glass-bg-elevated);
+  border-top-color: var(--ap-glass-border);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px));
+  backdrop-filter: blur(var(--ap-glass-blur, 14px));
+  box-shadow: none;
+}
+
+[data-theme="uiverse"] .uiverse-grab-pill {
+  border-radius: var(--ap-radius-pill, 9999px);
+}
+
+[data-theme="uiverse"] .uiverse-icon-btn {
+  border-radius: var(--ap-radius-pill, 9999px);
+  border: 1px solid var(--ap-glass-border);
+  background-color: var(--ap-glass-bg-elevated);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+[data-theme="uiverse"] .uiverse-carousel-dot {
+  border-radius: var(--ap-radius-pill, 9999px);
+}
+
+[data-theme="uiverse"] .uiverse-sheet-overlay {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+[data-theme="uiverse"] .uiverse-sheet-content {
+  background-color: var(--ap-glass-bg-elevated);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
+  border-color: var(--ap-glass-border);
+  box-shadow: var(--ap-modal-shadow);
+}
+
+[data-theme="uiverse"] .uiverse-sheet-content[data-side="right"] {
+  border-top-left-radius: var(--ap-modal-radius, 16px);
+  border-bottom-left-radius: var(--ap-modal-radius, 16px);
+}
+
+[data-theme="uiverse"] .uiverse-sheet-content[data-side="left"] {
+  border-top-right-radius: var(--ap-modal-radius, 16px);
+  border-bottom-right-radius: var(--ap-modal-radius, 16px);
+}
+
+[data-theme="uiverse"] .uiverse-sheet-content[data-side="bottom"] {
+  border-top-left-radius: var(--ap-modal-radius, 16px);
+  border-top-right-radius: var(--ap-modal-radius, 16px);
+}
+
+[data-theme="uiverse"] .uiverse-sheet-content[data-side="top"] {
+  border-bottom-left-radius: var(--ap-modal-radius, 16px);
+  border-bottom-right-radius: var(--ap-modal-radius, 16px);
+}
+
+[data-theme="uiverse"] .uiverse-sheet-close {
+  border-radius: var(--ap-radius-pill, 9999px);
+  transition:
+    opacity var(--ap-duration-fast, 120ms) ease,
+    background-color var(--ap-duration-fast, 120ms) ease,
+    transform var(--ap-duration-fast, 120ms) ease;
+}
+
+[data-theme="uiverse"] .uiverse-sheet-close:hover {
+  background-color: var(--muted);
+}
+
+/* 7. Reduced-Motion Guards (specificity 0,2,0 beats #elenorm-appearance-tokens 0,1,0) */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="uiverse"] {
+    --ap-duration-fast: 0ms;
+    --ap-duration-base: 0ms;
+    --ap-duration-slow: 0ms;
+    --ap-hover-lift: 0px;
+    --ap-image-zoom: 1;
+  }
+
+  .uiverse-brand-loader-ring,
+  .uiverse-brand-loader-core {
+    animation: none !important;
+  }
+
+  .uiverse-brand-loader-core {
+    opacity: 0.9;
+    transform: none;
+  }
+
+  [data-theme="uiverse"] *,
+  [data-theme="uiverse"] *::before,
+  [data-theme="uiverse"] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  [data-theme="uiverse"] .btn-elenorm::before,
+  [data-theme="uiverse"] .uiverse-btn-primary::before,
+  [data-theme="uiverse"] .btn-elenorm-outline::before,
+  [data-theme="uiverse"] .uiverse-btn-outline::before,
+  [data-theme="uiverse"] .uiverse-badge-sale::after,
+  [data-theme="uiverse"] .uiverse-stock-dot::after,
+  [data-theme="uiverse"] .skeleton-shimmer::after,
+  [data-theme="uiverse"] .uiverse-shipping-fill::after,
+  [data-theme="uiverse"] .uiverse-input[aria-invalid="true"],
+  [data-theme="uiverse"] .form-input[aria-invalid="true"] {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  [data-theme="uiverse"] .uiverse-badge-sale::after,
+  [data-theme="uiverse"] .uiverse-stock-dot::after,
+  [data-theme="uiverse"] .skeleton-shimmer::after,
+  [data-theme="uiverse"] .uiverse-shipping-fill::after,
+  [data-theme="uiverse"] .uiverse-wish-burst,
+  [data-theme="uiverse"] .uiverse-bag-burst {
+    animation: none !important;
+    display: none;
+  }
+
+  [data-theme="uiverse"] .uiverse-route-progress-bar,
+  [data-theme="uiverse"] .uiverse-shipping-fill.is-complete {
+    box-shadow: none;
+  }
+
+  [data-theme="uiverse"] .uiverse-checkbox[data-state="checked"] .uiverse-checkbox-path {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+
+  [data-theme="uiverse"] .btn-elenorm:hover,
+  [data-theme="uiverse"] .uiverse-btn-primary:hover,
+  [data-theme="uiverse"] .btn-elenorm:active,
+  [data-theme="uiverse"] .uiverse-btn-primary:active,
+  [data-theme="uiverse"] .btn-elenorm-outline:active,
+  [data-theme="uiverse"] .uiverse-btn-outline:active,
+  [data-theme="uiverse"] .uiverse-field:focus-within .uiverse-field-label,
+  [data-theme="uiverse"] .uiverse-toggle:active .uiverse-toggle-thumb,
+  [data-theme="uiverse"] .uiverse-checkbox:active,
+  [data-theme="uiverse"] .uiverse-chip:active,
+  [data-theme="uiverse"] .uiverse-product-card:hover,
+  [data-theme="uiverse"] .uiverse-product-card:focus-within,
+  [data-theme="uiverse"] .uiverse-search-trigger:hover {
+    transform: none !important;
+  }
+
+  [data-theme="uiverse"] .uiverse-product-card:not(:hover):not(:focus-within) .uiverse-buy-cta {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-theme="uiverse"] .uiverse-product-card:hover .ap-product-media-img,
+  [data-theme="uiverse"] .uiverse-product-card:focus-within .ap-product-media-img {
+    transform: none;
+  }
+
+  [data-theme="uiverse"] .uiverse-nav-link::before,
+  [data-theme="uiverse"] .uiverse-nav-link::after,
+  [data-theme="uiverse"] .uiverse-product-card::before,
+  [data-theme="uiverse"] .uiverse-search-trigger::before {
+    transition: none !important;
+  }
+}

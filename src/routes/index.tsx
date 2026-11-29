@@ -184,7 +184,10 @@ function HomePage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
       <main className="flex-1">
-        <section className="border-b border-border" data-locked-home-hero="true">
+        <section
+          className="uiverse-hero-band relative isolate overflow-hidden border-b border-border"
+          data-locked-home-hero="true"
+        >
           <PageHero
             eyebrow={LOCKED_HOME_HERO.eyebrow}
             heading={LOCKED_HOME_HERO.heading}

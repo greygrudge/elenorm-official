@@ -238,7 +238,7 @@ function PreferencesPage() {
                     await push.disable();
                     toast.success("Push disabled on this device");
                   }}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+                  className="uiverse-btn-outline inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center justify-center gap-1.5 border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted"
                 >
                   <BellOff className="h-3.5 w-3.5" /> Disable on this device
                 </button>
@@ -274,13 +274,13 @@ function PreferencesPage() {
                   <span className="text-xs uppercase tracking-[0.1em]">{c.label}</span>
                   <button
                     onClick={() => setChannelForAll(c.key, true)}
-                    className="ml-2 border border-border px-2 py-1 text-[10px] uppercase tracking-[0.1em] hover:bg-muted"
+                    className="uiverse-chip ml-2 min-h-[44px] sm:min-h-0 border border-border px-2 py-1 text-[10px] uppercase tracking-[0.1em] hover:bg-muted"
                   >
                     All on
                   </button>
                   <button
                     onClick={() => setChannelForAll(c.key, false)}
-                    className="border border-border px-2 py-1 text-[10px] uppercase tracking-[0.1em] hover:bg-muted"
+                    className="uiverse-chip min-h-[44px] sm:min-h-0 border border-border px-2 py-1 text-[10px] uppercase tracking-[0.1em] hover:bg-muted"
                   >
                     All off
                   </button>
@@ -342,7 +342,7 @@ function PreferencesPage() {
                             role="switch"
                             aria-checked={val}
                             onClick={() => toggleChannel(p, c.key, !val)}
-                            className={`group flex items-center justify-between gap-2 border px-3 py-2.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] ${
+                            className={`uiverse-chip group flex min-h-[44px] items-center justify-between gap-2 border px-3 py-2.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] ${
                               val
                                 ? "border-foreground bg-foreground text-background"
                                 : "border-border bg-background text-foreground hover:border-foreground"

@@ -111,7 +111,7 @@ export function PageHero({
               {primary && (
                 <HeroCta
                   href={primary.href}
-                  className="inline-flex items-center bg-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-black transition-opacity hover:opacity-85"
+                  className="inline-flex min-h-[44px] items-center bg-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-black transition-opacity hover:opacity-85"
                 >
                   {primary.label}
                 </HeroCta>
@@ -119,7 +119,7 @@ export function PageHero({
               {secondary && (
                 <HeroCta
                   href={secondary.href}
-                  className="inline-flex items-center border border-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-70"
+                  className="inline-flex min-h-[44px] items-center border border-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-70"
                 >
                   {secondary.label}
                 </HeroCta>
@@ -133,7 +133,7 @@ export function PageHero({
 
   return (
     <div
-      className={`mx-auto flex w-full max-w-4xl flex-col items-center px-4 py-20 text-center sm:px-6 md:py-28 ${className ?? ""}`}
+      className={`relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-4 py-20 text-center sm:px-6 md:py-28 ${className ?? ""}`}
     >
       {eyebrow && (
         <p
@@ -165,7 +165,7 @@ export function PageHero({
           {primary && (
             <HeroCta
               href={primary.href}
-              className="btn-elenorm transition-opacity hover:opacity-85"
+              className="btn-elenorm min-h-[44px] transition-opacity hover:opacity-85"
             >
               {primary.label}
             </HeroCta>
@@ -173,7 +173,7 @@ export function PageHero({
           {secondary && (
             <HeroCta
               href={secondary.href}
-              className="btn-elenorm-outline transition-opacity hover:opacity-70"
+              className="btn-elenorm-outline min-h-[44px] transition-opacity hover:opacity-70"
             >
               {secondary.label}
             </HeroCta>

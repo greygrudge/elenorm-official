@@ -14,6 +14,7 @@
  *   import { APPEARANCES, getAppearance } from "@/lib/appearance/registry";
  */
 import type { AppearanceTokens } from "@/lib/appearance/tokens";
+import { APPEARANCE_FONT_STACKS } from "@/lib/appearance/schema";
 import type { ThemeMode } from "@/lib/settings";
 
 export type AppearanceSurface = "site" | "admin";
@@ -174,6 +175,129 @@ export const ASTRYX_APPEARANCE: AppearanceDefinition = {
       "product-media-fit": "contain",
       "product-media-pad": "0.5rem",
       "product-media-bg": "#ffffff",
+    },
+  },
+};
+
+/**
+ * Uiverse Studio — MIT-licensed pure-CSS & Tailwind kinetic studio preset:
+ * continuous 8px–16px curvature, frosted glass surfaces, layered ambient
+ * elevation, compositor-only micro-interactions, and high-contrast light/dark palettes.
+ */
+export const UIVERSE_APPEARANCE: AppearanceDefinition = {
+  id: "uiverse",
+  name: "Uiverse Studio",
+  description:
+    "Tactile pure-CSS studio aesthetic with frosted glass surfaces, continuous radii, layered ambient depth, and kinetic micro-interactions.",
+  philosophy:
+    "Precision kinetic minimalism: crisp 8px–16px curvature, translucent frosted navigation, 180ms–360ms compositor motion, and high-contrast monochrome-slate palettes across Light and Dark modes.",
+  industries: ["Modern streetwear", "Design-led apparel", "Contemporary retail", "Digital flagship"],
+  swatch: ["#fafafa", "#f1f5f9", "#475569", "#0f172a", "#09090b"],
+  surfaces: ["site", "admin"],
+  static: false,
+  tokens: {
+    colors: {
+      background: "#fafafa",
+      foreground: "#09090b",
+      card: "#ffffff",
+      "card-foreground": "#09090b",
+      popover: "#ffffff",
+      "popover-foreground": "#09090b",
+      primary: "#0f172a",
+      "primary-foreground": "#fafafa",
+      secondary: "#f1f5f9",
+      "secondary-foreground": "#0f172a",
+      muted: "#f1f5f9",
+      "muted-foreground": "#475569",
+      accent: "#e2e8f0",
+      "accent-foreground": "#0f172a",
+      destructive: "#dc2626",
+      "destructive-foreground": "#ffffff",
+      border: "#e2e8f0",
+      input: "#cbd5e1",
+      ring: "#0f172a",
+      radius: "12px",
+    },
+    radius: {
+      none: "0px",
+      xs: "6px",
+      sm: "8px",
+      md: "12px",
+      lg: "16px",
+      xl: "20px",
+      pill: "9999px",
+    },
+    spacing: {
+      unit: "4px",
+      "section-y": "5rem",
+      "container-max": "80rem",
+    },
+    shadow: {
+      none: "none",
+      xs: "0 1px 2px 0 rgb(15 23 42 / 0.05)",
+      sm: "0 2px 6px -1px rgb(15 23 42 / 0.07), 0 1px 3px -1px rgb(15 23 42 / 0.04)",
+      md: "0 8px 20px -4px rgb(15 23 42 / 0.10), 0 3px 8px -2px rgb(15 23 42 / 0.05)",
+      lg: "0 18px 38px -8px rgb(15 23 42 / 0.14), 0 8px 16px -6px rgb(15 23 42 / 0.06)",
+      overlay: "0 24px 50px -12px rgb(15 23 42 / 0.20), 0 10px 20px -8px rgb(15 23 42 / 0.08)",
+    },
+    border: {
+      width: "1px",
+      color: "#e2e8f0",
+      strong: "#0f172a",
+      "divider-color": "#e2e8f0",
+    },
+    typography: {
+      "font-display": APPEARANCE_FONT_STACKS.inter,
+      "font-body": APPEARANCE_FONT_STACKS.inter,
+      "font-ui": APPEARANCE_FONT_STACKS.inter,
+      "font-mono": APPEARANCE_FONT_STACKS.mono,
+      "display-weight": "600",
+      "display-tracking": "-0.025em",
+      "display-transform": "none",
+      "body-weight": "400",
+      "body-tracking": "-0.01em",
+      "body-leading": "1.6",
+      "eyebrow-tracking": "0.14em",
+      "eyebrow-transform": "uppercase",
+    },
+    motion: {
+      "duration-fast": "120ms",
+      "duration-base": "180ms",
+      "duration-slow": "360ms",
+      ease: "cubic-bezier(0.22, 1, 0.36, 1)",
+      "hover-lift": "-3px",
+      "image-zoom": "1.04",
+    },
+    components: {
+      "card-radius": "16px",
+      "card-bg": "#ffffff",
+      "card-border": "#e2e8f0",
+      "card-shadow": "0 2px 6px -1px rgb(15 23 42 / 0.06), 0 12px 28px -6px rgb(15 23 42 / 0.06)",
+      "card-padding": "1.25rem",
+      "button-radius": "12px",
+      "button-height": "2.75rem",
+      "button-padding-x": "1.375rem",
+      "button-weight": "500",
+      "button-tracking": "0.01em",
+      "button-transform": "none",
+      "button-shadow": "0 1px 2px 0 rgb(15 23 42 / 0.06)",
+      "input-radius": "12px",
+      "input-height": "2.75rem",
+      "input-bg": "#ffffff",
+      "input-border": "#cbd5e1",
+      "input-shadow": "0 1px 2px 0 rgb(15 23 42 / 0.04)",
+      "badge-radius": "9999px",
+      "badge-tracking": "0.06em",
+      "modal-radius": "16px",
+      "modal-shadow": "0 24px 50px -12px rgb(15 23 42 / 0.20), 0 10px 20px -8px rgb(15 23 42 / 0.08)",
+      "overlay-bg": "rgba(9, 9, 11, 0.55)",
+      "table-header-bg": "#f1f5f9",
+      "table-row-hover": "rgba(241, 245, 249, 0.8)",
+      "product-card-radius": "16px",
+      "product-media-ratio": "4 / 5",
+      "product-media-fit": "contain",
+      "product-media-pad": "0.5rem",
+      "product-media-bg": "#f8fafc",
     },
   },
 };
@@ -479,6 +603,7 @@ export const BOLD_APPEARANCE: AppearanceDefinition = {
 /** Ordered catalogue. New presets are appended in later phases. */
 export const APPEARANCES: AppearanceDefinition[] = [
   CLASSIC_APPEARANCE,
+  UIVERSE_APPEARANCE,
   ASTRYX_APPEARANCE,
   SOFT_APPEARANCE,
   LUXURY_APPEARANCE,
@@ -497,5 +622,5 @@ export function appearancesForSurface(surface: AppearanceSurface): AppearanceDef
 
 /** Narrowing helper for the currently persisted `ThemeMode` union. */
 export function isLegacyThemeMode(id: string): id is ThemeMode {
-  return id === "classic" || id === "soft" || id === "astryx";
+  return id === "classic" || id === "soft" || id === "astryx" || id === "uiverse";
 }

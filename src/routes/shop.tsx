@@ -340,7 +340,7 @@ function ShopPage() {
                 page: undefined,
               })
             }
-            className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
+            className="uiverse-input tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
           />
           <span className="text-xs text-muted-foreground">—</span>
           <input
@@ -355,7 +355,7 @@ function ShopPage() {
                 page: undefined,
               })
             }
-            className="tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
+            className="uiverse-input tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
           />
         </div>
       </div>
@@ -364,7 +364,7 @@ function ShopPage() {
         <button
           type="button"
           onClick={() => navigate({ search: {}, replace: true })}
-          className="w-full border border-border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+          className="uiverse-btn-outline tap-target w-full border border-border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
         >
           Clear filters ({activeCount})
         </button>
@@ -449,8 +449,9 @@ function ShopPage() {
           </span>
           <button
             type="button"
+            aria-pressed={!search.size}
             onClick={() => update({ size: undefined, page: undefined })}
-            className={`border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
+            className={`tap-target uiverse-chip border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
               !search.size
                 ? "border-foreground bg-foreground text-background"
                 : "border-border bg-background text-foreground hover:bg-muted"
@@ -464,10 +465,11 @@ function ShopPage() {
               <button
                 key={sz}
                 type="button"
+                aria-pressed={search.size === sz}
                 onClick={() =>
                   update({ size: search.size === sz ? undefined : sz, page: undefined })
                 }
-                className={`border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
+                className={`tap-target uiverse-chip border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
                   search.size === sz
                     ? "border-foreground bg-foreground text-background"
                     : count === 0
@@ -491,7 +493,7 @@ function ShopPage() {
               <button
                 type="button"
                 onClick={() => update({ category: undefined, page: undefined })}
-                className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
+                className="tap-target uiverse-chip inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
                 title="Remove category filter"
               >
                 <span>
@@ -504,7 +506,7 @@ function ShopPage() {
               <button
                 type="button"
                 onClick={() => update({ size: undefined, page: undefined })}
-                className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
+                className="tap-target uiverse-chip inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
                 title="Remove size filter"
               >
                 <span>
@@ -517,7 +519,7 @@ function ShopPage() {
               <button
                 type="button"
                 onClick={() => update({ min: undefined, max: undefined, page: undefined })}
-                className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
+                className="tap-target uiverse-chip inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground hover:bg-muted"
                 title="Remove price filter"
               >
                 <span>
@@ -529,7 +531,7 @@ function ShopPage() {
             <button
               type="button"
               onClick={() => navigate({ search: {}, replace: true })}
-              className="ml-auto text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              className="tap-target ml-auto text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
             >
               Reset all
             </button>
@@ -542,7 +544,7 @@ function ShopPage() {
             <SheetTrigger asChild>
               <button
                 type="button"
-                className="tap-target motion-press w-full justify-center gap-2 border border-border px-4 py-3 text-[11px] uppercase tracking-[0.2em] transition-colors hover:bg-muted"
+                className="uiverse-btn-outline tap-target motion-press w-full justify-center gap-2 border border-border px-4 py-3 text-[11px] uppercase tracking-[0.2em] transition-colors hover:bg-muted"
               >
                 <SlidersHorizontal size={14} strokeWidth={2} aria-hidden />
                 Filters{activeCount > 0 ? ` (${activeCount})` : ""}
@@ -557,7 +559,7 @@ function ShopPage() {
                 <button
                   type="button"
                   onClick={() => setFiltersOpen(false)}
-                  className="tap-target motion-press mt-8 w-full justify-center border border-foreground bg-foreground px-4 py-3 text-[11px] uppercase tracking-[0.2em] text-background"
+                  className="uiverse-btn-primary tap-target motion-press mt-8 w-full justify-center border border-foreground bg-foreground px-4 py-3 text-[11px] uppercase tracking-[0.2em] text-background"
                 >
                   View {filtered.length} {filtered.length === 1 ? "product" : "products"}
                 </button>
@@ -588,7 +590,7 @@ function ShopPage() {
                       <button
                         type="button"
                         onClick={() => navigate({ search: {}, replace: true })}
-                        className="border border-foreground bg-foreground text-background px-5 py-2.5 text-[11px] uppercase tracking-[0.18em] transition-colors hover:bg-neutral-800"
+                        className="uiverse-btn-primary min-h-[44px] border border-foreground bg-foreground text-background px-5 py-2.5 text-[11px] uppercase tracking-[0.18em] transition-colors hover:opacity-90"
                       >
                         Reset All Filters
                       </button>
@@ -658,7 +660,7 @@ function ShopPage() {
                           type="button"
                           onClick={() => update({ page: clamped > 2 ? clamped - 1 : undefined })}
                           disabled={clamped <= 1}
-                          className="border border-border px-4 py-2 hover:bg-muted disabled:opacity-40"
+                          className="tap-target uiverse-btn-outline border border-border px-4 py-2 hover:bg-muted disabled:opacity-40"
                         >
                           ← Prev
                         </button>
@@ -669,7 +671,7 @@ function ShopPage() {
                           type="button"
                           onClick={() => update({ page: clamped + 1 })}
                           disabled={clamped >= pageCount}
-                          className="border border-border px-4 py-2 hover:bg-muted disabled:opacity-40"
+                          className="tap-target uiverse-btn-outline border border-border px-4 py-2 hover:bg-muted disabled:opacity-40"
                         >
                           Next →
                         </button>
@@ -699,8 +701,9 @@ function FilterChip({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
-      className={`tap-target border px-3 py-1.5 text-left text-[11px] uppercase tracking-[0.15em] transition-colors ${
+      className={`tap-target uiverse-chip border px-3 py-1.5 text-left text-[11px] uppercase tracking-[0.15em] transition-colors ${
         active ? "border-foreground bg-foreground text-background" : "border-border hover:bg-muted"
       }`}
     >

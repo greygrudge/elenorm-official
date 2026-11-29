@@ -26,7 +26,10 @@ export function SkeletonBlock({ className, ...props }: React.HTMLAttributes<HTML
   return (
     <div
       aria-hidden="true"
-      className={cn("skeleton-shimmer bg-foreground/[0.07]", className)}
+      className={cn(
+        "skeleton-shimmer rounded-[var(--ap-radius-xs)] bg-foreground/[0.07]",
+        className,
+      )}
       {...props}
     />
   );
@@ -45,7 +48,7 @@ function LoadingAnnounce({ label }: { label: string }) {
 export function ProductCardSkeleton() {
   return (
     <div className="flex h-full flex-col">
-      <SkeletonBlock className="aspect-[4/5] w-full" />
+      <SkeletonBlock className="aspect-[4/5] w-full rounded-[var(--ap-product-card-radius)]" />
       <SkeletonBlock className="mt-4 h-3 w-3/4" />
       <SkeletonBlock className="mt-2 h-3 w-1/3" />
     </div>
@@ -138,10 +141,10 @@ export function ProductPageSkeleton() {
         <SkeletonBlock className="h-2.5 w-40" />
         <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-12">
           <div>
-            <SkeletonBlock className="aspect-[4/5] w-full" />
+            <SkeletonBlock className="aspect-[4/5] w-full rounded-[var(--ap-product-card-radius)]" />
             <div className="mt-3 flex gap-3">
               {Array.from({ length: 4 }, (_, i) => (
-                <SkeletonBlock key={i} className="h-16 w-16" />
+                <SkeletonBlock key={i} className="h-16 w-16 rounded-[var(--ap-radius-sm)]" />
               ))}
             </div>
           </div>
@@ -177,7 +180,7 @@ export function OrderPageSkeleton() {
         <LoadingAnnounce label="Loading your order" />
         <SkeletonBlock className="h-3 w-full max-w-sm" />
         <div className="mt-6 border border-border p-8">
-          <SkeletonBlock className="mx-auto h-12 w-12" />
+          <SkeletonBlock className="mx-auto h-12 w-12 rounded-[var(--ap-radius-sm)]" />
           <SkeletonBlock className="mx-auto mt-5 h-2.5 w-24" />
           <SkeletonBlock className="mx-auto mt-3 h-8 w-40" />
           <SkeletonBlock className="mx-auto mt-4 h-3 w-64 max-w-full" />
@@ -188,7 +191,7 @@ export function OrderPageSkeleton() {
           <div className="mt-6 space-y-6">
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="flex gap-4">
-                <SkeletonBlock className="h-9 w-9 shrink-0" />
+                <SkeletonBlock className="h-9 w-9 shrink-0 rounded-[var(--ap-radius-sm)]" />
                 <div className="flex-1 pt-1">
                   <SkeletonBlock className="h-3 w-40" />
                   <SkeletonBlock className="mt-2 h-3 w-full max-w-xs" />

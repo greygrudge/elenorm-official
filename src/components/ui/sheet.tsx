@@ -21,7 +21,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-[var(--ap-overlay-bg)]  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-overlay",
+      "uiverse-sheet-overlay fixed inset-0 z-50 bg-[var(--ap-overlay-bg)]  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-overlay",
       className,
     )}
     {...props}
@@ -31,7 +31,7 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 bg-background p-6 shadow-lg motion-panel data-[state=open]:animate-in data-[state=closed]:animate-out",
+  "uiverse-sheet-content fixed z-50 gap-4 bg-background p-6 shadow-lg motion-panel data-[state=open]:animate-in data-[state=closed]:animate-out",
   {
     variants: {
       side: {
@@ -62,9 +62,14 @@ const SheetContent = React.forwardRef<
 >(({ side = "right", className, children, hideCloseButton = false, ...props }, ref) => (
   <SheetPortal>
     <SheetOverlay />
-    <SheetPrimitive.Content ref={ref} className={cn(sheetVariants({ side }), className)} {...props}>
+    <SheetPrimitive.Content
+      ref={ref}
+      data-side={side}
+      className={cn(sheetVariants({ side }), className)}
+      {...props}
+    >
       {!hideCloseButton && (
-        <SheetPrimitive.Close className="absolute right-3 top-3 flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center rounded-none opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-1 focus:ring-foreground disabled:pointer-events-none data-[state=open]:bg-secondary touch-manipulation">
+        <SheetPrimitive.Close className="uiverse-sheet-close absolute right-3 top-3 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-none opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-1 focus:ring-foreground disabled:pointer-events-none data-[state=open]:bg-secondary touch-manipulation sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0">
           <X className="h-4 w-4" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>

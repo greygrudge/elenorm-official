@@ -13,7 +13,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Search, X, TrendingUp, Clock, Package, Layers, Tag, Loader2 } from "lucide-react";
+import { Search, X, TrendingUp, Clock, Package, Layers, Tag } from "lucide-react";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import {
   searchSuggest,
   getTrendingSearches,
@@ -239,12 +240,13 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
       aria-label="Search"
     >
       <button
+        type="button"
         aria-label="Close search"
         className="absolute inset-0"
         onClick={onClose}
         tabIndex={-1}
       />
-      <div className="relative w-full max-w-2xl border border-border bg-background shadow-2xl animate-in fade-in slide-in-from-top-4 duration-150">
+      <div className="uiverse-command-dialog relative w-full max-w-2xl border border-border bg-background shadow-2xl animate-in fade-in slide-in-from-top-4 duration-150">
         <div className="flex items-center gap-3 border-b border-border px-4 py-3">
           <Search size={18} className="text-muted-foreground shrink-0" />
           <input
@@ -262,8 +264,11 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             role="combobox"
             autoComplete="off"
           />
-          {isLoading ? <Loader2 size={16} className="animate-spin text-muted-foreground" /> : null}
+          {isLoading ? (
+            <BrandLoader size="sm" label="Searching" className="shrink-0 text-muted-foreground" />
+          ) : null}
           <button
+            type="button"
             aria-label="Close"
             onClick={onClose}
             className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -mr-2 text-muted-foreground hover:text-foreground touch-manipulation"
@@ -282,6 +287,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                       <Clock size={11} /> Recent
                     </p>
                     <button
+                      type="button"
                       onClick={async () => {
                         clearLocalRecent();
                         setLocalRecent([]);
@@ -293,7 +299,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                           }
                         }
                       }}
-                      className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                      className="inline-flex min-h-[44px] items-center text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground sm:min-h-0"
                     >
                       Clear
                     </button>
@@ -301,9 +307,10 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   <div className="flex flex-wrap gap-2">
                     {recentList.map((q) => (
                       <button
+                        type="button"
                         key={q}
                         onClick={() => finalize(q)}
-                        className="border border-border px-3 py-1 text-xs hover:bg-muted"
+                        className="uiverse-chip inline-flex min-h-[44px] items-center border border-border px-3 py-1 text-xs hover:bg-muted sm:min-h-0"
                       >
                         {q}
                       </button>
@@ -319,9 +326,10 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   <div className="flex flex-wrap gap-2">
                     {trendingQ.data!.map((t) => (
                       <button
+                        type="button"
                         key={t.query}
                         onClick={() => finalize(t.query)}
-                        className="border border-border bg-muted/50 px-3 py-1 text-xs hover:bg-muted"
+                        className="uiverse-chip inline-flex min-h-[44px] items-center border border-border bg-muted/50 px-3 py-1 text-xs hover:bg-muted sm:min-h-0"
                       >
                         {t.query}
                         <span className="ml-1.5 text-muted-foreground">· {t.hits}</span>
@@ -349,9 +357,10 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   <div className="flex flex-wrap justify-center gap-2">
                     {trendingQ.data!.slice(0, 6).map((t) => (
                       <button
+                        type="button"
                         key={t.query}
                         onClick={() => finalize(t.query)}
-                        className="border border-border px-3 py-1 text-xs hover:bg-muted"
+                        className="uiverse-chip inline-flex min-h-[44px] items-center border border-border px-3 py-1 text-xs hover:bg-muted sm:min-h-0"
                       >
                         {t.query}
                       </button>
@@ -376,7 +385,11 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             <span>
               {searchQ.data?.total ?? 0} results · {searchQ.data?.latency_ms ?? 0}ms
             </span>
-            <button onClick={() => finalize(term)} className="hover:text-foreground">
+            <button
+              type="button"
+              onClick={() => finalize(term)}
+              className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
+            >
               See all →
             </button>
           </div>
@@ -414,7 +427,7 @@ function ResultGroups({
                 onSelect={() => onPick({ hit: h, rank: my })}
                 onHover={() => onHover(my)}
               >
-                <div className="flex items-center gap-3">
+                <span className="flex items-center gap-3">
                   {h.image_url ? (
                     <img
                       src={h.image_url}
@@ -423,15 +436,15 @@ function ResultGroups({
                       loading="lazy"
                     />
                   ) : (
-                    <div className="h-10 w-10 shrink-0 bg-muted" />
+                    <span className="block h-10 w-10 shrink-0 bg-muted" aria-hidden="true" />
                   )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{h.name}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">{h.name}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">
                       {h.subtitle ?? "—"}
-                    </p>
-                  </div>
-                  <div className="text-right text-xs">
+                    </span>
+                  </span>
+                  <span className="text-right text-xs">
                     {h.compare_at_price_bdt ? (
                       <span className="mr-1 text-muted-foreground line-through">
                         {formatBDT(h.compare_at_price_bdt)}
@@ -441,8 +454,8 @@ function ResultGroups({
                     {h.featured && (
                       <span className="ml-1 border border-border px-1 text-[9px] uppercase">★</span>
                     )}
-                  </div>
-                </div>
+                  </span>
+                </span>
               </Row>
             );
           })}
@@ -460,17 +473,17 @@ function ResultGroups({
                 onSelect={() => onPick({ hit: h, rank: my })}
                 onHover={() => onHover(my)}
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-muted">
+                <span className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-muted">
                     <Tag size={14} className="text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{h.name}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">{h.name}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">
                       {h.product_count ?? 0} products
-                    </p>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </span>
               </Row>
             );
           })}
@@ -514,16 +527,17 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div
+    <button
+      type="button"
       id={id}
       role="option"
       aria-selected={active}
       onMouseEnter={onHover}
       onClick={onSelect}
-      className={`cursor-pointer px-4 py-2 ${active ? "bg-muted" : "hover:bg-muted/60"}`}
+      className={`uiverse-search-row block min-h-[44px] w-full cursor-pointer rounded-none px-4 py-2 text-left transition-colors ${active ? "bg-muted" : "hover:bg-muted/60"}`}
     >
       {children}
-    </div>
+    </button>
   );
 }
 
@@ -559,12 +573,25 @@ export function GlobalSearchTrigger({
         type="button"
         aria-label="Search"
         onClick={() => setOpen(true)}
-        className={className ?? "flex items-center gap-2 text-foreground/80 hover:text-foreground"}
+        className={
+          className ??
+          "uiverse-search-trigger flex items-center gap-2 text-foreground/80 hover:text-foreground"
+        }
       >
-        <Search size={20} />
-        {!iconOnly && (
+        <Search size={20} aria-hidden="true" className="shrink-0" />
+        {iconOnly ? (
+          <span className="uiverse-search-label hidden text-[11px] font-medium uppercase tracking-[0.14em]">
+            Search
+          </span>
+        ) : (
           <span className="hidden text-xs uppercase tracking-[0.15em] md:inline">Search</span>
         )}
+        <kbd
+          aria-hidden="true"
+          className="uiverse-kbd-pill hidden items-center px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none"
+        >
+          ⌘K
+        </kbd>
       </button>
       <GlobalSearch open={open} onClose={() => setOpen(false)} />
     </>

@@ -13,7 +13,9 @@ import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query"
 import { toast } from "sonner";
 import { Header, Footer } from "@/components/site-chrome";
 import { CheckoutSteps } from "@/components/checkout-steps";
-import { ShieldCheck, Truck, RotateCcw, AlertCircle, Loader2, Check } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ShieldCheck, Truck, RotateCcw, AlertCircle, Check } from "lucide-react";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import {
   PathaoAddressPicker,
   EMPTY_PATHAO_ADDRESS,
@@ -722,6 +724,13 @@ function CheckoutPage() {
               required
               error={errors.phone}
               htmlFor="checkout-phone"
+              helper={
+                !errors.phone && phone.length > 0 && !getBDPhoneValidation(phone).isValid ? (
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {getBDPhoneValidation(phone).message}
+                  </p>
+                ) : undefined
+              }
             >
               <div className="relative">
                 <input
@@ -744,7 +753,7 @@ function CheckoutPage() {
                 />
                 <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
                   {phone.length === 11 && getBDPhoneValidation(phone).isValid ? (
-                    <span className="flex items-center gap-1 border border-foreground bg-neutral-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-foreground">
+                    <span className="uiverse-badge flex items-center gap-1 border border-foreground bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-foreground">
                       <Check size={10} strokeWidth={2.5} /> Valid BD
                     </span>
                   ) : phone.length > 0 ? (
@@ -754,11 +763,6 @@ function CheckoutPage() {
                   ) : null}
                 </div>
               </div>
-              {!errors.phone && phone.length > 0 && !getBDPhoneValidation(phone).isValid && (
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {getBDPhoneValidation(phone).message}
-                </p>
-              )}
             </Field>
             <Field label="Full address" required error={errors.address} htmlFor="checkout-address">
               <textarea
@@ -845,8 +849,8 @@ function CheckoutPage() {
                       key={m.id}
                       className={`relative flex cursor-pointer flex-col justify-between border p-4 transition-colors ${
                         active
-                          ? "border-foreground bg-neutral-50 ring-1 ring-foreground"
-                          : "border-border bg-white hover:border-neutral-400 hover:bg-neutral-50/50"
+                          ? "border-foreground bg-muted ring-1 ring-foreground"
+                          : "border-border bg-card hover:border-foreground/50 hover:bg-muted/50"
                       }`}
                     >
                       <input
@@ -865,7 +869,9 @@ function CheckoutPage() {
                           <span className="text-sm font-medium">{m.name}</span>
                           <span
                             className={`flex size-4 shrink-0 items-center justify-center border transition-colors ${
-                              active ? "border-foreground bg-foreground" : "border-border bg-white"
+                              active
+                                ? "border-foreground bg-foreground"
+                                : "border-border bg-background"
                             }`}
                           >
                             {active && <span className="size-1.5 bg-background" />}
@@ -873,7 +879,7 @@ function CheckoutPage() {
                         </div>
                         {m.code === "cod" && (
                           <div className="mt-2.5 space-y-1">
-                            <span className="inline-block border border-border bg-white px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-foreground">
+                            <span className="inline-block border border-border bg-background px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-foreground">
                               Inspect on delivery before paying
                             </span>
                             <p className="text-[11px] text-muted-foreground">
@@ -883,7 +889,7 @@ function CheckoutPage() {
                         )}
                         {(m.code === "bkash" || m.code === "nagad") && (
                           <div className="mt-2.5 space-y-1">
-                            <span className="inline-block border border-border bg-white px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-foreground">
+                            <span className="inline-block border border-border bg-background px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-foreground">
                               Mobile Banking Transfer
                             </span>
                             <p className="text-[11px] text-muted-foreground">
@@ -895,7 +901,7 @@ function CheckoutPage() {
 
                       {m.recommended && (
                         <div className="mt-3 border-t border-border/60 pt-2">
-                          <span className="inline-block text-[10px] font-medium uppercase tracking-[0.18em] text-foreground">
+                          <span className="uiverse-badge inline-block text-[10px] font-medium uppercase tracking-[0.18em] text-foreground">
                             ★ Recommended
                           </span>
                         </div>
@@ -1006,7 +1012,7 @@ function CheckoutPage() {
                     <button
                       type="button"
                       onClick={removePromo}
-                      className="motion-press motion-focus-ring text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                      className="motion-press motion-focus-ring inline-flex min-h-[44px] items-center text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground sm:min-h-0"
                     >
                       Remove
                     </button>
@@ -1036,11 +1042,9 @@ function CheckoutPage() {
                         onClick={applyPromo}
                         disabled={promoBusy || !promoInput.trim()}
                         aria-busy={promoBusy}
-                        className="motion-press motion-focus-ring flex items-center gap-1.5 border border-foreground px-4 text-xs uppercase tracking-[0.15em] disabled:opacity-40"
+                        className="uiverse-btn-outline motion-press motion-focus-ring flex min-h-[44px] items-center gap-1.5 border border-foreground px-4 text-xs uppercase tracking-[0.15em] disabled:opacity-40"
                       >
-                        {promoBusy && (
-                          <Loader2 size={12} className="animate-spin" strokeWidth={2} />
-                        )}
+                        {promoBusy && <BrandLoader size="sm" />}
                         {promoBusy ? "Checking" : "Apply"}
                       </button>
                     </div>
@@ -1085,12 +1089,15 @@ function CheckoutPage() {
             )}
 
             {newsletterEnabled && (
-              <label className="mt-5 flex items-start gap-2.5 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
+              <label
+                htmlFor="checkout-newsletter"
+                className="mt-5 flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1 text-xs text-muted-foreground"
+              >
+                <Checkbox
+                  id="checkout-newsletter"
                   checked={newsletterOptIn}
-                  onChange={(ev) => setNewsletterOptIn(ev.target.checked)}
-                  className="motion-focus-ring mt-0.5 size-4 shrink-0 accent-black"
+                  onCheckedChange={(v) => setNewsletterOptIn(v === true)}
+                  className="mt-0.5 shrink-0"
                 />
                 <span>
                   Subscribe me to the ELENORM newsletter for exclusive discounts, early access and
@@ -1101,16 +1108,19 @@ function CheckoutPage() {
 
             {termsGateEnabled && (
               <div id="checkout-terms">
-                <label className="mt-5 flex items-start gap-2.5 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
+                <label
+                  htmlFor="checkout-terms-cb"
+                  className="mt-5 flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1 text-xs text-muted-foreground"
+                >
+                  <Checkbox
+                    id="checkout-terms-cb"
                     checked={termsAccepted}
-                    onChange={(ev) => {
-                      setTermsAccepted(ev.target.checked);
+                    onCheckedChange={(v) => {
+                      setTermsAccepted(v === true);
                       clearError("terms");
                     }}
                     aria-invalid={!!errors.terms}
-                    className="motion-focus-ring mt-0.5 size-4 shrink-0 accent-black"
+                    className="mt-0.5 shrink-0"
                   />
                   <span>
                     I agree to the{" "}
@@ -1149,7 +1159,7 @@ function CheckoutPage() {
               aria-busy={submitting}
               className="btn-elenorm motion-press motion-focus-ring mt-6 hidden w-full items-center justify-center gap-2 disabled:opacity-50 md:flex min-h-[48px]"
             >
-              {submitting && <Loader2 size={14} className="animate-spin" strokeWidth={2} />}
+              {submitting && <BrandLoader size="sm" />}
               {submitting ? "Securing your order…" : "Place Order"}
             </button>
 
@@ -1186,7 +1196,7 @@ function CheckoutPage() {
               aria-busy={submitting}
               className="btn-elenorm motion-press motion-focus-ring flex flex-1 items-center justify-center gap-2 disabled:opacity-50 min-h-[48px]"
             >
-              {submitting && <Loader2 size={14} className="animate-spin" strokeWidth={2} />}
+              {submitting && <BrandLoader size="sm" />}
               {submitting ? "Securing…" : "Place Order"}
             </button>
           </div>
@@ -1198,11 +1208,11 @@ function CheckoutPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="processing-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ap-overlay-bg)] p-4 backdrop-blur-sm"
           >
-            <div className="w-full max-w-md border border-neutral-800 bg-white p-8 text-center text-foreground shadow-2xl">
-              <div className="mx-auto flex size-12 items-center justify-center border border-foreground bg-neutral-50">
-                <Loader2 className="size-6 animate-spin text-foreground" strokeWidth={2} />
+            <div className="w-full max-w-md rounded-[var(--ap-modal-radius)] border border-border bg-card p-8 text-center text-foreground shadow-[var(--ap-modal-shadow)]">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-[var(--ap-radius-sm)] border border-border bg-muted">
+                <BrandLoader size="md" className="text-foreground" />
               </div>
               <h2 id="processing-modal-title" className="mt-5 text-xl font-medium tracking-tight">
                 Securing your order…
@@ -1213,7 +1223,7 @@ function CheckoutPage() {
               </p>
               <div className="mt-6 border-t border-border pt-4">
                 <div className="flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-                  <span className="size-2 animate-ping bg-foreground" />
+                  <span className="size-2 animate-ping motion-reduce:animate-none rounded-[var(--ap-radius-pill)] bg-foreground" />
                   <span>Submitting order details…</span>
                 </div>
               </div>
@@ -1233,7 +1243,8 @@ function CheckoutPage() {
           color: var(--color-foreground);
           transition: border-color 180ms ease;
         }
-        .form-input:focus { outline: none; border-color: var(--color-foreground); }
+        .form-input:focus:not(:focus-visible) { outline: none; }
+        .form-input:focus { border-color: var(--color-foreground); }
         /* iOS zooms the viewport when a focused input is under 16px, which
            throws the checkout layout off. Phone widths get 16px text and a
            44px minimum hit height. */
@@ -1251,6 +1262,7 @@ function Field({
   children,
   required,
   error,
+  helper,
   htmlFor,
 }: {
   label: string;
@@ -1258,16 +1270,23 @@ function Field({
   required?: boolean;
   /** Inline validation message rendered under the control. */
   error?: string;
+  /** Optional helper text rendered outside the input wrapper. */
+  helper?: React.ReactNode;
   /** id of the control, so the error can be associated with it. */
   htmlFor?: string;
 }) {
   return (
-    <label className="block">
-      <span className="text-xs uppercase tracking-[0.15em]">
+    <label className="uiverse-field block">
+      <span className="uiverse-field-label text-xs uppercase tracking-[0.15em]">
         {label}
         {required && " *"}
       </span>
-      <div className={`mt-2 ${error ? "[&_.form-input]:border-foreground" : ""}`}>{children}</div>
+      <div
+        className={`uiverse-field-wrap mt-2 ${error ? "[&_.form-input]:border-foreground" : ""}`}
+      >
+        {children}
+      </div>
+      {helper}
       {error && <FieldError id={htmlFor ? `${htmlFor}-error` : undefined} message={error} />}
     </label>
   );

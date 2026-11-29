@@ -311,8 +311,8 @@ function AuthPage() {
           <>
             <form onSubmit={handleSubmit} className="mt-8 space-y-4">
               {mode === "signin" ? (
-                <label className="block">
-                  <span className="text-xs uppercase tracking-[0.15em]">
+                <label className="uiverse-field block">
+                  <span className="uiverse-field-label text-xs uppercase tracking-[0.15em]">
                     {usernameLoginEnabled ? "Email or username" : "Email"}
                   </span>
                   <input
@@ -321,25 +321,27 @@ function AuthPage() {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     autoComplete={usernameLoginEnabled ? "username" : "email"}
-                    className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                    className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
                   />
                 </label>
               ) : (
                 <>
-                  <label className="block">
-                    <span className="text-xs uppercase tracking-[0.15em]">Email</span>
+                  <label className="uiverse-field block">
+                    <span className="uiverse-field-label text-xs uppercase tracking-[0.15em]">
+                      Email
+                    </span>
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       autoComplete="email"
-                      className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                      className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
                     />
                   </label>
                   {usernameLoginEnabled && (
-                    <label className="block">
-                      <span className="flex items-center justify-between text-xs uppercase tracking-[0.15em]">
+                    <label className="uiverse-field block">
+                      <span className="uiverse-field-label flex items-center justify-between text-xs uppercase tracking-[0.15em]">
                         <span>
                           Username{" "}
                           <span className="text-muted-foreground normal-case">
@@ -361,7 +363,7 @@ function AuthPage() {
                         autoComplete="username"
                         maxLength={30}
                         placeholder="e.g. john.doe"
-                        className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                        className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
                       />
                       {username && (
                         <p
@@ -380,8 +382,10 @@ function AuthPage() {
                   )}
                 </>
               )}
-              <label className="block">
-                <span className="text-xs uppercase tracking-[0.15em]">Password</span>
+              <label className="uiverse-field block">
+                <span className="uiverse-field-label text-xs uppercase tracking-[0.15em]">
+                  Password
+                </span>
                 <input
                   type="password"
                   required
@@ -389,7 +393,7 @@ function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                  className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                  className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
                 />
               </label>
               <button

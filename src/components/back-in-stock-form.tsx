@@ -84,12 +84,12 @@ export function BackInStockForm({ productId, variantId, variantLabel }: Props) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="min-h-[44px] flex-1 border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="uiverse-input min-h-[44px] flex-1 border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy}
-          className="motion-press motion-focus-ring min-h-[44px] border border-foreground px-5 text-xs font-medium uppercase tracking-[0.2em] transition-opacity hover:opacity-80 disabled:opacity-40"
+          className="uiverse-btn-outline motion-press motion-focus-ring min-h-[44px] border border-foreground px-5 text-xs font-medium uppercase tracking-[0.2em] transition-opacity hover:opacity-80 disabled:opacity-40"
         >
           {busy ? "Saving…" : "Notify me"}
         </button>

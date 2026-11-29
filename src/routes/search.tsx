@@ -20,6 +20,7 @@ import { Search as SearchIcon, Package, Layers, Tag, TrendingUp, Clock, X } from
 import { Header, Footer } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { Reveal, SearchPageSkeleton } from "@/components/motion";
+import { BrandLoader } from "@/components/ui/brand-loader";
 
 import {
   searchAll,
@@ -247,6 +248,9 @@ function SearchPage() {
             aria-label="Search"
             className="w-full bg-transparent text-sm outline-none py-1.5"
           />
+          {resultsQ.isFetching && term.length > 0 && (
+            <BrandLoader size="sm" className="shrink-0 text-muted-foreground" />
+          )}
           {input && (
             <button
               aria-label="Clear"
@@ -280,7 +284,14 @@ function SearchPage() {
             }}
           />
         ) : resultsQ.isFetching && !active ? (
-          <p className="mt-10 text-sm text-muted-foreground">Searching…</p>
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-10 flex items-center gap-3 text-sm text-muted-foreground"
+          >
+            <BrandLoader size="md" className="text-foreground" />
+            <span>Searching…</span>
+          </div>
         ) : !active || active.total === 0 ? (
           <NoResults
             term={term}

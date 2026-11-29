@@ -535,7 +535,7 @@ function ProductPage() {
                       setActiveImg((i) => (i - 1 + p.images.length) % p.images.length);
                     }}
                     aria-label="Previous image"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center border border-border bg-background/80 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-70 hover:!opacity-100"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center border border-border bg-background/80 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-70 hover:!opacity-100"
                   >
                     <ChevronLeft size={18} />
                   </button>
@@ -546,7 +546,7 @@ function ProductPage() {
                       setActiveImg((i) => (i + 1) % p.images.length);
                     }}
                     aria-label="Next image"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center border border-border bg-background/80 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-70 hover:!opacity-100"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center border border-border bg-background/80 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-70 hover:!opacity-100"
                   >
                     <ChevronRight size={18} />
                   </button>
@@ -557,7 +557,7 @@ function ProductPage() {
               )}
 
               {p.sale_active && p.discount_percent !== null && (
-                <span className="absolute left-4 top-4 bg-foreground px-3 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-background">
+                <span className="uiverse-badge uiverse-badge-sale absolute left-4 top-4 bg-foreground px-3 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-background">
                   −{p.discount_percent}% Off
                 </span>
               )}
@@ -634,7 +634,7 @@ function ProductPage() {
                 {sizeGuideEnabled && (
                   <button
                     onClick={() => setSizeGuideOpen(true)}
-                    className="text-xs uppercase tracking-[0.15em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    className="tap-target text-xs uppercase tracking-[0.15em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
                   >
                     Size guide
                   </button>
@@ -657,8 +657,9 @@ function ProductPage() {
                     <button
                       key={sz}
                       disabled={disabled}
+                      aria-pressed={active}
                       onClick={() => setSelectedSize(sz)}
-                      className={`min-w-12 border px-4 py-2 text-sm uppercase tracking-[0.1em] transition-opacity
+                      className={`uiverse-chip min-h-[44px] sm:min-h-[40px] min-w-12 border px-4 py-2 text-sm uppercase tracking-[0.1em] transition-opacity
                         ${active ? "border-foreground bg-foreground text-background" : "border-border"}
                         ${disabled ? "opacity-30 line-through cursor-not-allowed" : ""}`}
                     >
@@ -692,8 +693,9 @@ function ProductPage() {
                         <button
                           key={c}
                           disabled={disabled}
+                          aria-pressed={active}
                           onClick={() => setSelectedColor(c)}
-                          className={`border px-4 py-2 text-sm transition-opacity
+                          className={`uiverse-chip min-h-[44px] sm:min-h-[40px] border px-4 py-2 text-sm transition-opacity
                             ${active ? "border-foreground bg-foreground text-background" : "border-border"}
                             ${disabled ? "opacity-30 line-through cursor-not-allowed" : ""}`}
                         >
@@ -708,11 +710,12 @@ function ProductPage() {
               {variant && (
                 <div className="mt-4 flex items-center gap-2" aria-live="polite">
                   <span
+                    aria-hidden="true"
                     className={`inline-block h-2 w-2 rounded-full ${
                       variant.stock > 0
                         ? variant.stock <= 5 && lowStockEnabled
-                          ? "bg-amber-500 animate-pulse"
-                          : "bg-emerald-500"
+                          ? "bg-amber-500 animate-pulse motion-reduce:animate-none uiverse-stock-dot"
+                          : "bg-emerald-500 uiverse-stock-dot"
                         : "bg-red-500"
                     }`}
                   />
@@ -785,10 +788,10 @@ function ProductPage() {
                   value={designUrl}
                   onChange={(e) => setDesignUrl(e.target.value)}
                   placeholder="https://…"
-                  className="mt-1 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                  className="uiverse-input mt-1 min-h-[44px] w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
                 />
                 <div className="mt-3 flex items-center gap-3">
-                  <label className="inline-flex cursor-pointer items-center gap-2 border border-border bg-card px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted">
+                  <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border border-border bg-card px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted sm:min-h-0">
                     <input
                       type="file"
                       accept="application/pdf,image/png,image/jpeg,image/webp"
@@ -818,7 +821,7 @@ function ProductPage() {
                   rows={2}
                   maxLength={500}
                   placeholder="Anything we should know about this item?"
-                  className="mt-2 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                  className="uiverse-input mt-2 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-muted-foreground">{note.length}/500</p>
               </div>
@@ -828,7 +831,7 @@ function ProductPage() {
               <button
                 onClick={handleAdd}
                 disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
-                className="motion-press motion-focus-ring flex-1 min-w-[10rem] border border-foreground bg-background px-6 py-3 text-xs font-medium uppercase tracking-[0.2em] text-foreground transition-opacity hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="uiverse-btn-outline motion-press motion-focus-ring flex-1 min-w-[10rem] min-h-[44px] border border-foreground bg-background px-6 py-3 text-xs font-medium uppercase tracking-[0.2em] text-foreground transition-opacity hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <span className="inline-flex items-center justify-center gap-2">
                   {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
@@ -852,7 +855,7 @@ function ProductPage() {
                 aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
                 aria-pressed={isWished}
                 title={isWished ? "Remove from wishlist" : "Add to wishlist"}
-                className={`motion-press motion-focus-ring inline-flex items-center justify-center border px-4 py-3 transition-colors ${
+                className={`motion-press motion-focus-ring inline-flex min-h-[44px] items-center justify-center border px-4 py-3 transition-colors ${
                   isWished
                     ? "border-foreground bg-foreground text-background"
                     : "border-border bg-background text-foreground hover:bg-muted"
@@ -1025,7 +1028,7 @@ function ProductPage() {
               onClick={handleAdd}
               tabIndex={showStickyBar ? 0 : -1}
               disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
-              className="motion-press motion-focus-ring shrink-0 border border-foreground bg-background px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
+              className="uiverse-btn-outline motion-press motion-focus-ring shrink-0 border border-foreground bg-background px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
             >
               <span className="inline-flex items-center justify-center gap-1.5">
                 {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
@@ -1037,7 +1040,7 @@ function ProductPage() {
               onClick={handleBuyNow}
               tabIndex={showStickyBar ? 0 : -1}
               disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
-              className="motion-press motion-focus-ring shrink-0 border border-foreground bg-foreground px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] text-background transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
+              className="uiverse-btn-primary motion-press motion-focus-ring shrink-0 border border-foreground bg-foreground px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] text-background transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
             >
               Buy Now
             </button>

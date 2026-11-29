@@ -33,9 +33,9 @@ import {
   Maximize2,
   RefreshCw,
   Search,
-  Loader2,
   ImageIcon,
 } from "lucide-react";
+import { BrandLoader } from "@/components/ui/brand-loader";
 
 import { uploadToR2WithProgress } from "@/lib/storage-upload";
 import { listStorageObjects } from "@/lib/storage.functions";
@@ -322,17 +322,21 @@ export function EnterpriseImagePicker({
             </div>
           )}
           {uploading && (
-            <div className="absolute inset-0 grid place-items-center bg-black/60 text-white">
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute inset-0 grid place-items-center bg-black/60 text-white"
+            >
               <div className="text-center">
-                <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                <p className="mt-1 text-xs">{progress}%</p>
+                <BrandLoader size="md" className="mx-auto text-white" />
+                <p className="mt-1 text-xs tabular-nums">{progress}%</p>
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     abortRef.current?.();
                   }}
-                  className="mt-1 text-[10px] underline"
+                  className="mt-1 min-h-[44px] px-2 text-[10px] underline sm:min-h-0"
                 >
                   Cancel
                 </button>

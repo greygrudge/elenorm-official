@@ -104,7 +104,7 @@ export function TrustBadges({
 
   return (
     <section
-      className={`border-y border-border bg-muted ${className}`}
+      className={`uiverse-pattern-band relative isolate overflow-hidden border-y border-border bg-muted ${className}`}
       aria-label="Store guarantees"
     >
       <ul className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-4 px-4 py-8 sm:px-6 md:grid-cols-3 md:gap-6 lg:grid-cols-6">
@@ -125,7 +125,9 @@ export function TrustBadges({
               </div>
             </>
           );
-          const cls = "flex items-start gap-3 transition-opacity duration-150 hover:opacity-70";
+          const cls = b.link_url
+            ? "flex min-h-[44px] items-start gap-3 transition-opacity duration-150 hover:opacity-70 sm:min-h-0"
+            : "flex items-start gap-3 transition-opacity duration-150 hover:opacity-70";
           return (
             <li key={b.id}>
               {b.link_url ? (

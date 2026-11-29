@@ -176,7 +176,7 @@ export type LayoutPreset = "classic" | "modern";
  * presets without a type change here. Unknown ids resolve to Classic at
  * runtime (see `src/lib/appearance/engine.ts`).
  */
-export type ThemeMode = "classic" | "soft" | "astryx" | (string & {});
+export type ThemeMode = "classic" | "soft" | "astryx" | "uiverse" | (string & {});
 /**
  * Per-surface customisation layered ON TOP of the selected appearance preset.
  * Every field is optional; an omitted/blank field inherits the preset value, so

@@ -82,13 +82,15 @@ export function RouteProgress() {
       className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[2px] bg-transparent"
     >
       <div
-        className="h-full bg-foreground"
+        className="uiverse-route-progress-bar h-full w-full origin-left bg-foreground"
         style={{
-          width: reduced ? "100%" : `${progress}%`,
+          transform: reduced
+            ? "scaleX(1)"
+            : `scaleX(${Math.max(0, Math.min(100, progress)) / 100})`,
           opacity: progress >= 100 ? 0 : 1,
           transition: reduced
             ? "opacity 120ms linear"
-            : "width 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms linear",
+            : "transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms linear",
         }}
       />
     </div>

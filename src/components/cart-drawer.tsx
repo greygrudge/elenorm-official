@@ -8,7 +8,7 @@
  * - Real-time free delivery calculation & cash-on-delivery reassurance
  */
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   X,
@@ -21,7 +21,6 @@ import {
   Heart,
   Tag,
   ChevronDown,
-  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/lib/cart";
@@ -35,6 +34,7 @@ import { readPendingPromo, writePendingPromo } from "@/lib/promo-session";
 import { trackAddToWishlist } from "@/lib/analytics/track";
 import { ProductImage } from "@/components/product-image";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { BrandLoader } from "@/components/ui/brand-loader";
 
 export function CartDrawer() {
   const { items, subtotal, count, updateQty, removeItem, isOpen, closeCart } = useCart();
@@ -52,6 +52,35 @@ export function CartDrawer() {
   const [promoInput, setPromoInput] = useState("");
   const [promoBusy, setPromoBusy] = useState(false);
   const [promoResult, setPromoResult] = useState<PromoValidationResult | null>(null);
+  const [pulsingWishId, setPulsingWishId] = useState<string | null>(null);
+  const [qtyBumpIdx, setQtyBumpIdx] = useState<number | null>(null);
+  const wishTimerRef = useRef<number | null>(null);
+  const qtyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (wishTimerRef.current) window.clearTimeout(wishTimerRef.current);
+      if (qtyTimerRef.current) window.clearTimeout(qtyTimerRef.current);
+    };
+  }, []);
+
+  function triggerWishPulse(productId: string) {
+    if (wishTimerRef.current) window.clearTimeout(wishTimerRef.current);
+    setPulsingWishId(productId);
+    wishTimerRef.current = window.setTimeout(() => {
+      setPulsingWishId(null);
+      wishTimerRef.current = null;
+    }, 500);
+  }
+
+  function triggerQtyBump(idx: number) {
+    if (qtyTimerRef.current) window.clearTimeout(qtyTimerRef.current);
+    setQtyBumpIdx(idx);
+    qtyTimerRef.current = window.setTimeout(() => {
+      setQtyBumpIdx(null);
+      qtyTimerRef.current = null;
+    }, 260);
+  }
 
   // Hydrate previously applied drawer promo code and keep it re-validated when subtotal changes.
   useEffect(() => {
@@ -184,10 +213,14 @@ export function CartDrawer() {
                   {freeShippingProgressPercent}%
                 </span>
               </div>
-              <div className="mt-2 h-1.5 w-full bg-border">
+              <div className="uiverse-shipping-track mt-2 h-1.5 w-full overflow-hidden bg-border">
                 <div
-                  className="h-full bg-foreground transition-all duration-300 ease-out"
-                  style={{ width: `${freeShippingProgressPercent}%` }}
+                  className={`uiverse-shipping-fill h-full w-full origin-left bg-foreground transition-transform duration-300 ease-out ${
+                    remainingForFreeShipping === 0 ? "is-complete" : ""
+                  }`.trim()}
+                  style={{
+                    transform: `scaleX(${Math.max(0, Math.min(100, freeShippingProgressPercent)) / 100})`,
+                  }}
                 />
               </div>
             </div>
@@ -213,7 +246,7 @@ export function CartDrawer() {
                   closeCart();
                   navigate({ to: "/shop" });
                 }}
-                className="mt-6 border border-foreground bg-foreground px-6 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-85"
+                className="uiverse-btn-primary mt-6 min-h-[44px] border border-foreground bg-foreground px-6 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-85"
               >
                 Shop Essentials
               </button>
@@ -237,7 +270,7 @@ export function CartDrawer() {
                   </div>
 
                   {/* Details */}
-                  <div className="flex flex-1 flex-col justify-between">
+                  <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <Link
@@ -255,6 +288,7 @@ export function CartDrawer() {
                               onClick={() => {
                                 const already = wishlist.has(item.productId);
                                 wishlist.toggle(item.productId);
+                                triggerWishPulse(item.productId);
                                 if (!already) {
                                   trackAddToWishlist({
                                     productId: item.productId,
@@ -278,23 +312,29 @@ export function CartDrawer() {
                                   ? "Saved in wishlist"
                                   : "Save to wishlist"
                               }
-                              className="motion-press flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                              className="motion-press relative isolate flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center overflow-hidden text-muted-foreground transition-colors hover:text-foreground sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
                             >
+                              {pulsingWishId === item.productId && wishlist.has(item.productId) && (
+                                <span
+                                  aria-hidden="true"
+                                  className="uiverse-wish-burst pointer-events-none absolute inset-2.5"
+                                />
+                              )}
                               <Heart
                                 size={14}
                                 aria-hidden="true"
-                                className={
+                                className={`${
                                   wishlist.has(item.productId)
                                     ? "fill-foreground text-foreground"
                                     : ""
-                                }
+                                } ${pulsingWishId === item.productId ? "motion-pop" : ""}`.trim()}
                               />
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => removeItem(idx)}
-                            className="motion-press flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                            className="motion-press flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
                             aria-label={`Remove ${item.name} from bag`}
                           >
                             <X size={15} />
@@ -326,21 +366,31 @@ export function CartDrawer() {
                       <div className="flex items-center border border-border bg-background">
                         <button
                           type="button"
-                          onClick={() => updateQty(idx, item.qty - 1)}
+                          onClick={() => {
+                            updateQty(idx, item.qty - 1);
+                            triggerQtyBump(idx);
+                          }}
                           disabled={item.qty <= 1}
-                          className="motion-press grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center text-foreground transition-colors hover:bg-muted active:scale-95 disabled:opacity-40"
+                          className="motion-press grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center text-foreground transition-colors hover:bg-muted active:scale-95 disabled:opacity-40 sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
                           aria-label="Decrease quantity"
                         >
                           <Minus size={13} />
                         </button>
-                        <span className="w-9 text-center text-xs font-medium tabular-nums">
+                        <span
+                          className={`w-9 text-center text-xs font-medium tabular-nums ${
+                            qtyBumpIdx === idx ? "motion-bump" : ""
+                          }`.trim()}
+                        >
                           {item.qty}
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateQty(idx, item.qty + 1)}
+                          onClick={() => {
+                            updateQty(idx, item.qty + 1);
+                            triggerQtyBump(idx);
+                          }}
                           disabled={item.maxStock > 0 && item.qty >= item.maxStock}
-                          className="motion-press grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center text-foreground transition-colors hover:bg-muted active:scale-95 disabled:opacity-40"
+                          className="motion-press grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center text-foreground transition-colors hover:bg-muted active:scale-95 disabled:opacity-40 sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
                           aria-label="Increase quantity"
                         >
                           <Plus size={13} />
@@ -369,7 +419,7 @@ export function CartDrawer() {
                   type="button"
                   onClick={() => setPromoOpen((v) => !v)}
                   aria-expanded={promoOpen}
-                  className="flex w-full items-center justify-between py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:text-foreground"
+                  className="flex min-h-[44px] w-full items-center justify-between py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:text-foreground sm:min-h-0"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Tag size={13} aria-hidden="true" />
@@ -392,13 +442,13 @@ export function CartDrawer() {
                         onChange={(e) => setPromoInput(e.target.value)}
                         placeholder="Enter promo code"
                         aria-label="Promo code"
-                        className="h-9 min-w-0 flex-1 border border-border bg-background px-2.5 text-xs uppercase tracking-wider focus:border-foreground focus:outline-none"
+                        className="uiverse-input min-h-[44px] sm:min-h-0 sm:h-9 min-w-0 flex-1 border border-border bg-background px-2.5 text-xs uppercase tracking-wider focus:border-foreground focus:outline-none"
                       />
                       {promoResult?.ok ? (
                         <button
                           type="button"
                           onClick={handleClearPromo}
-                          className="shrink-0 border border-border px-3 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+                          className="uiverse-btn-outline min-h-[44px] sm:min-h-0 shrink-0 border border-border px-3 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
                         >
                           Remove
                         </button>
@@ -406,9 +456,10 @@ export function CartDrawer() {
                         <button
                           type="submit"
                           disabled={promoBusy || !promoInput.trim()}
-                          className="shrink-0 border border-foreground bg-foreground px-3.5 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+                          aria-busy={promoBusy}
+                          className="uiverse-btn-primary inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center justify-center border border-foreground bg-foreground px-3.5 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-85 disabled:opacity-40"
                         >
-                          {promoBusy ? <Loader2 size={13} className="animate-spin" /> : "Apply"}
+                          {promoBusy ? <BrandLoader size="sm" /> : "Apply"}
                         </button>
                       )}
                     </div>
@@ -476,7 +527,7 @@ export function CartDrawer() {
             <button
               type="button"
               onClick={handleCheckout}
-              className="motion-press flex w-full items-center justify-center gap-2 border border-foreground bg-foreground py-3.5 min-h-[48px] text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-90 active:scale-[0.97]"
+              className="uiverse-btn-primary motion-press flex w-full items-center justify-center gap-2 border border-foreground bg-foreground py-3.5 min-h-[48px] text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-90 active:scale-[0.97]"
             >
               <span>Proceed to Checkout</span>
               <ArrowRight size={14} />

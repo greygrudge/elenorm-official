@@ -215,8 +215,8 @@ export function Header() {
       <AnnouncementBar announcement={s.announcement} />
       <CampaignBanner />
       <header
-        style={{ backgroundColor: "var(--background, #ffffff)" }}
-        className={`sticky top-0 z-50 bg-background isolate transition-[background-color,border-color,box-shadow] duration-200 ${scrolled ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
+        data-scrolled={scrolled ? "true" : "false"}
+        className={`sticky top-0 z-50 bg-background isolate transition-[background-color,border-color] duration-200 ${scrolled ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
       >
         {/*
           True 3-column header on all sizes.
@@ -227,6 +227,7 @@ export function Header() {
           {/* Left: menu trigger & desktop nav with luxury divider */}
           <div className="flex items-center justify-start gap-3 sm:gap-4">
             <button
+              type="button"
               ref={menuButtonRef}
               aria-label="Open navigation menu"
               title="Menu"
@@ -240,15 +241,16 @@ export function Header() {
 
             <span className="hidden h-4 w-[1px] bg-border/80 md:inline-block" aria-hidden="true" />
 
-            <nav className="hidden items-center gap-6 md:flex lg:gap-8">
+            <nav className="uiverse-nav hidden items-center gap-6 md:flex lg:gap-8">
               {navLinks.map((l) => (
                 <Link
                   key={l.to}
                   to={l.to}
-                  className="motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground/80 transition-colors duration-160 hover:text-foreground"
+                  activeOptions={{ exact: l.to === "/" }}
+                  className="uiverse-nav-link motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground/80 transition-colors duration-160 hover:text-foreground"
                   activeProps={{
                     className:
-                      "motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground font-semibold",
+                      "uiverse-nav-link motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground font-semibold",
                   }}
                 >
                   {l.label}
@@ -268,17 +270,17 @@ export function Header() {
           {/* Right: action cluster with even 20-24px spacing; reserve fixed notification bell slot to prevent CLS on auth resolve */}
           <div className="flex items-center justify-end gap-0 -mr-2">
             <GlobalSearchTrigger
-              className="hidden md:inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground"
+              className="uiverse-search-trigger hidden md:inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground"
               iconOnly
             />
             {notificationCenterEnabled && (
-              <span className="inline-flex h-11 w-10 shrink-0 items-center justify-center">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center md:w-10">
                 {signedIn ? <CustomerNotificationBell /> : null}
               </span>
             )}
             <Link
               to="/account"
-              className="motion-press inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground transition-colors"
+              className="motion-press inline-flex h-11 w-11 items-center justify-center text-foreground/80 hover:text-foreground transition-colors md:w-10"
               aria-label="Account"
             >
               <User size={20} aria-hidden="true" />
@@ -286,7 +288,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => openCart()}
-              className="motion-press relative inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-80 focus:outline-none"
+              className="motion-press relative inline-flex h-11 w-11 items-center justify-center text-foreground transition-opacity hover:opacity-80 focus:outline-none md:w-10"
               aria-label={
                 count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"
               }
@@ -313,6 +315,7 @@ export function Header() {
       {open && (
         <>
           <button
+            type="button"
             aria-label="Close menu"
             tabIndex={-1}
             className={`fixed inset-0 z-[60] rounded-none bg-black/50 ${closing ? "animate-out fade-out duration-150" : "animate-in fade-in duration-200"}`}
@@ -324,13 +327,14 @@ export function Header() {
             aria-modal="true"
             aria-label="Site menu"
             tabIndex={-1}
-            className={`fixed left-0 top-0 z-[61] flex h-full w-[74%] max-w-[280px] flex-col bg-background shadow-2xl outline-none ${closing ? "animate-out slide-out-to-left duration-150" : "animate-in slide-in-from-left duration-200"}`}
+            className={`uiverse-drawer-panel fixed left-0 top-0 z-[61] flex h-full w-[74%] max-w-[280px] flex-col bg-background shadow-2xl outline-none ${closing ? "animate-out slide-out-to-left duration-150" : "animate-in slide-in-from-left duration-200"}`}
           >
             <div className="flex h-14 items-center justify-between border-b border-border px-4">
               <span className="text-[13px] font-semibold tracking-[0.22em]">
                 {s.brand.logo_text || s.brand.name}
               </span>
               <button
+                type="button"
                 aria-label="Close menu"
                 onClick={closeMenu}
                 className="motion-press -mr-2 inline-flex h-11 w-11 items-center justify-center hover:bg-muted"
@@ -502,7 +506,7 @@ function DrawerLink({
     <Link
       to={to}
       onClick={onClose}
-      className="group flex items-center justify-between gap-2 px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] hover:bg-muted"
+      className="uiverse-drawer-link group flex min-h-[44px] items-center justify-between gap-2 px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] hover:bg-muted"
     >
       <span className="flex items-center gap-2.5">
         {icon && <span className="text-muted-foreground">{icon}</span>}
@@ -536,7 +540,7 @@ function DrawerAction({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[12px] uppercase tracking-[0.14em] hover:bg-muted"
+      className="uiverse-drawer-link group flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[12px] uppercase tracking-[0.14em] hover:bg-muted"
     >
       <span className="flex items-center gap-2.5">
         {icon && <span className="text-muted-foreground">{icon}</span>}
@@ -588,9 +592,10 @@ function RequestStaffAccessModal({ onClose }: { onClose: () => void }) {
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-xs font-semibold uppercase tracking-[0.2em]">Request staff access</p>
           <button
+            type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center -mr-2 text-muted-foreground hover:text-foreground touch-manipulation"
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center -mr-2 text-muted-foreground hover:text-foreground touch-manipulation"
           >
             <X size={16} />
           </button>
@@ -623,12 +628,18 @@ function RequestStaffAccessModal({ onClose }: { onClose: () => void }) {
               </label>
               <div className="flex justify-end gap-2 pt-1">
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+                  className="min-h-[44px] border border-border px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted sm:min-h-0"
                 >
                   Cancel
                 </button>
-                <button onClick={send} disabled={busy} className="btn-elenorm disabled:opacity-50">
+                <button
+                  type="button"
+                  onClick={send}
+                  disabled={busy}
+                  className="btn-elenorm min-h-[44px] disabled:opacity-50 sm:min-h-0"
+                >
                   {busy ? "Sending…" : "Send request"}
                 </button>
               </div>
@@ -655,7 +666,7 @@ function SocialIcon({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className="grid h-9 w-9 place-items-center border border-border hover:bg-foreground hover:text-background transition-colors"
+      className="uiverse-chip grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center border border-border hover:bg-foreground hover:text-background transition-colors sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
     >
       {children}
     </a>
@@ -742,14 +753,14 @@ function FooterContent() {
           {s.footer.about && (
             <p className="mt-4 max-w-xs text-sm text-muted-foreground">{s.footer.about}</p>
           )}
-          <div className="mt-5 flex gap-3 text-foreground/80">
+          <div className="mt-5 flex gap-1 text-foreground/80 sm:gap-3">
             {s.socials.facebook && (
               <a
                 href={s.socials.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="hover:text-foreground"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-foreground sm:min-h-0 sm:min-w-0"
               >
                 <Facebook size={18} />
               </a>
@@ -760,7 +771,7 @@ function FooterContent() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
-                className="hover:text-foreground"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-foreground sm:min-h-0 sm:min-w-0"
               >
                 <Instagram size={18} />
               </a>
@@ -771,7 +782,7 @@ function FooterContent() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube"
-                className="hover:text-foreground"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-foreground sm:min-h-0 sm:min-w-0"
               >
                 <Youtube size={18} />
               </a>
@@ -782,7 +793,7 @@ function FooterContent() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
-                className="hover:text-foreground"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-foreground sm:min-h-0 sm:min-w-0"
               >
                 <MessageCircle size={18} />
               </a>
@@ -802,24 +813,36 @@ function FooterContent() {
         </div>
         <div>
           <p className="text-xs uppercase tracking-[0.15em]">Legal</p>
-          <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+          <ul className="mt-4 space-y-0 text-sm text-muted-foreground sm:space-y-2">
             <li>
-              <Link to="/shipping" className="hover:text-foreground">
+              <Link
+                to="/shipping"
+                className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
+              >
                 Shipping &amp; Returns
               </Link>
             </li>
             <li>
-              <Link to="/privacy" className="hover:text-foreground">
+              <Link
+                to="/privacy"
+                className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
+              >
                 Privacy
               </Link>
             </li>
             <li>
-              <Link to="/terms" className="hover:text-foreground">
+              <Link
+                to="/terms"
+                className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
+              >
                 Terms
               </Link>
             </li>
             <li>
-              <Link to="/contact" className="hover:text-foreground">
+              <Link
+                to="/contact"
+                className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
+              >
                 Contact
               </Link>
             </li>
@@ -835,7 +858,7 @@ function FooterContent() {
             <button
               type="button"
               onClick={openCookiePreferences}
-              className="uppercase tracking-[0.15em] hover:text-foreground"
+              className="inline-flex min-h-[44px] items-center uppercase tracking-[0.15em] hover:text-foreground sm:min-h-0"
             >
               Cookie Preferences
             </button>
