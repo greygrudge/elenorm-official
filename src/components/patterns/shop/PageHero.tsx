@@ -61,10 +61,10 @@ export function PageHero({
 }: PageHeroProps) {
   const padClass =
     height === "compact"
-      ? "py-12 md:py-16"
+      ? "py-10 md:py-14"
       : height === "tall"
-        ? "py-28 md:py-40"
-        : "py-20 md:py-28";
+        ? "py-24 md:py-32"
+        : "py-14 md:py-20";
   const alignClass =
     align === "left" ? "items-start text-left" : "items-center text-center";
   const ctaAlignClass = align === "left" ? "justify-start" : "justify-center";

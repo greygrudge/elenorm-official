@@ -364,7 +364,7 @@ export function Header() {
           {/* Right: action cluster */}
           <div className="flex items-center justify-end gap-0 -mr-2">
             <GlobalSearchTrigger
-              className="uiverse-search-trigger hidden md:inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground"
+              className="uiverse-search-trigger hidden md:inline-flex h-11 items-center justify-center text-foreground/80 hover:text-foreground"
               iconOnly
             />
             {showVisitorColorToggle && <ColorModeToggleButton />}

@@ -244,7 +244,14 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
           type="button"
           onClick={dismiss}
           aria-label="Dismiss announcement"
-          className="absolute right-0 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center opacity-70 transition-opacity hover:opacity-100 sm:right-2 sm:min-h-0 sm:min-w-0 sm:p-1"
+          style={
+            announcement.background_color
+              ? { background: announcement.background_color }
+              : undefined
+          }
+          className={`absolute right-0 top-0 z-10 inline-flex h-full min-w-[44px] items-center justify-center px-3 opacity-85 transition-opacity hover:opacity-100 ${
+            announcement.background_color ? "" : "bg-foreground"
+          }`}
         >
           <X size={14} />
         </button>

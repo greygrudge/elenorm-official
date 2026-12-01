@@ -897,13 +897,7 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
 }
 
 [data-theme="uiverse"] .uiverse-nav-link::after {
-  bottom: 2px;
-  left: 0.625rem;
-  right: 0.625rem;
-  width: auto;
-  height: 2px;
-  border-radius: var(--ap-radius-pill, 9999px);
-  background-color: var(--foreground);
+  display: none;
 }
 
 [data-theme="uiverse"] .uiverse-drawer-panel {
@@ -928,8 +922,9 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   isolation: isolate;
   width: auto;
   min-height: 2.75rem;
-  padding-inline: 0.625rem;
-  gap: 0.4375rem;
+  padding-inline: 0.75rem;
+  gap: 0.5rem;
+  white-space: nowrap;
   border-radius: var(--ap-radius-pill, 9999px);
   border: 1px solid var(--ap-glass-border);
   background-color: var(--ap-glass-bg-elevated);
@@ -977,7 +972,6 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
     border: 1px solid var(--ap-glass-border);
     background-color: var(--muted);
     color: var(--foreground);
-    box-shadow: 0 0 10px var(--uiverse-focus-aura);
   }
 }
 

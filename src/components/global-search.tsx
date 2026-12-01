@@ -578,19 +578,22 @@ export function GlobalSearchTrigger({
           "uiverse-search-trigger flex items-center gap-2 text-foreground/80 hover:text-foreground"
         }
       >
-        <Search size={20} aria-hidden="true" className="shrink-0" />
+        <Search size={17} aria-hidden="true" className="shrink-0" />
         {iconOnly ? (
-          <span className="uiverse-search-label hidden text-[11px] font-medium uppercase tracking-[0.14em]">
+          <span className="uiverse-search-label hidden whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.14em]">
             Search
           </span>
         ) : (
-          <span className="hidden text-xs uppercase tracking-[0.15em] md:inline">Search</span>
+          <span className="hidden whitespace-nowrap text-xs uppercase tracking-[0.15em] md:inline">
+            Search
+          </span>
         )}
         <kbd
           aria-hidden="true"
-          className="uiverse-kbd-pill hidden items-center px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none"
+          className="uiverse-kbd-pill hidden shrink-0 items-center justify-center gap-0.5 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none tracking-normal"
         >
-          ⌘K
+          <span>⌘</span>
+          <span>K</span>
         </kbd>
       </button>
       <GlobalSearch open={open} onClose={() => setOpen(false)} />
