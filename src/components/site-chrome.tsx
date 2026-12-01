@@ -4,7 +4,7 @@
  * UI component. Import it from anywhere with:
  *   import { ... } from "@/components/site-chrome";
  */
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   ShoppingBag,
   Menu,
@@ -22,6 +22,8 @@ import {
   LogIn,
   LogOut,
   UserCog,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -46,6 +48,40 @@ import { toast } from "sonner";
 
 function useSettings() {
   return useQuery(settingsQueryOptions).data ?? DEFAULT_SETTINGS;
+}
+
+function ColorModeToggleButton({ className = "" }: { className?: string }) {
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    const sync = () => setIsDark(document.documentElement.classList.contains("dark"));
+    sync();
+    window.addEventListener("elenorm:color-mode", sync);
+    return () => window.removeEventListener("elenorm:color-mode", sync);
+  }, []);
+
+  function handleToggle() {
+    const next = !isDark;
+    setIsDark(next);
+    try {
+      localStorage.setItem("elenorm_color_mode", next ? "dark" : "light");
+    } catch {
+      /* ignore */
+    }
+    document.documentElement.classList.toggle("dark", next);
+    window.dispatchEvent(new Event("elenorm:color-mode"));
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleToggle}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      title={isDark ? "Light mode" : "Dark mode"}
+      className={`motion-press inline-flex h-11 w-11 items-center justify-center text-foreground/80 transition-colors hover:text-foreground md:w-10 ${className}`}
+    >
+      {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+    </button>
+  );
 }
 
 // Watches auth session and exposes both userId and staff-role flag.
@@ -127,8 +163,21 @@ export function Header() {
 
   const [staffModalOpen, setStaffModalOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const lastScrollY = useRef(0);
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 8);
+      if (y > 96 && y > lastScrollY.current + 6) {
+        setHeaderHidden(true);
+      } else if (y < lastScrollY.current - 6 || y <= 40) {
+        setHeaderHidden(false);
+      }
+      lastScrollY.current = y;
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -179,6 +228,32 @@ export function Header() {
   }, [open]);
 
   const s = useSettings();
+  const storefrontCfg = {
+    ...DEFAULT_SETTINGS.layout.storefront,
+    ...(s.layout?.storefront ?? {}),
+  };
+  const showVisitorColorToggle = s.layout?.color_mode === "visitor-toggle";
+  const headerBehavior = storefrontCfg.header_behavior ?? "sticky";
+  const headerSurface = storefrontCfg.header_surface ?? "solid";
+  const headerLayout = storefrontCfg.header_layout ?? "center-logo";
+  const isHomeHero = pathname === "/";
+
+  const positionClass =
+    headerBehavior === "static"
+      ? "relative z-50"
+      : headerBehavior === "hide-on-scroll"
+        ? `sticky top-0 z-50 transition-transform duration-200 ${headerHidden && !open ? "-translate-y-full" : "translate-y-0"}`
+        : "sticky top-0 z-50";
+
+  const surfaceClass =
+    headerSurface === "frosted"
+      ? "bg-background/85 backdrop-blur-md"
+      : headerSurface === "transparent-hero" && isHomeHero && !scrolled
+        ? "bg-transparent border-transparent"
+        : headerSurface === "transparent-hero"
+          ? "bg-background/90 backdrop-blur-md"
+          : "bg-background";
+
   const wa = whatsappHref(s.socials.whatsapp);
 
   const navLinks = [
@@ -212,19 +287,27 @@ export function Header() {
 
   return (
     <>
-      <AnnouncementBar announcement={s.announcement} />
+      {storefrontCfg.show_announcement_bar !== false && (
+        <AnnouncementBar announcement={s.announcement} />
+      )}
       <CampaignBanner />
       <header
         data-scrolled={scrolled ? "true" : "false"}
-        className={`sticky top-0 z-50 bg-background isolate transition-[background-color,border-color] duration-200 ${scrolled ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
+        data-header-surface={headerSurface}
+        className={`${positionClass} ${surfaceClass} isolate transition-[background-color,border-color,transform] duration-200 ${scrolled ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
       >
         {/*
-          True 3-column header on all sizes.
-          Left: menu (mobile) / nav (desktop). Center: perfectly centered wordmark.
-          Right: action cluster (search, bell, account, cart) with even 20-24px gaps.
+          Storefront header supports centered-wordmark (3-col grid) and
+          left-logo flex layouts, driven by Admin → Settings → Appearance.
         */}
-        <div className="mx-auto grid h-[68px] w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6">
-          {/* Left: menu trigger & desktop nav with luxury divider */}
+        <div
+          className={`mx-auto h-[68px] w-full max-w-[var(--ap-container-max)] items-center gap-2 px-4 sm:px-6 ${
+            headerLayout === "left-logo"
+              ? "flex justify-between"
+              : "grid grid-cols-[1fr_auto_1fr]"
+          }`}
+        >
+          {/* Left: menu trigger & desktop nav */}
           <div className="flex items-center justify-start gap-3 sm:gap-4">
             <button
               type="button"
@@ -238,6 +321,15 @@ export function Header() {
             >
               <Menu size={22} aria-hidden="true" />
             </button>
+
+            {headerLayout === "left-logo" && (
+              <Link
+                to="/"
+                className="text-lg font-semibold tracking-[0.25em] whitespace-nowrap mr-2"
+              >
+                {s.brand.logo_text || s.brand.name}
+              </Link>
+            )}
 
             <span className="hidden h-4 w-[1px] bg-border/80 md:inline-block" aria-hidden="true" />
 
@@ -259,20 +351,23 @@ export function Header() {
             </nav>
           </div>
 
-          {/* Center: wordmark (perfectly centered) */}
-          <Link
-            to="/"
-            className="justify-self-center text-lg font-semibold tracking-[0.25em] whitespace-nowrap"
-          >
-            {s.brand.logo_text || s.brand.name}
-          </Link>
+          {/* Center: wordmark (only in center-logo layout) */}
+          {headerLayout !== "left-logo" && (
+            <Link
+              to="/"
+              className="justify-self-center text-lg font-semibold tracking-[0.25em] whitespace-nowrap"
+            >
+              {s.brand.logo_text || s.brand.name}
+            </Link>
+          )}
 
-          {/* Right: action cluster with even 20-24px spacing; reserve fixed notification bell slot to prevent CLS on auth resolve */}
+          {/* Right: action cluster */}
           <div className="flex items-center justify-end gap-0 -mr-2">
             <GlobalSearchTrigger
               className="uiverse-search-trigger hidden md:inline-flex h-11 w-10 items-center justify-center text-foreground/80 hover:text-foreground"
               iconOnly
             />
+            {showVisitorColorToggle && <ColorModeToggleButton />}
             {notificationCenterEnabled && (
               <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center md:w-10">
                 {signedIn ? <CustomerNotificationBell /> : null}
@@ -740,12 +835,44 @@ export function Footer() {
 function FooterContent() {
   const s = useSettings();
   const newsletterEnabled = useFeatureFlag("newsletter").enabled;
+  const storefrontCfg = {
+    ...DEFAULT_SETTINGS.layout.storefront,
+    ...(s.layout?.storefront ?? {}),
+  };
+  const showVisitorColorToggle = s.layout?.color_mode === "visitor-toggle";
+  const isMinimal = storefrontCfg.footer_layout === "minimal";
   const wa = whatsappHref(s.socials.whatsapp);
   const year = new Date().getFullYear();
   return (
     <footer className="mt-24 border-t border-border bg-background">
       <TrustBadges location="footer" className="border-t-0 border-b border-border" />
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2">
+      {isMinimal ? (
+        <div className="mx-auto flex w-full max-w-[var(--ap-container-max)] flex-col items-center justify-between gap-4 px-4 py-10 text-center sm:flex-row sm:px-6 sm:text-left">
+          <div>
+            <p className="text-base font-semibold tracking-[0.25em]">
+              {s.brand.logo_text || s.brand.name}
+            </p>
+            {s.footer.tagline && (
+              <p className="mt-1 text-xs text-muted-foreground">{s.footer.tagline}</p>
+            )}
+          </div>
+          <nav className="flex flex-wrap items-center justify-center gap-5 text-xs uppercase tracking-[0.15em] text-muted-foreground">
+            <Link to="/shipping" className="hover:text-foreground">
+              Shipping &amp; Returns
+            </Link>
+            <Link to="/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-foreground">
+              Terms
+            </Link>
+            <Link to="/contact" className="hover:text-foreground">
+              Contact
+            </Link>
+          </nav>
+        </div>
+      ) : (
+        <div className="mx-auto grid w-full max-w-[var(--ap-container-max)] gap-10 px-4 py-12 sm:px-6 md:grid-cols-2">
         <div>
           <p className="text-base font-semibold tracking-[0.25em]">
             {s.brand.logo_text || s.brand.name}
@@ -849,12 +976,14 @@ function FooterContent() {
           </ul>
         </div>
       </div>
+      )}
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
+        <div className="mx-auto flex max-w-[var(--ap-container-max)] flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
           <span>
             © {year} {s.footer.copyright.replace(/^©\s*/, "").replace(/^\d{4}\s*/, "")}
           </span>
           <div className="flex items-center gap-4">
+            {showVisitorColorToggle && <ColorModeToggleButton />}
             <button
               type="button"
               onClick={openCookiePreferences}

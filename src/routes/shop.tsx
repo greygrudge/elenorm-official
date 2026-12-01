@@ -116,8 +116,12 @@ const ALL_SIZES = ["S", "M", "L", "XL", "XXL"] as const;
 function ShopPage() {
   const { data: products } = useSuspenseQuery(productsOpts);
   const { data: siteSettings } = useQuery(settingsQueryOptions);
-  // Storefront grid behaviour is admin-configurable (Settings → Catalog & Grid).
+  // Storefront grid behaviour is admin-configurable (Settings → Catalog & Grid & Appearance).
   const catalog = siteSettings?.catalog ?? DEFAULT_SETTINGS.catalog;
+  const storefrontCfg = {
+    ...DEFAULT_SETTINGS.layout.storefront,
+    ...(siteSettings?.layout?.storefront ?? {}),
+  };
   const PAGE_SIZE = Math.min(96, Math.max(4, catalog.products_per_page || 24));
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/shop" });
@@ -375,7 +379,7 @@ function ShopPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-12 sm:px-6 md:py-16 animate-fade-in">
+      <main className="mx-auto w-full max-w-[var(--ap-container-max)] flex-1 px-4 ap-section-y sm:px-6 animate-fade-in">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Catalog</p>
@@ -628,14 +632,19 @@ function ShopPage() {
                 const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
                 const clamped = Math.min(page, pageCount);
                 const paged = filtered.slice((clamped - 1) * PAGE_SIZE, clamped * PAGE_SIZE);
+                const mobileCols = storefrontCfg.grid_cols_mobile === 1 ? "grid-cols-1" : "grid-cols-2";
+                const desktopCols =
+                  density === "compact"
+                    ? "sm:grid-cols-3 lg:grid-cols-4 md:gap-5"
+                    : storefrontCfg.grid_cols_desktop === 2
+                      ? "md:grid-cols-2 md:gap-8 lg:grid-cols-2"
+                      : storefrontCfg.grid_cols_desktop === 4
+                        ? "sm:grid-cols-3 lg:grid-cols-4 md:gap-6"
+                        : "md:grid-cols-2 md:gap-8 lg:grid-cols-3";
                 return (
                   <>
                     <div
-                      className={
-                        density === "compact"
-                          ? "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 md:gap-5"
-                          : "grid grid-cols-2 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3"
-                      }
+                      className={`grid ${mobileCols} gap-4 ${desktopCols}`}
                     >
                       {paged.map((p, i) => (
                         // First row paints immediately (LCP); the rest reveal

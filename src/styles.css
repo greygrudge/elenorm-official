@@ -619,6 +619,7 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
     font-family: var(--ap-font-body);
     font-weight: var(--ap-body-weight);
     letter-spacing: var(--ap-body-tracking);
+    line-height: var(--ap-body-leading);
     /* Kill the default blue/gray flash on tap for interactive elements */
     -webkit-tap-highlight-color: transparent;
   }
@@ -805,10 +806,14 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
   background-color: var(--ap-product-media-bg);
   border-radius: var(--ap-product-card-radius);
 }
+@utility eyebrow {
+  letter-spacing: var(--ap-eyebrow-tracking);
+  text-transform: var(--ap-eyebrow-transform);
+}
 @utility ap-product-media-img {
   object-fit: var(--ap-product-media-fit, contain);
   padding: var(--ap-product-media-pad, 0.5rem);
-  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--ap-duration-slow) var(--ap-ease);
   .group:hover & {
     transform: scale(var(--ap-image-zoom, 1.04));
   }

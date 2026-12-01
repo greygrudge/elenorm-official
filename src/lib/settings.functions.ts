@@ -78,20 +78,69 @@ export const adminUpdateSetting = createServerFn({ method: "POST" })
     });
     if (!ok) throw new Error("Forbidden");
 
-    // Appearance overrides are serialised into a stylesheet at runtime, so the
-    // free-text colour fields are validated server-side too: a hand-crafted
-    // request can never persist anything but a plain colour literal.
+    // Appearance overrides, presets, color modes, history, and layout config
+    // are serialised into stylesheets / storefront DOM at runtime, so every field
+    // is strictly allow-list validated server-side.
     let value = data.value;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (data.key === "layout" && value && typeof value === "object") {
-      const { sanitizeAppearanceOverride } = await import("@/lib/appearance/validate");
+      const {
+        sanitizeAppearanceHistory,
+        sanitizeAppearanceOverride,
+        sanitizeColorMode,
+        sanitizeCustomPresets,
+        sanitizeLayoutStorefrontConfig,
+      } = await import("@/lib/appearance/validate");
       const layout = { ...(value as Record<string, unknown>) };
       for (const k of ["appearance_overrides", "admin_appearance_overrides"]) {
         if (layout[k] != null) layout[k] = sanitizeAppearanceOverride(layout[k]);
       }
+      if (layout.color_mode != null) layout.color_mode = sanitizeColorMode(layout.color_mode);
+      if (layout.admin_color_mode != null) {
+        layout.admin_color_mode = sanitizeColorMode(layout.admin_color_mode);
+      }
+      if (layout.custom_presets != null) {
+        layout.custom_presets = sanitizeCustomPresets(layout.custom_presets);
+      }
+      if (layout.storefront != null) {
+        layout.storefront = sanitizeLayoutStorefrontConfig(layout.storefront);
+      }
+
+      // Record up to 10 appearance snapshots automatically on layout saves
+      // (unless the caller already passed an updated history list, e.g. rollback).
+      let history = sanitizeAppearanceHistory(layout.appearance_history);
+      if (history.length === 0) {
+        const { data: existingRow } = await supabaseAdmin
+          .from("site_settings")
+          .select("value")
+          .eq("key", "layout")
+          .maybeSingle();
+        const prevLayout = (existingRow?.value ?? {}) as Record<string, unknown>;
+        history = sanitizeAppearanceHistory(prevLayout.appearance_history);
+      }
+
+      const nextSnapshot = {
+        id: `snap_${Date.now().toString(36)}`,
+        timestamp: new Date().toISOString(),
+        actor: context.userId,
+        surface: "storefront" as const,
+        theme: typeof layout.theme === "string" && layout.theme.trim() ? layout.theme : "classic",
+        override: (layout.appearance_overrides as any) ?? {},
+        storefront: (layout.storefront as any) ?? undefined,
+      };
+      const prevTop = history[0];
+      const sameAsTop =
+        prevTop &&
+        prevTop.theme === nextSnapshot.theme &&
+        JSON.stringify(prevTop.override ?? {}) === JSON.stringify(nextSnapshot.override) &&
+        JSON.stringify(prevTop.storefront ?? {}) === JSON.stringify(nextSnapshot.storefront ?? {});
+      if (!sameAsTop) {
+        history = [nextSnapshot, ...history].slice(0, 10);
+      }
+      layout.appearance_history = history;
       value = layout;
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("site_settings")
       .upsert({ key: data.key, value }, { onConflict: "key" });

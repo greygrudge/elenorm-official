@@ -69,7 +69,29 @@ export function hasOverrides(override: AppearanceOverride | null | undefined): b
   ) {
     return true;
   }
+  if (
+    override.dark_tokens &&
+    Object.values(override.dark_tokens).some((v) => typeof v === "string" && v.trim() !== "")
+  ) {
+    return true;
+  }
   return Object.values(override).some((v) => typeof v === "string" && v.trim() !== "");
+}
+
+/** Convert Dark Mode override fields into token overrides. */
+export function overrideToDarkTokens(
+  override: AppearanceOverride | null | undefined,
+): AppearanceTokens {
+  const out: AppearanceTokens = {};
+  if (!override) return out;
+  if (isSafeCssColor(override.dark_primary)) {
+    const primary = override.dark_primary!.trim();
+    out.colors = { ...out.colors, primary, ring: primary };
+  }
+  if (isSafeCssColor(override.dark_primary_foreground)) {
+    out.colors = { ...out.colors, "primary-foreground": override.dark_primary_foreground!.trim() };
+  }
+  return mergeTokens(out, advancedTokensToTokens(override.dark_tokens));
 }
 
 /** Convert admin choices into token overrides. Unset fields produce nothing. */

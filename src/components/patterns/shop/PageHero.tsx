@@ -42,6 +42,8 @@ export type PageHeroProps = {
   imageAlt?: string;
   className?: string;
   animate?: boolean;
+  height?: "compact" | "standard" | "tall";
+  align?: "left" | "center";
 };
 
 export function PageHero({
@@ -54,7 +56,18 @@ export function PageHero({
   imageAlt = "",
   className,
   animate = true,
+  height = "standard",
+  align = "center",
 }: PageHeroProps) {
+  const padClass =
+    height === "compact"
+      ? "py-12 md:py-16"
+      : height === "tall"
+        ? "py-28 md:py-40"
+        : "py-20 md:py-28";
+  const alignClass =
+    align === "left" ? "items-start text-left" : "items-center text-center";
+  const ctaAlignClass = align === "left" ? "justify-start" : "justify-center";
   const anim = (delayMs: number) =>
     animate
       ? {
@@ -133,12 +146,12 @@ export function PageHero({
 
   return (
     <div
-      className={`relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-4 py-20 text-center sm:px-6 md:py-28 ${className ?? ""}`}
+      className={`relative z-10 mx-auto flex w-full max-w-4xl flex-col px-4 sm:px-6 ${padClass} ${alignClass} ${className ?? ""}`}
     >
       {eyebrow && (
         <p
           {...anim(0)}
-          className={`text-xs uppercase tracking-[0.3em] text-muted-foreground ${anim(0).className}`}
+          className={`eyebrow text-xs text-muted-foreground ${anim(0).className}`}
         >
           {eyebrow}
         </p>
@@ -160,7 +173,7 @@ export function PageHero({
       {(primary || secondary) && (
         <div
           {...anim(240)}
-          className={`mt-10 flex flex-wrap justify-center gap-4 ${anim(240).className}`}
+          className={`mt-10 flex flex-wrap gap-4 ${ctaAlignClass} ${anim(240).className}`}
         >
           {primary && (
             <HeroCta

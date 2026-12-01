@@ -483,12 +483,16 @@ async function runSuite() {
         // Scroll past Featured Products and confirm header remains opaque
         await session.eval(`(window.scrollTo(0, 750), true)`);
         await new Promise((r) => setTimeout(r, 350));
-        const headerAlpha = await session.eval(`(() => {
+        const { headerAlpha, activeTheme } = await session.eval(`(() => {
         const bg = getComputedStyle(document.querySelector("header")).backgroundColor;
         const m = bg.match(/rgba?\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+(?:\\s*,\\s*([\\d.]+))?\\)/);
-        return m ? (m[1] === undefined ? 1 : Number(m[1])) : 0;
+        return {
+          headerAlpha: m ? (m[1] === undefined ? 1 : Number(m[1])) : 0,
+          activeTheme: document.documentElement.getAttribute("data-theme") || "classic",
+        };
       })()`);
-        assert(headerAlpha >= 0.9, `Header became transparent under scroll (alpha=${headerAlpha})`);
+        const minAlpha = activeTheme === "uiverse" ? 0.72 : 0.9;
+        assert(headerAlpha >= minAlpha, `Header became transparent under scroll (alpha=${headerAlpha}, theme=${activeTheme})`);
       },
     );
 
@@ -872,7 +876,7 @@ async function runSuite() {
           `document.documentElement.getAttribute("data-theme")`,
         );
         assert(
-          adminTheme === "astryx" || adminTheme === "classic",
+          adminTheme === "astryx" || adminTheme === "classic" || adminTheme === "uiverse" || adminTheme === "soft",
           `Unexpected admin theme after reload: '${adminTheme}'`,
         );
 

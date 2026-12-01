@@ -167,7 +167,8 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
-  useSuspenseQuery(settingsQueryOptions);
+  const { data: settingsData } = useSuspenseQuery(settingsQueryOptions);
+  const storefrontCfg = settingsData?.layout?.storefront;
   const { data: blocks } = useSuspenseQuery(blocksOpts);
   const cmsHome = useQuery(cmsHomeOpts);
   const flags = useQuery(featureFlagsOpts);
@@ -196,6 +197,8 @@ function HomePage() {
             imageAlt=""
             primary={LOCKED_HOME_HERO.primary}
             secondary={LOCKED_HOME_HERO.secondary}
+            height={storefrontCfg?.hero_height}
+            align={storefrontCfg?.hero_align}
             animate={false}
           />
         </section>
@@ -262,10 +265,15 @@ function HomepageBlockSection({
   const cfg = block.config ?? {};
   const products = block.products ?? [];
   const isProductBlock = ["featured", "bestsellers", "new", "flashsale"].includes(block.type);
-  const columns = (cfg.columns ?? 4) as 2 | 3 | 4;
+  const { data: settingsData } = useQuery(settingsQueryOptions);
+  const storefrontCfg = settingsData?.layout?.storefront;
+  const columns = (cfg.columns ?? storefrontCfg?.grid_cols_desktop ?? 4) as 2 | 3 | 4;
   // Per-section grid: desktop columns keep the historic behaviour, while the
   // mobile/tablet/gap knobs are opt-in and default to the previous values.
-  const gridCols = productGridClass(columns, cfg.layout);
+  const gridCols = productGridClass(columns, {
+    ...cfg.layout,
+    cols_mobile: cfg.layout?.cols_mobile ?? storefrontCfg?.grid_cols_mobile,
+  });
   const style = resolveSectionStyle(cfg.style);
   // `product_rails` controls the horizontal snap-rail presentation; when it's
   // off we fall back to the static grid instead of hiding the products.

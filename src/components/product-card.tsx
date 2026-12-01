@@ -60,12 +60,29 @@ export function ProductCard({
   const saleBadgesEnabled = useFeatureFlag("sale_badges").enabled;
   // Catalog & Grid settings (Admin → Settings) drive the "New" badge window
   // and whether rating stars appear on tiles.
-  const catalog = useQuery(settingsQueryOptions).data?.catalog ?? DEFAULT_SETTINGS.catalog;
+  const siteSettings = useQuery(settingsQueryOptions).data;
+  const catalog = siteSettings?.catalog ?? DEFAULT_SETTINGS.catalog;
+  const storefrontCfg = {
+    ...DEFAULT_SETTINGS.layout.storefront,
+    ...(siteSettings?.layout?.storefront ?? {}),
+  };
   const newBadgeDays = Number(catalog.new_badge_days ?? 0);
   const isNew =
     newBadgeDays > 0 &&
     Date.now() - new Date(product.created_at).getTime() < newBadgeDays * 86_400_000;
-  const showStars = catalog.show_review_stars !== false;
+  const showStars = catalog.show_review_stars !== false && storefrontCfg.show_rating_stars !== false;
+  const showQuickBuy = storefrontCfg.show_quick_buy !== false;
+  const showWishBtn = wishlistEnabled && storefrontCfg.show_wishlist_button !== false;
+  const showSizeBar = storefrontCfg.show_size_bar !== false;
+  const showSaleBadge = saleBadgesEnabled && storefrontCfg.show_sale_badge !== false;
+  const cardStyle = storefrontCfg.card_style ?? "minimal";
+  const cardHoverEffect = storefrontCfg.card_hover_effect ?? "zoom";
+  const cardFrameClass =
+    cardStyle === "elevated"
+      ? "border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3 rounded-[var(--ap-card-radius)] shadow-[var(--ap-card-shadow)]"
+      : cardStyle === "bordered"
+        ? "border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3 rounded-[var(--ap-card-radius)]"
+        : "";
   const [quick, setQuick] = useState(false);
   const [quickSize, setQuickSize] = useState<string | null>(null);
   const [prefetched, setPrefetched] = useState(false);
@@ -125,7 +142,9 @@ export function ProductCard({
   return (
     <>
       <div
-        className="uiverse-product-card group flex h-full flex-col"
+        data-card-style={cardStyle}
+        data-hover-effect={cardHoverEffect}
+        className={`uiverse-product-card ap-hover-lift group flex h-full flex-col ${cardFrameClass}`}
         onPointerEnter={prefetch}
         onFocus={prefetch}
       >
@@ -142,20 +161,26 @@ export function ProductCard({
               background, corner radius and hover zoom all come from the active
               preset / Appearance-tab overrides. */}
           <div className="uiverse-product-media relative overflow-hidden">
-            <ProductImage src={product.image} alt={product.name} appearance priority={priority} />
-            {saleBadgesEnabled && product.sale_active && product.discount_percent !== null ? (
+            <ProductImage
+              src={product.image}
+              alt={product.name}
+              appearance
+              priority={priority}
+              imgClassName={cardHoverEffect === "none" ? "!scale-100" : ""}
+            />
+            {showSaleBadge && product.sale_active && product.discount_percent !== null ? (
               <span
                 className="uiverse-badge uiverse-badge-sale absolute left-2 top-2 bg-foreground/95 px-1.5 py-0.5 text-[10px] font-medium tabular-nums tracking-wide text-background sm:left-3 sm:top-3 sm:px-2 sm:py-1"
                 aria-label={`${product.discount_percent} percent off`}
               >
                 −{product.discount_percent}%
               </span>
-            ) : isNew ? (
+            ) : showSaleBadge && isNew ? (
               <span className="uiverse-badge uiverse-badge-new absolute left-2 top-2 bg-background/95 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground shadow-sm sm:left-3 sm:top-3 sm:px-2 sm:py-1">
                 New
               </span>
             ) : null}
-            {wishlistEnabled && (
+            {showWishBtn && (
               <button
                 type="button"
                 onClick={handleWish}
@@ -177,7 +202,7 @@ export function ProductCard({
               </button>
             )}
             {/* Interactive Apparel Size Quick-Select Bar */}
-            {product.sizes_in_stock && product.sizes_in_stock.length > 0 && (
+            {showSizeBar && product.sizes_in_stock && product.sizes_in_stock.length > 0 && (
               <div
                 className="uiverse-size-bar absolute inset-x-0 bottom-0 grid min-w-0 max-w-full grid-cols-5 items-center gap-0.5 border-t border-border bg-background/95 px-1 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-[transform,opacity] duration-200 backdrop-blur-sm sm:flex sm:flex-wrap sm:justify-center sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100"
                 aria-label="Quick select size"
@@ -247,21 +272,23 @@ export function ProductCard({
             </div>
           </div>
         </Link>
-        <div className="uiverse-product-footer mt-3 sm:mt-4">
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            className="uiverse-btn-primary uiverse-buy-cta motion-press motion-focus-ring relative min-h-[44px] sm:min-h-[40px] w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-transform duration-120 hover:opacity-85 active:scale-[0.97] sm:text-xs"
-          >
-            {bagPulse && (
-              <span
-                aria-hidden="true"
-                className="uiverse-bag-burst pointer-events-none absolute inset-0"
-              />
-            )}
-            Buy Now
-          </button>
-        </div>
+        {showQuickBuy && (
+          <div className="uiverse-product-footer mt-3 sm:mt-4">
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              className="uiverse-btn-primary uiverse-buy-cta motion-press motion-focus-ring relative min-h-[44px] sm:min-h-[40px] w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-transform duration-120 hover:opacity-85 active:scale-[0.97] sm:text-xs"
+            >
+              {bagPulse && (
+                <span
+                  aria-hidden="true"
+                  className="uiverse-bag-burst pointer-events-none absolute inset-0"
+                />
+              )}
+              Buy Now
+            </button>
+          </div>
+        )}
       </div>
       {/* QuickView mounts on demand; the modal itself renders nothing when closed. */}
       {quick && (

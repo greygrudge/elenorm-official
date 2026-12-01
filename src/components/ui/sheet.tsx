@@ -31,7 +31,7 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "uiverse-sheet-content fixed z-50 gap-4 bg-background p-6 shadow-lg motion-panel data-[state=open]:animate-in data-[state=closed]:animate-out",
+  "uiverse-sheet-content fixed z-50 gap-4 bg-background p-6 shadow-[var(--ap-modal-shadow)] motion-panel data-[state=open]:animate-in data-[state=closed]:animate-out",
   {
     variants: {
       side: {

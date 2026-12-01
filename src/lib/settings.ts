@@ -177,6 +177,8 @@ export type LayoutPreset = "classic" | "modern";
  * runtime (see `src/lib/appearance/engine.ts`).
  */
 export type ThemeMode = "classic" | "soft" | "astryx" | "uiverse" | (string & {});
+export type ColorMode = "light" | "dark" | "system" | "visitor-toggle";
+
 /**
  * Per-surface customisation layered ON TOP of the selected appearance preset.
  * Every field is optional; an omitted/blank field inherits the preset value, so
@@ -188,6 +190,10 @@ export type AppearanceOverride = {
   primary?: string;
   /** Text colour placed on top of `primary`. */
   primary_foreground?: string;
+  /** Independent Dark Mode brand/primary colour. */
+  dark_primary?: string;
+  /** Independent Dark Mode text colour placed on top of `dark_primary`. */
+  dark_primary_foreground?: string;
   /** Corner style applied across the radius scale. */
   radius?: "sharp" | "subtle" | "soft" | "round" | "";
   /** Vertical rhythm / density of page sections. */
@@ -203,13 +209,57 @@ export type AppearanceOverride = {
   /** Elevation strength for cards and overlays. */
   elevation?: "flat" | "subtle" | "raised" | "";
   /**
-   * Advanced, per-token customisation. Flat map keyed by
+   * Advanced, per-token customisation for Light Mode. Flat map keyed by
    * `<group>.<token>` (e.g. `components.card-radius`) as declared in
    * `src/lib/appearance/schema.ts`. Applied AFTER the coarse controls above,
    * so an explicit token always wins. Unknown keys and values outside the
    * schema grammar are dropped on save.
    */
   tokens?: Record<string, string>;
+  /**
+   * Independent per-token customisation for Dark Mode (`html.dark[data-theme]`).
+   */
+  dark_tokens?: Record<string, string>;
+};
+
+export type CustomAppearancePreset = {
+  id: string;
+  name: string;
+  description?: string;
+  swatch: string[];
+  base_theme: ThemeMode;
+  override: AppearanceOverride;
+  created_at: string;
+  updated_at: string;
+};
+
+export type LayoutStorefrontConfig = {
+  header_behavior?: "sticky" | "static" | "hide-on-scroll";
+  header_surface?: "solid" | "frosted" | "transparent-hero";
+  header_layout?: "left-logo" | "center-logo";
+  show_announcement_bar?: boolean;
+  grid_cols_desktop?: 2 | 3 | 4;
+  grid_cols_mobile?: 1 | 2;
+  card_style?: "minimal" | "bordered" | "elevated";
+  card_hover_effect?: "none" | "zoom" | "swap-second-image";
+  show_quick_buy?: boolean;
+  show_wishlist_button?: boolean;
+  show_size_bar?: boolean;
+  show_sale_badge?: boolean;
+  show_rating_stars?: boolean;
+  hero_height?: "compact" | "standard" | "tall";
+  hero_align?: "left" | "center";
+  footer_layout?: "minimal" | "columns";
+};
+
+export type AppearanceSnapshot = {
+  id: string;
+  timestamp: string;
+  actor: string;
+  surface: "storefront" | "admin";
+  theme: ThemeMode;
+  override: AppearanceOverride;
+  storefront?: LayoutStorefrontConfig;
 };
 
 export type Layout = {
@@ -217,10 +267,18 @@ export type Layout = {
   admin_preset: LayoutPreset;
   theme?: ThemeMode;
   admin_theme?: ThemeMode;
+  color_mode?: ColorMode;
+  admin_color_mode?: ColorMode;
   /** Customisation on top of the storefront preset. */
   appearance_overrides?: AppearanceOverride;
   /** Customisation on top of the admin preset. */
   admin_appearance_overrides?: AppearanceOverride;
+  /** Admin-saved custom presets (built-ins remain protected). */
+  custom_presets?: CustomAppearancePreset[];
+  /** Last 10 saved appearance snapshots for 1-click rollback. */
+  appearance_history?: AppearanceSnapshot[];
+  /** Full structural & storefront layout customisation. */
+  storefront?: LayoutStorefrontConfig;
 };
 
 export type StorageSettings = {
@@ -419,8 +477,30 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     admin_preset: "classic",
     theme: "classic",
     admin_theme: "classic",
+    color_mode: "light",
+    admin_color_mode: "light",
     appearance_overrides: {},
     admin_appearance_overrides: {},
+    custom_presets: [],
+    appearance_history: [],
+    storefront: {
+      header_behavior: "sticky",
+      header_surface: "solid",
+      header_layout: "center-logo",
+      show_announcement_bar: true,
+      grid_cols_desktop: 4,
+      grid_cols_mobile: 2,
+      card_style: "minimal",
+      card_hover_effect: "zoom",
+      show_quick_buy: true,
+      show_wishlist_button: true,
+      show_size_bar: true,
+      show_sale_badge: true,
+      show_rating_stars: true,
+      hero_height: "standard",
+      hero_align: "center",
+      footer_layout: "columns",
+    },
   },
 
   storage: {

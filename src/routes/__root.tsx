@@ -31,7 +31,8 @@ import {
   APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID,
   APPEARANCE_STYLE_ELEMENT_ID,
 } from "../lib/appearance/engine";
-import type { SiteSettings } from "../lib/settings";
+import type { ColorMode, SiteSettings } from "../lib/settings";
+import { sanitizeColorMode } from "../lib/appearance/validate";
 import type { FeatureFlag } from "../lib/feature-flags.functions";
 import { getAppearance } from "../lib/appearance/registry";
 import { reportClientError } from "../lib/client-error-reporting";
@@ -134,6 +135,8 @@ interface RootLoaderData {
   meta_tracking_implied?: boolean;
   same_as: string[];
   theme: string;
+  surface: "site" | "admin";
+  colorMode: ColorMode;
   appearanceOverrideCss: string;
   siteSettings?: SiteSettings;
   featureFlags?: FeatureFlag[];
@@ -184,13 +187,36 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       manifest_url: "/admin-manifest.webmanifest",
     };
     if (isAdminSurface) {
+      let adminTheme = "classic";
+      let adminColorMode: ColorMode = "light";
+      let adminOverrideCss = "";
+      let siteSettings: SiteSettings | undefined;
+      try {
+        const { getSiteSettings } = await import("../lib/settings.functions");
+        const s = await context.queryClient.ensureQueryData({
+          queryKey: ["site-settings"],
+          queryFn: () => getSiteSettings(),
+        });
+        siteSettings = s as SiteSettings;
+        const sLayout = siteSettings?.layout;
+        adminTheme = getAppearance(sLayout?.admin_theme).id;
+        adminColorMode = sanitizeColorMode(sLayout?.admin_color_mode);
+        adminOverrideCss = buildAppearanceOverrideCss(sLayout?.admin_appearance_overrides, {
+          surface: "admin",
+        });
+      } catch {
+        /* fallback to classic */
+      }
       return {
         google_verification: "",
         bing_verification: "",
         fb_domain_verification: "",
         same_as: [] as string[],
-        theme: "classic",
-        appearanceOverrideCss: "",
+        theme: adminTheme,
+        surface: "admin",
+        colorMode: adminColorMode,
+        appearanceOverrideCss: adminOverrideCss,
+        siteSettings,
         pwa: adminPwa,
       };
     }
@@ -225,7 +251,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       const withV = (u: string) => (u ? (u.includes("?") ? `${u}&v=${v}` : `${u}?v=${v}`) : "");
       const sLayout = (s as any)?.layout;
       const theme = getAppearance(sLayout?.theme as string | undefined).id;
-      const appearanceOverrideCss = buildAppearanceOverrideCss(sLayout?.appearance_overrides);
+      const colorMode = sanitizeColorMode(sLayout?.color_mode);
+      const appearanceOverrideCss = buildAppearanceOverrideCss(sLayout?.appearance_overrides, {
+        surface: "site",
+      });
       return {
         google_verification: (s as any)?.seo?.google_verification ?? "",
         bing_verification: (s as any)?.seo?.bing_verification ?? "",
@@ -236,6 +265,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           (s as any)?.cookie_consent?.enabled !== true,
         same_as,
         theme,
+        surface: "site",
+        colorMode,
         appearanceOverrideCss,
         siteSettings: s as SiteSettings,
         featureFlags,
@@ -266,6 +297,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         meta_tracking_implied: false,
         same_as: [] as string[],
         theme: "classic",
+        surface: isAdminSurface ? "admin" : "site",
+        colorMode: "light",
         appearanceOverrideCss: "",
 
         pwa: {
@@ -450,6 +483,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootShell({ children }: { children: ReactNode }) {
   const loaderData = Route.useLoaderData();
   const theme = getAppearance(loaderData?.theme).id;
+  const surface = loaderData?.surface ?? "site";
+  const colorMode = loaderData?.colorMode ?? "light";
   const appearanceOverrideCss = loaderData?.appearanceOverrideCss ?? "";
   const rawPixelId = loaderData?.meta_pixel_id ?? "";
   const metaPixelId = /^\d{5,30}$/.test(rawPixelId) ? rawPixelId : "";
@@ -457,12 +492,18 @@ function RootShell({ children }: { children: ReactNode }) {
     ? `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.__elenormMetaPixelId='${metaPixelId}';${loaderData?.meta_tracking_implied ? "" : "fbq('consent','revoke');"}fbq('init','${metaPixelId}');var _elnPv='pv.'+((window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10));window.__elenormMetaPageViewId=_elnPv;fbq('track','PageView',{},{eventID:_elnPv});`
     : "";
   return (
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
+    <html
+      lang="en"
+      data-surface={surface}
+      data-theme={theme}
+      className={colorMode === "dark" ? "dark" : undefined}
+      suppressHydrationWarning
+    >
       <head>
         <script
           id="elenorm-theme-init"
           dangerouslySetInnerHTML={{
-            __html: `try{var isAdmin=location.pathname.indexOf('/admin')===0||location.hostname.indexOf('admin.')===0;var serverTheme=${JSON.stringify(theme)};var t=isAdmin?(localStorage.getItem('elenorm_admin_theme')||serverTheme):serverTheme;document.documentElement.setAttribute('data-theme',t||'classic');if(!isAdmin){localStorage.setItem('elenorm_theme',t||'classic');}}catch(e){}`,
+            __html: `try{var isAdmin=location.pathname.indexOf('/admin')===0||location.hostname.indexOf('admin.')===0;var surf=isAdmin?'admin':'site';var d=document.documentElement;d.setAttribute('data-surface',surf);var serverTheme=${JSON.stringify(theme)};var serverMode=${JSON.stringify(colorMode)};var t=isAdmin?(localStorage.getItem('elenorm_admin_theme')||serverTheme):serverTheme;d.setAttribute('data-theme',t||'classic');if(!isAdmin){localStorage.setItem('elenorm_theme',t||'classic');}var ck=isAdmin?'elenorm_admin_color_mode':'elenorm_color_mode';var dark=serverMode==='dark';if(serverMode==='system'){dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}else if(serverMode==='visitor-toggle'){var sv=localStorage.getItem(ck);dark=sv?sv==='dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);}d.classList.toggle('dark',!!dark);}catch(e){}`,
           }}
         />
         <HeadContent />

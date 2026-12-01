@@ -19,7 +19,7 @@ export function SectionHeader({ eyebrow, title, action, className, id }: Section
     >
       <div className="min-w-0">
         {eyebrow && (
-          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">{eyebrow}</p>
+          <p className="eyebrow text-xs text-muted-foreground">{eyebrow}</p>
         )}
         <h2 id={id} className="mt-2 text-2xl font-medium tracking-tight md:text-3xl">
           {title}

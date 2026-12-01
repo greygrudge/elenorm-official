@@ -19,3 +19,7 @@ breakdown (`added` / `improved` / `fixed`) plus the affected routes.
   top-bar version pill shows the current release and a badge for unseen ones).
 - Append either through `adminCreateVersionLog` or a literal `INSERT` in the
   same migration that ships the change.
+
+## AUTOMATIC DEPLOYMENT RULE — GitHub Push & Vercel Deploy
+
+After completing any task that modifies repository files (and after `npm run audit:types`, `node scripts/verify-security.mjs`, and `npm run build` pass), ALWAYS commit and push to `origin/main` (`git push origin main`) and verify/trigger the Vercel `production` deployment (`elenorm` / `prj_WsOM9aYuU81wcVwmWqOyXDAU5GUK`) reaches `READY` (see `.agents/rules/deploy-after-task.md`).

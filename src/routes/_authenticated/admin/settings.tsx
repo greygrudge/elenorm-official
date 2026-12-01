@@ -15,26 +15,7 @@ import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
 
 import { EnterpriseImagePicker } from "@/components/enterprise-image-picker";
-import { appearancesForSurface, getAppearance } from "@/lib/appearance/registry";
-import { AppearancePreview } from "@/components/admin/appearance-preview";
-import { hasOverrides } from "@/lib/appearance/overrides";
-import {
-  APPEARANCE_GROUP_LABELS,
-  APPEARANCE_GROUP_ORDER,
-  APPEARANCE_TOKEN_SCHEMA,
-  fontKeyForStack,
-  isValidTokenValue,
-  tokenKindHint,
-  type AppearanceTokenField,
-  type AppearanceTokenGroup,
-} from "@/lib/appearance/schema";
-import type { AppearanceTokens } from "@/lib/appearance/tokens";
-import {
-  contrastRatio,
-  isSafeCssColor,
-  sanitizeAppearanceOverride,
-} from "@/lib/appearance/validate";
-import type { AppearanceOverride } from "@/lib/settings";
+import { ThemeStudio } from "@/components/admin/appearance-studio";
 import { DocumentsPanel } from "@/components/admin/settings/documents-panel";
 import { MobileAdminPanel } from "@/components/admin/settings/mobile-admin-panel";
 import { adminUpdateSetting } from "@/lib/settings.functions";
@@ -43,8 +24,6 @@ import {
   DEFAULT_SETTINGS,
   settingsQueryOptions,
   type SiteSettings,
-  type LayoutPreset,
-  type ThemeMode,
   type AnnouncementStyle,
   type CookieCategoryKey,
   type CookieConsentSettings,
@@ -52,7 +31,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   head: () => ({
-    meta: [{ title: "Site Settings — ELENORM Admin" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Site Settings â€” ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: SettingsPage,
   errorComponent: ({ error, reset }) => (
@@ -222,7 +201,7 @@ function SettingsPage() {
           current_description: draft.seo.description ?? "",
           tagline: [draft.hero?.eyebrow, draft.hero?.heading, draft.hero?.subheading]
             .filter(Boolean)
-            .join(" — "),
+            .join(" â€” "),
         },
       });
       set("seo", { ...draft.seo, site_title: r.site_title, description: r.description });
@@ -286,7 +265,7 @@ function SettingsPage() {
         className="mb-6"
         eyebrow="Configuration"
         title="Site Settings"
-        description="Edit anything on your storefront — brand, commerce rules, analytics tags, contact info, delivery fees, legal pages — without touching code."
+        description="Edit anything on your storefront â€” brand, commerce rules, analytics tags, contact info, delivery fees, legal pages â€” without touching code."
         actions={
           dirtyTabs.length > 0 ? (
             <span className="inline-flex items-center gap-2 border border-amber-500/60 bg-amber-50 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-amber-800">
@@ -316,7 +295,7 @@ function SettingsPage() {
                 <optgroup key={g.group} label={g.group}>
                   {g.items.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.label} {isDirty(t.id) ? "● (Unsaved)" : ""}
+                      {t.label} {isDirty(t.id) ? "â— (Unsaved)" : ""}
                     </option>
                   ))}
                 </optgroup>
@@ -333,7 +312,7 @@ function SettingsPage() {
           <input
             value={navQuery}
             onChange={(e) => setNavQuery(e.target.value)}
-            placeholder="Search settings…"
+            placeholder="Search settingsâ€¦"
             aria-label="Search settings"
             className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
           />
@@ -368,7 +347,7 @@ function SettingsPage() {
               </div>
             ))}
             {groups.length === 0 && (
-              <p className="px-1 text-xs text-muted-foreground">No settings match “{navQuery}”.</p>
+              <p className="px-1 text-xs text-muted-foreground">No settings match â€œ{navQuery}â€.</p>
             )}
           </nav>
         </aside>
@@ -385,7 +364,7 @@ function SettingsPage() {
             </h2>
           )}
           {isLoading ? (
-            <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
+            <p className="mt-8 text-sm text-muted-foreground">Loadingâ€¦</p>
           ) : (
             <div className={`mt-8 space-y-5 ${tab === "documents" ? "max-w-6xl" : "max-w-3xl"}`}>
               {tab === "brand" && (
@@ -602,7 +581,7 @@ function SettingsPage() {
                           <input
                             value={m.text}
                             onChange={(e) => updateMsg(draft, set, i, { text: e.target.value })}
-                            placeholder="Free shipping over ৳2500"
+                            placeholder="Free shipping over à§³2500"
                             className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
                           />
                           <div className="mt-2 grid gap-2 md:grid-cols-2">
@@ -812,17 +791,17 @@ function SettingsPage() {
                 <Section onSave={() => persist("delivery")} busy={busy}>
                   <Grid2>
                     <Num
-                      label="Dhaka delivery fee (৳)"
+                      label="Dhaka delivery fee (à§³)"
                       value={draft.delivery.dhaka_fee}
                       onChange={(v) => set("delivery", { ...draft.delivery, dhaka_fee: v })}
                     />
                     <Num
-                      label="Outside Dhaka fee (৳)"
+                      label="Outside Dhaka fee (à§³)"
                       value={draft.delivery.outside_fee}
                       onChange={(v) => set("delivery", { ...draft.delivery, outside_fee: v })}
                     />
                     <Num
-                      label="Free shipping above subtotal (৳; 0 = off)"
+                      label="Free shipping above subtotal (à§³; 0 = off)"
                       value={draft.delivery.free_shipping_threshold}
                       onChange={(v) =>
                         set("delivery", { ...draft.delivery, free_shipping_threshold: v })
@@ -892,7 +871,7 @@ function SettingsPage() {
                       disabled={seoBusy}
                       className="text-xs px-3 py-1.5 border border-border hover:bg-muted disabled:opacity-50"
                     >
-                      {seoBusy ? "Drafting…" : "✨ AI Suggest (title + description)"}
+                      {seoBusy ? "Draftingâ€¦" : "âœ¨ AI Suggest (title + description)"}
                     </button>
                   </div>
                   <Text
@@ -906,7 +885,7 @@ function SettingsPage() {
                     onChange={(v) => set("seo", { ...draft.seo, description: v })}
                   />
                   <EnterpriseImagePicker
-                    label="OG image (1200×630)"
+                    label="OG image (1200Ã—630)"
                     value={draft.seo.og_image_url ?? ""}
                     onChange={(v) => set("seo", { ...draft.seo, og_image_url: v })}
                     area="settings"
@@ -932,7 +911,7 @@ function SettingsPage() {
                     onChange={(v) => set("seo", { ...draft.seo, bing_verification: v })}
                   />
                   <p className="text-xs text-muted-foreground">
-                    AI drafts populate the fields above but do not auto-save — click Save changes to
+                    AI drafts populate the fields above but do not auto-save â€” click Save changes to
                     persist.
                   </p>
                 </Section>
@@ -1001,7 +980,7 @@ function SettingsPage() {
                     <Text
                       label="Currency symbol"
                       value={draft.store.currency_symbol}
-                      placeholder="৳"
+                      placeholder="à§³"
                       onChange={(v) => set("store", { ...draft.store, currency_symbol: v })}
                     />
                     <Text
@@ -1016,7 +995,7 @@ function SettingsPage() {
                       onChange={(v) => set("store", { ...draft.store, tax_rate: v })}
                     />
                     <Num
-                      label="Minimum order value (৳, 0 = none)"
+                      label="Minimum order value (à§³, 0 = none)"
                       value={draft.store.min_order_bdt}
                       onChange={(v) => set("store", { ...draft.store, min_order_bdt: v })}
                     />
@@ -1066,7 +1045,7 @@ function SettingsPage() {
                       </select>
                     </label>
                     <Num
-                      label="“New” badge window (days)"
+                      label="â€œNewâ€ badge window (days)"
                       value={draft.catalog.new_badge_days}
                       onChange={(v) => set("catalog", { ...draft.catalog, new_badge_days: v })}
                     />
@@ -1138,7 +1117,7 @@ function SettingsPage() {
                     />
                   </Grid2>
                   <p className="text-xs text-muted-foreground">
-                    Meta Business Suite → Brand Safety → Domains gives you a verification string.
+                    Meta Business Suite â†’ Brand Safety â†’ Domains gives you a verification string.
                     Paste only the token (not the whole meta tag); it is rendered server-side on
                     every storefront page so Meta can claim the domain and link it to the pixel.
                   </p>
@@ -1153,22 +1132,22 @@ function SettingsPage() {
                   </p>
                   <Grid2>
                     <Num
-                      label="Returning — minimum orders"
+                      label="Returning â€” minimum orders"
                       value={draft.loyalty.returning_min}
                       onChange={(v) => set("loyalty", { ...draft.loyalty, returning_min: v })}
                     />
                     <Num
-                      label="Frequent — minimum orders"
+                      label="Frequent â€” minimum orders"
                       value={draft.loyalty.frequent_min}
                       onChange={(v) => set("loyalty", { ...draft.loyalty, frequent_min: v })}
                     />
                     <Num
-                      label="VIP — minimum orders"
+                      label="VIP â€” minimum orders"
                       value={draft.loyalty.vip_min_orders}
                       onChange={(v) => set("loyalty", { ...draft.loyalty, vip_min_orders: v })}
                     />
                     <Num
-                      label="VIP — minimum lifetime spend (৳)"
+                      label="VIP â€” minimum lifetime spend (à§³)"
                       value={draft.loyalty.vip_min_spend_bdt}
                       onChange={(v) => set("loyalty", { ...draft.loyalty, vip_min_spend_bdt: v })}
                     />
@@ -1213,7 +1192,7 @@ function SettingsPage() {
                 <Section onSave={() => persist("integrations")} busy={busy}>
                   <p className="text-xs text-muted-foreground">
                     Optional enhancements powered by free public APIs. Turning one off disables it
-                    everywhere immediately — no code change required.
+                    everywhere immediately â€” no code change required.
                   </p>
                   <Check
                     label="Holiday-aware delivery estimates"
@@ -1294,7 +1273,7 @@ function Section({
       {children}
       <div className="flex justify-end pt-2">
         <button onClick={onSave} disabled={busy} className="btn-elenorm disabled:opacity-50">
-          {busy ? "Saving…" : "Save changes"}
+          {busy ? "Savingâ€¦" : "Save changes"}
         </button>
       </div>
     </div>
@@ -1398,21 +1377,6 @@ function Check({
   );
 }
 
-const PRESETS: { id: LayoutPreset; label: string; description: string }[] = [
-  {
-    id: "modern",
-    label: "Modern — performance",
-    description:
-      "Hero imagery loads eagerly with high fetch priority, product pages prefetch on hover, and reviews / size guide are code-split. Recommended.",
-  },
-  {
-    id: "classic",
-    label: "Classic — compatibility",
-    description:
-      "Everything loads lazily and ships in the initial bundle. Use only to roll back if the performance build causes an issue.",
-  },
-];
-
 function toLocal(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -1446,700 +1410,6 @@ function moveMsg(
   if (j < 0 || j >= next.length) return;
   [next[i], next[j]] = [next[j], next[i]];
   set("announcement", { ...draft.announcement, messages: next });
-}
-
-// ---------------- Appearance ----------------
-// The theme catalogue now comes from the appearance registry
-// (`src/lib/appearance/registry.ts`) so every preset added in a later phase
-// shows up here automatically with its name, description, philosophy,
-// recommended industries and preview swatches — no edit to this file needed.
-
-/**
- * Customisation layer for the selected appearance. Every control is optional —
- * "Preset default" leaves the preset's own token untouched — so an admin can
- * nudge one dimension (say, corner style) without forking a whole theme.
- * Values persist to `layout.appearance_overrides` / `admin_appearance_overrides`
- * and are applied at runtime by the appearance engine.
- */
-function AppearanceCustomizer({
-  value,
-  onChange,
-  presetTokens,
-}: {
-  value: AppearanceOverride;
-  onChange: (patch: Partial<AppearanceOverride>) => void;
-  /** Tokens of the selected preset — used to show the real inherited value. */
-  presetTokens?: AppearanceTokens;
-}) {
-  const selects: {
-    key: keyof AppearanceOverride;
-    label: string;
-    hint: string;
-    options: { value: string; label: string }[];
-  }[] = [
-    {
-      key: "radius",
-      label: "Corner style",
-      hint: "Applies across cards, inputs, badges, modals and product media.",
-      options: [
-        { value: "sharp", label: "Sharp (0px)" },
-        { value: "subtle", label: "Subtle (6px)" },
-        { value: "soft", label: "Soft (12px)" },
-        { value: "round", label: "Round (18px)" },
-      ],
-    },
-    {
-      key: "density",
-      label: "Density",
-      hint: "Spacing rhythm and section padding.",
-      options: [
-        { value: "compact", label: "Compact" },
-        { value: "default", label: "Default" },
-        { value: "spacious", label: "Spacious" },
-      ],
-    },
-    {
-      key: "display_font",
-      label: "Heading font",
-      hint: "Bundled families only — no extra downloads.",
-      options: [
-        { value: "poppins", label: "Poppins" },
-        { value: "inter", label: "Inter" },
-        { value: "fraunces", label: "Fraunces" },
-      ],
-    },
-    {
-      key: "body_font",
-      label: "Body font",
-      hint: "Also drives UI labels and buttons.",
-      options: [
-        { value: "poppins", label: "Poppins" },
-        { value: "inter", label: "Inter" },
-        { value: "fraunces", label: "Fraunces" },
-      ],
-    },
-    {
-      key: "button_style",
-      label: "Button shape",
-      hint: "Corner radius of primary actions.",
-      options: [
-        { value: "square", label: "Square" },
-        { value: "rounded", label: "Rounded" },
-        { value: "pill", label: "Pill" },
-      ],
-    },
-    {
-      key: "button_case",
-      label: "Button label",
-      hint: "Casing and letter-spacing.",
-      options: [
-        { value: "upper", label: "Uppercase, wide" },
-        { value: "normal", label: "Sentence case" },
-      ],
-    },
-    {
-      key: "elevation",
-      label: "Elevation",
-      hint: "Shadow strength on cards and modals.",
-      options: [
-        { value: "flat", label: "Flat" },
-        { value: "subtle", label: "Subtle" },
-        { value: "raised", label: "Raised" },
-      ],
-    },
-  ];
-
-  // Validation + accessibility feedback for the two free-text colour fields.
-  const primaryInvalid = !!value.primary?.trim() && !isSafeCssColor(value.primary);
-  const fgInvalid = !!value.primary_foreground?.trim() && !isSafeCssColor(value.primary_foreground);
-  const ratio = contrastRatio(value.primary, value.primary_foreground);
-
-  return (
-    <div className="space-y-3 border-t border-border pt-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-            Customise this appearance
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Optional tweaks layered on top of the preset. Anything left on “Preset default” keeps
-            the preset’s own value. Fonts, corner style and button shape apply to real pages —
-            headings, body text and every button read the same tokens.
-          </p>
-        </div>
-        {hasOverrides(value) && (
-          <button
-            type="button"
-            onClick={() =>
-              onChange({
-                primary: "",
-                primary_foreground: "",
-                radius: "",
-                density: "",
-                display_font: "",
-                body_font: "",
-                button_style: "",
-                button_case: "",
-                elevation: "",
-                tokens: {},
-              })
-            }
-            className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:border-foreground"
-          >
-            Reset to preset
-          </button>
-        )}
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1.5">
-          <span className="text-xs font-medium">Brand colour</span>
-          <span className="flex items-center gap-2">
-            <input
-              type="color"
-              aria-label="Brand colour"
-              value={
-                isSafeCssColor(value.primary) && value.primary!.trim().startsWith("#")
-                  ? value.primary!.trim()
-                  : "#000000"
-              }
-              onChange={(e) => onChange({ primary: e.target.value })}
-              className="h-9 w-12 cursor-pointer border border-border bg-transparent p-1"
-            />
-            <input
-              type="text"
-              placeholder="Preset default"
-              value={value.primary ?? ""}
-              onChange={(e) => onChange({ primary: e.target.value })}
-              aria-invalid={primaryInvalid || undefined}
-              className={`h-9 flex-1 border bg-background px-2 text-xs ${primaryInvalid ? "border-destructive" : "border-border"}`}
-            />
-          </span>
-          <span className="block text-[11px] text-muted-foreground">
-            {primaryInvalid
-              ? "Not a valid colour — use #hex, rgb() or hsl(). Invalid values are ignored."
-              : "Primary buttons, active states and focus rings."}
-          </span>
-        </label>
-
-        <label className="space-y-1.5">
-          <span className="text-xs font-medium">Text on brand colour</span>
-          <span className="flex items-center gap-2">
-            <input
-              type="color"
-              aria-label="Text on brand colour"
-              value={
-                isSafeCssColor(value.primary_foreground) &&
-                value.primary_foreground!.trim().startsWith("#")
-                  ? value.primary_foreground!.trim()
-                  : "#ffffff"
-              }
-              onChange={(e) => onChange({ primary_foreground: e.target.value })}
-              className="h-9 w-12 cursor-pointer border border-border bg-transparent p-1"
-            />
-            <input
-              type="text"
-              placeholder="Preset default"
-              value={value.primary_foreground ?? ""}
-              onChange={(e) => onChange({ primary_foreground: e.target.value })}
-              aria-invalid={fgInvalid || undefined}
-              className={`h-9 flex-1 border bg-background px-2 text-xs ${fgInvalid ? "border-destructive" : "border-border"}`}
-            />
-          </span>
-          <span className="block text-[11px] text-muted-foreground">
-            {fgInvalid
-              ? "Not a valid colour — use #hex, rgb() or hsl(). Invalid values are ignored."
-              : ratio != null
-                ? `Contrast ${ratio.toFixed(2)}:1 — ${ratio >= 4.5 ? "passes WCAG AA" : "below the 4.5:1 minimum"}.`
-                : "Keep contrast at 4.5:1 or better for accessibility."}
-          </span>
-        </label>
-
-        {selects.map((f) => (
-          <label key={f.key} className="space-y-1.5">
-            <span className="text-xs font-medium">{f.label}</span>
-            <select
-              value={(value[f.key] as string) ?? ""}
-              onChange={(e) => onChange({ [f.key]: e.target.value } as Partial<AppearanceOverride>)}
-              className="h-9 w-full border border-border bg-background px-2 text-xs"
-            >
-              <option value="">Preset default</option>
-              {f.options.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <span className="block text-[11px] text-muted-foreground">{f.hint}</span>
-          </label>
-        ))}
-      </div>
-
-      <AdvancedTokenEditor
-        tokens={value.tokens ?? {}}
-        presetTokens={presetTokens}
-        onChange={(tokens) => onChange({ tokens })}
-      />
-    </div>
-  );
-}
-
-/**
- * Advanced customisation: every design token the appearance engine understands,
- * grouped and individually editable. Empty means "inherit from the preset", and
- * the placeholder shows the value actually inherited. Invalid entries are
- * flagged inline and dropped again server-side by `sanitizeAppearanceOverride`,
- * so nothing unsafe can reach the emitted stylesheet.
- */
-function AdvancedTokenEditor({
-  tokens,
-  presetTokens,
-  onChange,
-}: {
-  tokens: Record<string, string>;
-  presetTokens?: AppearanceTokens;
-  onChange: (next: Record<string, string>) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [group, setGroup] = useState<AppearanceTokenGroup>("colors");
-
-  const setToken = (field: AppearanceTokenField, raw: string) => {
-    const next = { ...tokens };
-    if (raw.trim() === "") delete next[field.key];
-    else next[field.key] = raw;
-    onChange(next);
-  };
-
-  /** What the token resolves to today when the admin leaves the field blank. */
-  const inherited = (f: AppearanceTokenField) => {
-    const fromPreset = (presetTokens as Record<string, Record<string, string>> | undefined)?.[
-      f.group
-    ]?.[f.token];
-    if (!fromPreset) return f.fallback;
-    return f.kind === "font" ? (fontKeyForStack(fromPreset) ?? fromPreset) : fromPreset;
-  };
-
-  const count = Object.keys(tokens).length;
-  const fields = APPEARANCE_TOKEN_SCHEMA.filter((f) => f.group === group);
-
-  return (
-    <div className="border-t border-border pt-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-            Advanced tokens
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Edit any individual design token. Blank inherits the preset value shown as placeholder.
-            {count > 0 ? ` ${count} token${count === 1 ? "" : "s"} customised.` : ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {count > 0 && (
-            <button
-              type="button"
-              onClick={() => onChange({})}
-              className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:border-foreground"
-            >
-              Clear tokens
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:border-foreground"
-          >
-            {open ? "Hide" : "Customise"}
-          </button>
-        </div>
-      </div>
-
-      {open && (
-        <div className="mt-4 space-y-4">
-          <div className="flex flex-wrap gap-x-5 gap-y-2 border-b border-border">
-            {APPEARANCE_GROUP_ORDER.map((g) => {
-              const n = Object.keys(tokens).filter((k) => k.startsWith(`${g}.`)).length;
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGroup(g)}
-                  aria-current={g === group || undefined}
-                  className={`-mb-px border-b-2 pb-2 text-[11px] uppercase tracking-[0.18em] transition-colors ${
-                    g === group
-                      ? "border-foreground text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {APPEARANCE_GROUP_LABELS[g]}
-                  {n > 0 ? ` (${n})` : ""}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {fields.map((f) => {
-              const raw = tokens[f.key] ?? "";
-              const invalid = raw.trim() !== "" && !isValidTokenValue(f, raw);
-              const placeholder = inherited(f);
-              const isHex = f.kind === "color" && raw.trim().startsWith("#");
-              return (
-                <label key={f.key} className="space-y-1.5">
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium">{f.label}</span>
-                    {raw.trim() !== "" && (
-                      <button
-                        type="button"
-                        onClick={() => setToken(f, "")}
-                        className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground"
-                      >
-                        Reset
-                      </button>
-                    )}
-                  </span>
-                  {f.kind === "select" || f.kind === "font" ? (
-                    <select
-                      value={raw}
-                      onChange={(e) => setToken(f, e.target.value)}
-                      className="h-9 w-full border border-border bg-background px-2 text-xs"
-                    >
-                      <option value="">Preset default ({placeholder})</option>
-                      {(f.options ?? []).map((o) => (
-                        <option key={o} value={o}>
-                          {o}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      {f.kind === "color" && (
-                        <input
-                          type="color"
-                          aria-label={`${f.label} colour picker`}
-                          value={isHex ? raw.trim() : "#000000"}
-                          onChange={(e) => setToken(f, e.target.value)}
-                          className="h-9 w-12 shrink-0 cursor-pointer border border-border bg-transparent p-1"
-                        />
-                      )}
-                      <input
-                        type="text"
-                        value={raw}
-                        placeholder={placeholder}
-                        onChange={(e) => setToken(f, e.target.value)}
-                        aria-invalid={invalid || undefined}
-                        className={`h-9 w-full min-w-0 border bg-background px-2 font-mono text-xs ${
-                          invalid ? "border-destructive" : "border-border"
-                        }`}
-                      />
-                    </span>
-                  )}
-                  <span
-                    className={`block text-[11px] ${invalid ? "text-destructive" : "text-muted-foreground"}`}
-                  >
-                    {invalid ? tokenKindHint(f) : (f.hint ?? tokenKindHint(f))}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Appearance transfer: export the current surface's appearance (preset id +
- * customisation) as JSON, import one back, or copy it to the other surface.
- *
- * Imports run through `sanitizeAppearanceOverride`, so a pasted file can only
- * ever contain known enum values and validated colour literals — the same
- * guarantee the server enforces on save. Unknown preset ids are rejected.
- */
-function AppearanceTransfer({
-  scope,
-  theme,
-  override,
-  onApply,
-  onCopyToOtherSurface,
-}: {
-  scope: "storefront" | "admin";
-  theme: string;
-  override: AppearanceOverride;
-  onApply: (next: { theme: string; override: AppearanceOverride }) => void;
-  onCopyToOtherSurface: () => void;
-}) {
-  const [text, setText] = useState("");
-  const payload = JSON.stringify({ version: 1, theme, override }, null, 2);
-  const other = scope === "admin" ? "storefront" : "admin panel";
-
-  const doImport = () => {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      toast.error("That is not valid JSON.");
-      return;
-    }
-    const obj = (parsed ?? {}) as { theme?: unknown; override?: unknown };
-    const id = typeof obj.theme === "string" ? obj.theme : "";
-    if (!id || getAppearance(id).id !== id) {
-      toast.error("Unknown appearance preset in that configuration.");
-      return;
-    }
-    onApply({ theme: id, override: sanitizeAppearanceOverride(obj.override) });
-    setText("");
-    toast.success("Appearance configuration loaded — review it, then Save.");
-  };
-
-  return (
-    <div className="space-y-3 border-t border-border pt-5">
-      <div>
-        <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-          Transfer configuration
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Move this appearance between surfaces or environments. Imported values are validated
-          before they are applied.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            navigator.clipboard
-              ?.writeText(payload)
-              .then(() => toast.success("Configuration copied to clipboard."))
-              .catch(() => toast.error("Clipboard unavailable — copy it from the box below."));
-          }}
-          className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:border-foreground"
-        >
-          Copy JSON
-        </button>
-        <button
-          type="button"
-          onClick={onCopyToOtherSurface}
-          className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:border-foreground"
-        >
-          Apply to {other}
-        </button>
-      </div>
-      <pre className="max-h-40 overflow-auto border border-border bg-muted/30 p-3 text-[11px] leading-relaxed">
-        {payload}
-      </pre>
-      <div className="space-y-2">
-        <label className="block space-y-1.5">
-          <span className="text-xs font-medium">Import configuration</span>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={3}
-            placeholder='{"version":1,"theme":"luxury-minimal","override":{}}'
-            className="w-full border border-border bg-background p-2 font-mono text-[11px]"
-          />
-        </label>
-        <button
-          type="button"
-          onClick={doImport}
-          disabled={!text.trim()}
-          className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] hover:border-foreground disabled:opacity-40"
-        >
-          Load configuration
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/**
-
- * Unified Appearance panel.
- *
- * One scope switch (Storefront / Admin) drives everything shown below it, so
- * theme and layout options are never duplicated per surface. The storefront
- * additionally exposes the rendering preset (`site_preset`), which is read by
- * `useSitePreset()` on the product grid and product page. The admin surface has
- * no rendering preset — nothing consumes one — so it is not offered.
- */
-function ThemeStudio({
-  draft,
-  onChange,
-}: {
-  draft: SiteSettings["layout"];
-  onChange: (patch: Partial<SiteSettings["layout"]>) => void;
-}) {
-  const [scope, setScope] = useState<"storefront" | "admin">("storefront");
-  const themeKey = scope === "admin" ? "admin_theme" : "theme";
-  const current = (draft[themeKey] ?? "classic") as ThemeMode;
-  const overrideKey = scope === "admin" ? "admin_appearance_overrides" : "appearance_overrides";
-  const override = (draft[overrideKey] ?? {}) as AppearanceOverride;
-  const setOverride = (patch: Partial<AppearanceOverride>) =>
-    onChange({ [overrideKey]: { ...override, ...patch } } as Partial<SiteSettings["layout"]>);
-
-  return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Surface</p>
-        <div
-          role="radiogroup"
-          aria-label="Appearance surface"
-          className="flex items-center gap-6 border-b border-border"
-        >
-          {(
-            [
-              { id: "storefront", label: "Storefront" },
-              { id: "admin", label: "Admin panel" },
-            ] as const
-          ).map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={scope === s.id}
-              onClick={() => setScope(s.id)}
-              className={`-mb-px border-b-2 pb-2 text-xs uppercase tracking-[0.15em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-                scope === s.id
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Storefront and admin are styled independently. Changes apply live after Save.
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Appearance</p>
-        <p className="text-xs text-muted-foreground">
-          Each appearance is a full design system — palette, typography, radius, spacing, elevation
-          and component styling — applied to the selected surface.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {appearancesForSurface(scope === "admin" ? "admin" : "site").map((t) => {
-            const active = current === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onChange({ [themeKey]: t.id } as Partial<SiteSettings["layout"]>)}
-                className={`flex flex-col gap-3 border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-                  active
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border bg-white hover:border-foreground"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  {t.swatch.map((c) => (
-                    <span
-                      key={c}
-                      aria-hidden
-                      className="h-4 w-4 border border-border"
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </span>
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs uppercase tracking-[0.15em]">{t.name}</span>
-                  {active && <span className="text-[10px] uppercase tracking-[0.2em]">Active</span>}
-                </span>
-                <span
-                  className={`text-[11px] ${active ? "text-background/80" : "text-muted-foreground"}`}
-                >
-                  {t.description}
-                </span>
-                <span
-                  className={`text-[11px] leading-relaxed ${active ? "text-background/70" : "text-muted-foreground"}`}
-                >
-                  {t.philosophy}
-                </span>
-                <span
-                  className={`text-[10px] uppercase tracking-[0.12em] ${
-                    active ? "text-background/70" : "text-muted-foreground"
-                  }`}
-                >
-                  {t.industries.join(" · ")}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <AppearanceCustomizer
-        value={override}
-        onChange={setOverride}
-        presetTokens={getAppearance(current).tokens}
-      />
-
-      <AppearanceTransfer
-        scope={scope}
-        theme={current}
-        override={override}
-        onApply={(next) =>
-          onChange({
-            [themeKey]: next.theme,
-            [overrideKey]: next.override,
-          } as Partial<SiteSettings["layout"]>)
-        }
-        onCopyToOtherSurface={() =>
-          onChange({
-            [scope === "admin" ? "theme" : "admin_theme"]: current,
-            [scope === "admin" ? "appearance_overrides" : "admin_appearance_overrides"]: override,
-          } as Partial<SiteSettings["layout"]>)
-        }
-      />
-
-      <AppearancePreview appearance={getAppearance(current)} override={override} />
-
-      {scope === "storefront" && (
-        <div className="space-y-2 border-t border-border pt-5">
-          <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-            Rendering preset
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Controls how product imagery and secondary bundles are loaded on the storefront.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {PRESETS.map((p) => {
-              const active = (draft.site_preset ?? "modern") === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onChange({ site_preset: p.id })}
-                  className={`border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-                    active
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-white hover:border-foreground"
-                  }`}
-                >
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs uppercase tracking-[0.15em]">{p.label}</span>
-                    {active && (
-                      <span className="text-[10px] uppercase tracking-[0.2em]">Active</span>
-                    )}
-                  </span>
-                  <span
-                    className={`mt-2 block text-[11px] ${active ? "text-background/80" : "text-muted-foreground"}`}
-                  >
-                    {p.description}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
 }
 
 function CookieConsentEditor({
@@ -2222,12 +1492,12 @@ function CookieConsentEditor({
           }
           className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
         >
-          <option value="opt_in">Opt-in — measure nothing until accepted (strictest)</option>
-          <option value="implied">Implied — measure until the visitor declines</option>
+          <option value="opt_in">Opt-in â€” measure nothing until accepted (strictest)</option>
+          <option value="implied">Implied â€” measure until the visitor declines</option>
         </select>
         <span className="mt-2 block text-xs text-muted-foreground">
-          Opt-in keeps pixels loaded but revoked, so visitors who ignore the banner — and
-          Meta&apos;s own pixel checker — are never measured. Implied honours an explicit decline
+          Opt-in keeps pixels loaded but revoked, so visitors who ignore the banner â€” and
+          Meta&apos;s own pixel checker â€” are never measured. Implied honours an explicit decline
           immediately. Session recording always needs an explicit yes.
         </span>
       </label>

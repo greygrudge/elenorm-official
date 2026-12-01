@@ -21,8 +21,13 @@
  */
 import { APPEARANCES, getAppearance } from "@/lib/appearance/registry";
 import { tokensToCss } from "@/lib/appearance/tokens";
-import { hasOverrides, mergeTokens, overrideToTokens } from "@/lib/appearance/overrides";
-import type { AppearanceOverride } from "@/lib/settings";
+import {
+  hasOverrides,
+  mergeTokens,
+  overrideToDarkTokens,
+  overrideToTokens,
+} from "@/lib/appearance/overrides";
+import type { AppearanceOverride, ColorMode } from "@/lib/settings";
 
 export const APPEARANCE_STYLE_ELEMENT_ID = "elenorm-appearance-tokens";
 const STYLE_ELEMENT_ID = APPEARANCE_STYLE_ELEMENT_ID;
@@ -57,22 +62,40 @@ export const APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID = "elenorm-appearance-override
 const OVERRIDE_STYLE_ELEMENT_ID = APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID;
 
 /**
- * Serialise the per-surface customisation layer to CSS. Emitted as a `:root`
- * block placed after the preset stylesheet, so overrides always win without
- * touching the preset definition itself. Returns "" when nothing is set, which
- * lets the caller render an empty (or no) style tag.
+ * Serialise the per-surface customisation layer to CSS. Scoped cleanly to
+ * surface and color-mode selectors (`html[data-surface="..."][data-theme]:not(.dark)`
+ * and `html.dark[data-surface="..."][data-theme]`) so Light Mode overrides
+ * never corrupt Dark Mode and Storefront overrides never leak into Admin.
+ * Returns "" when nothing is set.
  */
 export function buildAppearanceOverrideCss(
   override: AppearanceOverride | null | undefined,
+  options?: { surface?: "site" | "admin" },
 ): string {
   if (!hasOverrides(override)) return "";
-  return `:root {\n${tokensToCss(overrideToTokens(override))}\n}`;
+  const surfaceSel = options?.surface ? `[data-surface="${options.surface}"]` : "";
+  const blocks: string[] = [];
+
+  const lightCss = tokensToCss(overrideToTokens(override));
+  if (lightCss) {
+    blocks.push(`html${surfaceSel}[data-theme]:not(.dark) {\n${lightCss}\n}`);
+  }
+
+  const darkCss = tokensToCss(overrideToDarkTokens(override));
+  if (darkCss) {
+    blocks.push(`html.dark${surfaceSel}[data-theme] {\n${darkCss}\n}`);
+  }
+
+  return blocks.join("\n\n");
 }
 
 /** Write (or clear) the override layer in the live document. */
-function applyOverrideLayer(override: AppearanceOverride | null | undefined): void {
+function applyOverrideLayer(
+  override: AppearanceOverride | null | undefined,
+  options?: { surface?: "site" | "admin" },
+): void {
   const existing = document.getElementById(OVERRIDE_STYLE_ELEMENT_ID) as HTMLStyleElement | null;
-  const css = buildAppearanceOverrideCss(override);
+  const css = buildAppearanceOverrideCss(override, options);
   if (!css) {
     // The tag may be SSR-rendered and owned by React — blank it instead of
     // removing it so hydration stays stable.
@@ -89,6 +112,37 @@ function applyOverrideLayer(override: AppearanceOverride | null | undefined): vo
   document.head.appendChild(style);
 }
 
+/** Resolve whether `.dark` should be active for a given ColorMode setting. */
+export function resolveColorModeIsDark(
+  colorMode: ColorMode | null | undefined,
+  options?: { storageKey?: string },
+): boolean {
+  if (colorMode === "dark") return true;
+  if (colorMode === "light" || !colorMode) return false;
+  if (typeof window === "undefined") return false;
+  if (colorMode === "visitor-toggle") {
+    try {
+      const saved = localStorage.getItem(options?.storageKey ?? "elenorm_color_mode");
+      if (saved === "dark") return true;
+      if (saved === "light") return false;
+    } catch {
+      /* ignore */
+    }
+  }
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+}
+
+/** Apply `.dark` class on `<html>` according to the active ColorMode. */
+export function applyColorMode(
+  colorMode: ColorMode | null | undefined,
+  options?: { storageKey?: string },
+): boolean {
+  if (typeof document === "undefined") return false;
+  const isDark = resolveColorModeIsDark(colorMode, options);
+  document.documentElement.classList.toggle("dark", isDark);
+  return isDark;
+}
+
 /**
  * Apply an appearance to `<html>`. Unknown ids fall back to Classic so a stale
  * or hand-edited setting can never leave the app unstyled. The optional
@@ -97,19 +151,28 @@ function applyOverrideLayer(override: AppearanceOverride | null | undefined): vo
 export function applyAppearanceTheme(
   id: string | null | undefined,
   override?: AppearanceOverride | null,
-  options?: { storageKey?: string },
+  options?: {
+    storageKey?: string;
+    surface?: "site" | "admin";
+    colorMode?: ColorMode;
+    colorStorageKey?: string;
+  },
 ): void {
   if (typeof document === "undefined") return;
   installAppearanceStyles();
   const appearance = getAppearance(id);
   const html = document.documentElement;
+  if (options?.surface) {
+    html.setAttribute("data-surface", options.surface);
+  }
   html.setAttribute("data-theme", appearance.id);
+  applyColorMode(options?.colorMode, { storageKey: options?.colorStorageKey });
   try {
     localStorage.setItem(options?.storageKey ?? "elenorm_theme", appearance.id);
   } catch {
     /* storage unavailable */
   }
-  applyOverrideLayer(override);
+  applyOverrideLayer(override, { surface: options?.surface });
 }
 
 /** Merge a preset with its override layer — used by the admin live preview. */
