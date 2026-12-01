@@ -19,7 +19,7 @@ INSERT INTO public.version_logs (
 ) VALUES (
   'v2.1.4',
   '2026-11-18',
-  'Architecture & Platform',
+  'Database & API',
   'Major Release',
   'Complete Standalone Decoupling & Permanent Lovable Removal',
   'Completely decoupled ELENORM from Lovable. Migrated build toolchain to native Vite + TanStack Start SSR, eliminated Lovable packages, removed MCP bridge and editor routes, simplified browser auth storage to window.localStorage, tightened CSP frame-ancestors to self, and switched AI Orchestrator to direct Gemini and OpenAI providers.',
