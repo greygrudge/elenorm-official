@@ -22,7 +22,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  PackageCheck,
+  Minus,
+  Plus,
+  Share2,
 } from "lucide-react";
 import { useWishlist } from "@/lib/wishlist";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
@@ -247,6 +249,7 @@ function ProductPage() {
   const [designName, setDesignName] = useState<string | null>(null);
   const [uploadingDesign, setUploadingDesign] = useState(false);
   const [note, setNote] = useState("");
+  const [qty, setQty] = useState(1);
   const wishlist = useWishlist();
   const isWished = wishlist.has(p.id);
   // One-shot confirmation states: the toast is the accessible announcement,
@@ -416,7 +419,7 @@ function ProductPage() {
       size: variant.size,
       color: variant.color || undefined,
       price: p.price_bdt,
-      qty: 1,
+      qty: Math.min(Math.max(1, qty), Math.max(1, variant.stock)),
       image: p.image ?? undefined,
       maxStock: variant.stock,
       customDesignUrl: designUrl.trim() || null,
@@ -470,15 +473,59 @@ function ProductPage() {
     navigate({ to: "/checkout" });
   }
 
+  async function handleShare() {
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: p.name, url: shareUrl });
+        return;
+      } catch {
+        /* user cancelled or fallback */
+      }
+    }
+    try {
+      await navigator.clipboard?.writeText(shareUrl);
+      toast.success("Product link copied");
+    } catch {
+      toast.error("Could not copy link");
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 md:py-16 animate-fade-in">
-        <div className="grid gap-10 md:grid-cols-2">
+      <main className="mx-auto w-full max-w-[var(--ap-container-max)] flex-1 overflow-x-hidden px-3 pt-3 pb-10 sm:px-6 sm:py-10 md:py-16 animate-fade-in">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-3 flex min-w-0 items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:mb-6"
+        >
+          <Link to="/" className="shrink-0 hover:text-foreground">
+            Home
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/shop" className="shrink-0 hover:text-foreground">
+            Shop
+          </Link>
+          {p.category && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link
+                to="/shop"
+                search={{ category: p.category }}
+                className="truncate hover:text-foreground"
+              >
+                {p.category}
+              </Link>
+            </>
+          )}
+        </nav>
+
+        <div className="grid gap-6 md:grid-cols-2 md:gap-10">
           {/* Gallery */}
-          <div>
+          <div className="min-w-0">
             <div
-              className="relative motion-focus-ring group"
+              className="relative overflow-hidden rounded-[var(--ap-product-card-radius)] border border-border/60 bg-[var(--ap-product-media-bg)] motion-focus-ring group"
               role="group"
               aria-roledescription="carousel"
               aria-label={`${p.name} images`}
@@ -510,8 +557,8 @@ function ProductPage() {
                     <ProductImage
                       src={p.images[activeImg]}
                       alt={p.name}
-                      ratio="4/5"
-                      fit="contain"
+                      appearance
+                      imgClassName="!p-0.5 sm:!p-2"
                       priority
                     />
                   </ProductZoom>
@@ -519,8 +566,8 @@ function ProductPage() {
                   <ProductImage
                     src={p.images[activeImg]}
                     alt={p.name}
-                    ratio="4/5"
-                    fit="contain"
+                    appearance
+                    imgClassName="!p-0.5 sm:!p-2"
                     priority
                   />
                 )}
@@ -535,7 +582,7 @@ function ProductPage() {
                       setActiveImg((i) => (i - 1 + p.images.length) % p.images.length);
                     }}
                     aria-label="Previous image"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center border border-border bg-background/80 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-70 hover:!opacity-100"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-[var(--ap-radius-sm)] border border-border bg-background/85 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-75 hover:!opacity-100"
                   >
                     <ChevronLeft size={18} />
                   </button>
@@ -546,24 +593,24 @@ function ProductPage() {
                       setActiveImg((i) => (i + 1) % p.images.length);
                     }}
                     aria-label="Next image"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center border border-border bg-background/80 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-70 hover:!opacity-100"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-[var(--ap-radius-sm)] border border-border bg-background/85 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-75 hover:!opacity-100"
                   >
                     <ChevronRight size={18} />
                   </button>
-                  <span className="absolute bottom-3 left-3 z-10 border border-border bg-background/90 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground backdrop-blur-sm pointer-events-none">
+                  <span className="absolute bottom-3 left-3 z-10 rounded-[var(--ap-badge-radius)] border border-border bg-background/90 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground backdrop-blur-sm pointer-events-none">
                     {activeImg + 1} / {p.images.length}
                   </span>
                 </>
               )}
 
               {p.sale_active && p.discount_percent !== null && (
-                <span className="uiverse-badge uiverse-badge-sale absolute left-4 top-4 bg-foreground px-3 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-background">
+                <span className="uiverse-badge uiverse-badge-sale absolute left-3 top-3 sm:left-4 sm:top-4 bg-foreground px-2.5 py-1 text-[11px] sm:text-xs font-medium uppercase tracking-[0.15em] text-background">
                   −{p.discount_percent}% Off
                 </span>
               )}
             </div>
             {p.images.length > 1 && (
-              <div className="mt-3 grid grid-cols-5 gap-3">
+              <div className="mt-2.5 grid grid-cols-5 gap-2 sm:mt-3 sm:gap-3">
                 {p.images.map((src, i) => (
                   <button
                     key={src}
@@ -571,14 +618,14 @@ function ProductPage() {
                     onClick={() => setActiveImg(i)}
                     onPointerEnter={() => setActiveImg(i)}
                     aria-current={i === activeImg}
-                    className={`motion-press motion-focus-ring border transition-opacity ${
+                    className={`motion-press motion-focus-ring overflow-hidden rounded-[var(--ap-radius-sm)] border transition-opacity ${
                       i === activeImg
-                        ? "border-foreground"
+                        ? "border-foreground ring-1 ring-foreground"
                         : "border-border opacity-70 hover:opacity-100"
                     }`}
                     aria-label={`View image ${i + 1} of ${p.images.length}`}
                   >
-                    <ProductImage src={src} alt="" ratio="1/1" fit="contain" />
+                    <ProductImage src={src} alt="" ratio="1/1" fit="contain" imgClassName="!p-1" />
                   </button>
                 ))}
               </div>
@@ -586,7 +633,7 @@ function ProductPage() {
           </div>
 
           {/* Info */}
-          <div>
+          <div className="min-w-0">
             <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">ELENORM</p>
             <h1 className="mt-3 text-2xl font-medium md:text-3xl">{p.name}</h1>
 
@@ -730,7 +777,7 @@ function ProductPage() {
               )}
 
               {/* Delivery Estimation & Dispatch Cutoff */}
-              <div className="mt-5 border border-border bg-card p-3.5 space-y-2">
+              <div className="mt-5 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-1.5 font-medium uppercase tracking-[0.1em]">
                     <Truck size={14} className="text-foreground" />
@@ -741,11 +788,11 @@ function ProductPage() {
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="border border-border/60 bg-background p-2">
+                  <div className="rounded-[var(--ap-radius-sm)] border border-border/60 bg-background p-2">
                     <p className="font-medium text-foreground">Dhaka Metro</p>
                     <p className="text-[11px] text-muted-foreground">24–48 Hours · ৳70</p>
                   </div>
-                  <div className="border border-border/60 bg-background p-2">
+                  <div className="rounded-[var(--ap-radius-sm)] border border-border/60 bg-background p-2">
                     <p className="font-medium text-foreground">Outside Dhaka</p>
                     <p className="text-[11px] text-muted-foreground">3–5 Days · ৳130</p>
                   </div>
@@ -827,47 +874,92 @@ function ProductPage() {
               </div>
             )}
 
-            <div ref={primaryCtaRef} className="mt-8 flex flex-wrap items-stretch gap-3">
-              <button
-                onClick={handleAdd}
-                disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
-                className="uiverse-btn-outline motion-press motion-focus-ring flex-1 min-w-[10rem] min-h-[44px] border border-foreground bg-background px-6 py-3 text-xs font-medium uppercase tracking-[0.2em] text-foreground transition-opacity hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <span className="inline-flex items-center justify-center gap-2">
-                  {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
-                  {justAdded ? "Added" : "Add to Cart"}
-                </span>
-              </button>
-              <button
-                onClick={handleBuyNow}
-                disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
-                className="motion-press motion-focus-ring flex-1 min-w-[10rem] btn-elenorm disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Buy Now
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  wishlist.toggle(p.id);
-                  flashWish();
-                  toast.success(isWished ? "Removed from wishlist" : "Added to wishlist");
-                }}
-                aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
-                aria-pressed={isWished}
-                title={isWished ? "Remove from wishlist" : "Add to wishlist"}
-                className={`motion-press motion-focus-ring inline-flex min-h-[44px] items-center justify-center border px-4 py-3 transition-colors ${
-                  isWished
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border bg-background text-foreground hover:bg-muted"
-                }`}
-              >
-                <Heart
-                  size={18}
-                  fill={isWished ? "currentColor" : "none"}
-                  className={wishPulse ? "motion-pop" : undefined}
-                  aria-hidden="true"
-                />
-              </button>
+            <div ref={primaryCtaRef} className="mt-6 space-y-3 sm:mt-8">
+              {/* Quantity + Quick Actions Row */}
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="inline-flex min-h-[44px] items-center rounded-[var(--ap-button-radius)] border border-border bg-background"
+                  aria-label="Quantity"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    disabled={qty <= 1}
+                    aria-label="Decrease quantity"
+                    className="inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span className="min-w-8 text-center text-sm font-medium tabular-nums">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQty((q) => Math.min(Math.max(1, variant?.stock ?? 10), q + 1))
+                    }
+                    disabled={!variant || qty >= variant.stock}
+                    aria-label="Increase quantity"
+                    className="inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    wishlist.toggle(p.id);
+                    flashWish();
+                    toast.success(isWished ? "Removed from wishlist" : "Added to wishlist");
+                  }}
+                  aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
+                  aria-pressed={isWished}
+                  title={isWished ? "Remove from wishlist" : "Add to wishlist"}
+                  className={`motion-press motion-focus-ring inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--ap-button-radius)] border px-3.5 text-xs uppercase tracking-[0.12em] transition-colors ${
+                    isWished
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-foreground hover:bg-muted"
+                  }`}
+                >
+                  <Heart
+                    size={16}
+                    fill={isWished ? "currentColor" : "none"}
+                    className={wishPulse ? "motion-pop" : undefined}
+                    aria-hidden="true"
+                  />
+                  <span className="hidden sm:inline">{isWished ? "Saved" : "Save"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  aria-label="Share product"
+                  title="Share product"
+                  className="motion-press motion-focus-ring inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--ap-button-radius)] border border-border bg-background px-3 text-foreground transition-colors hover:bg-muted"
+                >
+                  <Share2 size={16} aria-hidden="true" />
+                </button>
+              </div>
+
+              {/* Primary Add to Cart & Buy Now CTAs */}
+              <div className="flex flex-wrap items-stretch gap-2.5 sm:gap-3">
+                <button
+                  onClick={handleAdd}
+                  disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+                  className="uiverse-btn-outline motion-press motion-focus-ring flex-1 min-w-[8.5rem] min-h-[44px] border border-foreground bg-background px-5 py-3 text-xs font-medium uppercase tracking-[0.18em] text-foreground transition-opacity hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <span className="inline-flex items-center justify-center gap-2">
+                    {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
+                    {justAdded ? "Added" : "Add to Cart"}
+                  </span>
+                </button>
+                <button
+                  onClick={handleBuyNow}
+                  disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+                  className="motion-press motion-focus-ring flex-1 min-w-[8.5rem] btn-elenorm min-h-[44px] disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Buy Now
+                </button>
+              </div>
             </div>
 
             {p.description && (
@@ -882,13 +974,13 @@ function ProductPage() {
             {specsTableEnabled && specs.length > 0 && (
               <div className="mt-10 border-t border-border pt-8">
                 <p className="text-xs uppercase tracking-[0.15em]">Specifications</p>
-                <dl className="mt-4 border border-border text-sm">
+                <dl className="mt-4 overflow-hidden rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] text-sm">
                   {specs.map((row, i) => (
                     <div
                       key={row.label}
                       className={`flex gap-4 px-4 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
                     >
-                      <dt className="w-32 shrink-0 text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      <dt className="w-28 sm:w-32 shrink-0 text-xs uppercase tracking-[0.12em] text-muted-foreground">
                         {row.label}
                       </dt>
                       <dd className="min-w-0 flex-1 break-words">{row.value}</dd>
@@ -901,7 +993,7 @@ function ProductPage() {
             {/* Apparel Craftsmanship & Buyer Guarantees */}
             <div className="mt-8 border-t border-border pt-6">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-start gap-2.5 border border-border p-3">
+                <div className="flex items-start gap-2.5 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3">
                   <Sparkles size={16} className="mt-0.5 shrink-0 text-foreground" />
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
@@ -966,7 +1058,7 @@ function ProductPage() {
                 Shop all
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-4">
               {relatedQ.data.map((rp) => (
                 <Link
                   key={rp.id}
@@ -977,13 +1069,16 @@ function ProductPage() {
                   <ProductImage
                     src={rp.image}
                     alt={rp.name}
-                    ratio="4/5"
-                    fit="contain"
-                    imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
+                    appearance
+                    imgClassName="!p-0.5 sm:!p-2 transition-transform duration-500 group-hover:scale-[1.03]"
                   />
 
-                  <p className="mt-3 text-sm">{rp.name}</p>
-                  <p className="text-sm text-muted-foreground">{formatBDT(rp.price_bdt)}</p>
+                  <p className="mt-2.5 line-clamp-2 text-[13px] font-medium sm:mt-3 sm:text-sm">
+                    {rp.name}
+                  </p>
+                  <p className="text-[13px] tabular-nums text-muted-foreground sm:text-sm">
+                    {formatBDT(rp.price_bdt)}
+                  </p>
                 </Link>
               ))}
             </div>
