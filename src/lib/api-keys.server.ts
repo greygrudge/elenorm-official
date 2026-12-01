@@ -73,6 +73,9 @@ export const KNOWN_API_KEYS = [
   // Image / media tools
   "REMOVEBG_API_KEY",
 
+  // Web scraping & crawling (Firecrawl)
+  "FIRECRAWL_API_KEY",
+
   // Site config
   "SITE_URL",
   "PUBLIC_SITE_URL",

@@ -114,6 +114,10 @@ const DESCRIPTIONS: Record<string, string> = {
   // Media tools
   REMOVEBG_API_KEY: "remove.bg API key for background removal in the media pipeline.",
 
+  // Web scraping & crawling
+  FIRECRAWL_API_KEY:
+    "Firecrawl API key for URL scraping, product import, and SEO crawling. firecrawl.dev › API Keys.",
+
   // Site config
   SITE_URL: "Canonical site URL used by server code (e.g. https://elenormbd.shop).",
   PUBLIC_SITE_URL: "Public site URL surfaced in emails, sitemaps and OG tags.",

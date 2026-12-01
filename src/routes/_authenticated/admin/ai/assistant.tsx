@@ -12,7 +12,8 @@ import { toast } from "sonner";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
 import { generateProductAssistantPack, analyzeProductImage } from "@/lib/ai/ai-assistant.functions";
-import { Sparkles, Image as ImageIcon, Loader2, Copy } from "lucide-react";
+import { adminFirecrawlExtractProduct } from "@/lib/firecrawl.functions";
+import { Sparkles, Image as ImageIcon, Loader2, Copy, Globe } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/ai/assistant")({
   head: () => ({
@@ -43,7 +44,9 @@ type Attrs = Record<string, any>;
 function AssistantPage() {
   const gen = useServerFn(generateProductAssistantPack);
   const analyze = useServerFn(analyzeProductImage);
+  const extractUrl = useServerFn(adminFirecrawlExtractProduct);
 
+  const [sourceUrl, setSourceUrl] = useState("");
   const [form, setForm] = useState({
     name: "",
     category: "T-shirt",
@@ -58,8 +61,33 @@ function AssistantPage() {
   const [newImg, setNewImg] = useState("");
   const [pack, setPack] = useState<Pack | null>(null);
   const [attrs, setAttrs] = useState<Attrs | null>(null);
-  const [busy, setBusy] = useState<"gen" | "analyze" | null>(null);
+  const [busy, setBusy] = useState<"gen" | "analyze" | "scrape" | null>(null);
   const [meta, setMeta] = useState<any>(null);
+
+  const onScrapeUrl = async () => {
+    if (!sourceUrl.trim()) {
+      toast.error("Enter a URL to scrape");
+      return;
+    }
+    setBusy("scrape");
+    try {
+      const r = await extractUrl({ data: { url: sourceUrl.trim() } });
+      setForm((f) => ({
+        ...f,
+        name: r.name || f.name,
+        category: r.category || f.category,
+        color: r.variants[0]?.color || f.color,
+      }));
+      if (r.images.length > 0) {
+        setImageUrls((prev) => Array.from(new Set([...prev, ...r.images])).slice(0, 6));
+      }
+      toast.success("Brief pre-filled from URL via Firecrawl");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Scrape failed");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const upd = (k: string, v: string) => setForm({ ...form, [k]: v });
   const addImg = () => {
@@ -131,6 +159,33 @@ function AssistantPage() {
       <div className="mt-8 grid gap-8 lg:grid-cols-[420px_1fr]">
         {/* Input */}
         <div className="space-y-4 border border-border p-6">
+          <div className="space-y-2 border-b border-border pb-4">
+            <label className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              Pre-fill from URL (Firecrawl)
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+                placeholder="https://… (reference product URL)"
+                className="flex-1 border border-border bg-background px-3 py-1.5 text-xs font-mono"
+              />
+              <button
+                type="button"
+                onClick={onScrapeUrl}
+                disabled={!!busy || !sourceUrl.trim()}
+                className="inline-flex items-center gap-1.5 border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
+              >
+                {busy === "scrape" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Globe className="h-3.5 w-3.5" />
+                )}
+                Scrape
+              </button>
+            </div>
+          </div>
           <h2 className="text-sm uppercase tracking-[0.25em]">Brief</h2>
           <Field label="Product name*" value={form.name} onChange={(v) => upd("name", v)} />
           <div className="grid grid-cols-2 gap-3">

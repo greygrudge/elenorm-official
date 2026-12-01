@@ -28,6 +28,8 @@ import {
   adminGetSearchConsoleOverview,
   adminInspectSearchConsoleUrl,
 } from "@/lib/search-console.functions";
+import { adminFirecrawlScrape, adminFirecrawlMap } from "@/lib/firecrawl.functions";
+import type { FirecrawlScrapeResult } from "@/lib/firecrawl.server";
 import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
@@ -918,7 +920,8 @@ function SearchConsolePanel() {
   const noSites = statusQ.data?.connected && statusQ.data.sites.length === 0;
 
   return (
-    <section id="gsc" className="mt-10 border border-border scroll-mt-24">
+    <>
+      <section id="gsc" className="mt-10 border border-border scroll-mt-24">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-neutral-50 px-4 py-3">
         <div className="flex items-center gap-2">
           <Search className="h-4 w-4" />
@@ -1030,6 +1033,8 @@ function SearchConsolePanel() {
         )}
       </div>
     </section>
+    <FirecrawlSeoInspector />
+    </>
   );
 }
 
@@ -1231,5 +1236,140 @@ function InspectField({
       <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
       <p className={`mt-1 break-all ${mono ? "font-mono" : ""} ${toneClass}`}>{value ?? "—"}</p>
     </div>
+  );
+}
+
+function FirecrawlSeoInspector() {
+  const scrapeFn = useServerFn(adminFirecrawlScrape);
+  const mapFn = useServerFn(adminFirecrawlMap);
+
+  const [url, setUrl] = useState("https://www.elenormbd.shop/");
+  const [busy, setBusy] = useState<"scrape" | "map" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [scrapeData, setScrapeData] = useState<FirecrawlScrapeResult | null>(null);
+  const [mappedLinks, setMappedLinks] = useState<string[] | null>(null);
+
+  const runScrape = async () => {
+    setBusy("scrape");
+    setError(null);
+    setScrapeData(null);
+    try {
+      const res = await scrapeFn({ data: { url: url.trim(), includeLinks: true } });
+      setScrapeData(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runMap = async () => {
+    setBusy("map");
+    setError(null);
+    setMappedLinks(null);
+    try {
+      const res = await mapFn({ data: { url: url.trim(), limit: 50 } });
+      setMappedLinks(res.links);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section id="firecrawl-seo" className="mt-6 border border-border scroll-mt-24">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-neutral-50 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <Search className="h-4 w-4" />
+          <h2 className="text-sm font-medium uppercase tracking-widest">
+            Firecrawl Live Page &amp; Site Crawler
+          </h2>
+        </div>
+        <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          Rendered HTML · Meta · Sitemap Discovery
+        </span>
+      </header>
+      <div className="p-4">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://www.elenormbd.shop/"
+            aria-label="URL to crawl with Firecrawl"
+            className="flex-1 border border-border px-3 py-2 text-xs font-mono"
+          />
+          <button
+            type="button"
+            onClick={runScrape}
+            disabled={!!busy || !url.trim()}
+            className="inline-flex items-center justify-center gap-1.5 border border-black bg-black px-4 py-2 text-[11px] uppercase tracking-widest text-white disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3 w-3 ${busy === "scrape" ? "animate-spin" : ""}`} />
+            {busy === "scrape" ? "Scraping…" : "Audit Page"}
+          </button>
+          <button
+            type="button"
+            onClick={runMap}
+            disabled={!!busy || !url.trim()}
+            className="inline-flex items-center justify-center gap-1.5 border border-border bg-white px-4 py-2 text-[11px] uppercase tracking-widest hover:bg-neutral-50 disabled:opacity-50"
+          >
+            <LinkIcon className="h-3 w-3" />
+            {busy === "map" ? "Mapping…" : "Map URLs"}
+          </button>
+        </div>
+
+        {error && (
+          <p className="mt-3 border border-red-200 bg-red-50 p-2 text-xs text-red-700">{error}</p>
+        )}
+
+        {scrapeData && (
+          <div className="mt-4 space-y-3">
+            <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+              <InspectField
+                label="HTTP Status"
+                value={scrapeData.statusCode ? String(scrapeData.statusCode) : "200"}
+                tone={scrapeData.statusCode && scrapeData.statusCode >= 400 ? "poor" : "good"}
+              />
+              <InspectField label="Links Found" value={String(scrapeData.links.length)} />
+              <InspectField label="Page Title" value={scrapeData.title || "—"} />
+              <InspectField label="Meta Description" value={scrapeData.description || "—"} />
+              <InspectField label="OG Title" value={scrapeData.ogTitle || "—"} />
+              <InspectField label="OG Image" value={scrapeData.ogImage || "—"} mono />
+            </div>
+            <details className="border border-border p-3 text-xs">
+              <summary className="cursor-pointer uppercase tracking-widest text-muted-foreground">
+                Extracted Markdown Preview ({scrapeData.markdown.length} chars)
+              </summary>
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-foreground">
+                {scrapeData.markdown.slice(0, 4000)}
+              </pre>
+            </details>
+          </div>
+        )}
+
+        {mappedLinks && (
+          <div className="mt-4 border border-border p-3 text-xs">
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              Discovered URLs ({mappedLinks.length})
+            </p>
+            <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto font-mono text-[11px]">
+              {mappedLinks.map((u) => (
+                <li key={u} className="truncate">
+                  <button
+                    type="button"
+                    onClick={() => setUrl(u)}
+                    className="text-left hover:underline"
+                  >
+                    {u}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
