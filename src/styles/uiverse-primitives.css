@@ -766,9 +766,15 @@ html.dark[data-theme="uiverse"] header[class*="sticky"],
     var(--ap-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
+@media (max-width: 639px) {
+  [data-theme="uiverse"] .uiverse-product-card .ap-product-media-img {
+    padding: 0.125rem;
+  }
+}
+
 [data-theme="uiverse"] .uiverse-product-info {
   margin-top: 0;
-  padding: 0.625rem 0.625rem 0.25rem;
+  padding: 0.5rem 0.625rem 0.25rem;
 }
 
 @media (min-width: 640px) {
@@ -779,7 +785,7 @@ html.dark[data-theme="uiverse"] header[class*="sticky"],
 
 [data-theme="uiverse"] .uiverse-product-footer {
   margin-top: 0;
-  padding: 0.5rem 0.625rem 0.625rem;
+  padding: 0.375rem 0.625rem 0.625rem;
 }
 
 @media (min-width: 640px) {
@@ -790,10 +796,6 @@ html.dark[data-theme="uiverse"] header[class*="sticky"],
 
 [data-theme="uiverse"] .uiverse-wish-btn {
   border-radius: var(--ap-radius-pill, 9999px);
-  background-color: var(--ap-glass-bg-elevated);
-  -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
-  backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
-  border: 1px solid var(--ap-glass-border);
 }
 
 [data-theme="uiverse"] .uiverse-size-bar {

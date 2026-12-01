@@ -79,9 +79,9 @@ export function ProductCard({
   const cardHoverEffect = storefrontCfg.card_hover_effect ?? "zoom";
   const cardFrameClass =
     cardStyle === "elevated"
-      ? "border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3 rounded-[var(--ap-card-radius)] shadow-[var(--ap-card-shadow)]"
+      ? "border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-0 sm:p-3 rounded-[var(--ap-card-radius)] shadow-[var(--ap-card-shadow)]"
       : cardStyle === "bordered"
-        ? "border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3 rounded-[var(--ap-card-radius)]"
+        ? "border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-0 sm:p-3 rounded-[var(--ap-card-radius)]"
         : "";
   const [quick, setQuick] = useState(false);
   const [quickSize, setQuickSize] = useState<string | null>(null);
@@ -186,25 +186,27 @@ export function ProductCard({
                 onClick={handleWish}
                 aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
                 aria-pressed={wished}
-                className="uiverse-wish-btn absolute right-2 top-2 grid h-11 w-11 place-items-center overflow-hidden isolate bg-background/90 shadow-sm backdrop-blur-sm transition-[opacity,transform,background-color] hover:bg-background hover:scale-105 focus-visible:bg-background active:scale-95 md:h-9 md:w-9 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                className="uiverse-wish-btn absolute right-1 top-1 grid h-11 w-11 place-items-center overflow-hidden isolate transition-[opacity,transform] hover:scale-105 active:scale-95 sm:right-2 sm:top-2 md:h-9 md:w-9 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
               >
-                {wishPulse && wished && (
-                  <span
+                <span className="grid h-8 w-8 place-items-center rounded-full border border-border/50 bg-background/85 shadow-sm backdrop-blur-sm md:h-9 md:w-9">
+                  {wishPulse && wished && (
+                    <span
+                      aria-hidden="true"
+                      className="uiverse-wish-burst pointer-events-none absolute inset-2 rounded-full border border-foreground/60"
+                    />
+                  )}
+                  <Heart
+                    size={15}
                     aria-hidden="true"
-                    className="uiverse-wish-burst pointer-events-none absolute inset-2 rounded-full border border-foreground/60"
+                    className={`${wished ? "fill-foreground text-foreground" : ""} ${wishPulse ? "motion-pop" : ""}`.trim()}
                   />
-                )}
-                <Heart
-                  size={16}
-                  aria-hidden="true"
-                  className={`${wished ? "fill-foreground text-foreground" : ""} ${wishPulse ? "motion-pop" : ""}`.trim()}
-                />
+                </span>
               </button>
             )}
-            {/* Interactive Apparel Size Quick-Select Bar */}
+            {/* Interactive Apparel Size Quick-Select Bar — desktop hover/focus only; mobile uses QuickView/PDP */}
             {showSizeBar && product.sizes_in_stock && product.sizes_in_stock.length > 0 && (
               <div
-                className="uiverse-size-bar absolute inset-x-0 bottom-0 grid min-w-0 max-w-full grid-cols-5 items-center gap-0.5 border-t border-border bg-background/95 px-1 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-[transform,opacity] duration-200 backdrop-blur-sm sm:flex sm:flex-wrap sm:justify-center sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100"
+                className="uiverse-size-bar hidden sm:flex sm:flex-wrap sm:justify-center absolute inset-x-0 bottom-0 min-w-0 max-w-full items-center gap-0.5 border-t border-border bg-background/95 px-1 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-[transform,opacity] duration-200 backdrop-blur-sm sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100"
                 aria-label="Quick select size"
               >
                 <span className="hidden sm:inline mr-1 text-muted-foreground">Sizes:</span>
@@ -248,13 +250,13 @@ export function ProductCard({
             >
               {product.name}
             </h3>
-            <div className="mt-1.5 flex min-h-[1.75rem] items-center justify-between gap-2">
+            <div className="mt-1 flex min-h-[1.75rem] flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <div className="flex items-baseline gap-1.5">
-                <p className="text-sm font-semibold tabular-nums sm:text-[15px]">
+                <p className="text-[13px] font-semibold tabular-nums sm:text-[15px]">
                   {formatBDT(product.price_bdt)}
                 </p>
                 {product.sale_active && product.compare_at_price_bdt ? (
-                  <p className="text-xs tabular-nums text-muted-foreground line-through">
+                  <p className="text-[11px] tabular-nums text-muted-foreground line-through sm:text-xs">
                     {formatBDT(product.compare_at_price_bdt)}
                   </p>
                 ) : null}

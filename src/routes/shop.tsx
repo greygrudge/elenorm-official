@@ -644,7 +644,7 @@ function ShopPage() {
                 return (
                   <>
                     <div
-                      className={`grid ${mobileCols} gap-4 ${desktopCols}`}
+                      className={`grid ${mobileCols} gap-3 sm:gap-5 ${desktopCols}`}
                     >
                       {paged.map((p, i) => (
                         // First row paints immediately (LCP); the rest reveal
