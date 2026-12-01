@@ -57,7 +57,7 @@
     "@tailwindcss/vite": "^4.2.1",
     "@tanstack/react-query": "^5.101.1",
     "@tanstack/react-router": "1.170.41",
-    "@tanstack/react-start": "1.168.60",
+    "@tanstack/react-start": "1.170.0",
     "@tanstack/router-plugin": "1.168.42",
     "@types/jsbarcode": "^3.11.4",
     "@types/sanitize-html": "^2.16.2",
