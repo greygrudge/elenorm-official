@@ -1,38 +1,65 @@
 # ELENORM — Official Storefront & Admin Platform
 
-[![Production](https://img.shields.io/badge/Storefront-elenormbd.shop-black?style=flat-square)](https://www.elenormbd.shop)
-[![Admin](https://img.shields.io/badge/Admin-admin.elenormbd.shop-black?style=flat-square)](https://admin.elenormbd.shop)
-[![CI](https://img.shields.io/github/actions/workflow/status/greygrudge/elenorm-official/ci.yml?branch=main&style=flat-square)](https://github.com/greygrudge/elenorm-official/actions)
+[![Storefront](https://img.shields.io/badge/Storefront-www.elenormbd.shop-000000?style=flat-square)](https://www.elenormbd.shop)
+[![Admin](https://img.shields.io/badge/Admin-admin.elenormbd.shop-000000?style=flat-square)](https://admin.elenormbd.shop)
+[![CI](https://img.shields.io/github/actions/workflow/status/greygrudge/elenorm-official/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/greygrudge/elenorm-official/actions)
+[![Security Policy](https://img.shields.io/badge/Security-Policy-111111?style=flat-square)](./SECURITY.md)
 
 Production e-commerce storefront and operations admin platform for **ELENORM** (Bangladesh), built on **TanStack Start (React 19 + Vite)**, **Supabase** (Postgres, Row Level Security, Auth), **Cloudflare R2** (`assets.elenormbd.shop`), and **Vercel**.
 
 ---
 
-## Tech Stack
+## Architecture Overview
 
-- **Framework & Routing:** TanStack Start + TanStack Router + TanStack Query (`src/routes/`)
-- **UI & Styling:** Tailwind CSS v4 + Radix UI primitives + switchable Appearance System (`classic`, `soft`, `astryx`, `uiverse`) in `src/lib/appearance/`
-- **Backend & Database:** Supabase Postgres with strict RLS, RPCs, and server functions (`src/lib/*.functions.ts`, `supabase/migrations/`)
-- **Media & CDN:** Cloudflare R2 (`assets.elenormbd.shop`)
-- **Fulfillment & Messaging:** Pathao & Steadfast courier webhooks, Brevo/Resend email, Web Push notifications
-- **Deployment:** Vercel (`elenorm`) with dedicated `admin.elenormbd.shop` host isolation
-
----
-
-## Key Scripts
-
-```bash
-npm run dev                  # Start local Vite dev server
-npm run build                # Build production bundle
-npm run audit:types          # TypeScript typecheck (tsc --noEmit)
-node scripts/verify-security.mjs  # Run 17-point penetration & security suite
-npm run audit                # Full type, system, and admin-domain audit
+```text
+src/
+├── routes/              # File-based TanStack Router pages (Storefront, API & _authenticated Admin)
+├── components/
+│   ├── ui/              # Token-driven UI primitives (Button, Input, Card, Sheet, Dialog, BrandLoader)
+│   ├── admin/           # Pro Appearance Studio, Multi-Surface Preview & operations panels
+│   └── patterns/        # Reusable storefront & admin layout patterns (PageHero, SectionHeader)
+├── lib/
+│   ├── appearance/      # Theme registry (classic, soft, astryx, uiverse), CSS engine & validator
+│   └── *.functions.ts   # Typed TanStack Start server functions & Supabase queries
+└── styles/              # Modular CSS layers (uiverse-primitives.css)
+supabase/migrations/     # Postgres schema, RLS policies, RPCs & version_logs
+scripts/                 # Automated type, security (17-point suite), E2E & admin-domain audits
 ```
 
 ---
 
-## Repository Conventions
+## Key Capabilities
 
-- **Design Baseline:** `classic` theme tokens (`#000000` / `#ffffff`, `Poppins`, `0px` radius) remain preserved as the switchable baseline.
-- **Database Migrations:** Local migration filenames in `supabase/migrations/` must match the exact UTC version timestamp recorded in `supabase_migrations.schema_migrations`.
-- **Version Log:** Significant changes append a semantic release entry to `public.version_logs`.
+- **Switchable Appearance Studio:** Supports `Classic Monochrome` (`0px` radius, `Poppins`, monochrome baseline), `Soft`, `Astryx`, and `Uiverse Studio` with zero-FOUC SSR style injection, independent Light/Dark overrides, custom preset CRUD, 10-snapshot rollback history, and WCAG AA/AAA contrast checking.
+- **Host-Isolated Admin Portal:** Dedicated `admin.elenormbd.shop` routing and PWA manifest with role-based access control (`has_area_access`).
+- **Bangladesh Commerce & Fulfillment:** Cash on Delivery checkout, Pathao & Steadfast courier integrations/webhooks, Brevo & Resend transactional email, and Web Push alerts.
+- **Hardened Security:** Strict Supabase RLS, allow-list CSS override sanitization (`src/lib/appearance/validate.ts`), sliding-window rate limiting, and canonical server-side pricing.
+
+---
+
+## Local Setup & Scripts
+
+1. Copy `.env.example` to `.env` and configure your Supabase, R2, and courier environment variables.
+2. Install dependencies and run the dev server:
+
+```bash
+npm ci
+npm run dev
+```
+
+| Command | Purpose |
+| :--- | :--- |
+| `npm run dev` | Start Vite + TanStack Start dev server |
+| `npm run build` | Build production bundle |
+| `npm run audit:types` | Run TypeScript compiler check (`tsc --noEmit`) |
+| `node scripts/verify-security.mjs` | Run 17-point penetration & security test suite |
+| `npm run audit` | Run typecheck, live system audit & admin-domain audit |
+
+---
+
+## Documentation
+
+- [Contributing Guide](./CONTRIBUTING.md)
+- [Security Policy](./SECURITY.md)
+- [Project Snapshot](./PROJECT_SNAPSHOT.md)
+- [Architecture & Docs](./docs/)
