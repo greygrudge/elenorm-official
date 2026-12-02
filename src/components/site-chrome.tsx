@@ -855,7 +855,7 @@ function SocialIcon({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className="uiverse-chip grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center border border-border hover:bg-foreground hover:text-background transition-colors sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
+      className="uiverse-chip grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-[var(--ap-button-radius)] border border-border bg-card text-foreground/80 transition-colors hover:border-foreground hover:bg-foreground hover:text-background sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
     >
       {children}
     </a>
@@ -966,110 +966,166 @@ function FooterContent() {
           </nav>
         </div>
       ) : (
-        <div className="mx-auto grid w-full max-w-[var(--ap-container-max)] gap-10 px-4 py-12 sm:px-6 md:grid-cols-2">
-        <div>
-          <p className="text-base font-semibold tracking-[0.25em]">
-            {s.brand.logo_text || s.brand.name}
-          </p>
-          {s.footer.about && (
-            <p className="mt-4 max-w-xs text-sm text-muted-foreground">{s.footer.about}</p>
-          )}
-          <div className="mt-5 flex gap-1 text-foreground/80 sm:gap-3">
-            {s.socials.facebook && (
-              <a
-                href={s.socials.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-foreground sm:min-h-0 sm:min-w-0"
-              >
-                <Facebook size={18} />
-              </a>
+        <div className="mx-auto grid w-full max-w-[var(--ap-container-max)] grid-cols-1 gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-12 lg:gap-8">
+          <div className="sm:col-span-2 lg:col-span-5">
+            <p className="text-base font-semibold tracking-[0.25em]">
+              {s.brand.logo_text || s.brand.name}
+            </p>
+            {s.footer.about && (
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                {s.footer.about}
+              </p>
             )}
-            {s.socials.instagram && (
-              <a
-                href={s.socials.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-foreground sm:min-h-0 sm:min-w-0"
-              >
-                <Instagram size={18} />
-              </a>
+            {(s.socials.facebook || s.socials.instagram || s.socials.youtube || wa) && (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {s.socials.facebook && (
+                  <SocialIcon href={s.socials.facebook} label="Facebook">
+                    <Facebook size={15} />
+                  </SocialIcon>
+                )}
+                {s.socials.instagram && (
+                  <SocialIcon href={s.socials.instagram} label="Instagram">
+                    <Instagram size={15} />
+                  </SocialIcon>
+                )}
+                {s.socials.youtube && (
+                  <SocialIcon href={s.socials.youtube} label="YouTube">
+                    <Youtube size={15} />
+                  </SocialIcon>
+                )}
+                {wa && (
+                  <SocialIcon href={wa} label="WhatsApp">
+                    <MessageCircle size={15} />
+                  </SocialIcon>
+                )}
+              </div>
             )}
-            {s.socials.youtube && (
-              <a
-                href={s.socials.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="YouTube"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-foreground sm:min-h-0 sm:min-w-0"
-              >
-                <Youtube size={18} />
-              </a>
-            )}
-            {wa && (
-              <a
-                href={wa}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="WhatsApp"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-foreground sm:min-h-0 sm:min-w-0"
-              >
-                <MessageCircle size={18} />
-              </a>
+            {newsletterEnabled && (
+              <div className="mt-6 max-w-sm">
+                <p className="text-[11px] font-medium uppercase tracking-[0.2em]">Newsletter</p>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  New drops, restocks, and quiet updates.
+                </p>
+                <div className="mt-3">
+                  <NewsletterForm source="footer" />
+                </div>
+              </div>
             )}
           </div>
-          {newsletterEnabled && (
-            <div className="mt-6">
-              <p className="text-[11px] uppercase tracking-[0.2em]">Newsletter</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                New drops, restocks, and quiet updates.
-              </p>
-              <div className="mt-3">
-                <NewsletterForm source="footer" />
-              </div>
-            </div>
-          )}
+
+          <div className="lg:col-span-2 lg:col-start-7">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground">
+              Shop
+            </p>
+            <ul className="mt-4 space-y-1 text-sm text-muted-foreground sm:space-y-2.5">
+              <li>
+                <Link
+                  to="/shop"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  All Products
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/search"
+                  search={{ q: "", type: "all", page: 1 }}
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Search
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/wishlist"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Wishlist
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/about"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Our Story
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="lg:col-span-2">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground">
+              Support
+            </p>
+            <ul className="mt-4 space-y-1 text-sm text-muted-foreground sm:space-y-2.5">
+              <li>
+                <Link
+                  to="/account"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  My Account
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/track-order"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Track Order
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/cart"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Shopping Bag
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/contact"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Contact Us
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="lg:col-span-2">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground">
+              Legal
+            </p>
+            <ul className="mt-4 space-y-1 text-sm text-muted-foreground sm:space-y-2.5">
+              <li>
+                <Link
+                  to="/shipping"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Shipping &amp; Returns
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/privacy"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/terms"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                >
+                  Terms of Service
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
-        <div>
-          <p className="text-xs uppercase tracking-[0.15em]">Legal</p>
-          <ul className="mt-4 space-y-0 text-sm text-muted-foreground sm:space-y-2">
-            <li>
-              <Link
-                to="/shipping"
-                className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
-              >
-                Shipping &amp; Returns
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/privacy"
-                className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
-              >
-                Privacy
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/terms"
-                className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
-              >
-                Terms
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/contact"
-                className="inline-flex min-h-[44px] items-center hover:text-foreground sm:min-h-0"
-              >
-                Contact
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
       )}
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-[var(--ap-container-max)] flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
