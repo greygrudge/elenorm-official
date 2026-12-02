@@ -15,6 +15,7 @@ import { getMyAccount, updateMyProfile } from "@/lib/account.functions";
 import { listReviewableItems, type ReviewableItem } from "@/lib/reviews.functions";
 import { checkUsernameAvailable, updateMyUsername } from "@/lib/username.functions";
 import { normalizeUsername, usernameFormatError } from "@/lib/username";
+import { useWishlist } from "@/lib/wishlist";
 import {
   getLocalAccount,
   setLocalAccount,
@@ -27,9 +28,12 @@ import {
   Bell,
   ChevronRight,
   Heart,
+  LayoutGrid,
   LogOut,
+  Mail,
   MapPin,
   Package,
+  Phone,
   Save,
   Star,
   Truck,
@@ -54,21 +58,45 @@ function statusLabel(s: string) {
 function statusTone(s: string): string {
   switch ((s || "").toLowerCase()) {
     case "delivered":
-      return "border-emerald-700 text-emerald-700 bg-emerald-50";
+      return "border-emerald-700/40 text-emerald-700 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300";
     case "shipped":
     case "out_for_delivery":
     case "in_transit":
-      return "border-blue-700 text-blue-700 bg-blue-50";
+      return "border-blue-700/40 text-blue-700 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300";
     case "confirmed":
     case "processing":
-      return "border-amber-700 text-amber-700 bg-amber-50";
+      return "border-amber-700/40 text-amber-700 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300";
     case "cancelled":
     case "returned":
     case "failed":
-      return "border-red-600 text-red-600 bg-red-50";
+      return "border-red-600/40 text-red-600 bg-red-50 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300";
     default:
       return "border-border text-muted-foreground bg-muted";
   }
+}
+
+function formatOrderDate(iso: string) {
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatLocationLine(area?: string, district?: string, postalCode?: string) {
+  const parts: string[] = [];
+  const cleanArea = area?.trim();
+  const cleanDistrict = district?.trim();
+  const cleanPostal = postalCode?.trim();
+  if (cleanArea) {
+    const capArea = cleanArea.charAt(0).toUpperCase() + cleanArea.slice(1);
+    if (!cleanDistrict || cleanArea.toLowerCase() !== cleanDistrict.toLowerCase()) {
+      parts.push(capArea);
+    }
+  }
+  if (cleanDistrict) parts.push(cleanDistrict);
+  if (cleanPostal) parts.push(cleanPostal);
+  return parts.join(", ");
 }
 
 function initialsFrom(name: string | null | undefined, email: string | null | undefined) {
@@ -169,6 +197,7 @@ type Tab = "overview" | "orders" | "details" | "reviews";
 function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useNavigate> }) {
   const getAccount = useServerFn(getMyAccount);
   const updateProfile = useServerFn(updateMyProfile);
+  const { count: wishCount } = useWishlist();
 
   const [data, setData] = useState<Awaited<ReturnType<typeof getMyAccount>> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -307,7 +336,7 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
           <div className="flex items-center gap-4">
             <div
               aria-hidden
-              className="flex h-14 w-14 shrink-0 items-center justify-center bg-foreground text-lg font-medium text-background sm:h-16 sm:w-16"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[var(--ap-card-radius)] bg-foreground text-lg font-medium text-background shadow-[var(--ap-card-shadow)] sm:h-16 sm:w-16"
             >
               {initials}
             </div>
@@ -336,22 +365,22 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/account/notifications"
-              className="inline-flex min-h-[44px] items-center gap-2 border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-[var(--ap-button-radius)] border border-border bg-card px-3.5 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-muted"
             >
-              <Bell size={12} /> Inbox
+              <Bell size={13} /> Inbox
             </Link>
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex min-h-[44px] items-center gap-2 border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-muted"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-[var(--ap-button-radius)] border border-border bg-card px-3.5 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-muted"
             >
-              <LogOut size={12} /> Sign out
+              <LogOut size={13} /> Sign out
             </button>
           </div>
         </section>
 
         {/* ------- stats ------- */}
-        <section className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <section className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
           <StatCard
             icon={<Package size={12} />}
             label="Orders"
@@ -374,8 +403,14 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
           <StatCard
             icon={<Heart size={12} />}
             label="Wishlist"
-            value="View"
-            hint="Saved on this device"
+            value={String(wishCount)}
+            hint={
+              wishCount === 1
+                ? "1 saved item →"
+                : wishCount > 1
+                  ? `${wishCount} saved items →`
+                  : "View saved items →"
+            }
             to="/wishlist"
           />
         </section>
@@ -384,15 +419,19 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
         <nav
           role="tablist"
           aria-label="Account sections"
-          className="mt-8 flex gap-1 overflow-x-auto border-b border-border text-xs uppercase tracking-[0.15em]"
+          className="mt-8 flex gap-1 overflow-x-auto border-b border-border text-xs uppercase tracking-[0.15em] sm:gap-2"
         >
           {(
             [
-              { id: "overview", label: "Overview" },
-              { id: "orders", label: `Orders${stats.count ? ` (${stats.count})` : ""}` },
-              { id: "details", label: "Delivery details" },
-              { id: "reviews", label: "Reviews" },
-            ] as { id: Tab; label: string }[]
+              { id: "overview", label: "Overview", icon: <LayoutGrid size={13} /> },
+              {
+                id: "orders",
+                label: `Orders${stats.count ? ` (${stats.count})` : ""}`,
+                icon: <Package size={13} />,
+              },
+              { id: "details", label: "Delivery details", icon: <MapPin size={13} /> },
+              { id: "reviews", label: "Reviews", icon: <Star size={13} /> },
+            ] as { id: Tab; label: string; icon: React.ReactNode }[]
           ).map((t) => (
             <button
               key={t.id}
@@ -400,12 +439,13 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
               type="button"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`min-h-[44px] whitespace-nowrap border-b-2 px-4 transition-colors ${
+              className={`!rounded-none inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap border-b-2 px-3.5 transition-colors sm:px-4 ${
                 tab === t.id
-                  ? "border-foreground text-foreground"
+                  ? "border-foreground font-medium text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
+              {t.icon}
               {t.label}
             </button>
           ))}
@@ -440,8 +480,8 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
         )}
 
         {tab === "details" && (
-          <div className="mt-8 grid gap-10">
-            <section>
+          <div className="mt-8 grid gap-6">
+            <section className="rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-5 shadow-[var(--ap-card-shadow)] sm:p-6">
               <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
                 <User size={12} /> Delivery details
               </h2>
@@ -506,11 +546,11 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
                     inputMode="numeric"
                   />
                 </Field>
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-2 pt-2">
                   <button
                     type="submit"
                     disabled={saving}
-                    className="btn-elenorm inline-flex items-center gap-2 min-h-[44px] px-6 disabled:opacity-50"
+                    className="btn-elenorm inline-flex min-h-[44px] items-center gap-2 px-6 disabled:opacity-50"
                   >
                     <Save size={14} /> {saving ? "Saving…" : "Save details"}
                   </button>
@@ -518,32 +558,37 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
               </form>
             </section>
 
-            <UsernameSection
-              currentUsername={(data as any)?.profile?.username ?? null}
-              onSaved={(u) =>
-                setData((d: any) => (d ? { ...d, profile: { ...d.profile, username: u } } : d))
-              }
-            />
+            <div className="grid gap-6 lg:grid-cols-2">
+              <UsernameSection
+                currentUsername={(data as any)?.profile?.username ?? null}
+                onSaved={(u) =>
+                  setData((d: any) => (d ? { ...d, profile: { ...d.profile, username: u } } : d))
+                }
+              />
 
-            <section>
-              <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
-                <Bell size={12} /> Notifications
-              </h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link
-                  to="/account/notifications"
-                  className="inline-flex min-h-[44px] items-center gap-2 border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-muted"
-                >
-                  <Bell size={12} /> Inbox
-                </Link>
-                <Link
-                  to="/account/notifications/preferences"
-                  className="inline-flex min-h-[44px] items-center gap-2 border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-muted"
-                >
-                  <Bell size={12} /> Preferences
-                </Link>
-              </div>
-            </section>
+              <section className="rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-5 shadow-[var(--ap-card-shadow)] sm:p-6">
+                <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+                  <Bell size={12} /> Notifications
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Manage order updates, restock alerts, and how we reach you.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Link
+                    to="/account/notifications"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-[var(--ap-button-radius)] border border-border bg-card px-3.5 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+                  >
+                    <Bell size={12} /> Inbox
+                  </Link>
+                  <Link
+                    to="/account/notifications/preferences"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-[var(--ap-button-radius)] border border-border bg-card px-3.5 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+                  >
+                    <Bell size={12} /> Preferences
+                  </Link>
+                </div>
+              </section>
+            </div>
           </div>
         )}
 
@@ -592,7 +637,8 @@ function StatCard({
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </>
   );
-  const cls = "block border border-border bg-card p-4 transition-colors hover:bg-muted sm:p-5";
+  const cls =
+    "block rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-4 shadow-[var(--ap-card-shadow)] transition-colors hover:bg-muted/70 sm:p-5";
   return to ? (
     <Link to={to} className={cls}>
       {inner}
@@ -612,7 +658,7 @@ function RecentOrdersCard({
   onViewAll: () => void;
 }) {
   return (
-    <section className="border border-border bg-card p-5">
+    <section className="rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-5 shadow-[var(--ap-card-shadow)] sm:p-6">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
           <Package size={12} /> Recent orders
@@ -630,7 +676,7 @@ function RecentOrdersCard({
       {loading ? (
         <div className="mt-4 space-y-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-14 animate-pulse bg-muted" />
+            <div key={i} className="h-14 animate-pulse rounded-[var(--ap-radius)] bg-muted" />
           ))}
         </div>
       ) : orders.length === 0 ? (
@@ -647,21 +693,28 @@ function RecentOrdersCard({
               <Link
                 to="/order/$id"
                 params={{ id: o.id }}
-                className="flex items-center justify-between gap-3 py-3 hover:bg-muted"
+                className="group -mx-2 flex items-center justify-between gap-3 rounded-[var(--ap-radius)] px-2.5 py-3 transition-colors hover:bg-muted/70"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-xs">{o.order_number}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {new Date(o.created_at).toLocaleDateString()} · {formatBDT(o.total_bdt)}
+                  <p className="truncate font-mono text-xs font-medium">{o.order_number}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                    {formatOrderDate(o.created_at)} ·{" "}
+                    <span className="font-medium text-foreground">{formatBDT(o.total_bdt)}</span>
                   </p>
                 </div>
-                <span
-                  className={`inline-block border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] ${statusTone(
-                    o.status,
-                  )}`}
-                >
-                  {statusLabel(o.status)}
-                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`inline-block rounded-[var(--ap-badge-radius)] border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] ${statusTone(
+                      o.status,
+                    )}`}
+                  >
+                    {statusLabel(o.status)}
+                  </span>
+                  <ChevronRight
+                    size={14}
+                    className="text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                  />
+                </div>
               </Link>
             </li>
           ))}
@@ -689,8 +742,9 @@ function SavedAddressCard({
   email: string;
   onEdit: () => void;
 }) {
+  const locationLine = formatLocationLine(form.area, form.district, form.postal_code);
   return (
-    <section className="border border-border bg-card p-5">
+    <section className="rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-5 shadow-[var(--ap-card-shadow)] sm:p-6">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
           <MapPin size={12} /> Delivery details
@@ -704,14 +758,29 @@ function SavedAddressCard({
         </button>
       </div>
       {hasAddress ? (
-        <address className="mt-4 not-italic text-sm leading-relaxed">
-          <p className="font-medium">{form.display_name || "—"}</p>
-          {form.phone && <p className="text-muted-foreground">{form.phone}</p>}
-          {email && <p className="text-muted-foreground">{email}</p>}
-          <p className="mt-2">{form.address}</p>
-          <p className="text-muted-foreground">
-            {[form.area, form.district, form.postal_code].filter(Boolean).join(", ")}
-          </p>
+        <address className="mt-4 space-y-3 not-italic text-sm leading-relaxed">
+          <div className="space-y-1">
+            <p className="font-medium text-foreground">{form.display_name || "—"}</p>
+            {form.phone && (
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Phone size={12} className="shrink-0" />
+                <span>{form.phone}</span>
+              </p>
+            )}
+            {email && (
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Mail size={12} className="shrink-0" />
+                <span className="truncate">{email}</span>
+              </p>
+            )}
+          </div>
+          <div className="border-t border-border pt-3">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              Default shipping address
+            </p>
+            <p className="mt-1 text-foreground">{form.address}</p>
+            {locationLine && <p className="text-xs text-muted-foreground">{locationLine}</p>}
+          </div>
         </address>
       ) : (
         <div className="mt-4">
@@ -768,7 +837,7 @@ function OrdersPanel({
   }
   if (orders.length === 0) {
     return (
-      <div className="border border-border bg-card p-8 text-center">
+      <div className="rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-8 text-center shadow-[var(--ap-card-shadow)]">
         <Package className="mx-auto text-muted-foreground" size={28} />
         <p className="mt-3 text-sm font-medium">No orders yet</p>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -783,18 +852,18 @@ function OrdersPanel({
   return (
     <>
       {/* mobile cards */}
-      <ul className="grid gap-2 sm:hidden">
+      <ul className="grid gap-2.5 sm:hidden">
         {orders.map((o) => (
           <li key={o.id}>
             <Link
               to="/order/$id"
               params={{ id: o.id }}
-              className="block border border-border bg-card p-4 hover:bg-muted"
+              className="block rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-4 shadow-[var(--ap-card-shadow)] transition-colors hover:bg-muted/70"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs">{o.order_number}</span>
+                <span className="font-mono text-xs font-medium">{o.order_number}</span>
                 <span
-                  className={`inline-block border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] ${statusTone(
+                  className={`inline-block rounded-[var(--ap-badge-radius)] border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] ${statusTone(
                     o.status,
                   )}`}
                 >
@@ -802,43 +871,45 @@ function OrdersPanel({
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-                <span>{new Date(o.created_at).toLocaleDateString()}</span>
-                <span className="text-foreground">{formatBDT(o.total_bdt)}</span>
+                <span>{formatOrderDate(o.created_at)}</span>
+                <span className="font-medium text-foreground tabular-nums">
+                  {formatBDT(o.total_bdt)}
+                </span>
               </div>
             </Link>
           </li>
         ))}
       </ul>
       {/* desktop table */}
-      <div className="hidden overflow-x-auto border border-border bg-card sm:block">
+      <div className="hidden overflow-x-auto rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] shadow-[var(--ap-card-shadow)] sm:block">
         <table className="w-full text-sm">
-          <thead className="border-b border-border bg-muted text-left text-xs uppercase tracking-[0.1em] text-muted-foreground">
+          <thead className="border-b border-border bg-muted/60 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground">
             <tr>
-              <th className="p-3">Order</th>
-              <th className="p-3">Date</th>
-              <th className="p-3">Total</th>
-              <th className="p-3">Status</th>
-              <th className="p-3"></th>
+              <th className="p-3.5">Order</th>
+              <th className="p-3.5">Date</th>
+              <th className="p-3.5">Total</th>
+              <th className="p-3.5">Status</th>
+              <th className="p-3.5"></th>
             </tr>
           </thead>
           <tbody>
             {orders.map((o) => (
-              <tr key={o.id} className="border-b border-border last:border-0 hover:bg-muted">
-                <td className="p-3 font-mono text-xs">{o.order_number}</td>
-                <td className="p-3 text-xs text-muted-foreground">
-                  {new Date(o.created_at).toLocaleDateString()}
+              <tr key={o.id} className="border-b border-border last:border-0 hover:bg-muted/50">
+                <td className="p-3.5 font-mono text-xs font-medium">{o.order_number}</td>
+                <td className="p-3.5 text-xs text-muted-foreground">
+                  {formatOrderDate(o.created_at)}
                 </td>
-                <td className="p-3 tabular-nums">{formatBDT(o.total_bdt)}</td>
-                <td className="p-3">
+                <td className="p-3.5 font-medium tabular-nums">{formatBDT(o.total_bdt)}</td>
+                <td className="p-3.5">
                   <span
-                    className={`inline-block border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] ${statusTone(
+                    className={`inline-block rounded-[var(--ap-badge-radius)] border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] ${statusTone(
                       o.status,
                     )}`}
                   >
                     {statusLabel(o.status)}
                   </span>
                 </td>
-                <td className="p-3 text-right">
+                <td className="p-3.5 text-right">
                   <Link
                     to="/order/$id"
                     params={{ id: o.id }}
@@ -889,7 +960,7 @@ function ReviewableItemsSection() {
 
   if (pending.length === 0 && submitted.length === 0) {
     return (
-      <div className="border border-border bg-card p-8 text-center">
+      <div className="rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-8 text-center shadow-[var(--ap-card-shadow)]">
         <Star className="mx-auto text-muted-foreground" size={28} />
         <p className="mt-3 text-sm font-medium">Nothing to review yet</p>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -909,7 +980,7 @@ function ReviewableItemsSection() {
           {pending.map((it) => (
             <div
               key={`${it.order_id}-${it.product_id}`}
-              className="flex items-center gap-4 border border-border bg-card p-3"
+              className="flex items-center gap-4 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3.5 shadow-[var(--ap-card-shadow)]"
             >
               {it.image_url ? (
                 <img
@@ -919,16 +990,16 @@ function ReviewableItemsSection() {
                   height={56}
                   loading="lazy"
                   decoding="async"
-                  className="h-14 w-14 border border-border object-cover"
+                  className="h-14 w-14 rounded-[var(--ap-radius)] border border-border object-cover"
                 />
               ) : (
-                <div className="h-14 w-14 border border-border bg-muted" />
+                <div className="h-14 w-14 rounded-[var(--ap-radius)] border border-border bg-muted" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{it.product_name}</p>
                 <p className="text-xs text-muted-foreground">
                   Order <span className="font-mono">#{it.order_number}</span> · Delivered{" "}
-                  {new Date(it.delivered_at).toLocaleDateString()}
+                  {formatOrderDate(it.delivered_at)}
                 </p>
               </div>
               <Link
@@ -949,7 +1020,7 @@ function ReviewableItemsSection() {
       )}
 
       {submitted.length > 0 && (
-        <details className="mt-6 border border-border bg-card p-3">
+        <details className="mt-6 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-4 shadow-[var(--ap-card-shadow)]">
           <summary className="cursor-pointer text-xs uppercase tracking-[0.15em] text-muted-foreground">
             Your submitted reviews ({submitted.length})
           </summary>
@@ -959,11 +1030,11 @@ function ReviewableItemsSection() {
                 <span className="truncate">{it.product_name}</span>
                 <span className="flex items-center gap-2 text-xs">
                   <span
-                    className={`border px-2 py-0.5 uppercase tracking-[0.1em] ${
+                    className={`rounded-[var(--ap-badge-radius)] border px-2 py-0.5 uppercase tracking-[0.1em] ${
                       it.review_status === "approved"
-                        ? "border-emerald-700 text-emerald-700"
+                        ? "border-emerald-700/40 text-emerald-700 dark:border-emerald-800 dark:text-emerald-300"
                         : it.review_status === "rejected"
-                          ? "border-red-600 text-red-600"
+                          ? "border-red-600/40 text-red-600 dark:border-red-800 dark:text-red-300"
                           : "border-border text-muted-foreground"
                     }`}
                   >
@@ -990,7 +1061,7 @@ function ReviewableItemsSection() {
 }
 
 const inputCls =
-  "mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none";
+  "mt-2 w-full rounded-[var(--ap-input-radius)] border border-[var(--ap-input-border)] bg-[var(--ap-input-bg)] px-3 py-2 text-sm transition-colors focus:border-foreground focus:outline-none";
 
 function Field({
   label,
@@ -1074,7 +1145,7 @@ function UsernameSection({
   const canSave = changed && state.status === "ok" && !busy;
 
   return (
-    <section>
+    <section className="rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-5 shadow-[var(--ap-card-shadow)] sm:p-6">
       <h2 className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
         <AtSign size={12} /> Username
       </h2>
@@ -1083,7 +1154,7 @@ function UsernameSection({
       </p>
       <div className="mt-4 grid gap-3 sm:max-w-md">
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">@</span>
+          <span className="mt-2 text-muted-foreground">@</span>
           <input
             value={value}
             onChange={(e) => setValue(e.target.value.toLowerCase())}
