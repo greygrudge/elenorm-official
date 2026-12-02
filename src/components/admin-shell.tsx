@@ -43,6 +43,7 @@ import {
   ShoppingCart,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useStorefrontUrl } from "@/lib/admin-host";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { AdminCapsProvider, useAdminCaps, roleLabel } from "@/hooks/use-admin-caps";
@@ -628,6 +629,7 @@ async function performAdminSignOut(qc: ReturnType<typeof useQueryClient>) {
 export function AdminMobileNavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const qc = useQueryClient();
+  const storefrontUrl = useStorefrontUrl();
   if (!open) return null;
   return (
     <>
@@ -650,7 +652,7 @@ export function AdminMobileNavDrawer({ open, onClose }: { open: boolean; onClose
           <div className="mb-2 flex items-center justify-between">
             <RoleBadge />
             <a
-              href="/"
+              href={storefrontUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
@@ -686,6 +688,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const caps = useAdminCaps();
+  const storefrontUrl = useStorefrontUrl();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -835,7 +838,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             <div className="mb-2 flex items-center justify-between">
               <RoleBadge />
               <a
-                href="/"
+                href={storefrontUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
@@ -890,7 +893,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
               <div className="mb-2 flex items-center justify-between">
                 <RoleBadge />
                 <a
-                  href="/"
+                  href={storefrontUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"

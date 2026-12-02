@@ -54,3 +54,26 @@ export function useIsAdminHost(): boolean {
   }, []);
   return is;
 }
+
+/**
+ * Returns the public storefront root URL. On `admin.elenormbd.shop` (or any
+ * `admin.*` subdomain) relative `/` would bounce back into `/admin`, so we
+ * point directly to the storefront origin instead.
+ */
+export function getStorefrontUrl(): string {
+  if (typeof window === "undefined") return "/";
+  const host = window.location.hostname.toLowerCase();
+  if (!isAdminHostname(host)) return "/";
+  if (host === "admin.elenormbd.shop") return "https://www.elenormbd.shop/";
+  const rootHost = host.replace(/^admin\./, "");
+  const port = window.location.port ? `:${window.location.port}` : "";
+  return `${window.location.protocol}//${rootHost}${port}/`;
+}
+
+export function useStorefrontUrl(): string {
+  const [url, setUrl] = useState<string>("/");
+  useEffect(() => {
+    setUrl(getStorefrontUrl());
+  }, []);
+  return url;
+}
