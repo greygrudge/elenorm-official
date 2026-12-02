@@ -225,24 +225,24 @@ function DashboardPage() {
         }
       />
 
-      {/* Quick actions — common admin jumps */}
-      <div className="mt-6 flex flex-wrap gap-2">
+      {/* Quick actions — high-frequency operational jumps */}
+      <div className="mt-5 flex flex-wrap gap-2">
         {[
-          { to: "/admin/products/new", label: "New product" },
+          { to: "/admin/products/new", label: "+ New product", primary: true },
           { to: "/admin/orders", label: "Orders" },
-          { to: "/admin/steadfast", label: "Steadfast Courier" },
-          { to: "/admin/pathao", label: "Pathao Courier" },
-          { to: "/admin/customers", label: "Customers" },
+          { to: "/admin/steadfast", label: "Steadfast" },
+          { to: "/admin/pathao", label: "Pathao" },
           { to: "/admin/returns", label: "Returns" },
-          { to: "/admin/promo-codes", label: "Promo codes" },
-          { to: "/admin/newsletter", label: "Newsletter" },
           { to: "/admin/support", label: "Support" },
-          { to: "/admin/platform", label: "Platform" },
         ].map((a) => (
           <Link
             key={a.to}
             to={a.to}
-            className="inline-flex min-h-[38px] items-center border border-border bg-white px-3.5 py-2 text-xs uppercase tracking-[0.15em] transition-colors hover:border-foreground hover:bg-neutral-50"
+            className={`inline-flex min-h-[36px] items-center border px-3.5 py-1.5 text-xs uppercase tracking-[0.14em] transition-colors ${
+              a.primary
+                ? "border-foreground bg-foreground text-background hover:opacity-90"
+                : "border-border bg-white text-foreground hover:border-foreground hover:bg-neutral-50"
+            }`}
           >
             {a.label}
           </Link>
@@ -250,55 +250,55 @@ function DashboardPage() {
       </div>
 
       {/* 1 — Overall performance KPIs */}
-      <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <Card
           label={`Revenue · ${days}d`}
           value={stats ? formatBDT(stats.windowRevenue) : "—"}
           delta={revDelta}
-          sub={stats ? `vs prev ${days}d: ${formatBDT(stats.prevRevenue)}` : undefined}
+          sub={stats ? `Prev ${days}d: ${formatBDT(stats.prevRevenue)}` : undefined}
         />
         <Card
           label={`Orders · ${days}d`}
           value={stats?.windowOrders ?? "—"}
           delta={ordDelta}
-          sub={stats ? `vs prev ${days}d: ${stats.prevOrders}` : undefined}
+          sub={stats ? `Prev ${days}d: ${stats.prevOrders}` : undefined}
           to="/admin/orders"
         />
         <Card
-          label={`Avg order value · ${days}d`}
+          label={`Avg order · ${days}d`}
           value={stats ? formatBDT(aov) : "—"}
           delta={stats ? pct(aov, prevAov) : null}
           sub={ops ? `${ops.unitsSold} units sold` : undefined}
         />
-        <Card label="Products" value={stats?.products ?? "—"} to="/admin/products" />
+        <Card label="Products" value={stats?.products ?? "—"} sub="Active catalog" to="/admin/products" />
       </div>
 
       {/* Operational Velocity & Direct-Action Metric Cards */}
       <div className="mt-3 sm:mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <Card
-          label="Unfulfilled Orders"
+          label="Unfulfilled"
           value={ops ? ops.queue.pendingOrders : "—"}
-          sub="Orders awaiting dispatch / processing"
+          sub="Awaiting dispatch"
           to="/admin/orders"
           search={{ status: "pending" }}
         />
         <Card
-          label="Low Stock Alerts"
+          label="Low stock"
           value={stats ? (stats.lowStock?.length ?? 0) : "—"}
-          sub="Products with ≤ 5 units remaining"
+          sub="≤ 5 units remaining"
           to="/admin/products"
           search={{ status: "low" }}
         />
         <Card
-          label="Courier Operations"
+          label="Couriers"
           value={stats?.orders ? `${stats.orders} total` : "Live Feed"}
-          sub="Steadfast & Pathao parcel tracking"
+          sub="Steadfast & Pathao"
           to="/admin/steadfast"
         />
         <Card
-          label="Pending Returns"
+          label="Returns"
           value={ops ? ops.queue.returnsPending : "—"}
-          sub="Customer requests awaiting review"
+          sub="Awaiting review"
           to="/admin/returns"
           search={{ status: "pending" }}
         />
@@ -791,26 +791,43 @@ function Card({
   to?: string;
   search?: Record<string, string>;
 }) {
+  const isFlat = delta && /^[+-]?0(\.0+)?%$/.test(delta.text.trim());
+  const deltaColor = isFlat
+    ? "text-muted-foreground"
+    : delta?.positive
+      ? "text-emerald-700"
+      : "text-red-700";
+
   const body = (
     <>
-      <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-muted-foreground truncate">
-        {label}
-      </p>
-      <p className="mt-2 sm:mt-4 text-xl sm:text-3xl font-medium tabular-nums">{value}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          {label}
+        </p>
+        {to && (
+          <span
+            aria-hidden
+            className="text-xs text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+          >
+            →
+          </span>
+        )}
+      </div>
+      <p className="mt-2 sm:mt-3.5 text-xl sm:text-3xl font-medium tabular-nums">{value}</p>
       {delta && (
         <p
-          className={`mt-1 sm:mt-2 text-[10px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.15em] ${delta.positive ? "text-green-700" : "text-red-700"}`}
+          className={`mt-1 sm:mt-2 text-[10px] sm:text-[11px] uppercase tracking-[0.12em] ${deltaColor}`}
         >
-          {delta.text} vs prev
+          {isFlat ? "0.0%" : delta.text} vs prev
         </p>
       )}
       {sub && (
-        <p className="mt-1 text-[9px] sm:text-[10px] text-muted-foreground line-clamp-1">{sub}</p>
+        <p className="mt-1 text-[10px] sm:text-[11px] leading-snug text-muted-foreground">{sub}</p>
       )}
     </>
   );
   const cls =
-    "group block border border-border bg-white p-3.5 sm:p-6 transition-colors hover:bg-neutral-50";
+    "group block border border-border bg-white p-3.5 sm:p-5 transition-colors hover:border-foreground/40 hover:bg-neutral-50";
   if (to) {
     return (
       <Link to={to as any} search={search as any} className={cls}>
