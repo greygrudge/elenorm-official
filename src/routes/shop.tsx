@@ -394,7 +394,7 @@ function ShopPage() {
           <div className="flex flex-wrap items-center gap-3">
             {/* Grid Density Switcher */}
             <div
-              className="hidden sm:flex items-center border border-border bg-card p-0.5"
+              className="hidden sm:flex items-center rounded-[var(--ap-input-radius)] border border-border bg-card p-0.5"
               role="group"
               aria-label="Grid layout density"
             >
@@ -404,7 +404,7 @@ function ShopPage() {
                 title="Comfortable layout (3 columns)"
                 aria-label="Comfortable layout"
                 aria-pressed={density === "comfortable"}
-                className={`p-1.5 transition-colors ${
+                className={`!rounded-[var(--ap-radius-sm)] p-1.5 transition-colors ${
                   density === "comfortable"
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground"
@@ -418,7 +418,7 @@ function ShopPage() {
                 title="Compact layout (4 columns)"
                 aria-label="Compact layout"
                 aria-pressed={density === "compact"}
-                className={`p-1.5 transition-colors ${
+                className={`!rounded-[var(--ap-radius-sm)] p-1.5 transition-colors ${
                   density === "compact"
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground"
@@ -435,7 +435,7 @@ function ShopPage() {
               <select
                 value={search.sort ?? catalog.default_sort}
                 onChange={(e) => update({ sort: e.target.value as SortKey })}
-                className="tap-target-h border border-border bg-card px-3 py-1.5 text-sm focus:border-foreground focus:outline-none"
+                className="tap-target-h rounded-[var(--ap-input-radius)] border border-border bg-card px-3 py-1.5 text-sm focus:border-foreground focus:outline-none"
               >
                 <option value="featured">Featured</option>
                 <option value="price-asc">Price: Low to High</option>
@@ -446,8 +446,8 @@ function ShopPage() {
           </div>
         </div>
 
-        {/* Quick Size Filter Bar for High-Converting Apparel UX */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-border/70 pb-4">
+        {/* Mobile Quick Size Filter Bar (desktop uses the sticky sidebar Size in stock) */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-border/70 pb-4 md:hidden">
           <span className="mr-1 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Size:
           </span>
@@ -573,13 +573,15 @@ function ShopPage() {
         </div>
 
         <div className="mt-6 grid gap-8 md:grid-cols-[220px_1fr]">
-          <aside className="hidden md:block">{filterControls}</aside>
+          <aside className="hidden md:block md:sticky md:top-24 md:self-start">
+            {filterControls}
+          </aside>
 
           <div>
             {filtered.length === 0 ? (
               <div className="space-y-12">
-                <div className="border border-border bg-card p-8 md:p-12 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center border border-border bg-muted">
+                <div className="rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-8 text-center shadow-[var(--ap-card-shadow)] md:p-12">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[var(--ap-card-radius)] border border-border bg-muted">
                     <SlidersHorizontal size={20} className="text-muted-foreground" />
                   </div>
                   <h3 className="mt-4 text-base font-medium tracking-tight">
