@@ -19,7 +19,7 @@ import { z } from "zod";
 import { Search as SearchIcon, Package, Layers, Tag, TrendingUp, Clock, X } from "lucide-react";
 import { Header, Footer } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
-import { Reveal, SearchPageSkeleton } from "@/components/motion";
+import { SearchPageSkeleton } from "@/components/motion";
 import { BrandLoader } from "@/components/ui/brand-loader";
 
 import {
@@ -548,27 +548,21 @@ function ProductGrid({
   return (
     <div className="grid grid-cols-2 gap-6 md:grid-cols-3 md:gap-8 lg:grid-cols-4">
       {rows.map((p, i) => (
-        <Reveal
+        <div
           key={p.id}
-          index={i % 8}
-          disabled={i < 4}
-          className={i < 4 ? "h-full" : "h-full cv-card"}
+          className="h-full"
+          onClick={() =>
+            trackSearchClick({
+              query: term,
+              rank: baseRank + i,
+              entity_type: "product",
+              entity_id: p.id,
+              entity_slug: p.slug,
+            })
+          }
         >
-          <div
-            className="h-full"
-            onClick={() =>
-              trackSearchClick({
-                query: term,
-                rank: baseRank + i,
-                entity_type: "product",
-                entity_id: p.id,
-                entity_slug: p.slug,
-              })
-            }
-          >
-            <ProductCard product={p} />
-          </div>
-        </Reveal>
+          <ProductCard product={p} />
+        </div>
       ))}
     </div>
   );

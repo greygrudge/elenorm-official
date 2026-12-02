@@ -13,7 +13,7 @@ import { Header, Footer } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { listProducts } from "@/lib/products.functions";
 import { useWishlist } from "@/lib/wishlist";
-import { Reveal, WishlistPageSkeleton } from "@/components/motion";
+import { WishlistPageSkeleton } from "@/components/motion";
 
 const productsOpts = queryOptions({
   queryKey: ["all-products"],
@@ -81,14 +81,9 @@ function WishlistPage() {
         ) : (
           <div className="mt-10 grid grid-cols-2 gap-6 md:grid-cols-3 md:gap-8 lg:grid-cols-4">
             {items.map((p, i) => (
-              <Reveal
-                key={p.id}
-                index={i % 8}
-                disabled={i < 4}
-                className={i < 4 ? "h-full" : "h-full cv-card"}
-              >
+              <div key={p.id} className="h-full">
                 <ProductCard product={p} priority={i < 4} />
-              </Reveal>
+              </div>
             ))}
           </div>
         )}

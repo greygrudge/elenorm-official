@@ -13,7 +13,7 @@ import { z } from "zod";
 import { Header, Footer } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { trackViewItemList } from "@/lib/analytics/track";
-import { Reveal, ShopPageSkeleton } from "@/components/motion";
+import { ShopPageSkeleton } from "@/components/motion";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SlidersHorizontal, X, Grid2X2, LayoutGrid } from "lucide-react";
 
@@ -649,16 +649,9 @@ function ShopPage() {
                       className={`grid ${mobileCols} gap-3 sm:gap-5 ${desktopCols}`}
                     >
                       {paged.map((p, i) => (
-                        // First row paints immediately (LCP); the rest reveal
-                        // as they scroll into view, staggered by position.
-                        <Reveal
-                          key={p.id}
-                          index={i % 6}
-                          disabled={i < 4}
-                          className={i < 4 ? "h-full" : "h-full cv-card"}
-                        >
+                        <div key={p.id} className="h-full">
                           <ProductCard product={p} priority={i < 4} listName="Shop" />
-                        </Reveal>
+                        </div>
                       ))}
                     </div>
 
