@@ -24,6 +24,7 @@ import {
   exportProductsCsv,
 } from "@/lib/admin.functions";
 import { formatBDT } from "@/lib/format";
+import { useStorefrontUrl } from "@/lib/admin-host";
 import {
   Plus,
   Pencil,
@@ -74,6 +75,7 @@ const PRODUCT_PRESET_CHIPS = [
 
 function ProductsPage() {
   const navigate = useNavigate();
+  const storefrontRoot = useStorefrontUrl().replace(/\/$/, "");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchObj = useRouterState({
     select: (s) => (s.location.search as Record<string, string | undefined>) ?? {},
@@ -425,7 +427,11 @@ function ProductsPage() {
         <Kpi label="Hidden" value={String(stats.hidden)} onClick={() => setStatus("hidden")} />
         <Kpi label="Low stock" value={String(stats.low)} onClick={() => setStatus("low")} />
         <Kpi label="Out of stock" value={String(stats.out)} onClick={() => setStatus("out")} />
-        <Kpi label="Inventory value" value={formatBDT(stats.value)} hint={`${stats.units} units`} />
+        <Kpi
+          label="Stock value"
+          value={formatBDT(stats.value)}
+          hint={`${stats.units.toLocaleString()} units`}
+        />
       </div>
 
       {/* 1-Tap Preset Filter Chips */}
@@ -621,9 +627,9 @@ function ProductsPage() {
                             />
                           )}
                         </div>
-                        <div>
-                          <p className="font-medium">{p.name}</p>
-                          <p className="text-xs text-muted-foreground">/{p.slug}</p>
+                        <div className="min-w-0 max-w-[220px]">
+                          <p className="truncate font-medium">{p.name}</p>
+                          <p className="truncate text-xs text-muted-foreground">/{p.slug}</p>
                         </div>
                       </div>
                     </td>
@@ -756,29 +762,34 @@ function ProductsPage() {
                       )}
                     </td>
                     <td className="p-3 text-right whitespace-nowrap">
-                      <Link
-                        to="/admin/products/$id"
-                        params={{ id: p.id }}
-                        className="inline-flex min-h-[36px] items-center gap-1 border border-border bg-white px-2.5 py-1 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100"
-                      >
-                        <Pencil size={12} /> Edit
-                      </Link>
-                      <a
-                        href={`/product/${p.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        title="View on storefront"
-                        className="ml-1.5 inline-flex min-h-[36px] items-center gap-1 border border-border bg-white px-2.5 py-1 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100"
-                      >
-                        <ExternalLink size={12} /> View
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete({ id: p.id, name: p.name })}
-                        className="ml-1.5 inline-flex min-h-[36px] items-center gap-1 border border-border bg-white px-2.5 py-1 text-xs uppercase tracking-[0.12em] hover:bg-red-50 hover:border-red-300 hover:text-red-700"
-                      >
-                        <Trash2 size={12} /> Delete
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Link
+                          to="/admin/products/$id"
+                          params={{ id: p.id }}
+                          className="inline-flex h-9 items-center gap-1.5 border border-border bg-white px-2.5 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100"
+                        >
+                          <Pencil size={12} /> Edit
+                        </Link>
+                        <a
+                          href={`${storefrontRoot}/product/${p.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="View on storefront"
+                          aria-label={`View ${p.name} on storefront`}
+                          className="inline-flex h-9 w-9 items-center justify-center border border-border bg-white text-muted-foreground hover:border-foreground hover:text-foreground"
+                        >
+                          <ExternalLink size={13} />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete({ id: p.id, name: p.name })}
+                          title="Delete product"
+                          aria-label={`Delete ${p.name}`}
+                          className="inline-flex h-9 w-9 items-center justify-center border border-border bg-white text-muted-foreground hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
