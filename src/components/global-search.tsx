@@ -13,6 +13,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Search, X, TrendingUp, Clock, Package, Layers, Tag } from "lucide-react";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import {
@@ -226,15 +227,15 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     [flat, activeIdx, term, finalize, onClose],
   );
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const hasQuery = term.length > 0;
   const isLoading = searchQ.isFetching && hasQuery;
   const noResults = hasQuery && !searchQ.isFetching && flat.length === 0;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-start justify-center bg-black/40 backdrop-blur-sm pt-[8vh] px-4"
+      className="fixed inset-0 z-[100] flex items-start justify-center bg-black/55 backdrop-blur-sm pt-[10vh] px-4"
       role="dialog"
       aria-modal="true"
       aria-label="Search"
@@ -339,9 +340,27 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 </div>
               )}
               {recentList.length === 0 && !trendingQ.data?.length && (
-                <p className="text-xs text-muted-foreground">
-                  Start typing to search products and categories.
-                </p>
+                <div className="space-y-3">
+                  <p className="text-xs text-muted-foreground">
+                    Start typing to search products, fits, and categories.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { label: "All Products", to: "/shop" as const },
+                      { label: "Track Order", to: "/track-order" as const },
+                      { label: "Our Story", to: "/about" as const },
+                    ].map((item) => (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={onClose}
+                        className="uiverse-chip inline-flex min-h-[44px] items-center border border-border bg-muted/40 px-3 py-1 text-xs hover:bg-muted sm:min-h-0"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           ) : noResults ? (
@@ -394,8 +413,13 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             </button>
           </div>
         )}
+        <div className="flex items-center justify-between border-t border-border bg-muted/30 px-4 py-2 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+          <span>↑↓ Navigate · ↵ Search</span>
+          <span>ESC Close</span>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

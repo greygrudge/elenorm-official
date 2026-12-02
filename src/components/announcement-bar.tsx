@@ -249,7 +249,7 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
               ? { background: announcement.background_color }
               : undefined
           }
-          className={`absolute right-0 top-0 z-10 inline-flex h-full min-w-[44px] items-center justify-center px-3 opacity-85 transition-opacity hover:opacity-100 ${
+          className={`absolute right-0 top-0 z-10 inline-flex h-full min-w-[44px] items-center justify-center !rounded-none px-3 opacity-85 transition-opacity hover:opacity-100 ${
             announcement.background_color ? "" : "bg-foreground"
           }`}
         >

@@ -985,7 +985,7 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   overflow: hidden;
   border-radius: var(--ap-modal-radius, 16px);
   border-color: var(--ap-glass-border);
-  background-color: var(--ap-glass-bg-elevated);
+  background-color: color-mix(in srgb, var(--background) 97%, transparent);
   -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
   backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
   box-shadow: var(--ap-modal-shadow);
