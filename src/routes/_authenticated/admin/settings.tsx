@@ -31,7 +31,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   head: () => ({
-    meta: [{ title: "Site Settings â€” ELENORM Admin" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Site Settings — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
   component: SettingsPage,
   errorComponent: ({ error, reset }) => (
@@ -201,7 +201,7 @@ function SettingsPage() {
           current_description: draft.seo.description ?? "",
           tagline: [draft.hero?.eyebrow, draft.hero?.heading, draft.hero?.subheading]
             .filter(Boolean)
-            .join(" â€” "),
+            .join(" — "),
         },
       });
       set("seo", { ...draft.seo, site_title: r.site_title, description: r.description });
@@ -265,7 +265,7 @@ function SettingsPage() {
         className="mb-6"
         eyebrow="Configuration"
         title="Site Settings"
-        description="Edit anything on your storefront â€” brand, commerce rules, analytics tags, contact info, delivery fees, legal pages â€” without touching code."
+        description="Edit anything on your storefront — brand, commerce rules, analytics tags, contact info, delivery fees, legal pages — without touching code."
         actions={
           dirtyTabs.length > 0 ? (
             <span className="inline-flex items-center gap-2 border border-amber-500/60 bg-amber-50 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-amber-800">
@@ -295,7 +295,7 @@ function SettingsPage() {
                 <optgroup key={g.group} label={g.group}>
                   {g.items.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.label} {isDirty(t.id) ? "â— (Unsaved)" : ""}
+                      {t.label} {isDirty(t.id) ? "● (Unsaved)" : ""}
                     </option>
                   ))}
                 </optgroup>
@@ -312,7 +312,7 @@ function SettingsPage() {
           <input
             value={navQuery}
             onChange={(e) => setNavQuery(e.target.value)}
-            placeholder="Search settingsâ€¦"
+            placeholder="Search settings…"
             aria-label="Search settings"
             className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
           />
@@ -347,7 +347,7 @@ function SettingsPage() {
               </div>
             ))}
             {groups.length === 0 && (
-              <p className="px-1 text-xs text-muted-foreground">No settings match â€œ{navQuery}â€.</p>
+              <p className="px-1 text-xs text-muted-foreground">No settings match “{navQuery}”.</p>
             )}
           </nav>
         </aside>
@@ -364,7 +364,7 @@ function SettingsPage() {
             </h2>
           )}
           {isLoading ? (
-            <p className="mt-8 text-sm text-muted-foreground">Loadingâ€¦</p>
+            <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
           ) : (
             <div className={`mt-8 space-y-5 ${tab === "documents" ? "max-w-6xl" : "max-w-3xl"}`}>
               {tab === "brand" && (
@@ -581,7 +581,7 @@ function SettingsPage() {
                           <input
                             value={m.text}
                             onChange={(e) => updateMsg(draft, set, i, { text: e.target.value })}
-                            placeholder="Free shipping over à§³2500"
+                            placeholder="Free shipping over ৳2500"
                             className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
                           />
                           <div className="mt-2 grid gap-2 md:grid-cols-2">
@@ -791,17 +791,17 @@ function SettingsPage() {
                 <Section onSave={() => persist("delivery")} busy={busy}>
                   <Grid2>
                     <Num
-                      label="Dhaka delivery fee (à§³)"
+                      label="Dhaka delivery fee (৳)"
                       value={draft.delivery.dhaka_fee}
                       onChange={(v) => set("delivery", { ...draft.delivery, dhaka_fee: v })}
                     />
                     <Num
-                      label="Outside Dhaka fee (à§³)"
+                      label="Outside Dhaka fee (৳)"
                       value={draft.delivery.outside_fee}
                       onChange={(v) => set("delivery", { ...draft.delivery, outside_fee: v })}
                     />
                     <Num
-                      label="Free shipping above subtotal (à§³; 0 = off)"
+                      label="Free shipping above subtotal (৳; 0 = off)"
                       value={draft.delivery.free_shipping_threshold}
                       onChange={(v) =>
                         set("delivery", { ...draft.delivery, free_shipping_threshold: v })
@@ -871,7 +871,7 @@ function SettingsPage() {
                       disabled={seoBusy}
                       className="text-xs px-3 py-1.5 border border-border hover:bg-muted disabled:opacity-50"
                     >
-                      {seoBusy ? "Draftingâ€¦" : "âœ¨ AI Suggest (title + description)"}
+                      {seoBusy ? "Drafting…" : "✨ AI Suggest (title + description)"}
                     </button>
                   </div>
                   <Text
@@ -885,7 +885,7 @@ function SettingsPage() {
                     onChange={(v) => set("seo", { ...draft.seo, description: v })}
                   />
                   <EnterpriseImagePicker
-                    label="OG image (1200Ã—630)"
+                    label="OG image (1200×630)"
                     value={draft.seo.og_image_url ?? ""}
                     onChange={(v) => set("seo", { ...draft.seo, og_image_url: v })}
                     area="settings"
@@ -911,7 +911,7 @@ function SettingsPage() {
                     onChange={(v) => set("seo", { ...draft.seo, bing_verification: v })}
                   />
                   <p className="text-xs text-muted-foreground">
-                    AI drafts populate the fields above but do not auto-save â€” click Save changes to
+                    AI drafts populate the fields above but do not auto-save — click Save changes to
                     persist.
                   </p>
                 </Section>
@@ -980,7 +980,7 @@ function SettingsPage() {
                     <Text
                       label="Currency symbol"
                       value={draft.store.currency_symbol}
-                      placeholder="à§³"
+                      placeholder="৳"
                       onChange={(v) => set("store", { ...draft.store, currency_symbol: v })}
                     />
                     <Text
@@ -995,7 +995,7 @@ function SettingsPage() {
                       onChange={(v) => set("store", { ...draft.store, tax_rate: v })}
                     />
                     <Num
-                      label="Minimum order value (à§³, 0 = none)"
+                      label="Minimum order value (৳, 0 = none)"
                       value={draft.store.min_order_bdt}
                       onChange={(v) => set("store", { ...draft.store, min_order_bdt: v })}
                     />
@@ -1045,7 +1045,7 @@ function SettingsPage() {
                       </select>
                     </label>
                     <Num
-                      label="â€œNewâ€ badge window (days)"
+                      label="“New” badge window (days)"
                       value={draft.catalog.new_badge_days}
                       onChange={(v) => set("catalog", { ...draft.catalog, new_badge_days: v })}
                     />
@@ -1117,7 +1117,7 @@ function SettingsPage() {
                     />
                   </Grid2>
                   <p className="text-xs text-muted-foreground">
-                    Meta Business Suite â†’ Brand Safety â†’ Domains gives you a verification string.
+                    Meta Business Suite → Brand Safety → Domains gives you a verification string.
                     Paste only the token (not the whole meta tag); it is rendered server-side on
                     every storefront page so Meta can claim the domain and link it to the pixel.
                   </p>
@@ -1132,22 +1132,22 @@ function SettingsPage() {
                   </p>
                   <Grid2>
                     <Num
-                      label="Returning â€” minimum orders"
+                      label="Returning — minimum orders"
                       value={draft.loyalty.returning_min}
                       onChange={(v) => set("loyalty", { ...draft.loyalty, returning_min: v })}
                     />
                     <Num
-                      label="Frequent â€” minimum orders"
+                      label="Frequent — minimum orders"
                       value={draft.loyalty.frequent_min}
                       onChange={(v) => set("loyalty", { ...draft.loyalty, frequent_min: v })}
                     />
                     <Num
-                      label="VIP â€” minimum orders"
+                      label="VIP — minimum orders"
                       value={draft.loyalty.vip_min_orders}
                       onChange={(v) => set("loyalty", { ...draft.loyalty, vip_min_orders: v })}
                     />
                     <Num
-                      label="VIP â€” minimum lifetime spend (à§³)"
+                      label="VIP — minimum lifetime spend (৳)"
                       value={draft.loyalty.vip_min_spend_bdt}
                       onChange={(v) => set("loyalty", { ...draft.loyalty, vip_min_spend_bdt: v })}
                     />
@@ -1192,7 +1192,7 @@ function SettingsPage() {
                 <Section onSave={() => persist("integrations")} busy={busy}>
                   <p className="text-xs text-muted-foreground">
                     Optional enhancements powered by free public APIs. Turning one off disables it
-                    everywhere immediately â€” no code change required.
+                    everywhere immediately — no code change required.
                   </p>
                   <Check
                     label="Holiday-aware delivery estimates"
@@ -1273,7 +1273,7 @@ function Section({
       {children}
       <div className="flex justify-end pt-2">
         <button onClick={onSave} disabled={busy} className="btn-elenorm disabled:opacity-50">
-          {busy ? "Savingâ€¦" : "Save changes"}
+          {busy ? "Saving…" : "Save changes"}
         </button>
       </div>
     </div>
@@ -1492,12 +1492,12 @@ function CookieConsentEditor({
           }
           className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
         >
-          <option value="opt_in">Opt-in â€” measure nothing until accepted (strictest)</option>
-          <option value="implied">Implied â€” measure until the visitor declines</option>
+          <option value="opt_in">Opt-in — measure nothing until accepted (strictest)</option>
+          <option value="implied">Implied — measure until the visitor declines</option>
         </select>
         <span className="mt-2 block text-xs text-muted-foreground">
-          Opt-in keeps pixels loaded but revoked, so visitors who ignore the banner â€” and
-          Meta&apos;s own pixel checker â€” are never measured. Implied honours an explicit decline
+          Opt-in keeps pixels loaded but revoked, so visitors who ignore the banner — and
+          Meta&apos;s own pixel checker — are never measured. Implied honours an explicit decline
           immediately. Session recording always needs an explicit yes.
         </span>
       </label>
