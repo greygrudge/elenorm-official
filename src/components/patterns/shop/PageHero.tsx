@@ -7,6 +7,7 @@
  */
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 
 /** Internal paths use client-side routing; anything else falls back to a plain anchor. */
 function HeroCta({
@@ -151,21 +152,25 @@ export function PageHero({
       {eyebrow && (
         <p
           {...anim(0)}
-          className={`eyebrow text-xs text-muted-foreground ${anim(0).className}`}
+          className={`inline-flex items-center gap-2 rounded-[var(--ap-badge-radius)] border border-border/80 bg-card/80 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.24em] text-muted-foreground backdrop-blur-sm ${anim(0).className}`}
         >
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-[var(--ap-badge-radius)] bg-foreground/70"
+          />
           {eyebrow}
         </p>
       )}
       <h1
         {...anim(80)}
-        className={`mt-6 text-4xl font-medium leading-tight md:text-6xl ${anim(80).className}`}
+        className={`mt-5 text-balance text-4xl font-semibold leading-[1.1] tracking-[-0.025em] md:text-6xl ${anim(80).className}`}
       >
         {heading}
       </h1>
       {subheading && (
         <p
           {...anim(160)}
-          className={`mt-6 max-w-xl text-base text-muted-foreground ${anim(160).className}`}
+          className={`mt-4 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-[17px] ${anim(160).className}`}
         >
           {subheading}
         </p>
@@ -173,20 +178,25 @@ export function PageHero({
       {(primary || secondary) && (
         <div
           {...anim(240)}
-          className={`mt-10 flex flex-wrap gap-4 ${ctaAlignClass} ${anim(240).className}`}
+          className={`mt-8 flex flex-wrap gap-3.5 ${ctaAlignClass} ${anim(240).className}`}
         >
           {primary && (
             <HeroCta
               href={primary.href}
-              className="btn-elenorm min-h-[44px] transition-opacity hover:opacity-85"
+              className="btn-elenorm group inline-flex min-h-[44px] items-center gap-2 px-7 transition-all hover:opacity-90"
             >
-              {primary.label}
+              <span>{primary.label}</span>
+              <ArrowRight
+                size={14}
+                aria-hidden="true"
+                className="transition-transform duration-200 group-hover:translate-x-0.5"
+              />
             </HeroCta>
           )}
           {secondary && (
             <HeroCta
               href={secondary.href}
-              className="btn-elenorm-outline min-h-[44px] transition-opacity hover:opacity-70"
+              className="btn-elenorm-outline inline-flex min-h-[44px] items-center px-7 transition-all hover:bg-muted/70"
             >
               {secondary.label}
             </HeroCta>
