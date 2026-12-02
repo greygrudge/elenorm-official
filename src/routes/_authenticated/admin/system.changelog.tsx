@@ -35,7 +35,6 @@ import {
   AdminTableSkeleton,
   AdminModal,
   AdminStatCard,
-  adminSegmentClass,
 } from "@/components/patterns/admin";
 import { useAdminCaps } from "@/hooks/use-admin-caps";
 import {
@@ -172,9 +171,14 @@ function ChangelogPage() {
   const [impact, setImpact] = useState<string>("all");
   const [changeType, setChangeType] = useState<string>("all");
   const [oldestFirst, setOldestFirst] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(20);
   const [editing, setEditing] = useState<VersionLogRow | "new" | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [q, category, impact, changeType, oldestFirst]);
 
   useEffect(() => {
     if (rows?.[0]?.version) markVersionSeen(rows[0].version);
@@ -281,16 +285,21 @@ function ChangelogPage() {
     return oldestFirst ? [...out].reverse() : out;
   }, [rows, q, category, impact, changeType, oldestFirst]);
 
+  const visibleRows = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount],
+  );
+
   const grouped = useMemo(() => {
     const map = new Map<string, VersionLogRow[]>();
-    for (const r of filtered) {
+    for (const r of visibleRows) {
       const year = String(new Date(r.release_date).getFullYear());
       const arr = map.get(year) ?? [];
       arr.push(r);
       map.set(year, arr);
     }
     return [...map.entries()];
-  }, [filtered]);
+  }, [visibleRows]);
 
   const stats = useMemo(() => {
     const all = rows ?? [];
@@ -414,92 +423,80 @@ function ChangelogPage() {
       </div>
 
       <div className="mt-6 space-y-3 border border-border bg-white p-4">
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_170px_150px_140px_auto]">
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search version, change, route…"
-            className="min-h-[44px] w-full border border-border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-foreground"
+            className="min-h-[40px] w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
             aria-label="Search version log"
           />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            aria-label="Filter by category"
+            className="min-h-[40px] border border-border bg-white px-2.5 py-2 text-xs uppercase tracking-[0.12em] focus:border-foreground focus:outline-none"
+          >
+            <option value="all">All categories</option>
+            {VERSION_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <select
+            value={impact}
+            onChange={(e) => setImpact(e.target.value)}
+            aria-label="Filter by impact"
+            className="min-h-[40px] border border-border bg-white px-2.5 py-2 text-xs uppercase tracking-[0.12em] focus:border-foreground focus:outline-none"
+          >
+            <option value="all">Any impact</option>
+            {VERSION_IMPACTS.map((i) => (
+              <option key={i} value={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+          <select
+            value={changeType}
+            onChange={(e) => setChangeType(e.target.value)}
+            aria-label="Filter by change type"
+            className="min-h-[40px] border border-border bg-white px-2.5 py-2 text-xs uppercase tracking-[0.12em] focus:border-foreground focus:outline-none"
+          >
+            <option value="all">Any change</option>
+            {CHANGE_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {CHANGE_META[t].label}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={() => setOldestFirst((v) => !v)}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 border border-border px-3 py-2 text-[11px] uppercase tracking-[0.15em] hover:bg-neutral-100"
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 border border-border px-3 py-2 text-[11px] uppercase tracking-[0.15em] hover:bg-neutral-100"
           >
-            <ArrowUpDown size={14} /> {oldestFirst ? "Oldest first" : "Newest first"}
+            <ArrowUpDown size={13} /> {oldestFirst ? "Oldest" : "Newest"}
           </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setCategory("all")}
-            className={adminSegmentClass(category === "all")}
-          >
-            All categories
-          </button>
-          {VERSION_CATEGORIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCategory(c)}
-              className={adminSegmentClass(category === c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setImpact("all")}
-            className={adminSegmentClass(impact === "all")}
-          >
-            Any impact
-          </button>
-          {VERSION_IMPACTS.map((i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setImpact(i)}
-              className={adminSegmentClass(impact === i)}
-            >
-              {i}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setChangeType("all")}
-            className={adminSegmentClass(changeType === "all")}
-          >
-            Any change
-          </button>
-          {CHANGE_TYPES.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setChangeType(t)}
-              className={adminSegmentClass(changeType === t)}
-            >
-              {CHANGE_META[t].label}
-            </button>
-          ))}
         </div>
         {activeFilters && (
-          <button
-            type="button"
-            onClick={() => {
-              setQ("");
-              setCategory("all");
-              setImpact("all");
-              setChangeType("all");
-            }}
-            className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground"
-          >
-            Reset filters
-          </button>
+          <div className="flex items-center justify-between pt-1 text-xs">
+            <span className="text-muted-foreground">
+              Showing {visibleRows.length} of {filtered.length} matching release
+              {filtered.length === 1 ? "" : "s"}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setQ("");
+                setCategory("all");
+                setImpact("all");
+                setChangeType("all");
+              }}
+              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline hover:text-foreground"
+            >
+              Reset filters
+            </button>
+          </div>
         )}
       </div>
 
@@ -545,7 +542,7 @@ function ChangelogPage() {
           <div className="space-y-10">
             {grouped.map(([year, entries]) => (
               <section key={year}>
-                <div className="sticky top-0 z-10 -mx-1 mb-4 bg-background/90 px-1 py-2 backdrop-blur">
+                <div className="sticky top-0 z-10 -mx-1 mb-4 border-b border-border/70 bg-background/95 px-1 py-2 backdrop-blur">
                   <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">
                     {year} · {entries.length} release{entries.length === 1 ? "" : "s"}
                   </h2>
@@ -684,6 +681,30 @@ function ChangelogPage() {
                 </ol>
               </section>
             ))}
+
+            {visibleRows.length < filtered.length && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
+                <p className="text-xs text-muted-foreground">
+                  Showing {visibleRows.length} of {filtered.length} releases
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((n) => n + 20)}
+                    className="inline-flex min-h-[40px] items-center border border-foreground bg-foreground px-4 py-2 text-[11px] uppercase tracking-[0.15em] text-background hover:opacity-90"
+                  >
+                    Load 20 more
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(filtered.length)}
+                    className="inline-flex min-h-[40px] items-center border border-border bg-white px-4 py-2 text-[11px] uppercase tracking-[0.15em] hover:bg-neutral-100"
+                  >
+                    Show all ({filtered.length})
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
