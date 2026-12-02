@@ -278,7 +278,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           background_color: p.background_color ?? "#000000",
           apple_status_bar: p.status_bar_color ? "black-translucent" : "black",
           apple_touch_url: withV(p.apple_touch_url || "/apple-touch-icon.png"),
-          favicon_url: withV(p.favicon_url || "/favicon.ico"),
+          favicon_url: withV(p.favicon_url || (s as any)?.seo?.favicon_url || "/favicon.ico"),
           icon_16_url: undefined,
           icon_32_url: undefined,
           icon_48_url: undefined,

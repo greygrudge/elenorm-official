@@ -18,7 +18,7 @@ import {
   pathaoGetSettings,
 } from "@/lib/pathao.functions";
 import { getWeatherAdvisory } from "@/lib/free-apis.functions";
-import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
+import { adminSettingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
 
 type Props = {
   order: any;
@@ -83,7 +83,7 @@ export function PathaoOrderPanel({ order, onChanged }: Props) {
 
   // Weather advisory for delivery city (works whether panel is expanded or not).
   // Gated by Settings → Integrations → "Weather advisory".
-  const siteSettings = useQuery(settingsQueryOptions);
+  const siteSettings = useQuery(adminSettingsQueryOptions);
   const weatherEnabled =
     (siteSettings.data?.integrations ?? DEFAULT_SETTINGS.integrations).weather_advisory !== false;
   const weather = useQuery({

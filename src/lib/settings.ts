@@ -4,7 +4,7 @@
  * Shared TypeScript module.
  */
 import { queryOptions } from "@tanstack/react-query";
-import { getSiteSettings } from "./settings.functions";
+import { getSiteSettings, getAdminSettings } from "./settings.functions";
 import type { DocumentSettings } from "./documents/types";
 
 export type Brand = { name: string; tagline: string; logo_text: string };
@@ -625,4 +625,11 @@ export const settingsQueryOptions = queryOptions({
   // Site settings change rarely; admin routes call invalidateQueries(["site-settings"]) on save.
   staleTime: 5 * 60_000,
   gcTime: 30 * 60_000,
+});
+
+export const adminSettingsQueryOptions = queryOptions({
+  queryKey: ["admin-site-settings"],
+  queryFn: async (): Promise<SiteSettings> => (await getAdminSettings()) as SiteSettings,
+  staleTime: 60_000,
+  gcTime: 10 * 60_000,
 });

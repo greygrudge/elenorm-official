@@ -27,7 +27,7 @@ import { ManualShipmentPanel } from "@/components/admin/manual-shipment-panel";
 import { removeCustomDesignBackground, getCustomDesignSignedUrl } from "@/lib/removebg.functions";
 import { formatBDT } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
-import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
+import { adminSettingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
 import { formatOrderForWhatsapp, whatsappShareUrl } from "@/lib/whatsapp";
 import {
   ArrowLeft,
@@ -96,7 +96,7 @@ function OrderDetailsPage() {
   const update = useServerFn(adminUpdateOrder);
   const del = useServerFn(adminDeleteOrder);
   const navigate = useNavigate();
-  const settings = useQuery(settingsQueryOptions).data ?? DEFAULT_SETTINGS;
+  const settings = useQuery(adminSettingsQueryOptions).data ?? DEFAULT_SETTINGS;
   const pathaoDispatchEnabled = useFeatureFlag("admin_pathao_dispatch").enabled;
   const steadfastEnabled = useFeatureFlag("steadfast_courier").enabled;
   const canAmendOrders = useCan("orders", "write");

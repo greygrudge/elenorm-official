@@ -4,12 +4,12 @@
  * Admin route file. Only staff can reach it (protected by the
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ExternalLink, Info, RotateCcw, Save } from "lucide-react";
 
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPageHeader } from "@/components/patterns/admin";
@@ -22,7 +22,7 @@ import { adminUpdateSetting } from "@/lib/settings.functions";
 import { generateSiteSeo } from "@/lib/ai.functions";
 import {
   DEFAULT_SETTINGS,
-  settingsQueryOptions,
+  adminSettingsQueryOptions,
   type SiteSettings,
   type AnnouncementStyle,
   type CookieCategoryKey,
@@ -30,6 +30,8 @@ import {
 } from "@/lib/settings";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
+  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
+    typeof search.tab === "string" ? { tab: search.tab } : {},
   head: () => ({
     meta: [{ title: "Site Settings — ELENORM Admin" }, { name: "robots", content: "noindex" }],
   }),
@@ -185,8 +187,10 @@ const TAB_KEY: Record<TabId, string> = {
 };
 
 function SettingsPage() {
-  const { data, isLoading } = useQuery(settingsQueryOptions);
+  const { data, isLoading } = useQuery(adminSettingsQueryOptions);
   const qc = useQueryClient();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const search = Route.useSearch();
   const save = useServerFn(adminUpdateSetting);
   const genSiteSeo = useServerFn(generateSiteSeo);
   const [seoBusy, setSeoBusy] = useState(false);
@@ -212,10 +216,23 @@ function SettingsPage() {
       setSeoBusy(false);
     }
   }
-  const [tab, setTab] = useState<TabId>("brand");
+  const initialTab: TabId =
+    search.tab && search.tab in TAB_KEY ? (search.tab as TabId) : "brand";
+  const [tab, setTabState] = useState<TabId>(initialTab);
   const [draft, setDraft] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [busy, setBusy] = useState(false);
   const [navQuery, setNavQuery] = useState("");
+
+  useEffect(() => {
+    if (search.tab && search.tab in TAB_KEY && search.tab !== tab) {
+      setTabState(search.tab as TabId);
+    }
+  }, [search.tab, tab]);
+
+  function setTab(next: TabId) {
+    setTabState(next);
+    navigate({ search: { tab: next }, replace: true });
+  }
 
   useEffect(() => {
     if (data) setDraft(data);
@@ -234,11 +251,21 @@ function SettingsPage() {
   }
   const dirtyTabs = ALL_TABS.filter((t) => isDirty(t.id));
 
+  function discardTab(id: TabId) {
+    if (!data) return;
+    const key = TAB_KEY[id] as keyof SiteSettings;
+    setDraft((d) => ({ ...d, [key]: (data as any)[key] }));
+    toast.message("Reverted unsaved changes");
+  }
+
   async function persist(key: keyof SiteSettings | string) {
     setBusy(true);
     try {
       await save({ data: { key: String(key), value: (draft as any)[key] } });
-      await qc.invalidateQueries({ queryKey: ["site-settings"] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin-site-settings"] }),
+        qc.invalidateQueries({ queryKey: ["site-settings"] }),
+      ]);
       toast.success("Saved");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
@@ -246,6 +273,30 @@ function SettingsPage() {
       setBusy(false);
     }
   }
+
+  // Warn before leaving if any tab has unsaved edits, and support Ctrl/Cmd+S.
+  useEffect(() => {
+    if (dirtyTabs.length === 0) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirtyTabs.length]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!busy && isDirty(tab)) {
+          void persist(TAB_KEY[tab]);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const q = navQuery.trim().toLowerCase();
   const groups = GROUPS.map((g) => ({
@@ -354,14 +405,36 @@ function SettingsPage() {
 
         <div>
           {active && (
-            <h2 className="mb-4 text-sm uppercase tracking-[0.2em]">
-              {active.label}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+              <h2 className="text-sm font-medium uppercase tracking-[0.2em]">
+                {active.label}
+                {isDirty(active.id) && (
+                  <span className="ml-2 inline-flex items-center gap-1 border border-amber-500/50 bg-amber-50 px-2 py-0.5 text-[10px] normal-case tracking-normal text-amber-800">
+                    Unsaved changes
+                  </span>
+                )}
+              </h2>
               {isDirty(active.id) && (
-                <span className="ml-2 text-[10px] normal-case tracking-normal text-amber-700">
-                  unsaved
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => discardTab(active.id)}
+                    disabled={busy}
+                    className="inline-flex items-center gap-1.5 border border-border px-2.5 py-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground hover:border-foreground hover:text-foreground disabled:opacity-50"
+                  >
+                    <RotateCcw size={11} /> Discard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void persist(TAB_KEY[active.id])}
+                    disabled={busy}
+                    className="btn-elenorm inline-flex items-center gap-1.5 px-3 py-1 text-[11px] disabled:opacity-50"
+                  >
+                    <Save size={11} /> {busy ? "Saving…" : "Save"}
+                  </button>
+                </div>
               )}
-            </h2>
+            </div>
           )}
           {isLoading ? (
             <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
@@ -635,6 +708,15 @@ function SettingsPage() {
 
               {tab === "hero" && (
                 <Section onSave={() => persist("hero")} busy={busy}>
+                  <div className="flex items-start gap-2.5 border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                    <Info size={14} className="mt-0.5 shrink-0 text-foreground" />
+                    <div>
+                      The storefront homepage (<code className="font-mono">/</code>) currently renders{" "}
+                      <strong className="font-medium text-foreground">LOCKED_HOME_HERO</strong>{" "}
+                      copy and CTAs. <strong className="font-medium text-foreground">Hero image</strong>{" "}
+                      below is still used as the OG / LCP preload image fallback.
+                    </div>
+                  </div>
                   <Text
                     label="Eyebrow (small label)"
                     value={draft.hero.eyebrow}
@@ -685,6 +767,14 @@ function SettingsPage() {
 
               {tab === "featured" && (
                 <Section onSave={() => persist("featured_section")} busy={busy}>
+                  <div className="flex items-start gap-2.5 border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                    <Info size={14} className="mt-0.5 shrink-0 text-foreground" />
+                    <div>
+                      Homepage product sections and headings are managed in{" "}
+                      <strong className="font-medium text-foreground">Admin → Homepage</strong>.
+                      These legacy fields are retained for fallback compatibility.
+                    </div>
+                  </div>
                   <Text
                     label="Eyebrow"
                     value={draft.featured_section.eyebrow}
@@ -724,28 +814,33 @@ function SettingsPage() {
 
               {tab === "socials" && (
                 <Section onSave={() => persist("socials")} busy={busy}>
-                  <Text
+                  <p className="text-xs text-muted-foreground">
+                    Links entered here appear in the storefront footer, navigation drawer, and
+                    search-engine structured data.
+                  </p>
+                  <SocialUrlField
                     label="Facebook URL"
                     value={draft.socials.facebook}
                     onChange={(v) => set("socials", { ...draft.socials, facebook: v })}
                   />
-                  <Text
+                  <SocialUrlField
                     label="Instagram URL"
                     value={draft.socials.instagram}
                     onChange={(v) => set("socials", { ...draft.socials, instagram: v })}
                   />
-                  <Text
+                  <SocialUrlField
                     label="YouTube URL"
                     value={draft.socials.youtube}
                     onChange={(v) => set("socials", { ...draft.socials, youtube: v })}
                   />
-                  <Text
+                  <SocialUrlField
                     label="TikTok URL"
                     value={draft.socials.tiktok}
                     onChange={(v) => set("socials", { ...draft.socials, tiktok: v })}
                   />
                   <Text
                     label="WhatsApp number"
+                    placeholder="+8801XXXXXXXXX"
                     value={draft.socials.whatsapp}
                     onChange={(v) => set("socials", { ...draft.socials, whatsapp: v })}
                   />
@@ -789,6 +884,24 @@ function SettingsPage() {
 
               {tab === "delivery" && (
                 <Section onSave={() => persist("delivery")} busy={busy}>
+                  <div className="flex flex-wrap items-center gap-2 border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                    <span>Active rates:</span>
+                    <span className="font-mono text-foreground">
+                      Dhaka {draft.store.currency_symbol || "৳"}
+                      {draft.delivery.dhaka_fee}
+                    </span>
+                    <span>·</span>
+                    <span className="font-mono text-foreground">
+                      Outside {draft.store.currency_symbol || "৳"}
+                      {draft.delivery.outside_fee}
+                    </span>
+                    <span>·</span>
+                    <span className="font-mono text-foreground">
+                      {draft.delivery.free_shipping_threshold > 0
+                        ? `Free ≥ ${draft.store.currency_symbol || "৳"}${draft.delivery.free_shipping_threshold}`
+                        : "Free shipping off"}
+                    </span>
+                  </div>
                   <Grid2>
                     <Num
                       label="Dhaka delivery fee (৳)"
@@ -864,7 +977,10 @@ function SettingsPage() {
 
               {tab === "seo" && (
                 <Section onSave={() => persist("seo")} busy={busy}>
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      Applied to the storefront homepage and default meta tags.
+                    </span>
                     <button
                       type="button"
                       onClick={draftSiteSeo}
@@ -873,6 +989,20 @@ function SettingsPage() {
                     >
                       {seoBusy ? "Drafting…" : "✨ AI Suggest (title + description)"}
                     </button>
+                  </div>
+                  <div className="border border-border bg-muted/30 p-3.5">
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      Search Snippet Preview
+                    </p>
+                    <p className="mt-1.5 truncate text-sm font-medium text-blue-700">
+                      {draft.seo.site_title?.trim() ||
+                        "ELENORM — Premium Minimalist Men's T-Shirts | Bangladesh"}
+                    </p>
+                    <p className="text-[11px] text-emerald-700">https://www.elenormbd.shop</p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                      {draft.seo.description?.trim() ||
+                        "Discover ELENORM premium minimalist men's t-shirts. Cash on Delivery across Bangladesh."}
+                    </p>
                   </div>
                   <Text
                     label={`Default site title (${(draft.seo.site_title ?? "").length}/60)`}
@@ -1269,14 +1399,57 @@ function Section({
   busy: boolean;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 border border-border bg-white p-5 sm:p-6">
       {children}
-      <div className="flex justify-end pt-2">
-        <button onClick={onSave} disabled={busy} className="btn-elenorm disabled:opacity-50">
-          {busy ? "Saving…" : "Save changes"}
+      <div className="flex items-center justify-between border-t border-border pt-4">
+        <span className="hidden text-[11px] text-muted-foreground sm:inline">
+          Tip: Press <kbd className="border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">Ctrl</kbd> +{" "}
+          <kbd className="border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">S</kbd> to save
+        </span>
+        <button
+          onClick={onSave}
+          disabled={busy}
+          className="btn-elenorm ml-auto inline-flex items-center gap-2 disabled:opacity-50"
+        >
+          <Save size={13} /> {busy ? "Saving…" : "Save changes"}
         </button>
       </div>
     </div>
+  );
+}
+function SocialUrlField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const validUrl = /^https?:\/\/.+/i.test((value ?? "").trim());
+  return (
+    <label className="block">
+      <div className="flex items-center justify-between">
+        <span className="text-xs uppercase tracking-[0.15em]">{label}</span>
+        {validUrl && (
+          <a
+            href={value.trim()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+          >
+            Open <ExternalLink size={10} />
+          </a>
+        )}
+      </div>
+      <input
+        type="url"
+        value={value ?? ""}
+        placeholder="https://..."
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+      />
+    </label>
   );
 }
 function Grid2({ children }: { children: React.ReactNode }) {

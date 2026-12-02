@@ -628,6 +628,11 @@ export function Header() {
                       <Youtube size={14} />
                     </SocialIcon>
                   )}
+                  {s.socials.tiktok && (
+                    <SocialIcon href={s.socials.tiktok} label="TikTok">
+                      <TikTokIcon size={14} />
+                    </SocialIcon>
+                  )}
                   {wa && (
                     <SocialIcon href={wa} label="WhatsApp">
                       <MessageCircle size={14} />
@@ -840,6 +845,24 @@ function RequestStaffAccessModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+function TikTokIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+    </svg>
+  );
+}
+
 function SocialIcon({
   href,
   label,
@@ -976,7 +999,11 @@ function FooterContent() {
                 {s.footer.about}
               </p>
             )}
-            {(s.socials.facebook || s.socials.instagram || s.socials.youtube || wa) && (
+            {(s.socials.facebook ||
+              s.socials.instagram ||
+              s.socials.youtube ||
+              s.socials.tiktok ||
+              wa) && (
               <div className="mt-5 flex flex-wrap gap-2">
                 {s.socials.facebook && (
                   <SocialIcon href={s.socials.facebook} label="Facebook">
@@ -991,6 +1018,11 @@ function FooterContent() {
                 {s.socials.youtube && (
                   <SocialIcon href={s.socials.youtube} label="YouTube">
                     <Youtube size={15} />
+                  </SocialIcon>
+                )}
+                {s.socials.tiktok && (
+                  <SocialIcon href={s.socials.tiktok} label="TikTok">
+                    <TikTokIcon size={15} />
                   </SocialIcon>
                 )}
                 {wa && (
@@ -1141,7 +1173,7 @@ function FooterContent() {
             >
               Cookie Preferences
             </button>
-            <span>{s.footer.tagline}</span>
+            <span>{s.footer.tagline || s.brand.tagline}</span>
           </div>
         </div>
       </div>

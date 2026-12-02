@@ -161,8 +161,12 @@ function CheckoutPage() {
   // Storefront gates
   const guestCheckoutEnabled = useFeatureFlag("guest_checkout").enabled;
   const termsGateEnabled = useFeatureFlag("checkout_terms_gate").enabled;
-  const liveShippingEnabled = useFeatureFlag("live_shipping_cost").enabled;
-  const holidayEtaEnabled = useFeatureFlag("holiday_eta_hint").enabled;
+  const liveShippingEnabled =
+    useFeatureFlag("live_shipping_cost").enabled &&
+    settings.integrations?.live_shipping_cost !== false;
+  const holidayEtaEnabled =
+    useFeatureFlag("holiday_eta_hint").enabled &&
+    settings.integrations?.holiday_eta !== false;
   const areaAutocompleteEnabled = useFeatureFlag("pathao_area_autocomplete").enabled;
   // `promo_codes` hides the redeem box. The server refuses codes too
   // (validatePromoInternal reads the same flag), so this is cosmetic-safe.

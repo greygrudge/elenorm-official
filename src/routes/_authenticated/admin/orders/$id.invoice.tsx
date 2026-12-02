@@ -24,7 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { adminGetOrder } from "@/lib/admin.functions";
-import { DEFAULT_SETTINGS, settingsQueryOptions } from "@/lib/settings";
+import { DEFAULT_SETTINGS, adminSettingsQueryOptions } from "@/lib/settings";
 import {
   PAPER_ORDER,
   PAPER_SIZES,
@@ -97,7 +97,7 @@ function OrderDocumentPage() {
   const get = useServerFn(adminGetOrder);
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const settings = useQuery(settingsQueryOptions).data ?? DEFAULT_SETTINGS;
+  const settings = useQuery(adminSettingsQueryOptions).data ?? DEFAULT_SETTINGS;
   const printed = useRef(false);
   // Preview zoom is screen-only; paper output is never affected. "Fit width"
   // keeps a 210mm sheet readable on a phone without reflowing the layout.

@@ -16,6 +16,33 @@ function publicClient() {
   });
 }
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === "object" && !Array.isArray(v);
+}
+
+/**
+ * 2-level deep merge so nested defaults (e.g. `layout.storefront`,
+ * `cookie_consent.categories`, `documents.*`, `emails.events`) are preserved
+ * without corrupting array-valued keys into plain objects.
+ */
+function mergeSettingValue(base: unknown, incoming: unknown): unknown {
+  if (Array.isArray(incoming)) return incoming;
+  if (!isPlainObject(base) || !isPlainObject(incoming)) return incoming ?? base;
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(incoming)) {
+    if (v === undefined) continue;
+    out[k] = isPlainObject(base[k]) && isPlainObject(v) ? { ...(base[k] as object), ...v } : v;
+  }
+  return out;
+}
+
+const ALLOWED_SETTING_KEYS = new Set<string>([
+  ...Object.keys(DEFAULT_SETTINGS),
+  "shipping",
+  "pathao",
+  "notifications",
+]);
+
 let cachedSiteSettings: { data: SiteSettings; expiresAt: number } | null = null;
 
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(
@@ -29,7 +56,7 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(
     if (error) throw new Error(error.message);
     const out = { ...DEFAULT_SETTINGS } as any;
     for (const row of data ?? []) {
-      out[row.key] = { ...(out[row.key] ?? {}), ...(row.value as any) };
+      out[row.key] = mergeSettingValue(out[row.key], row.value);
     }
     const settings = out as SiteSettings;
     cachedSiteSettings = { data: settings, expiresAt: now + 60_000 };
@@ -40,9 +67,10 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(
 /**
  * Admin-only variant. The public site_settings SELECT policy only exposes a
  * whitelist of keys (brand, seo, etc). Non-public keys like `emails`, `pathao`,
- * `notifications` are invisible to the anon client, so an admin editor loading
- * via getSiteSettings sees blank defaults after every save. This fn uses the
- * authenticated Supabase client (RLS admin policy) to return the full row set.
+ * `notifications`, `documents`, `admin_mobile`, `shipping` are invisible to the
+ * anon client, so an admin editor loading via getSiteSettings sees blank
+ * defaults after every save. This fn uses the authenticated Supabase client
+ * (RLS admin policy) to return the full row set.
  */
 export const getAdminSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -57,7 +85,7 @@ export const getAdminSettings = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     const out = { ...DEFAULT_SETTINGS } as any;
     for (const row of data ?? []) {
-      out[row.key] = { ...(out[row.key] ?? {}), ...(row.value as any) };
+      out[row.key] = mergeSettingValue(out[row.key], row.value);
     }
     return out as SiteSettings;
   });
@@ -71,6 +99,9 @@ export const adminUpdateSetting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: unknown) => updateSchema.parse(data))
   .handler(async ({ data, context }) => {
+    if (!ALLOWED_SETTING_KEYS.has(data.key)) {
+      throw new Error(`Unsupported settings key: ${data.key}`);
+    }
     const { data: ok } = await context.supabase.rpc("has_area_access", {
       _user_id: context.userId,
       _area: "settings",

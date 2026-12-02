@@ -88,21 +88,31 @@ export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
     const ld =
       (loaderData as
-        { lcpImage?: string | null; ogImage?: string | null; jsonLd?: boolean } | undefined) ?? {};
+        | {
+            lcpImage?: string | null;
+            ogImage?: string | null;
+            jsonLd?: boolean;
+            siteTitle?: string | null;
+            siteDescription?: string | null;
+          }
+        | undefined) ?? {};
     const lcp = ld.lcpImage;
     const og = ld.ogImage || ld.lcpImage || null;
+    const title = ld.siteTitle?.trim() || "ELENORM — Premium Minimalist Men's T-Shirts | Bangladesh";
+    const description =
+      ld.siteDescription?.trim() ||
+      "Discover ELENORM premium minimalist men's t-shirts. Cash on Delivery across Bangladesh.";
     return {
       meta: [
-        { title: "ELENORM — Premium Minimalist Men's T-Shirts | Bangladesh" },
+        { title },
         {
           name: "description",
-          content:
-            "Discover ELENORM premium minimalist men's t-shirts. Cash on Delivery across Bangladesh.",
+          content: description,
         },
-        { property: "og:title", content: "ELENORM — Premium Minimalist Men's T-Shirts" },
+        { property: "og:title", content: title },
         {
           property: "og:description",
-          content: "Premium minimalist apparel. Cash on Delivery across Bangladesh.",
+          content: description,
         },
         { property: "og:url", content: "https://www.elenormbd.shop/" },
         ...socialImageMeta(og, "ELENORM — Premium Minimalist Men's T-Shirts"),
@@ -153,6 +163,8 @@ export const Route = createFileRoute("/")({
       lcpImage: heroImage || firstProduct?.image || null,
       ogImage,
       jsonLd: seo.structuredData !== false,
+      siteTitle: s?.seo?.site_title || null,
+      siteDescription: s?.seo?.description || null,
     };
   },
   component: HomePage,
