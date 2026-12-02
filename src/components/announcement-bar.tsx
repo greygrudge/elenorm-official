@@ -102,7 +102,7 @@ function MarqueeTrack({
 
   return (
     <div
-      className="relative w-full overflow-hidden"
+      className="relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)]"
       onMouseEnter={pauseOnHover ? () => setPaused(true) : undefined}
       onMouseLeave={pauseOnHover ? () => setPaused(false) : undefined}
       onTouchStart={() => setPaused(true)}
@@ -249,7 +249,7 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
               ? { background: announcement.background_color }
               : undefined
           }
-          className={`absolute right-0 top-0 z-10 inline-flex h-full min-w-[44px] items-center justify-center !rounded-none px-3 opacity-85 transition-opacity hover:opacity-100 ${
+          className={`absolute right-0 top-0 z-10 inline-flex h-full min-w-[44px] items-center justify-center !rounded-none px-3 text-current/75 transition-colors hover:text-current ${
             announcement.background_color ? "" : "bg-foreground"
           }`}
         >

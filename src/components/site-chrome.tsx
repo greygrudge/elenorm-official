@@ -323,7 +323,7 @@ export function Header() {
               title="Menu"
               aria-expanded={open}
               aria-haspopup="dialog"
-              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center text-foreground hover:bg-muted transition-colors"
+              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground hover:bg-muted/80 transition-colors"
               onClick={openMenu}
             >
               <Menu size={22} aria-hidden="true" />
@@ -340,7 +340,7 @@ export function Header() {
 
             <span className="hidden h-4 w-[1px] bg-border/80 md:inline-block" aria-hidden="true" />
 
-            <nav className="uiverse-nav hidden items-center gap-6 md:flex lg:gap-8">
+            <nav className="uiverse-nav hidden items-center gap-3 md:flex lg:gap-4">
               {navLinks.map((l) => (
                 <Link
                   key={l.to}
@@ -369,20 +369,20 @@ export function Header() {
           )}
 
           {/* Right: action cluster */}
-          <div className="flex items-center justify-end gap-0 -mr-2">
+          <div className="flex items-center justify-end gap-0.5 -mr-2">
             <GlobalSearchTrigger
-              className="uiverse-search-trigger hidden md:inline-flex h-11 items-center justify-center text-foreground/80 hover:text-foreground"
+              className="uiverse-search-trigger hidden md:inline-flex h-11 items-center justify-center text-foreground/80 hover:text-foreground mr-1"
               iconOnly
             />
             {showVisitorColorToggle && <ColorModeToggleButton />}
-            {notificationCenterEnabled && (
+            {notificationCenterEnabled && signedIn && (
               <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center md:w-10">
-                {signedIn ? <CustomerNotificationBell /> : null}
+                <CustomerNotificationBell />
               </span>
             )}
             <Link
               to="/account"
-              className="motion-press inline-flex h-11 w-11 items-center justify-center text-foreground/80 hover:text-foreground transition-colors md:w-10"
+              className="motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors md:w-10"
               aria-label="Account"
             >
               <User size={20} aria-hidden="true" />
@@ -390,7 +390,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => openCart()}
-              className="motion-press relative inline-flex h-11 w-11 items-center justify-center text-foreground transition-opacity hover:opacity-80 focus:outline-none md:w-10"
+              className="motion-press relative inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground hover:bg-muted/80 transition-colors focus:outline-none md:w-10"
               aria-label={
                 count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"
               }
@@ -403,7 +403,7 @@ export function Header() {
                 <span
                   key={count}
                   aria-hidden="true"
-                  className="motion-bump pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-none bg-foreground px-1 text-[10px] font-medium leading-none text-background"
+                  className="motion-bump pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-[var(--ap-badge-radius)] bg-foreground px-1 text-[10px] font-medium leading-none text-background"
                 >
                   {count}
                 </span>
