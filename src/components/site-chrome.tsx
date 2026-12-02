@@ -24,6 +24,13 @@ import {
   UserCog,
   Sun,
   Moon,
+  Home,
+  Store,
+  Info,
+  Mail,
+  Truck,
+  RotateCcw,
+  FileText,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -438,14 +445,38 @@ export function Header() {
               </button>
             </div>
 
-            <nav className="flex-1 overflow-y-auto px-1 py-3">
+            <nav className="flex-1 overflow-y-auto px-2 py-3">
               <DrawerGroup label="Browse">
-                {navLinks.map((l) => (
-                  <DrawerLink key={l.to} to={l.to} onClose={() => closeMenu()}>
-                    {l.label}
-                  </DrawerLink>
-                ))}
-                <DrawerLink to="/search" onClose={() => closeMenu()} icon={<Search size={14} />}>
+                {navLinks.map((l) => {
+                  const icon =
+                    l.to === "/" ? (
+                      <Home size={14} />
+                    ) : l.to === "/shop" ? (
+                      <Store size={14} />
+                    ) : l.to === "/about" ? (
+                      <Info size={14} />
+                    ) : (
+                      <Mail size={14} />
+                    );
+                  const active = l.to === "/" ? pathname === "/" : pathname.startsWith(l.to);
+                  return (
+                    <DrawerLink
+                      key={l.to}
+                      to={l.to}
+                      onClose={() => closeMenu()}
+                      icon={icon}
+                      active={active}
+                    >
+                      {l.label}
+                    </DrawerLink>
+                  );
+                })}
+                <DrawerLink
+                  to="/search"
+                  onClose={() => closeMenu()}
+                  icon={<Search size={14} />}
+                  active={pathname.startsWith("/search")}
+                >
                   Search
                 </DrawerLink>
                 {wishlistEnabled && (
@@ -454,26 +485,39 @@ export function Header() {
                     onClose={() => closeMenu()}
                     icon={<Heart size={14} />}
                     badge={wishCount > 0 ? wishCount : undefined}
+                    active={pathname.startsWith("/wishlist")}
                   >
                     Wishlist
                   </DrawerLink>
                 )}
               </DrawerGroup>
 
-              <DrawerGroup label="Account" icon={<User size={11} />}>
+              <DrawerGroup label="Account" icon={<User size={11} />} divided>
                 {signedIn ? (
                   <>
                     <DrawerLink
                       to="/account"
                       onClose={() => closeMenu()}
                       icon={<UserCog size={14} />}
+                      active={pathname.startsWith("/account")}
                     >
                       My account
                     </DrawerLink>
-                    <DrawerLink to="/track-order" onClose={() => closeMenu()}>
+                    <DrawerLink
+                      to="/track-order"
+                      onClose={() => closeMenu()}
+                      icon={<Truck size={14} />}
+                      active={pathname.startsWith("/track-order")}
+                    >
                       Track order
                     </DrawerLink>
-                    <DrawerLink to="/cart" onClose={() => closeMenu()}>
+                    <DrawerLink
+                      to="/cart"
+                      onClose={() => closeMenu()}
+                      icon={<ShoppingBag size={14} />}
+                      badge={count > 0 ? count : undefined}
+                      active={pathname.startsWith("/cart")}
+                    >
                       Cart
                     </DrawerLink>
                     {!isStaff && (
@@ -492,6 +536,7 @@ export function Header() {
                         to="/admin"
                         onClose={() => closeMenu()}
                         icon={<Shield size={14} />}
+                        active={pathname.startsWith("/admin")}
                       >
                         Admin panel
                       </DrawerLink>
@@ -502,35 +547,71 @@ export function Header() {
                   </>
                 ) : (
                   <>
-                    <DrawerLink to="/auth" onClose={() => closeMenu()} icon={<LogIn size={14} />}>
+                    <DrawerLink
+                      to="/auth"
+                      onClose={() => closeMenu()}
+                      icon={<LogIn size={14} />}
+                      active={pathname.startsWith("/auth")}
+                    >
                       Sign in
                     </DrawerLink>
-                    <DrawerLink to="/track-order" onClose={() => closeMenu()}>
+                    <DrawerLink
+                      to="/track-order"
+                      onClose={() => closeMenu()}
+                      icon={<Truck size={14} />}
+                      active={pathname.startsWith("/track-order")}
+                    >
                       Track order
                     </DrawerLink>
-                    <DrawerLink to="/cart" onClose={() => closeMenu()}>
+                    <DrawerLink
+                      to="/cart"
+                      onClose={() => closeMenu()}
+                      icon={<ShoppingBag size={14} />}
+                      badge={count > 0 ? count : undefined}
+                      active={pathname.startsWith("/cart")}
+                    >
                       Cart
                     </DrawerLink>
                   </>
                 )}
               </DrawerGroup>
 
-              <DrawerGroup label="Help" icon={<HelpCircle size={11} />}>
-                <DrawerLink to="/shipping" onClose={() => closeMenu()}>
+              <DrawerGroup label="Help" icon={<HelpCircle size={11} />} divided>
+                <DrawerLink
+                  to="/shipping"
+                  onClose={() => closeMenu()}
+                  icon={<RotateCcw size={14} />}
+                  active={pathname.startsWith("/shipping")}
+                >
                   Shipping &amp; returns
                 </DrawerLink>
-                <DrawerLink to="/contact" onClose={() => closeMenu()}>
+                <DrawerLink
+                  to="/contact"
+                  onClose={() => closeMenu()}
+                  icon={<Mail size={14} />}
+                  active={pathname.startsWith("/contact")}
+                >
                   Contact
                 </DrawerLink>
-                <DrawerLink to="/privacy" onClose={() => closeMenu()}>
+                <DrawerLink
+                  to="/privacy"
+                  onClose={() => closeMenu()}
+                  icon={<FileText size={14} />}
+                  active={pathname.startsWith("/privacy")}
+                >
                   Privacy
                 </DrawerLink>
-                <DrawerLink to="/terms" onClose={() => closeMenu()}>
+                <DrawerLink
+                  to="/terms"
+                  onClose={() => closeMenu()}
+                  icon={<FileText size={14} />}
+                  active={pathname.startsWith("/terms")}
+                >
                   Terms
                 </DrawerLink>
               </DrawerGroup>
 
-              <DrawerGroup label="Connect">
+              <DrawerGroup label="Connect" divided>
                 <div className="flex flex-wrap gap-2 px-3 py-1.5">
                   {s.socials.facebook && (
                     <SocialIcon href={s.socials.facebook} label="Facebook">
@@ -567,19 +648,21 @@ export function Header() {
 function DrawerGroup({
   label,
   icon,
+  divided,
   children,
 }: {
   label: string;
   icon?: React.ReactNode;
+  divided?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="mb-2">
-      <p className="flex items-center gap-1.5 px-3 pb-1 pt-3 text-[9px] uppercase tracking-[0.25em] text-muted-foreground">
+    <div className={divided ? "mt-2 border-t border-border/60 pt-1" : "mb-1"}>
+      <p className="flex items-center gap-1.5 px-3 pb-1.5 pt-2.5 text-[9px] font-medium uppercase tracking-[0.25em] text-muted-foreground">
         {icon}
         {label}
       </p>
-      <div className="flex flex-col">{children}</div>
+      <div className="flex flex-col gap-0.5">{children}</div>
     </div>
   );
 }
@@ -590,32 +673,43 @@ function DrawerLink({
   children,
   icon,
   badge,
+  active,
 }: {
   to: string;
   onClose: () => void;
   children: React.ReactNode;
   icon?: React.ReactNode;
   badge?: number;
+  active?: boolean;
 }) {
   return (
     <Link
       to={to}
       onClick={onClose}
-      className="uiverse-drawer-link group flex min-h-[44px] items-center justify-between gap-2 px-3 py-2.5 text-[12px] uppercase tracking-[0.14em] hover:bg-muted"
+      aria-current={active ? "page" : undefined}
+      className={`uiverse-drawer-link group flex min-h-[42px] w-full items-center justify-between gap-2 px-3 py-2 text-[12px] uppercase tracking-[0.14em] transition-colors ${
+        active ? "bg-muted font-medium text-foreground" : "hover:bg-muted/80"
+      }`}
     >
       <span className="flex items-center gap-2.5">
-        {icon && <span className="text-muted-foreground">{icon}</span>}
+        {icon && (
+          <span className={`w-4 shrink-0 ${active ? "text-foreground" : "text-muted-foreground"}`}>
+            {icon}
+          </span>
+        )}
         <span>{children}</span>
       </span>
       <span className="flex items-center gap-1.5">
         {badge !== undefined && (
-          <span className="flex h-4 min-w-4 items-center justify-center bg-foreground px-1 text-[9px] font-medium text-background">
+          <span className="flex h-4 min-w-4 items-center justify-center rounded-[var(--ap-badge-radius)] bg-foreground px-1.5 text-[9px] font-medium text-background tabular-nums">
             {badge}
           </span>
         )}
         <ChevronRight
           size={12}
-          className="text-muted-foreground/60 transition-transform group-hover:translate-x-0.5"
+          className={`transition-transform group-hover:translate-x-0.5 ${
+            active ? "text-foreground" : "text-muted-foreground/60"
+          }`}
         />
       </span>
     </Link>
@@ -635,10 +729,10 @@ function DrawerAction({
     <button
       type="button"
       onClick={onClick}
-      className="uiverse-drawer-link group flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[12px] uppercase tracking-[0.14em] hover:bg-muted"
+      className="uiverse-drawer-link group flex min-h-[42px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] uppercase tracking-[0.14em] transition-colors hover:bg-muted/80"
     >
       <span className="flex items-center gap-2.5">
-        {icon && <span className="text-muted-foreground">{icon}</span>}
+        {icon && <span className="w-4 shrink-0 text-muted-foreground">{icon}</span>}
         <span>{children}</span>
       </span>
       <ChevronRight

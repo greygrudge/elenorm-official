@@ -901,7 +901,7 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
 }
 
 [data-theme="uiverse"] .uiverse-drawer-panel {
-  background-color: var(--ap-glass-bg-elevated);
+  background-color: color-mix(in srgb, var(--background) 96%, transparent);
   -webkit-backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
   backdrop-filter: blur(var(--ap-glass-blur, 14px)) saturate(160%);
   border-right: 1px solid var(--ap-glass-border);
@@ -910,7 +910,6 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
 
 [data-theme="uiverse"] .uiverse-drawer-link {
   border-radius: var(--ap-radius-sm, 8px);
-  margin-inline: 0.25rem;
   transition:
     background-color var(--ap-duration-fast, 120ms) ease,
     transform var(--ap-duration-fast, 120ms) ease;
