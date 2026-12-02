@@ -321,6 +321,7 @@ type ChromeSettings = {
   hours: string;
   instagram: string;
   facebook: string;
+  tiktok: string;
   copyright: string;
   aboutLine: string;
   siteUrl: string;
@@ -340,6 +341,7 @@ async function loadChromeSettings(): Promise<ChromeSettings> {
     hours: "Sat–Thu · 10am – 8pm",
     instagram: "https://www.instagram.com/elenorm.bd",
     facebook: "https://fb.openinapp.co/at52r",
+    tiktok: "",
     copyright: `© ${new Date().getFullYear()} ELENORM. All rights reserved.`,
     aboutLine: "Premium essentials designed for everyday confidence.",
     siteUrl: "https://www.elenormbd.shop",
@@ -364,6 +366,7 @@ async function loadChromeSettings(): Promise<ChromeSettings> {
       hours: contact.hours || fallback.hours,
       instagram: socials.instagram || "",
       facebook: socials.facebook || "",
+      tiktok: socials.tiktok || "",
       copyright: footer.copyright || fallback.copyright,
       aboutLine: footer.about || fallback.aboutLine,
       siteUrl: fallback.siteUrl,
@@ -394,6 +397,10 @@ export async function wrap(title: string, inner: string, opts: WrapOptions = {})
     socialCells.push(
       `<a href="${esc(s.facebook)}" style="color:#111;text-decoration:none;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;padding:0 10px">Facebook</a>`,
     );
+  if (s.tiktok)
+    socialCells.push(
+      `<a href="${esc(s.tiktok)}" style="color:#111;text-decoration:none;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;padding:0 10px">TikTok</a>`,
+    );
   if (s.whatsapp)
     socialCells.push(
       `<a href="https://wa.me/${esc(s.whatsapp.replace(/[^0-9]/g, ""))}" style="color:#111;text-decoration:none;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;padding:0 10px">WhatsApp</a>`,
@@ -420,6 +427,7 @@ export async function wrap(title: string, inner: string, opts: WrapOptions = {})
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <title>${esc(s.brandName)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
 <!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
 <style>
   @media (max-width:600px){
@@ -435,6 +443,7 @@ export async function wrap(title: string, inner: string, opts: WrapOptions = {})
     .bg-card{background:#141414 !important;border-color:#242424 !important}
     .fg{color:#f5f5f5 !important}
     .fg-mute{color:#a3a3a3 !important}
+    .fg-link{color:#f5f5f5 !important}
     .border-t{border-top-color:#242424 !important}
     .border-b{border-bottom-color:#242424 !important}
     .divider{border-color:#242424 !important}
@@ -463,11 +472,11 @@ ${inner}
 </td></tr>
 
 <tr><td class="px border-t" style="padding:28px 48px;border-top:1px solid #eeece5">
-<div style="font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#8a8a8a;margin-bottom:6px">Need help?</div>
-<div style="font-size:12px;color:#616161;line-height:1.7">
-<a href="mailto:${esc(s.supportEmail)}" style="color:#111;text-decoration:none">${esc(s.supportEmail)}</a>
+<div class="fg-mute" style="font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#8a8a8a;margin-bottom:6px">Need help?</div>
+<div class="fg-mute" style="font-size:12px;color:#616161;line-height:1.7">
+<a class="fg-link" href="mailto:${esc(s.supportEmail)}" style="color:#111;text-decoration:none">${esc(s.supportEmail)}</a>
 &nbsp;·&nbsp;
-<a href="tel:${esc(s.supportPhone.replace(/\s/g, ""))}" style="color:#111;text-decoration:none">${esc(s.supportPhone)}</a>
+<a class="fg-link" href="tel:${esc(s.supportPhone.replace(/\s/g, ""))}" style="color:#111;text-decoration:none">${esc(s.supportPhone)}</a>
 <br><span class="fg-mute" style="color:#8a8a8a">${esc(s.hours)}</span>
 </div>
 </td></tr>
@@ -492,13 +501,13 @@ function ctaButton(href: string, label: string): string {
   const l = esc(label);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn" style="margin:8px 0 4px"><tr><td align="center" bgcolor="#0a0a0a" style="border-radius:0">
 <!--[if mso]>
-<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${h}" style="height:46px;v-text-anchor:middle;width:220px;" arcsize="0%" strokecolor="#0a0a0a" fillcolor="#0a0a0a">
+<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${h}" style="height:46px;v-text-anchor:middle;width:240px;" arcsize="0%" strokecolor="#0a0a0a" fillcolor="#0a0a0a">
 <w:anchorlock/>
 <center style="color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.22em;">${l}</center>
 </v:roundrect>
 <![endif]-->
 <!--[if !mso]><!-- -->
-<a href="${h}" style="background:#0a0a0a;color:#ffffff;display:inline-block;font-family:'Poppins',Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.22em;line-height:46px;text-align:center;text-decoration:none;text-transform:uppercase;width:220px;-webkit-text-size-adjust:none;mso-hide:all">${l}</a>
+<a href="${h}" style="background:#0a0a0a;color:#ffffff;display:inline-block;font-family:'Poppins',Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.22em;line-height:46px;min-width:220px;padding:0 28px;text-align:center;text-decoration:none;text-transform:uppercase;-webkit-text-size-adjust:none;mso-hide:all">${l}</a>
 <!--<![endif]-->
 </td></tr></table>`;
 }

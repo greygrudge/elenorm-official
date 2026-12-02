@@ -4,7 +4,7 @@
  * Admin route file. Only staff can reach it (protected by the
  * _authenticated layout at src/routes/_authenticated/route.tsx).
  */
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { adminErrorComponent, AdminNotFound } from "@/components/patterns/admin/AdminRouteBoundary";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -38,7 +38,11 @@ import { getEmailQuota, updateEmailQuota } from "@/lib/email-quota.functions";
 // settingsQueryOptions removed here — SettingsTab loads full row set via getAdminSettings.
 import { toast } from "sonner";
 
+const VALID_TABS: Tab[] = ["log", "templates", "broadcast", "providers", "quota", "test", "settings"];
+
 export const Route = createFileRoute("/_authenticated/admin/emails")({
+  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
+    typeof search.tab === "string" ? { tab: search.tab } : {},
   head: () => ({
     meta: [{ title: "Emails — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
@@ -80,7 +84,23 @@ const TEMPLATES = [
 ] as const;
 
 function EmailsAdminPage() {
-  const [tab, setTab] = useState<Tab>("log");
+  const navigate = useNavigate({ from: Route.fullPath });
+  const search = Route.useSearch();
+  const initialTab: Tab =
+    search.tab && (VALID_TABS as string[]).includes(search.tab) ? (search.tab as Tab) : "log";
+  const [tab, setTabState] = useState<Tab>(initialTab);
+
+  useEffect(() => {
+    if (search.tab && (VALID_TABS as string[]).includes(search.tab) && search.tab !== tab) {
+      setTabState(search.tab as Tab);
+    }
+  }, [search.tab, tab]);
+
+  function setTab(next: Tab) {
+    setTabState(next);
+    navigate({ search: { tab: next }, replace: true });
+  }
+
   return (
     <AdminShell>
       <AdminPageHeader
@@ -88,14 +108,12 @@ function EmailsAdminPage() {
         eyebrow="Communications"
         title="Emails"
         actions={
-          <div className="flex flex-wrap gap-1 border border-border">
-            {(
-              ["log", "templates", "broadcast", "providers", "quota", "test", "settings"] as Tab[]
-            ).map((t) => (
+          <div className="flex flex-wrap gap-1 border border-border bg-white">
+            {VALID_TABS.map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`px-4 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
+                className={`min-h-[38px] px-3.5 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
                   tab === t ? "bg-foreground text-background" : "hover:bg-neutral-100"
                 }`}
               >
@@ -141,6 +159,7 @@ function LogTab() {
   const qc = useQueryClient();
   const [status, setStatus] = useState<"all" | "sent" | "failed" | "skipped">("all");
   const [event, setEvent] = useState<string>("all");
+  const [logQuery, setLogQuery] = useState("");
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
 
   const rows = useQuery({
@@ -148,6 +167,17 @@ function LogTab() {
     queryFn: () => list({ data: { status, event, limit: 200 } }),
   });
   const s = useQuery({ queryKey: ["email-log-stats"], queryFn: () => stats() });
+
+  const lq = logQuery.trim().toLowerCase();
+  const visibleRows = lq
+    ? (rows.data ?? []).filter(
+        (r) =>
+          r.to_email?.toLowerCase().includes(lq) ||
+          r.subject?.toLowerCase().includes(lq) ||
+          r.error?.toLowerCase().includes(lq) ||
+          r.event?.toLowerCase().includes(lq),
+      )
+    : (rows.data ?? []);
 
   const resendMut = useMutation({
     mutationFn: (id: string) => resend({ data: { id } }),
@@ -178,7 +208,14 @@ function LogTab() {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={logQuery}
+          onChange={(e) => setLogQuery(e.target.value)}
+          placeholder="Search recipient, subject, error…"
+          aria-label="Search email log"
+          className="min-w-[220px] flex-1 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+        />
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as any)}
@@ -200,6 +237,16 @@ function LogTab() {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          onClick={() => {
+            void rows.refetch();
+            void s.refetch();
+          }}
+          className="border border-border bg-white px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+        >
+          {rows.isFetching ? "Refreshing…" : "Refresh"}
+        </button>
       </div>
 
       <div className="border border-border bg-white overflow-x-auto">
@@ -213,10 +260,12 @@ function LogTab() {
             <div className="text-right">Action</div>
           </div>
           {rows.isLoading && <div className="p-6 text-sm text-muted-foreground">Loading…</div>}
-          {rows.data?.length === 0 && (
-            <div className="p-6 text-sm text-muted-foreground">No email activity yet.</div>
+          {!rows.isLoading && visibleRows.length === 0 && (
+            <div className="p-6 text-sm text-muted-foreground">
+              {lq ? `No email logs matching “${logQuery}”.` : "No email activity yet."}
+            </div>
           )}
-          {rows.data?.map((r) => {
+          {visibleRows.map((r) => {
             const prov = (r as any).provider as string | null | undefined;
             const attempts = (r as any).attempts as number | null | undefined;
             return (
@@ -351,6 +400,20 @@ function TemplatesTab() {
   const [previewSubject, setPreviewSubject] = useState<string>("");
   const [testTo, setTestTo] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [previewWidth, setPreviewWidth] = useState<"desktop" | "mobile">("desktop");
+
+  const isDirty =
+    !!active &&
+    (subject !== (active.subject ?? "") ||
+      body !== (active.body_md ?? "") ||
+      enabled !== active.enabled);
+
+  function insertVar(v: string) {
+    const token = `{{${v}}}`;
+    setBody((b) => (b ? `${b}${b.endsWith(" ") || b.endsWith("\n") ? "" : " "}${token}` : token));
+    navigator.clipboard?.writeText(token).catch(() => {});
+    toast.success(`Inserted ${token}`);
+  }
 
   // Hydrate the editor when active template changes
   useEffect(() => {
@@ -444,13 +507,28 @@ function TemplatesTab() {
         <div className="border border-border bg-white p-4">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-sm font-medium">{active.label}</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Variables:{" "}
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-medium">{active.label}</h2>
+                {isDirty && (
+                  <span className="border border-amber-500/50 bg-amber-50 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-amber-800">
+                    Unsaved
+                  </span>
+                )}
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                <span>Insert variable:</span>
                 {active.vars.map((v) => (
-                  <code key={v} className="mr-1 rounded bg-neutral-100 px-1">{`{{${v}}}`}</code>
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => insertVar(v)}
+                    title={`Click to insert {{${v}}}`}
+                    className="border border-border bg-neutral-50 px-1.5 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-foreground hover:bg-neutral-100"
+                  >
+                    {`{{${v}}}`}
+                  </button>
                 ))}
-              </p>
+              </div>
             </div>
             <label className="flex items-center gap-2 text-xs">
               <input
@@ -536,15 +614,45 @@ function TemplatesTab() {
         </div>
 
         <div className="border border-border bg-white">
-          <div className="border-b border-border px-4 py-2 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
-            Live preview ·{" "}
-            <span className="normal-case tracking-normal text-foreground">{previewSubject}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+            <div className="min-w-0 truncate">
+              Live preview ·{" "}
+              <span className="normal-case tracking-normal text-foreground">{previewSubject}</span>
+            </div>
+            <div className="flex border border-border bg-white">
+              <button
+                type="button"
+                onClick={() => setPreviewWidth("desktop")}
+                className={`px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] ${
+                  previewWidth === "desktop"
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Desktop
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewWidth("mobile")}
+                className={`px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] ${
+                  previewWidth === "mobile"
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Mobile
+              </button>
+            </div>
           </div>
-          <iframe
-            title="Template preview"
-            srcDoc={previewHtml}
-            className="h-[500px] w-full border-0"
-          />
+          <div className="flex justify-center bg-neutral-100/60">
+            <iframe
+              title="Template preview"
+              srcDoc={previewHtml}
+              className={`h-[520px] border-0 bg-white transition-all ${
+                previewWidth === "mobile" ? "w-[390px] border-x border-border shadow-sm" : "w-full"
+              }`}
+            />
+          </div>
         </div>
       </div>
 
