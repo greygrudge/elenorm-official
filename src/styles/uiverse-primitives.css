@@ -1569,6 +1569,83 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   color: var(--foreground, #111111);
 }
 
+/* Expanding pill Bookmark / Save button (from uiverse.io bookmarkBtn snippet) */
+.uiverse-bookmark-btn {
+  width: 100px;
+  height: 44px;
+  border-radius: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.349);
+  background-color: rgb(12, 12, 12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.uiverse-bookmark-btn:focus-visible {
+  outline: 2px solid var(--ring, var(--foreground));
+  outline-offset: 2px;
+}
+
+.uiverse-bookmark-btn .uiverse-bookmark-icon-wrap {
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(to bottom, rgb(255, 136, 255), rgb(172, 70, 255));
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 2;
+  transition: width 0.3s ease;
+}
+
+.uiverse-bookmark-btn .uiverse-bookmark-icon {
+  color: #ffffff;
+  fill: #ffffff;
+  border-radius: 1px;
+}
+
+.uiverse-bookmark-btn .uiverse-bookmark-text {
+  height: 100%;
+  width: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  z-index: 1;
+  transition:
+    transform 0.3s ease,
+    width 0.3s ease,
+    font-size 0.3s ease,
+    opacity 0.3s ease;
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.uiverse-bookmark-btn:hover .uiverse-bookmark-icon-wrap,
+.uiverse-bookmark-btn:focus-visible .uiverse-bookmark-icon-wrap {
+  width: 90px;
+}
+
+.uiverse-bookmark-btn:hover .uiverse-bookmark-text,
+.uiverse-bookmark-btn:focus-visible .uiverse-bookmark-text {
+  transform: translateX(10px);
+  width: 0;
+  font-size: 0;
+  opacity: 0;
+}
+
+.uiverse-bookmark-btn:active {
+  transform: scale(0.95);
+}
+
 /* 7. Reduced-Motion Guards (specificity 0,2,0 beats #elenorm-appearance-tokens 0,1,0) */
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="uiverse"] {

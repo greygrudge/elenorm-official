@@ -919,19 +919,18 @@ function ProductPage() {
                   aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
                   aria-pressed={isWished}
                   title={isWished ? "Remove from wishlist" : "Add to wishlist"}
-                  className={`motion-press motion-focus-ring inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--ap-button-radius)] border px-3.5 text-xs uppercase tracking-[0.12em] transition-colors ${
-                    isWished
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-background text-foreground hover:bg-muted"
-                  }`}
+                  className="uiverse-bookmark-btn"
                 >
-                  <Heart
-                    size={16}
-                    fill={isWished ? "currentColor" : "none"}
-                    className={wishPulse ? "motion-pop" : undefined}
-                    aria-hidden="true"
-                  />
-                  <span className="hidden sm:inline">{isWished ? "Saved" : "Save"}</span>
+                  <span className="uiverse-bookmark-icon-wrap" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 384 512"
+                      height="0.9em"
+                      className={`uiverse-bookmark-icon ${wishPulse ? "motion-pop" : ""}`}
+                    >
+                      <path d="M0 48V487.7C0 501.1 10.9 512 24.3 512c5 0 9.9-1.5 14-4.4L192 400 345.7 507.6c4.1 2.9 9 4.4 14 4.4c13.4 0 24.3-10.9 24.3-24.3V48c0-26.5-21.5-48-48-48H48C21.5 0 0 21.5 0 48z" />
+                    </svg>
+                  </span>
+                  <span className="uiverse-bookmark-text">{isWished ? "Saved" : "Save"}</span>
                 </button>
                 <button
                   type="button"
