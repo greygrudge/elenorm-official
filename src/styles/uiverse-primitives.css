@@ -1712,6 +1712,89 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
     opacity 0.3s ease;
 }
 
+/*
+  From Uiverse.io by gagan-gv - https://uiverse.io/gagan-gv/soft-dolphin-57
+  MIT License, Copyright (c) gagan-gv (Gagan Chordia)
+*/
+.uiverse-share-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  width: 132px;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 40px;
+  background-color: #fff;
+  cursor: pointer;
+  overflow: hidden;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.uiverse-share-btn:focus-visible {
+  outline: 2px solid var(--ring, var(--foreground));
+  outline-offset: 2px;
+}
+
+.uiverse-share-btn .uiverse-share-label {
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000;
+  height: 34px;
+  width: 112px;
+  border-radius: 25px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    width 0.5s ease,
+    opacity 0.35s ease;
+}
+
+.uiverse-share-btn .uiverse-share-container {
+  z-index: 0;
+  position: absolute;
+  inset: 0;
+  width: 0;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    width 0.4s ease,
+    opacity 0.35s ease;
+}
+
+.uiverse-share-btn .uiverse-share-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: #111;
+}
+
+.uiverse-share-btn:hover .uiverse-share-label,
+.uiverse-share-btn:focus-visible .uiverse-share-label {
+  width: 0;
+  opacity: 0;
+}
+
+.uiverse-share-btn:hover .uiverse-share-container,
+.uiverse-share-btn:focus-visible .uiverse-share-container {
+  z-index: 2;
+  width: 100%;
+  opacity: 1;
+}
+
 /* 7. Reduced-Motion Guards (specificity 0,2,0 beats #elenorm-appearance-tokens 0,1,0) */
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="uiverse"] {
