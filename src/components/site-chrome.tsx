@@ -308,10 +308,10 @@ export function Header() {
           left-logo flex layouts, driven by Admin → Settings → Appearance.
         */}
         <div
-          className={`mx-auto h-[68px] w-full max-w-[var(--ap-container-max)] items-center gap-2 px-4 sm:px-6 ${
+          className={`mx-auto h-[68px] w-full max-w-[var(--ap-container-max)] items-center gap-1 sm:gap-2 px-4 sm:px-6 ${
             headerLayout === "left-logo"
               ? "flex justify-between"
-              : "grid grid-cols-[1fr_auto_1fr]"
+              : "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
           }`}
         >
           {/* Left: menu trigger & desktop nav */}
@@ -362,27 +362,27 @@ export function Header() {
           {headerLayout !== "left-logo" && (
             <Link
               to="/"
-              className="justify-self-center text-lg font-semibold tracking-[0.25em] whitespace-nowrap"
+              className="justify-self-center text-base sm:text-lg font-semibold tracking-[0.22em] sm:tracking-[0.25em] mr-[-0.22em] sm:mr-[-0.25em] whitespace-nowrap"
             >
               {s.brand.logo_text || s.brand.name}
             </Link>
           )}
 
           {/* Right: action cluster */}
-          <div className="flex items-center justify-end gap-0.5 -mr-2">
+          <div className="flex items-center justify-end gap-0 sm:gap-0.5 -mr-1.5 sm:-mr-2">
             <GlobalSearchTrigger
               className="uiverse-search-trigger hidden md:inline-flex h-11 items-center justify-center text-foreground/80 hover:text-foreground mr-1"
               iconOnly
             />
             {showVisitorColorToggle && <ColorModeToggleButton />}
             {notificationCenterEnabled && signedIn && (
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center md:w-10">
+              <span className="inline-flex h-10 w-9 sm:h-11 sm:w-10 shrink-0 items-center justify-center">
                 <CustomerNotificationBell />
               </span>
             )}
             <Link
               to="/account"
-              className="motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors md:w-10"
+              className="motion-press inline-flex h-10 w-9 sm:h-11 sm:w-10 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors"
               aria-label="Account"
             >
               <User size={20} aria-hidden="true" />
@@ -390,7 +390,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => openCart()}
-              className="motion-press relative inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground hover:bg-muted/80 transition-colors focus:outline-none md:w-10"
+              className="motion-press relative inline-flex h-10 w-9 sm:h-11 sm:w-10 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground hover:bg-muted/80 transition-colors focus:outline-none"
               aria-label={
                 count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"
               }
