@@ -54,6 +54,9 @@ import { NotFoundMeta } from "../components/not-found-meta";
 const SupportChatWidget = lazy(() =>
   import("../components/support-chat-widget").then((m) => ({ default: m.SupportChatWidget })),
 );
+const BackToTop = lazy(() =>
+  import("../components/back-to-top").then((m) => ({ default: m.BackToTop })),
+);
 const CartDrawer = lazy(() =>
   import("../components/cart-drawer").then((m) => ({ default: m.CartDrawer })),
 );
@@ -688,6 +691,7 @@ function RootComponent() {
           <Suspense fallback={null}>
             {!adminHost && !isDocumentSurface && <CookieConsent />}
             {isStorefront && !isDocumentSurface && <SupportChatWidget />}
+            {isStorefront && !isDocumentSurface && <BackToTop />}
             {isStorefront && !isDocumentSurface && <PWAInstallPrompt />}
             {isStorefront && !isDocumentSurface && <ExitIntentOffer />}
             <UploadProgressOverlay />

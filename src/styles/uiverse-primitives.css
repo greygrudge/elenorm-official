@@ -1646,6 +1646,72 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   transform: scale(0.95);
 }
 
+/* Expanding Back to Top button (from uiverse.io vinodjangid07/afraid-falcon-17) */
+.uiverse-back-to-top {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background-color: rgb(20, 20, 20);
+  border: none;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 0px 0px 4px rgba(180, 160, 255, 0.253);
+  cursor: pointer;
+  transition:
+    width 0.3s ease,
+    border-radius 0.3s ease,
+    background-color 0.3s ease;
+  overflow: hidden;
+  position: relative;
+}
+
+.uiverse-back-to-top:focus-visible {
+  outline: 2px solid var(--ring, var(--foreground));
+  outline-offset: 4px;
+}
+
+.uiverse-back-to-top-icon {
+  width: 12px;
+  transition: transform 0.3s ease;
+}
+
+.uiverse-back-to-top-icon path {
+  fill: #ffffff;
+}
+
+.uiverse-back-to-top:hover,
+.uiverse-back-to-top:focus-visible {
+  width: 140px;
+  border-radius: 50px;
+  background-color: rgb(181, 160, 255);
+}
+
+.uiverse-back-to-top:hover .uiverse-back-to-top-icon,
+.uiverse-back-to-top:focus-visible .uiverse-back-to-top-icon {
+  transform: translateY(-200%);
+}
+
+.uiverse-back-to-top::before {
+  position: absolute;
+  bottom: -20px;
+  content: "Back to Top";
+  color: #ffffff;
+  font-size: 0px;
+  white-space: nowrap;
+}
+
+.uiverse-back-to-top:hover::before,
+.uiverse-back-to-top:focus-visible::before {
+  font-size: 13px;
+  opacity: 1;
+  bottom: unset;
+  transition:
+    font-size 0.3s ease,
+    opacity 0.3s ease;
+}
+
 /* 7. Reduced-Motion Guards (specificity 0,2,0 beats #elenorm-appearance-tokens 0,1,0) */
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="uiverse"] {
