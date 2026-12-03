@@ -15,7 +15,9 @@
     "audit": "npm run audit:types && npm run audit:system && npm run audit:admin",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "format:fast": "dprint fmt",
+    "format:check": "dprint check"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.5",
@@ -98,6 +100,8 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
+    "dprint": "^0.66.1",
     "eslint": "^9.32.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-prettier": "^5.2.6",

@@ -909,6 +909,13 @@ export async function renderTemplate(
   if (override) {
     const subject = substitute(override.subject, vars);
     const inner = substitute(override.body_md, vars);
+    if (/^\s*<mjml[\s>]/i.test(inner)) {
+      const { renderMjmlEmail } = await import("./rust/engine");
+      const mjmlRes = await renderMjmlEmail(inner);
+      if (mjmlRes.ok && mjmlRes.html) {
+        return { subject, html: mjmlRes.html };
+      }
+    }
     const html = await wrap(defaultTitle, inner, {
       preheader,
       showUnsubscribe: showUnsub,

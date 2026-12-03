@@ -8,6 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Search, ArrowRight, Clock } from "lucide-react";
 import { useAdminCaps } from "@/hooks/use-admin-caps";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { initRustEngine, rankDocumentsSync } from "@/lib/rust/engine";
 
 export type PaletteEntry = {
   to: string;
@@ -66,15 +67,26 @@ export function AdminCommandPalette({
     });
   }, [entries, caps]);
 
+  useEffect(() => {
+    if (open) {
+      void initRustEngine();
+    }
+  }, [open]);
+
   const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
+    const needle = q.trim();
     if (!needle) return visible;
-    return visible.filter(
-      (e) =>
-        e.label.toLowerCase().includes(needle) ||
-        e.group.toLowerCase().includes(needle) ||
-        e.to.toLowerCase().includes(needle),
-    );
+    const docs = visible.map((e) => ({
+      id: e.to,
+      title: e.label,
+      category: e.group,
+      tags: e.area,
+      body: e.to,
+    }));
+    const hits = rankDocumentsSync(needle, docs);
+    if (hits.length === 0) return [];
+    const byId = new Map(visible.map((e) => [e.to, e]));
+    return hits.map((h) => byId.get(h.id)).filter((e): e is PaletteEntry => Boolean(e));
   }, [visible, q]);
 
   const recent = useMemo(() => {

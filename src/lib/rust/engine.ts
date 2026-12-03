@@ -43,6 +43,26 @@ export interface SecurityAnalysisReport {
   engine?: "rust-wasm" | "typescript-fallback";
 }
 
+export interface MjmlRenderResult {
+  ok: boolean;
+  html: string;
+  error?: string;
+  engine: "rust-wasm" | "typescript-fallback";
+}
+
+export interface SearchDocument {
+  id: string;
+  title: string;
+  category?: string;
+  tags?: string;
+  body?: string;
+}
+
+export interface RankedSearchHit {
+  id: string;
+  score: number;
+}
+
 let wasmModule: typeof import("@/lib/wasm-pkg/elenorm_core") | null = null;
 let wasmInitPromise: Promise<boolean> | null = null;
 let isWasmActive = false;
@@ -421,5 +441,185 @@ export async function analyzeSecurityEvents(
     medium_risk_ips: mediumRisk,
     threats,
     engine: "typescript-fallback",
+  };
+}
+
+// ============================================================================
+// MODULE D: MRML Responsive Email Renderer (jdrouet/mrml)
+// ============================================================================
+
+function renderMjmlFallbackHtml(source: string): string {
+  const trimmed = source.trim();
+  if (!trimmed) return "";
+  if (!/<mjml[\s>]/i.test(trimmed)) return trimmed;
+  // Lightweight TS fallback: extract inner body/text/button blocks into a clean responsive table
+  const inner = trimmed
+    .replace(/<\/?mjml[^>]*>/gi, "")
+    .replace(/<mj-head[\s\S]*?<\/mj-head>/gi, "")
+    .replace(/<\/?mj-body[^>]*>/gi, "")
+    .replace(/<\/?mj-section[^>]*>/gi, '<tr><td style="padding:12px 24px;">')
+    .replace(/<\/mj-section>/gi, "</td></tr>")
+    .replace(/<\/?mj-column[^>]*>/gi, "<div>")
+    .replace(/<\/mj-column>/gi, "</div>")
+    .replace(/<mj-text[^>]*>/gi, '<p style="margin:0 0 12px;font-family:Poppins,Arial,sans-serif;font-size:14px;line-height:1.6;color:#111111;">')
+    .replace(/<\/mj-text>/gi, "</p>")
+    .replace(
+      /<mj-button([^>]*)href="([^"]*)"([^>]*)>([\s\S]*?)<\/mj-button>/gi,
+      '<a href="$2" style="display:inline-block;padding:12px 24px;background:#000000;color:#ffffff;text-decoration:none;font-family:Poppins,Arial,sans-serif;font-size:12px;letter-spacing:0.15em;text-transform:uppercase;">$4</a>',
+    )
+    .replace(/<mj-divider[^>]*\/?>/gi, '<hr style="border:none;border-top:1px solid #e5e5e5;margin:16px 0;" />');
+  return `<!doctype html><html><body style="margin:0;padding:24px;background:#ffffff;"><table role="presentation" width="100%" style="max-width:600px;margin:0 auto;border-collapse:collapse;">${inner}</table></body></html>`;
+}
+
+export async function renderMjmlEmail(mjmlSource: string): Promise<MjmlRenderResult> {
+  const trimmed = mjmlSource.trim();
+  if (!trimmed) {
+    return { ok: false, html: "", error: "MJML source is empty", engine: "typescript-fallback" };
+  }
+  const hasWasm = await initRustEngine();
+  const wasmFn = (wasmModule as unknown as { rust_render_mjml?: (s: string) => string } | null)
+    ?.rust_render_mjml;
+  if (hasWasm && typeof wasmFn === "function") {
+    try {
+      const parsed = JSON.parse(wasmFn(trimmed)) as { ok: boolean; html: string; error?: string };
+      if (parsed && typeof parsed.html === "string") {
+        return { ...parsed, engine: "rust-wasm" };
+      }
+    } catch {
+      /* fallback below */
+    }
+  }
+  return {
+    ok: true,
+    html: renderMjmlFallbackHtml(trimmed),
+    engine: "typescript-fallback",
+  };
+}
+
+// ============================================================================
+// MODULE E: Tantivy-Inspired BM25 + Typo-Tolerant Search Ranker
+// ============================================================================
+
+function tokenizeText(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+function levenshteinDist(a: string, b: string): number {
+  const n = a.length;
+  const m = b.length;
+  if (n === 0) return m;
+  if (m === 0) return n;
+  let prev = Array.from({ length: m + 1 }, (_, i) => i);
+  const curr = new Array<number>(m + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= m; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    prev = curr.slice();
+  }
+  return prev[m];
+}
+
+function scoreTokenMatch(qTok: string, dTok: string): number {
+  if (dTok === qTok) return 1.0;
+  if (dTok.startsWith(qTok)) return 0.78;
+  if (qTok.length >= 4 && dTok.length >= 4 && dTok.includes(qTok)) return 0.55;
+  if (qTok.length >= 4 && Math.abs(qTok.length - dTok.length) <= 2) {
+    const dist = levenshteinDist(qTok, dTok);
+    const maxDist = qTok.length >= 7 ? 2 : 1;
+    if (dist <= maxDist) return dist === 1 ? 0.45 : 0.25;
+  }
+  return 0;
+}
+
+export function rankDocumentsSync(query: string, docs: SearchDocument[]): RankedSearchHit[] {
+  const trimmed = query.trim();
+  if (!trimmed || docs.length === 0) return [];
+
+  const wasmFn = (
+    wasmModule as unknown as { rust_rank_documents?: (q: string, d: string) => string } | null
+  )?.rust_rank_documents;
+  if (isWasmActive && typeof wasmFn === "function") {
+    try {
+      const parsed = JSON.parse(wasmFn(trimmed, JSON.stringify(docs)));
+      if (Array.isArray(parsed)) return parsed as RankedSearchHit[];
+    } catch {
+      /* fallback below */
+    }
+  }
+
+  const qTokens = tokenizeText(trimmed);
+  if (qTokens.length === 0) return [];
+  const qLower = trimmed.toLowerCase();
+  const totalDocs = docs.length;
+  const dfMap = new Map<string, number>();
+  const tokenized = docs.map((d) => {
+    const tTitle = tokenizeText(d.title);
+    const tCat = tokenizeText(d.category ?? "");
+    const tTags = tokenizeText(d.tags ?? "");
+    const tBody = tokenizeText(d.body ?? "");
+    for (const qt of qTokens) {
+      const all = [...tTitle, ...tCat, ...tTags, ...tBody];
+      if (all.some((dt) => scoreTokenMatch(qt, dt) > 0)) {
+        dfMap.set(qt, (dfMap.get(qt) ?? 0) + 1);
+      }
+    }
+    return { tTitle, tCat, tTags, tBody };
+  });
+
+  const totalLen = tokenized.reduce(
+    (acc, t) => acc + t.tTitle.length + t.tCat.length + t.tTags.length + t.tBody.length,
+    0,
+  );
+  const avgLen = Math.max(1, totalLen / totalDocs);
+  const k1 = 1.2;
+  const b = 0.75;
+  const hits: RankedSearchHit[] = [];
+
+  for (let i = 0; i < docs.length; i++) {
+    const d = docs[i];
+    const { tTitle, tCat, tTags, tBody } = tokenized[i];
+    const docLen = Math.max(1, tTitle.length + tCat.length + tTags.length + tBody.length);
+    let score = d.title.toLowerCase().includes(qLower) ? 4.5 : 0;
+
+    for (const qt of qTokens) {
+      const df = dfMap.get(qt) ?? 0;
+      const idf = Math.max(0.1, Math.log((totalDocs - df + 0.5) / (df + 0.5) + 1.0));
+      const bestTitle = tTitle.reduce((m, dt) => Math.max(m, scoreTokenMatch(qt, dt)), 0);
+      const bestCat = tCat.reduce((m, dt) => Math.max(m, scoreTokenMatch(qt, dt)), 0);
+      const bestTags = tTags.reduce((m, dt) => Math.max(m, scoreTokenMatch(qt, dt)), 0);
+      const bestBody = tBody.reduce((m, dt) => Math.max(m, scoreTokenMatch(qt, dt)), 0);
+      const tf = bestTitle * 3.0 + bestCat * 1.8 + bestTags * 1.6 + bestBody * 1.0;
+      if (tf > 0) {
+        const norm = (tf * (k1 + 1.0)) / (tf + k1 * (1.0 - b + b * (docLen / avgLen)));
+        score += idf * norm;
+      }
+    }
+
+    if (score > 0) {
+      hits.push({ id: d.id, score: Math.round(score * 1000) / 1000 });
+    }
+  }
+
+  hits.sort((a, b) => b.score - a.score);
+  return hits;
+}
+
+export async function rankDocuments(
+  query: string,
+  docs: SearchDocument[],
+): Promise<{ hits: RankedSearchHit[]; engine: "rust-wasm" | "typescript-fallback" }> {
+  const hasWasm = await initRustEngine();
+  const hits = rankDocumentsSync(query, docs);
+  const hasFn = typeof (wasmModule as unknown as { rust_rank_documents?: unknown } | null)
+    ?.rust_rank_documents === "function";
+  return {
+    hits,
+    engine: hasWasm && hasFn ? "rust-wasm" : "typescript-fallback",
   };
 }

@@ -1,0 +1,30 @@
+# ELENORM HTTP Load Test Configuration (fcsonline/drill)
+# Target: <= p95 800ms per docs/RC1_REPORT.md §5
+# Usage: drill --benchmark scripts/bench/load-test.yml --stats
+
+concurrency: 10
+base: "https://www.elenormbd.shop"
+iterations: 50
+rampup: 2
+
+plan:
+  - name: Homepage SSR
+    request:
+      url: "/"
+      method: GET
+  - name: Shop Catalog
+    request:
+      url: "/shop"
+      method: GET
+  - name: Track Order Page
+    request:
+      url: "/track-order"
+      method: GET
+  - name: Reliability Status Probe
+    request:
+      url: "/api/public/reliability/status"
+      method: GET
+  - name: Web App Manifest
+    request:
+      url: "/manifest.webmanifest"
+      method: GET
