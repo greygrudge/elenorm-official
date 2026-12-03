@@ -1,7 +1,7 @@
 /**
  * Floating Back to Top button (UIverse expanding pill pattern).
- * Appears after scrolling > 400px on storefront pages, positioned bottom-left
- * so it never collides with the bottom-right SupportChatWidget.
+ * Appears after scrolling > 400px on storefront pages, stacked on the right
+ * above the SupportChatWidget trigger so they never overlap.
  */
 import { useEffect, useState } from "react";
 
@@ -26,7 +26,7 @@ export function BackToTop() {
 
   return (
     <div
-      className={`fixed bottom-4 left-4 z-40 transition-all duration-300 ${
+      className={`fixed bottom-[72px] right-4 z-40 transition-all duration-300 ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
       }`}
     >
