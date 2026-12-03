@@ -1753,14 +1753,17 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   align-items: center;
   justify-content: center;
   height: 44px;
-  width: 132px;
+  width: 112px;
+  padding: 0 4px;
   border: 1px solid var(--border, #e4e4e7);
   border-radius: 40px;
-  background-color: #fff;
+  background-color: var(--background, #ffffff);
   cursor: pointer;
   overflow: hidden;
-  padding: 0;
   flex-shrink: 0;
+  transition:
+    border-color 0.25s ease,
+    transform 0.25s ease;
 }
 
 .uiverse-share-btn:focus-visible {
@@ -1773,20 +1776,20 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #000;
+  background-color: var(--foreground, #09090b);
   height: 34px;
-  width: 112px;
-  border-radius: 25px;
-  color: #fff;
-  font-size: 13px;
+  width: 96px;
+  border-radius: 40px;
+  color: var(--background, #ffffff);
+  font-size: 0.72rem;
   font-weight: 500;
-  letter-spacing: 2.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   overflow: hidden;
   white-space: nowrap;
   transition:
-    width 0.5s ease,
-    opacity 0.35s ease;
+    width 0.35s ease,
+    opacity 0.25s ease;
 }
 
 .uiverse-share-btn .uiverse-share-container {
@@ -1798,19 +1801,25 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   opacity: 0;
   overflow: hidden;
+  color: var(--foreground, #09090b);
   transition:
-    width 0.4s ease,
-    opacity 0.35s ease;
+    width 0.35s ease,
+    opacity 0.25s ease;
 }
 
 .uiverse-share-btn .uiverse-share-icon {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
-  fill: #111;
+  color: var(--foreground, #09090b);
+}
+
+.uiverse-share-btn:hover,
+.uiverse-share-btn:focus-visible {
+  border-color: var(--foreground, #09090b);
 }
 
 .uiverse-share-btn:hover .uiverse-share-label,
@@ -1824,6 +1833,10 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   z-index: 2;
   width: 100%;
   opacity: 1;
+}
+
+.uiverse-share-btn:active {
+  transform: scale(0.95);
 }
 
 /* 7. Reduced-Motion Guards (specificity 0,2,0 beats #elenorm-appearance-tokens 0,1,0) */
