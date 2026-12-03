@@ -315,14 +315,13 @@ Return this exact shape:
           .slice(0, 155);
 
         const baseSlug = slugifyName(name);
+        const { data: existingSlugs } = await supabaseAdmin
+          .from("products")
+          .select("slug")
+          .like("slug", `${baseSlug}%`);
+        const takenSlugs = new Set((existingSlugs ?? []).map((r) => r.slug));
         let slug = baseSlug;
-        for (let i = 2; i < 50; i++) {
-          const { data: hit } = await supabaseAdmin
-            .from("products")
-            .select("id")
-            .eq("slug", slug)
-            .maybeSingle();
-          if (!hit) break;
+        for (let i = 2; i < 50 && takenSlugs.has(slug); i++) {
           slug = `${baseSlug}-${i}`;
         }
 

@@ -72,10 +72,12 @@ export const listAuditLog = createServerFn({ method: "POST" })
     if (uids.length > 0) {
       try {
         const emails = new Map<string, string | null>();
-        for (const uid of uids) {
-          const { data: u } = await supabaseAdmin.auth.admin.getUserById(uid);
-          emails.set(uid, u?.user?.email ?? null);
-        }
+        await Promise.all(
+          uids.map(async (uid) => {
+            const { data: u } = await supabaseAdmin.auth.admin.getUserById(uid);
+            emails.set(uid, u?.user?.email ?? null);
+          }),
+        );
         for (const r of list) r.user_email = r.user_id ? (emails.get(r.user_id) ?? null) : null;
       } catch {
         /* ignore */

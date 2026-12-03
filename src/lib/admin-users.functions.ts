@@ -22,16 +22,17 @@ export const adminListAdmins = createServerFn({ method: "GET" })
       .select("user_id, role, created_at")
       .eq("role", "admin");
     if (error) throw new Error(error.message);
-    const out: { user_id: string; email: string; created_at: string; is_self: boolean }[] = [];
-    for (const r of roles ?? []) {
-      const { data: u } = await supabaseAdmin.auth.admin.getUserById(r.user_id);
-      out.push({
-        user_id: r.user_id,
-        email: u?.user?.email ?? "(unknown)",
-        created_at: r.created_at,
-        is_self: r.user_id === context.userId,
-      });
-    }
+    const out = await Promise.all(
+      (roles ?? []).map(async (r) => {
+        const { data: u } = await supabaseAdmin.auth.admin.getUserById(r.user_id);
+        return {
+          user_id: r.user_id,
+          email: u?.user?.email ?? "(unknown)",
+          created_at: r.created_at,
+          is_self: r.user_id === context.userId,
+        };
+      }),
+    );
     return out;
   });
 

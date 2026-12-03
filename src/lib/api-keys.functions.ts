@@ -60,14 +60,16 @@ export const adminListApiKeys = createServerFn({ method: "GET" })
     const updaterIds = new Set<string>();
     for (const r of rows ?? []) if (r.updated_by) updaterIds.add(r.updated_by);
     const emailByUid = new Map<string, string | null>();
-    for (const uid of updaterIds) {
-      try {
-        const { data: u } = await supabaseAdmin.auth.admin.getUserById(uid);
-        emailByUid.set(uid, u?.user?.email ?? null);
-      } catch {
-        emailByUid.set(uid, null);
-      }
-    }
+    await Promise.all(
+      Array.from(updaterIds).map(async (uid) => {
+        try {
+          const { data: u } = await supabaseAdmin.auth.admin.getUserById(uid);
+          emailByUid.set(uid, u?.user?.email ?? null);
+        } catch {
+          emailByUid.set(uid, null);
+        }
+      }),
+    );
 
     const out: ApiKeyRow[] = [];
     for (const name of names) {

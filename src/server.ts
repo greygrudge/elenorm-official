@@ -115,7 +115,7 @@ const TAG_IMG = [
 const CSP = [
   "default-src 'self'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://www.facebook.com",
   "frame-ancestors 'self'",
   `img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://storage.googleapis.com https://assets.elenormbd.shop https://*.r2.cloudflarestorage.com ${TAG_IMG}`,
   "font-src 'self' data: https://fonts.gstatic.com",

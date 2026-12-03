@@ -582,9 +582,9 @@ function ProductPage() {
                       setActiveImg((i) => (i - 1 + p.images.length) % p.images.length);
                     }}
                     aria-label="Previous image"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-[var(--ap-radius-sm)] border border-border bg-background/85 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-75 hover:!opacity-100"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-[var(--ap-radius-sm)] border border-border bg-background/85 text-foreground backdrop-blur-sm transition-opacity opacity-80 md:opacity-75 md:group-hover:opacity-100 hover:!opacity-100"
                   >
-                    <ChevronLeft size={18} />
+                    <ChevronLeft size={18} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -593,9 +593,9 @@ function ProductPage() {
                       setActiveImg((i) => (i + 1) % p.images.length);
                     }}
                     aria-label="Next image"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-[var(--ap-radius-sm)] border border-border bg-background/85 text-foreground backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 md:opacity-75 hover:!opacity-100"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-[var(--ap-radius-sm)] border border-border bg-background/85 text-foreground backdrop-blur-sm transition-opacity opacity-80 md:opacity-75 md:group-hover:opacity-100 hover:!opacity-100"
                   >
-                    <ChevronRight size={18} />
+                    <ChevronRight size={18} aria-hidden="true" />
                   </button>
                   <span className="absolute bottom-3 left-3 z-10 rounded-[var(--ap-badge-radius)] border border-border bg-background/90 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground backdrop-blur-sm pointer-events-none">
                     {activeImg + 1} / {p.images.length}
@@ -695,7 +695,7 @@ function ProductPage() {
                       v.size === sz &&
                       v.stock > 0 &&
                       (hasColorAxis && selectedColor
-                        ? (v.color ?? "") === selectedColor || true
+                        ? (v.color ?? "") === selectedColor
                         : true),
                   );
                   const disabled = !anyStock;
@@ -780,7 +780,7 @@ function ProductPage() {
               <div className="mt-5 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-1.5 font-medium uppercase tracking-[0.1em]">
-                    <Truck size={14} className="text-foreground" />
+                    <Truck size={14} className="text-foreground" aria-hidden="true" />
                     <span>Nationwide Delivery</span>
                   </span>
                   <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -798,7 +798,7 @@ function ProductPage() {
                   </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-1 border-t border-border/40">
-                  <Clock size={12} className="text-foreground" />
+                  <Clock size={12} className="text-foreground" aria-hidden="true" />
                   <span>
                     Order within{" "}
                     <strong className="text-foreground font-medium">{dispatchRemaining}</strong> for
@@ -827,10 +827,14 @@ function ProductPage() {
                   Attach a design link or upload a file (PDF, PNG, JPG, WebP · max 5MB). Required
                   for this product.
                 </p>
-                <label className="mt-3 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+                <label
+                  htmlFor="pdp-custom-design-url"
+                  className="mt-3 block text-[11px] uppercase tracking-[0.15em] text-muted-foreground"
+                >
                   Design link
                 </label>
                 <input
+                  id="pdp-custom-design-url"
                   type="url"
                   value={designUrl}
                   onChange={(e) => setDesignUrl(e.target.value)}

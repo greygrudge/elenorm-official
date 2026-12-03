@@ -518,17 +518,6 @@ function RootShell({ children }: { children: ReactNode }) {
         {metaBootstrap ? (
           <script id="elenorm-meta-pixel" dangerouslySetInnerHTML={{ __html: metaBootstrap }} />
         ) : null}
-        {metaPixelId ? (
-          <noscript>
-            <img
-              height="1"
-              width="1"
-              style={{ display: "none" }}
-              src={`https://www.facebook.com/tr?id=${metaPixelId}&ev=PageView&noscript=1`}
-              alt=""
-            />
-          </noscript>
-        ) : null}
         {/* Scroll-reveal safety net: <Reveal> starts hidden and is revealed by
             an IntersectionObserver. Without JS that observer never runs, so
             force every reveal target visible for no-JS visitors and crawlers. */}

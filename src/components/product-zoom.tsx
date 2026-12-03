@@ -134,7 +134,7 @@ export function ProductZoom({ src, alt, images, index, onIndexChange, children }
                 aria-label="Close zoom"
                 className="grid h-11 w-11 place-items-center text-muted-foreground hover:text-foreground transition-colors"
               >
-                <X size={20} strokeWidth={1.6} />
+                <X size={20} strokeWidth={1.6} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -155,7 +155,7 @@ export function ProductZoom({ src, alt, images, index, onIndexChange, children }
                   aria-label="Previous image"
                   className="absolute left-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center border border-border bg-background/90 text-foreground transition-colors hover:bg-muted"
                 >
-                  <ChevronLeft size={20} strokeWidth={1.6} />
+                  <ChevronLeft size={20} strokeWidth={1.6} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -163,7 +163,7 @@ export function ProductZoom({ src, alt, images, index, onIndexChange, children }
                   aria-label="Next image"
                   className="absolute right-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center border border-border bg-background/90 text-foreground transition-colors hover:bg-muted"
                 >
-                  <ChevronRight size={20} strokeWidth={1.6} />
+                  <ChevronRight size={20} strokeWidth={1.6} aria-hidden="true" />
                 </button>
               </>
             )}

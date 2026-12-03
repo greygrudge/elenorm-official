@@ -214,30 +214,32 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
       style={inlineStyle}
     >
       <div
-        className={`mx-auto flex h-9 w-full max-w-7xl items-center px-4 text-[11px] uppercase tracking-[0.2em] ${dismissible ? "pr-10" : ""}`}
+        className={`mx-auto flex h-9 w-full max-w-7xl items-center px-4 text-[11px] uppercase tracking-[0.2em] ${dismissible ? "pr-12" : ""}`}
       >
-        {effective === "marquee" ? (
-          <MarqueeTrack
-            messages={messages}
-            icon={icon}
-            gap={gap}
-            speed={speed}
-            pauseOnHover={pauseOnHover}
-          />
-        ) : effective === "fade" ? (
-          <FadeRotator messages={messages} rotateSeconds={rotate} icon={icon} />
-        ) : (
-          <div className="flex w-full items-center justify-center gap-3 truncate text-center">
-            {icon && (
-              <span className="opacity-80" aria-hidden>
-                {icon}
+        <div className="min-w-0 flex-1 overflow-hidden">
+          {effective === "marquee" ? (
+            <MarqueeTrack
+              messages={messages}
+              icon={icon}
+              gap={gap}
+              speed={speed}
+              pauseOnHover={pauseOnHover}
+            />
+          ) : effective === "fade" ? (
+            <FadeRotator messages={messages} rotateSeconds={rotate} icon={icon} />
+          ) : (
+            <div className="flex w-full items-center justify-center gap-3 truncate text-center">
+              {icon && (
+                <span className="opacity-80" aria-hidden>
+                  {icon}
+                </span>
+              )}
+              <span className="truncate">
+                <MessageContent m={messages[0]} />
               </span>
-            )}
-            <span className="truncate">
-              <MessageContent m={messages[0]} />
-            </span>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
       {dismissible && (
         <button

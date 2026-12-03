@@ -249,9 +249,31 @@ export const queryCatalogPage = createServerFn({ method: "GET" })
 
 export const listFeaturedProducts = createServerFn({ method: "GET" }).handler(
   async (): Promise<ProductListItem[]> => {
-    const all = await listProducts();
-    const featured = all.filter((p) => p.featured);
-    return (featured.length ? featured : all).slice(0, 4);
+    const sb = publicClient();
+    const { data: featuredRows, error } = await sb
+      .from("products")
+      .select(PRODUCT_LIST_SELECT)
+      .eq("active", true)
+      .eq("featured", true)
+      .order("created_at", { ascending: false })
+      .limit(4);
+    if (error) throw new Error(error.message);
+    let rows = featuredRows ?? [];
+    if (rows.length === 0) {
+      const { data: fallbackRows, error: fallbackErr } = await sb
+        .from("products")
+        .select(PRODUCT_LIST_SELECT)
+        .eq("active", true)
+        .order("created_at", { ascending: false })
+        .limit(4);
+      if (fallbackErr) throw new Error(fallbackErr.message);
+      rows = fallbackRows ?? [];
+    }
+    const ratings = await fetchRatingsMap(
+      sb,
+      rows.map((p: any) => p.id),
+    );
+    return rows.map((p: any) => hydrateProductRow(p, ratings));
   },
 );
 

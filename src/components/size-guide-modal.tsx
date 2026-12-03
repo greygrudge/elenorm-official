@@ -132,14 +132,14 @@ export function SizeGuideModal({
         </div>
 
         {/* Structured Table */}
-        <div className="border border-border">
-          <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto border border-border">
+          <table className="w-full min-w-[300px] text-left text-xs">
             <thead>
-              <tr className="border-b border-border bg-muted/60 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                <th className="py-2.5 px-3">Size</th>
-                <th className="py-2.5 px-3">Chest</th>
-                <th className="py-2.5 px-3">Length</th>
-                <th className="py-2.5 px-3">Shoulder</th>
+              <tr className="border-b border-border bg-muted/60 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                <th className="py-2 px-2.5 sm:py-2.5 sm:px-3">Size</th>
+                <th className="py-2 px-2.5 sm:py-2.5 sm:px-3">Chest</th>
+                <th className="py-2 px-2.5 sm:py-2.5 sm:px-3">Length</th>
+                <th className="py-2 px-2.5 sm:py-2.5 sm:px-3">Shoulder</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -152,7 +152,7 @@ export function SizeGuideModal({
                       isRec ? "bg-foreground/10 font-medium" : "hover:bg-muted/30"
                     }`}
                   >
-                    <td className="py-2.5 px-3 font-semibold">
+                    <td className="py-2 px-2.5 sm:py-2.5 sm:px-3 font-semibold whitespace-nowrap">
                       {row.size}
                       {isRec && (
                         <span className="ml-1.5 text-[9px] uppercase tracking-wider text-foreground">
@@ -160,9 +160,9 @@ export function SizeGuideModal({
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3">{toUnit(row.chestIn)}</td>
-                    <td className="py-2.5 px-3">{toUnit(row.lengthIn)}</td>
-                    <td className="py-2.5 px-3">{toUnit(row.shoulderIn)}</td>
+                    <td className="py-2 px-2.5 sm:py-2.5 sm:px-3 whitespace-nowrap">{toUnit(row.chestIn)}</td>
+                    <td className="py-2 px-2.5 sm:py-2.5 sm:px-3 whitespace-nowrap">{toUnit(row.lengthIn)}</td>
+                    <td className="py-2 px-2.5 sm:py-2.5 sm:px-3 whitespace-nowrap">{toUnit(row.shoulderIn)}</td>
                   </tr>
                 );
               })}

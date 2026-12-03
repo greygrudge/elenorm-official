@@ -337,7 +337,7 @@ export function CartDrawer() {
                             className="motion-press flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
                             aria-label={`Remove ${item.name} from bag`}
                           >
-                            <X size={15} />
+                            <X size={15} aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -374,7 +374,7 @@ export function CartDrawer() {
                           className="motion-press grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center text-foreground transition-colors hover:bg-muted active:scale-95 disabled:opacity-40 sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
                           aria-label="Decrease quantity"
                         >
-                          <Minus size={13} />
+                          <Minus size={13} aria-hidden="true" />
                         </button>
                         <span
                           className={`w-9 text-center text-xs font-medium tabular-nums ${
@@ -393,7 +393,7 @@ export function CartDrawer() {
                           className="motion-press grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center text-foreground transition-colors hover:bg-muted active:scale-95 disabled:opacity-40 sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0"
                           aria-label="Increase quantity"
                         >
-                          <Plus size={13} />
+                          <Plus size={13} aria-hidden="true" />
                         </button>
                       </div>
 

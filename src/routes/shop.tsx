@@ -25,6 +25,7 @@ import { socialImageMeta } from "@/lib/seo/engine";
 
 const productsOpts = queryOptions({
   queryKey: ["all-products"],
+  staleTime: 60_000,
   // Resilience: a database outage must render the empty-catalog state (HTTP 200)
   // instead of failing SSR and surfacing a hosting error page.
   queryFn: async () => {

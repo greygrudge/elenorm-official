@@ -68,8 +68,10 @@ export async function initRustEngine(): Promise<boolean> {
         typeof window === "undefined"
       ) {
         try {
-          const fs = await import("node:fs");
-          const { fileURLToPath } = await import("node:url");
+          const fsMod = "node:fs";
+          const urlMod = "node:url";
+          const fs = await import(/* @vite-ignore */ fsMod);
+          const { fileURLToPath } = await import(/* @vite-ignore */ urlMod);
           const wasmPath = fileURLToPath(
             new URL("../wasm-pkg/elenorm_core_bg.wasm", import.meta.url),
           );
@@ -130,16 +132,7 @@ export async function computeSha256(data: Uint8Array | string): Promise<string> 
     }
   }
 
-  // Pure TypeScript / Native Engine Fallback
-  if (typeof process !== "undefined" && process.versions?.node) {
-    try {
-      const { createHash } = await import("node:crypto");
-      return createHash("sha256").update(bytes).digest("hex");
-    } catch {
-      /* best-effort */
-    }
-  }
-
+  // Pure TypeScript / Web Crypto Engine Fallback (works in Node 20+, Edge, and Browsers)
   if (typeof crypto !== "undefined" && crypto.subtle) {
     const digest = await crypto.subtle.digest("SHA-256", bytes as any);
     return Array.from(new Uint8Array(digest))

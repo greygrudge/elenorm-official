@@ -586,14 +586,6 @@ export function Header() {
                   Shipping &amp; returns
                 </DrawerLink>
                 <DrawerLink
-                  to="/contact"
-                  onClose={() => closeMenu()}
-                  icon={<Mail size={14} />}
-                  active={pathname.startsWith("/contact")}
-                >
-                  Contact
-                </DrawerLink>
-                <DrawerLink
                   to="/privacy"
                   onClose={() => closeMenu()}
                   icon={<FileText size={14} />}
