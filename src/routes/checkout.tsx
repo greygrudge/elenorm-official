@@ -1114,19 +1114,31 @@ function CheckoutPage() {
               <div id="checkout-terms">
                 <label
                   htmlFor="checkout-terms-cb"
-                  className="mt-5 flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1 text-xs text-muted-foreground"
+                  className="gl-checkbox mt-5 min-h-[44px] py-1"
                 >
-                  <Checkbox
+                  <input
                     id="checkout-terms-cb"
+                    type="checkbox"
                     checked={termsAccepted}
-                    onCheckedChange={(v) => {
-                      setTermsAccepted(v === true);
+                    onChange={(e) => {
+                      setTermsAccepted(e.target.checked);
                       clearError("terms");
                     }}
                     aria-invalid={!!errors.terms}
-                    className="mt-0.5 shrink-0"
+                    className="gl-checkbox__input"
                   />
-                  <span>
+                  <span className="gl-checkbox__box" aria-hidden="true">
+                    <svg
+                      className="gl-checkbox__check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={3}
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </span>
+                  <span className="gl-checkbox__label">
                     I agree to the{" "}
                     <Link to="/terms" className="underline underline-offset-2">
                       Terms

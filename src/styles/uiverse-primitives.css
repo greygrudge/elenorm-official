@@ -1457,6 +1457,118 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   transform: translate(2px, 2px);
 }
 
+/* Glassy spring-check terms checkbox (from uiverse.io gl-checkbox snippet, light/dark token-adapted) */
+.gl-checkbox {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+}
+
+.gl-checkbox__input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.gl-checkbox__box {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  margin-top: 1px;
+  border-radius: 7px;
+  background: var(--card, #ffffff);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border, #d4d4d8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.gl-checkbox__input[aria-invalid="true"] ~ .gl-checkbox__box {
+  border-color: var(--destructive, #ef4444);
+}
+
+.gl-checkbox__box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    rgba(200, 240, 96, 0.35) 0%,
+    transparent 70%
+  );
+  opacity: 0;
+  transform: scale(0);
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s ease;
+}
+
+.gl-checkbox:hover .gl-checkbox__box {
+  border-color: var(--foreground, #111111);
+  transform: scale(1.06);
+}
+
+.gl-checkbox__input:focus-visible ~ .gl-checkbox__box {
+  outline: 2px solid var(--ring, var(--foreground));
+  outline-offset: 2px;
+}
+
+.gl-checkbox__input:checked ~ .gl-checkbox__box {
+  background: linear-gradient(135deg, #c8f060, #60f0b8);
+  border-color: transparent;
+  box-shadow:
+    0 0 0 3px rgba(200, 240, 96, 0.2),
+    0 4px 14px rgba(96, 240, 184, 0.28);
+  transform: scale(1.05);
+}
+
+.gl-checkbox__input:checked ~ .gl-checkbox__box::before {
+  opacity: 1;
+  transform: scale(1.5);
+}
+
+.gl-checkbox__check {
+  width: 13px;
+  height: 13px;
+  color: #080a0f;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s;
+}
+
+.gl-checkbox__input:checked ~ .gl-checkbox__box .gl-checkbox__check {
+  stroke-dashoffset: 0;
+}
+
+.gl-checkbox__label {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted-foreground, #71717a);
+  transition: color 0.25s ease;
+}
+
+.gl-checkbox:hover .gl-checkbox__label {
+  color: var(--foreground, #111111);
+}
+
+.gl-checkbox__input:checked ~ .gl-checkbox__label {
+  color: var(--foreground, #111111);
+}
+
 /* 7. Reduced-Motion Guards (specificity 0,2,0 beats #elenorm-appearance-tokens 0,1,0) */
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="uiverse"] {
