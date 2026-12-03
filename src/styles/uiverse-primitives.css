@@ -1279,6 +1279,106 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   animation-delay: 0.32s;
 }
 
+/* Interactive 5-star radio rating (from uiverse.io Radio snippet) */
+.uiverse-star-rating {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 6px;
+}
+
+.uiverse-star-rating > input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.uiverse-star-rating > label {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.uiverse-star-rating > label:hover {
+  transform: scale(1.12);
+}
+
+.uiverse-star-rating > label > svg {
+  fill: #666;
+  transition: fill 0.3s ease;
+}
+
+.uiverse-star-rating > input:checked ~ label > svg {
+  fill: #ffa723;
+}
+
+.uiverse-star-rating > label:hover ~ label > svg,
+.uiverse-star-rating > label:hover > svg {
+  fill: #ff9e0b;
+}
+
+.uiverse-star-rating > input[data-star="1"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="1"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="1"]:hover > svg {
+  fill: #a23c3c !important;
+}
+
+.uiverse-star-rating > input[data-star="2"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="2"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="2"]:hover > svg {
+  fill: #99542d !important;
+}
+
+.uiverse-star-rating > input[data-star="3"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="3"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="3"]:hover > svg {
+  fill: #9f7e18 !important;
+}
+
+.uiverse-star-rating > input[data-star="4"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="4"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="4"]:hover > svg {
+  fill: #22885e !important;
+}
+
+.uiverse-star-rating > input[data-star="5"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="5"]:hover ~ label > svg,
+.uiverse-star-rating > label[data-star="5"]:hover > svg {
+  fill: #7951ac !important;
+}
+
+.uiverse-star-rating > input[data-star="1"]:checked ~ label > svg {
+  fill: #ef4444;
+}
+
+.uiverse-star-rating > input[data-star="2"]:checked ~ label > svg {
+  fill: #e06c2b;
+}
+
+.uiverse-star-rating > input[data-star="3"]:checked ~ label > svg {
+  fill: #eab308;
+}
+
+.uiverse-star-rating > input[data-star="4"]:checked ~ label > svg {
+  fill: #19c37d;
+}
+
+.uiverse-star-rating > input[data-star="5"]:checked ~ label > svg {
+  fill: #ab68ff;
+}
+
+.uiverse-star-rating > input:focus-visible + label {
+  outline: 2px solid var(--ring, var(--foreground));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* 7. Reduced-Motion Guards (specificity 0,2,0 beats #elenorm-appearance-tokens 0,1,0) */
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="uiverse"] {

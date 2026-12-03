@@ -4,7 +4,7 @@
  * UI component. Import it from anywhere with:
  *   import { ... } from "@/components/product-reviews";
  */
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { useQuery, queryOptions } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -339,6 +339,7 @@ function ReviewForm({
   const [orderRef, setOrderRef] = useState("");
   const [contact, setContact] = useState("");
   // Shared
+  const ratingGroupId = useId();
   const [name, setName] = useState("");
   const [rating, setRating] = useState(5);
   const [body, setBody] = useState("");
@@ -541,22 +542,53 @@ function ReviewForm({
       </label>
       <div>
         <span className="text-xs uppercase tracking-[0.15em]">Rating</span>
-        <div className="mt-2 flex gap-1">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setRating(n)}
-              aria-label={`${n} star${n === 1 ? "" : "s"}`}
-            >
-              <Star
-                size={22}
-                className={
-                  n <= rating ? "fill-foreground text-foreground" : "text-muted-foreground/60"
-                }
-              />
-            </button>
-          ))}
+        <div className="mt-2 flex items-center gap-3">
+          <div className="uiverse-star-rating" role="radiogroup" aria-label="Rating">
+            {[
+              { n: 5, title: "Excellent!" },
+              { n: 4, title: "Great!" },
+              { n: 3, title: "Good" },
+              { n: 2, title: "Okay" },
+              { n: 1, title: "Bad" },
+            ].map(({ n, title }) => {
+              const inputId = `${ratingGroupId}-star-${n}`;
+              return (
+                <Fragment key={n}>
+                  <input
+                    type="radio"
+                    id={inputId}
+                    name={`${ratingGroupId}-rate`}
+                    data-star={n}
+                    value={n}
+                    checked={rating === n}
+                    onChange={() => setRating(n)}
+                    aria-label={`${n} star${n === 1 ? "" : "s"} (${title})`}
+                  />
+                  <label htmlFor={inputId} data-star={n} title={title}>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      height="1em"
+                      viewBox="0 0 576 512"
+                      aria-hidden="true"
+                    >
+                      <path d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z" />
+                    </svg>
+                  </label>
+                </Fragment>
+              );
+            })}
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {rating === 5
+              ? "Excellent!"
+              : rating === 4
+                ? "Great!"
+                : rating === 3
+                  ? "Good"
+                  : rating === 2
+                    ? "Okay"
+                    : "Bad"}
+          </span>
         </div>
       </div>
       <label className="block md:col-span-2">
