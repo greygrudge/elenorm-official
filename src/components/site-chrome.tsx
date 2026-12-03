@@ -989,13 +989,13 @@ function FooterContent() {
           </nav>
         </div>
       ) : (
-        <div className="mx-auto grid w-full max-w-[var(--ap-container-max)] grid-cols-1 gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-12 lg:gap-8">
-          <div className="sm:col-span-2 lg:col-span-5">
+        <div className="mx-auto grid w-full max-w-[var(--ap-container-max)] grid-cols-2 gap-x-6 gap-y-7 px-4 py-8 sm:grid-cols-3 sm:px-6 sm:py-12 lg:grid-cols-12 lg:gap-8">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-5">
             <p className="text-base font-semibold tracking-[0.25em]">
               {s.brand.logo_text || s.brand.name}
             </p>
             {s.footer.about && (
-              <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-muted-foreground sm:mt-3 sm:text-sm">
                 {s.footer.about}
               </p>
             )}
@@ -1004,7 +1004,7 @@ function FooterContent() {
               s.socials.youtube ||
               s.socials.tiktok ||
               wa) && (
-              <div className="mt-5 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
                 {s.socials.facebook && (
                   <SocialIcon href={s.socials.facebook} label="Facebook">
                     <Facebook size={15} />
@@ -1045,15 +1045,15 @@ function FooterContent() {
             )}
           </div>
 
-          <div className="lg:col-span-2 lg:col-start-7">
+          <div className="col-span-1 lg:col-span-2 lg:col-start-7">
             <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground">
               Shop
             </p>
-            <ul className="mt-4 space-y-1 text-sm text-muted-foreground sm:space-y-2.5">
+            <ul className="mt-2.5 space-y-0.5 text-xs text-muted-foreground sm:mt-4 sm:space-y-2.5 sm:text-sm">
               <li>
                 <Link
                   to="/shop"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   All Products
                 </Link>
@@ -1062,7 +1062,7 @@ function FooterContent() {
                 <Link
                   to="/search"
                   search={{ q: "", type: "all", page: 1 }}
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Search
                 </Link>
@@ -1070,7 +1070,7 @@ function FooterContent() {
               <li>
                 <Link
                   to="/wishlist"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Wishlist
                 </Link>
@@ -1078,7 +1078,7 @@ function FooterContent() {
               <li>
                 <Link
                   to="/about"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Our Story
                 </Link>
@@ -1086,15 +1086,15 @@ function FooterContent() {
             </ul>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="col-span-1 lg:col-span-2">
             <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground">
               Support
             </p>
-            <ul className="mt-4 space-y-1 text-sm text-muted-foreground sm:space-y-2.5">
+            <ul className="mt-2.5 space-y-0.5 text-xs text-muted-foreground sm:mt-4 sm:space-y-2.5 sm:text-sm">
               <li>
                 <Link
                   to="/account"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   My Account
                 </Link>
@@ -1102,7 +1102,7 @@ function FooterContent() {
               <li>
                 <Link
                   to="/track-order"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Track Order
                 </Link>
@@ -1110,7 +1110,7 @@ function FooterContent() {
               <li>
                 <Link
                   to="/cart"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Shopping Bag
                 </Link>
@@ -1118,7 +1118,7 @@ function FooterContent() {
               <li>
                 <Link
                   to="/contact"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Contact Us
                 </Link>
@@ -1126,15 +1126,15 @@ function FooterContent() {
             </ul>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="col-span-2 sm:col-span-1 lg:col-span-2">
             <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground">
               Legal
             </p>
-            <ul className="mt-4 space-y-1 text-sm text-muted-foreground sm:space-y-2.5">
+            <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-0.5 text-xs text-muted-foreground sm:mt-4 sm:block sm:space-y-2.5 sm:text-sm">
               <li>
                 <Link
                   to="/shipping"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Shipping &amp; Returns
                 </Link>
@@ -1142,7 +1142,7 @@ function FooterContent() {
               <li>
                 <Link
                   to="/privacy"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Privacy Policy
                 </Link>
@@ -1150,7 +1150,7 @@ function FooterContent() {
               <li>
                 <Link
                   to="/terms"
-                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-foreground sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center transition-colors hover:text-foreground sm:min-h-0"
                 >
                   Terms of Service
                 </Link>
