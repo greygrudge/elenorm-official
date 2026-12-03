@@ -248,7 +248,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
         tabIndex={-1}
       />
       <div className="uiverse-command-dialog relative w-full max-w-2xl border border-border bg-background shadow-2xl animate-in fade-in slide-in-from-top-4 duration-150">
-        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+        <div className="uiverse-search-field flex items-center gap-3 border-b border-border px-4 py-3">
           <Search size={18} className="text-muted-foreground shrink-0" />
           <input
             ref={inputRef}
