@@ -1569,20 +1569,22 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   color: var(--foreground, #111111);
 }
 
-/* Expanding pill Bookmark / Save button (from uiverse.io bookmarkBtn snippet) */
+/* Expanding pill Bookmark / Save button (monochrome ELENORM-matched variant) */
 .uiverse-bookmark-btn {
   width: 100px;
   height: 44px;
+  padding: 0 4px;
   border-radius: 40px;
-  border: 1px solid rgba(255, 255, 255, 0.349);
-  background-color: rgb(12, 12, 12);
+  border: 1px solid var(--border, #e4e4e7);
+  background-color: var(--background, #ffffff);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition:
-    transform 0.3s ease,
-    border-color 0.3s ease;
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    background-color 0.25s ease;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -1593,40 +1595,69 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
 }
 
 .uiverse-bookmark-btn .uiverse-bookmark-icon-wrap {
-  width: 30px;
-  height: 30px;
-  background: linear-gradient(to bottom, rgb(255, 136, 255), rgb(172, 70, 255));
-  border-radius: 50px;
+  width: 34px;
+  height: 34px;
+  background: var(--foreground, #09090b);
+  border-radius: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   z-index: 2;
-  transition: width 0.3s ease;
+  flex-shrink: 0;
+  transition:
+    width 0.3s ease,
+    background-color 0.25s ease;
 }
 
 .uiverse-bookmark-btn .uiverse-bookmark-icon {
-  color: #ffffff;
-  fill: #ffffff;
+  color: var(--background, #ffffff);
+  fill: var(--background, #ffffff);
   border-radius: 1px;
 }
 
 .uiverse-bookmark-btn .uiverse-bookmark-text {
   height: 100%;
-  width: 60px;
+  width: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--foreground, #09090b);
   z-index: 1;
   transition:
     transform 0.3s ease,
     width 0.3s ease,
     font-size 0.3s ease,
-    opacity 0.3s ease;
-  font-size: 0.9rem;
+    opacity 0.3s ease,
+    color 0.25s ease;
+  font-size: 0.72rem;
   font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   white-space: nowrap;
+}
+
+.uiverse-bookmark-btn[aria-pressed="true"] {
+  border-color: var(--foreground, #09090b);
+  background-color: var(--foreground, #09090b);
+}
+
+.uiverse-bookmark-btn[aria-pressed="true"] .uiverse-bookmark-icon-wrap {
+  background: var(--background, #ffffff);
+}
+
+.uiverse-bookmark-btn[aria-pressed="true"] .uiverse-bookmark-icon {
+  color: var(--foreground, #09090b);
+  fill: var(--foreground, #09090b);
+}
+
+.uiverse-bookmark-btn[aria-pressed="true"] .uiverse-bookmark-text {
+  color: var(--background, #ffffff);
+}
+
+.uiverse-bookmark-btn:hover,
+.uiverse-bookmark-btn:focus-visible {
+  border-color: var(--foreground, #09090b);
 }
 
 .uiverse-bookmark-btn:hover .uiverse-bookmark-icon-wrap,
