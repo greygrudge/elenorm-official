@@ -1679,8 +1679,8 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
 
 /* Expanding Back to Top button (from uiverse.io vinodjangid07/afraid-falcon-17) */
 .uiverse-back-to-top {
-  width: 50px;
-  height: 50px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background-color: rgb(20, 20, 20);
   border: none;
@@ -1688,7 +1688,7 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0px 0px 0px 4px rgba(180, 160, 255, 0.253);
+  box-shadow: 0px 0px 0px 3px rgba(180, 160, 255, 0.253);
   cursor: pointer;
   transition:
     width 0.3s ease,
@@ -1714,8 +1714,8 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
 
 .uiverse-back-to-top:hover,
 .uiverse-back-to-top:focus-visible {
-  width: 140px;
-  border-radius: 50px;
+  width: 128px;
+  border-radius: 44px;
   background-color: rgb(181, 160, 255);
 }
 
