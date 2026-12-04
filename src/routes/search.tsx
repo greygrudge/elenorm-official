@@ -216,10 +216,12 @@ function SearchPage() {
   // Pagination on the active type
   const visible = useMemo(() => {
     if (!active) return { list: [] as SearchHit[], total: 0 };
+    const prodHits = active.products ?? [];
+    const catHits = active.categories ?? [];
     let list: SearchHit[] = [];
-    if (type === "products") list = active.products;
-    else if (type === "categories") list = active.categories;
-    else list = [...active.products, ...active.categories];
+    if (type === "products") list = prodHits;
+    else if (type === "categories") list = catHits;
+    else list = [...prodHits, ...catHits];
 
     const total = list.length;
     const start = (page - 1) * PAGE_SIZE;

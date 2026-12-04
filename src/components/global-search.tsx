@@ -133,8 +133,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     if (!d) return [];
     let i = 0;
     const list: FlatItem[] = [];
-    for (const h of d.products) list.push({ hit: h, rank: i++ });
-    for (const h of d.categories) list.push({ hit: h, rank: i++ });
+    for (const h of d.products ?? []) list.push({ hit: h, rank: i++ });
+    for (const h of d.categories ?? []) list.push({ hit: h, rank: i++ });
 
     return list;
   }, [searchQ.data]);
@@ -363,6 +363,28 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 </div>
               )}
             </div>
+          ) : searchQ.isError ? (
+            <div className="p-6 text-center space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Couldn't load search results. Please try again.
+              </p>
+              <button
+                type="button"
+                onClick={() => searchQ.refetch()}
+                className="uiverse-chip inline-flex min-h-[44px] items-center border border-border px-3 py-1 text-xs hover:bg-muted sm:min-h-0"
+              >
+                Retry
+              </button>
+            </div>
+          ) : !searchQ.data ? (
+            <div className="flex items-center justify-center gap-3 p-8 text-xs text-muted-foreground">
+              <span className="uiverse-dots-loader" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span>Searching…</span>
+            </div>
           ) : noResults ? (
             <div className="p-6 text-center">
               <p className="text-sm text-muted-foreground">
@@ -390,7 +412,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             </div>
           ) : (
             <ResultGroups
-              data={searchQ.data!}
+              data={searchQ.data}
               activeIdx={activeIdx}
               listId={listId}
               onPick={finalize}
@@ -437,11 +459,13 @@ function ResultGroups({
   onHover: (i: number) => void;
 }) {
   let idx = 0;
+  const products = data?.products ?? [];
+  const categories = data?.categories ?? [];
   return (
     <div className="py-2">
-      {data.products.length > 0 && (
+      {products.length > 0 && (
         <Section label="Products" icon={<Package size={11} />}>
-          {data.products.map((h) => {
+          {products.map((h) => {
             const my = idx++;
             return (
               <Row
@@ -485,9 +509,9 @@ function ResultGroups({
           })}
         </Section>
       )}
-      {data.categories.length > 0 && (
+      {categories.length > 0 && (
         <Section label="Categories" icon={<Tag size={11} />}>
-          {data.categories.map((h) => {
+          {categories.map((h) => {
             const my = idx++;
             return (
               <Row
