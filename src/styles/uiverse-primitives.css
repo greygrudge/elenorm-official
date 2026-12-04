@@ -1165,6 +1165,14 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   transform: scaleX(1);
 }
 
+/* The wrapper's animated hairline is the focus indicator; suppress inner input's double outline */
+.uiverse-search-field input:focus,
+.uiverse-search-field input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+
 /* Expanding pill arrow CTA (inspired by cssbuttons-io/massive-mayfly-74) */
 [data-theme="uiverse"] .uiverse-btn-expand {
   position: relative;
