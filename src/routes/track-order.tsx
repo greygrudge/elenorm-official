@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Header, Footer } from "@/components/site-chrome";
+import { HairlineParcelTracker } from "@/components/hairline/figures";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { lookupOrder } from "@/lib/orders.functions";
 import { getMyAccount } from "@/lib/account.functions";
@@ -170,14 +171,17 @@ function TrackOrderPage() {
       <Header />
       <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         {/* Hero */}
-        <header>
-          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Order status</p>
-          <h1 className="mt-3 text-3xl font-medium tracking-tight sm:text-4xl">Track your order</h1>
-          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-            {signedIn
-              ? "Your orders update automatically every minute. Tap any order for the full timeline and receipt."
-              : "Enter your order number and the email or phone number used at checkout. Signed-in customers see all orders automatically."}
-          </p>
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-border pb-6">
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Order status</p>
+            <h1 className="mt-3 text-3xl font-medium tracking-tight sm:text-4xl">Track your order</h1>
+            <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+              {signedIn
+                ? "Your orders update automatically every minute. Tap any order for the full timeline and receipt."
+                : "Enter your order number and the email or phone number used at checkout. Signed-in customers see all orders automatically."}
+            </p>
+          </div>
+          <HairlineParcelTracker className="h-20 w-20 shrink-0 hidden sm:inline-flex" />
         </header>
 
         {/* Signed-in dashboard */}

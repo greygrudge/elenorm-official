@@ -14,6 +14,7 @@ import { ProductCard } from "@/components/product-card";
 import { listProducts } from "@/lib/products.functions";
 import { useWishlist } from "@/lib/wishlist";
 import { WishlistPageSkeleton } from "@/components/motion";
+import { HairlineFoldedTee } from "@/components/hairline/figures";
 
 const productsOpts = queryOptions({
   queryKey: ["all-products"],
@@ -61,7 +62,7 @@ function WishlistPage() {
             <button
               type="button"
               onClick={clear}
-              className="inline-flex min-h-[38px] items-center justify-center border border-border bg-white px-3.5 py-1.5 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-neutral-100"
+              className="inline-flex min-h-[44px] items-center justify-center border border-border bg-background px-3.5 py-1.5 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-muted"
             >
               Clear wishlist
             </button>
@@ -69,13 +70,19 @@ function WishlistPage() {
         </div>
 
         {items.length === 0 ? (
-          <div className="mt-16 text-center">
-            <p className="text-sm text-muted-foreground">Your wishlist is empty.</p>
+          <div className="mt-14 flex flex-col items-center text-center">
+            <HairlineFoldedTee />
+            <p className="mt-4 text-sm font-medium uppercase tracking-[0.15em]">
+              Nothing saved yet
+            </p>
+            <p className="mt-1.5 max-w-xs text-xs text-muted-foreground">
+              Save your favorite heavyweight tees and silhouettes to revisit anytime.
+            </p>
             <Link
               to="/shop"
               className="mt-6 inline-flex min-h-[44px] items-center justify-center btn-elenorm-outline px-6"
             >
-              Browse the shop
+              Explore the Catalog
             </Link>
           </div>
         ) : (

@@ -5,6 +5,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getPwaSettings } from "@/lib/pwa.functions";
+import { HairlineSignalLost } from "@/components/hairline/figures";
 
 const offlineOpts = queryOptions({
   queryKey: ["pwa-settings"],
@@ -44,12 +45,16 @@ function OfflinePage() {
             className="mx-auto mb-8 h-16 w-16 object-contain"
           />
         )}
-        {illustration && (
+        {illustration ? (
           <img
             src={illustration}
             alt=""
             className="mx-auto mb-8 h-40 w-auto object-contain opacity-90"
           />
+        ) : (
+          <div className="mb-6 flex justify-center">
+            <HairlineSignalLost />
+          </div>
         )}
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] opacity-70">
           Offline Mode

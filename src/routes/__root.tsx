@@ -48,6 +48,7 @@ import { ThemeApplier } from "../components/theme-applier";
 import { RouteProgress } from "../components/motion/route-progress";
 import { ConnectionBanner } from "../components/connection-banner";
 import { NotFoundMeta } from "../components/not-found-meta";
+import { HairlineSignalLost } from "../components/hairline/figures";
 
 // Non-critical UI: chat widget, PWA prompt, cookie banner, upload overlay, toaster.
 // Deferred to idle time so they don't compete with the first paint on mobile.
@@ -81,10 +82,13 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <NotFoundMeta />
       <div className="max-w-md text-center">
+        <div className="mb-4 flex justify-center">
+          <HairlineSignalLost />
+        </div>
         <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">404</p>
-        <h1 className="mt-4 text-2xl font-medium">Page not found</h1>
+        <h1 className="mt-3 text-2xl font-medium">Page not found</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist.
+          The page you're looking for may have moved or no longer exists.
         </p>
         <a
           href="/"

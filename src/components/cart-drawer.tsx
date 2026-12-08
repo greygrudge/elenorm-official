@@ -14,7 +14,6 @@ import {
   X,
   Minus,
   Plus,
-  ShoppingBag,
   ArrowRight,
   ShieldCheck,
   Truck,
@@ -22,6 +21,7 @@ import {
   Tag,
   ChevronDown,
 } from "lucide-react";
+import { HairlineFoldedTee } from "@/components/hairline/figures";
 import { toast } from "sonner";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
@@ -230,15 +230,13 @@ export function CartDrawer() {
         {/* Drawer Items List */}
         <div className="flex-1 overflow-y-auto px-4 py-3 sm:px-5">
           {items.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center py-16 text-center">
-              <div className="grid h-16 w-16 place-items-center border border-border bg-muted/30">
-                <ShoppingBag size={24} className="text-muted-foreground" />
-              </div>
+            <div className="flex h-full flex-col items-center justify-center py-14 text-center">
+              <HairlineFoldedTee />
               <h3 className="mt-4 text-sm font-medium uppercase tracking-[0.15em]">
                 Your bag is empty
               </h3>
-              <p className="mt-1 max-w-[220px] text-xs text-muted-foreground">
-                Discover our signature minimalist heavy-cotton t-shirts.
+              <p className="mt-1.5 max-w-[230px] text-xs leading-relaxed text-muted-foreground">
+                Explore our heavyweight combed cotton silhouettes and everyday essentials.
               </p>
               <button
                 type="button"
@@ -248,7 +246,7 @@ export function CartDrawer() {
                 }}
                 className="uiverse-btn-primary mt-6 min-h-[44px] border border-foreground bg-foreground px-6 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-85"
               >
-                Shop Essentials
+                Explore Catalog
               </button>
             </div>
           ) : (

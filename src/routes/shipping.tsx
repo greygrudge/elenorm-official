@@ -12,6 +12,7 @@ import { Header, Footer } from "@/components/site-chrome";
 import { settingsQueryOptions } from "@/lib/settings";
 import { socialImageMeta } from "@/lib/seo/engine";
 import { Truck, RotateCcw, ArrowRight } from "lucide-react";
+import { HairlineParcelTracker } from "@/components/hairline/figures";
 
 export const Route = createFileRoute("/shipping")({
   head: () => ({
@@ -121,19 +122,19 @@ function ShippingPage() {
 
         {/* Visual Zone & Rates Cards */}
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          <div className="border border-border bg-white p-6">
+          <div className="border border-border bg-card p-6">
             <div className="flex items-center justify-between">
               <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                 Inside Dhaka
               </span>
-              <span className="border border-foreground bg-foreground px-2 py-0.5 text-xs font-semibold text-background">
+              <span className="border border-foreground bg-foreground px-2 py-0.5 text-xs font-semibold tabular-nums text-background">
                 ৳{s.delivery.dhaka_fee} Flat
               </span>
             </div>
             <p className="mt-3 text-lg font-medium">Standard City Delivery</p>
             <p className="mt-1 text-sm text-muted-foreground">Estimated 4–5 business days</p>
             <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground space-y-1">
-              <p>• Handled via Pathao & Steadfast automated courier</p>
+              <p>• Handled via Pathao &amp; Steadfast automated courier</p>
               <p>• Cash on Delivery (COD) available</p>
               {s.delivery.free_shipping_threshold > 0 && (
                 <p>
@@ -144,12 +145,12 @@ function ShippingPage() {
             </div>
           </div>
 
-          <div className="border border-border bg-white p-6">
+          <div className="border border-border bg-card p-6">
             <div className="flex items-center justify-between">
               <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                 Outside Dhaka
               </span>
-              <span className="border border-border bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-foreground">
+              <span className="border border-border bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
                 ৳{s.delivery.outside_fee} Flat
               </span>
             </div>
@@ -158,15 +159,15 @@ function ShippingPage() {
             <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground space-y-1">
               <p>• Covers all 64 districts across Bangladesh</p>
               <p>• Cash on Delivery (COD) supported</p>
-              <p>• Live SMS & phone tracking notifications</p>
+              <p>• Live SMS &amp; phone tracking notifications</p>
             </div>
           </div>
         </div>
 
         {/* Quick Action Support Bar */}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border border-border bg-neutral-50 p-5">
-          <div className="flex items-center gap-3">
-            <Truck className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden />
+        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border border-border bg-muted/60 p-5">
+          <div className="flex items-center gap-4">
+            <HairlineParcelTracker className="h-14 w-14 shrink-0" />
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.15em]">
                 Need live tracking for an active order?
@@ -178,7 +179,7 @@ function ShippingPage() {
           </div>
           <Link
             to="/track-order"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-foreground bg-foreground px-5 text-xs font-medium uppercase tracking-[0.15em] text-background hover:bg-neutral-800 transition-colors shrink-0"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-foreground bg-foreground px-5 text-xs font-medium uppercase tracking-[0.15em] text-background hover:opacity-90 transition-opacity shrink-0"
           >
             Track Order <ArrowRight size={14} />
           </Link>
@@ -186,19 +187,19 @@ function ShippingPage() {
 
         {/* Editorial Policy Text */}
         <div className="mt-12 border-t border-border pt-10">
-          <h2 className="text-xl font-medium">Delivery & Return Guidelines</h2>
+          <h2 className="text-xl font-medium">Delivery &amp; Return Guidelines</h2>
           <div className="mt-6 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
             {s.page_shipping.body}
           </div>
         </div>
 
         {/* 48-Hour Return Commitment */}
-        <div className="mt-10 border border-border p-6 bg-white">
+        <div className="mt-10 border border-border p-6 bg-card">
           <div className="flex items-start gap-4">
             <RotateCcw className="h-6 w-6 text-foreground shrink-0 mt-0.5" aria-hidden />
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-[0.15em]">
-                48-Hour Return & Exchange Window
+                48-Hour Return &amp; Exchange Window
               </h3>
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                 If your order arrives damaged, defective, or incorrect, please submit a return
@@ -208,13 +209,13 @@ function ShippingPage() {
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link
                   to="/contact"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 border border-border bg-white px-4 py-2 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100 transition-colors"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 border border-border bg-background px-4 py-2 text-xs uppercase tracking-[0.12em] hover:bg-muted transition-colors"
                 >
                   Contact Support
                 </Link>
                 <Link
                   to="/track-order"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 border border-border bg-white px-4 py-2 text-xs uppercase tracking-[0.12em] hover:bg-neutral-100 transition-colors"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 border border-border bg-background px-4 py-2 text-xs uppercase tracking-[0.12em] hover:bg-muted transition-colors"
                 >
                   View Order Status
                 </Link>
