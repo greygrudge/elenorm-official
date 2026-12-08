@@ -7,7 +7,7 @@
  */
 import { RouteErrorFallback, RouteNotFoundFallback } from "@/components/route-fallbacks";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Header, Footer } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
@@ -33,7 +33,9 @@ export const Route = createFileRoute("/wishlist")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(productsOpts),
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(productsOpts);
+  },
   component: WishlistPage,
   pendingComponent: WishlistPageSkeleton,
   errorComponent: ({ error, reset }) => <RouteErrorFallback error={error} reset={reset} />,
@@ -41,10 +43,14 @@ export const Route = createFileRoute("/wishlist")({
 });
 
 function WishlistPage() {
-  const { data: products } = useSuspenseQuery(productsOpts);
+  const { data: products = [], isLoading } = useQuery(productsOpts);
   const { ids, clear } = useWishlist();
 
   const items = useMemo(() => products.filter((p) => ids.includes(p.id)), [products, ids]);
+
+  if (ids.length > 0 && isLoading) {
+    return <WishlistPageSkeleton />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
