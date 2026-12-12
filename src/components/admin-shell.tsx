@@ -65,6 +65,7 @@ type AdminPath =
   | "/admin/products"
   | "/admin/orders"
   | "/admin/customers"
+  | "/admin/messages"
   | "/admin/reviews"
   | "/admin/promo-codes"
   | "/admin/payment-methods"
@@ -154,6 +155,7 @@ const groups: NavGroup[] = [
     label: "Customers",
     items: [
       { to: "/admin/customers", label: "Customers", icon: UserRound, area: "customers" },
+      { to: "/admin/messages", label: "Messages", icon: Mail, area: "customers" },
       {
         to: "/admin/reviews",
         label: "Reviews",

@@ -598,7 +598,11 @@ export function GlobalSearchTrigger({
   iconOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [shortcutMod, setShortcutMod] = useState<string>("Ctrl");
   useEffect(() => {
+    if (/(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent)) {
+      setShortcutMod("⌘");
+    }
     const onKey = (e: KeyboardEvent) => {
       if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -640,7 +644,7 @@ export function GlobalSearchTrigger({
           aria-hidden="true"
           className="uiverse-kbd-pill hidden shrink-0 items-center justify-center gap-0.5 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none tracking-normal"
         >
-          <span>⌘</span>
+          <span>{shortcutMod}</span>
           <span>K</span>
         </kbd>
       </button>
@@ -652,6 +656,6 @@ export function GlobalSearchTrigger({
 // Convenience Link fallback if search overlay is disabled somewhere:
 export const SearchFallbackLink = ({ className }: { className?: string }) => (
   <Link to="/search" search={DEFAULT_SEARCH_PAGE_SEARCH} className={className} aria-label="Search">
-    <Search size={20} />
+    <Search size={20} aria-hidden="true" />
   </Link>
 );

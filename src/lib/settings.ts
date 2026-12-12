@@ -65,6 +65,7 @@ export type Hero = {
   secondary_label: string;
   secondary_href: string;
   image_url: string;
+  image_alt?: string;
 };
 export type FeaturedSection = { eyebrow: string; heading: string };
 export type TrustBadge = { title: string; body: string };
@@ -83,6 +84,12 @@ export type Contact = {
   address: string;
   hours: string;
   map_embed_url: string;
+  legalName?: string;
+  tradeLicenseNo?: string;
+  tinOrBin?: string;
+  registeredAddress?: string;
+  physicalAddress?: string;
+  showOnFooter?: boolean;
 };
 export type Delivery = {
   dhaka_fee: number;
@@ -149,6 +156,9 @@ export type Catalog = {
   hide_out_of_stock: boolean;
   new_badge_days: number;
   show_review_stars: boolean;
+  bestsellers_window_days?: number;
+  bestsellers_min_units?: number;
+  homepage_section_limit?: number;
 };
 
 /** Customer tiering thresholds used by the admin CRM. */
@@ -448,6 +458,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     secondary_label: "Our Story",
     secondary_href: "/about",
     image_url: "",
+    image_alt: "",
   },
   featured_section: { eyebrow: "Featured", heading: "Essentials" },
   trust_badges: [],
@@ -457,7 +468,20 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     tagline: "Made in Bangladesh",
   },
   socials: { facebook: "", instagram: "", whatsapp: "", tiktok: "", youtube: "" },
-  contact: { email: "", phone: "", whatsapp: "", address: "", hours: "", map_embed_url: "" },
+  contact: {
+    email: "",
+    phone: "",
+    whatsapp: "",
+    address: "",
+    hours: "",
+    map_embed_url: "",
+    legalName: "",
+    tradeLicenseNo: "",
+    tinOrBin: "",
+    registeredAddress: "",
+    physicalAddress: "",
+    showOnFooter: false,
+  },
   delivery: { dhaka_fee: 70, outside_fee: 130, free_shipping_threshold: 2500, cod_note: "" },
   seo: {
     site_title: "ELENORM",
@@ -560,6 +584,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     hide_out_of_stock: false,
     new_badge_days: 21,
     show_review_stars: true,
+    bestsellers_window_days: 90,
+    bestsellers_min_units: 5,
+    homepage_section_limit: 8,
   },
   loyalty: {
     returning_min: 2,

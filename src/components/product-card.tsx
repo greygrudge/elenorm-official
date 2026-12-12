@@ -19,6 +19,8 @@ import { useSitePreset } from "@/lib/site-preset";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
 import { trackSelectItem, trackAddToWishlist } from "@/lib/analytics/track";
+import { getAvailableSizes, isProductSoldOut } from "@/lib/inventory";
+import { resolveProductPricing } from "@/lib/pricing";
 
 const QuickViewModal = lazy(() =>
   import("@/components/quick-view-modal").then((m) => ({ default: m.QuickViewModal })),
@@ -87,6 +89,14 @@ export function ProductCard({
   const [quickSize, setQuickSize] = useState<string | null>(null);
   const [prefetched, setPrefetched] = useState(false);
   const wished = has(product.id);
+  const purchasableSizes = getAvailableSizes(product);
+  const soldOut = isProductSoldOut(product);
+  const pricing = resolveProductPricing({
+    price_bdt: product.price_bdt,
+    compare_at_price_bdt: product.compare_at_price_bdt,
+    sale_starts_at: product.sale_starts_at,
+    sale_ends_at: product.sale_ends_at,
+  });
 
   function handleBuyNow(e: React.MouseEvent) {
     e.preventDefault();
@@ -168,12 +178,16 @@ export function ProductCard({
               priority={priority}
               imgClassName={cardHoverEffect === "none" ? "!scale-100" : ""}
             />
-            {showSaleBadge && product.sale_active && product.discount_percent !== null ? (
+            {soldOut ? (
+              <span className="uiverse-badge absolute left-2 top-2 border border-border bg-background/95 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.15em] text-foreground sm:left-3 sm:top-3 sm:px-2 sm:py-1">
+                Sold out
+              </span>
+            ) : showSaleBadge && pricing.isOnSale && pricing.discountPercent !== null ? (
               <span
                 className="uiverse-badge uiverse-badge-sale absolute left-2 top-2 bg-foreground/95 px-1.5 py-0.5 text-[10px] font-medium tabular-nums tracking-wide text-background sm:left-3 sm:top-3 sm:px-2 sm:py-1"
-                aria-label={`${product.discount_percent} percent off`}
+                aria-label={`${pricing.discountPercent} percent off`}
               >
-                −{product.discount_percent}%
+                −{pricing.discountPercent}%
               </span>
             ) : showSaleBadge && isNew ? (
               <span className="uiverse-badge uiverse-badge-new absolute left-2 top-2 bg-background/95 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground shadow-sm sm:left-3 sm:top-3 sm:px-2 sm:py-1">
@@ -203,38 +217,24 @@ export function ProductCard({
                 </span>
               </button>
             )}
-            {/* Interactive Apparel Size Quick-Select Bar — desktop hover/focus only; mobile uses QuickView/PDP */}
-            {showSizeBar && product.sizes_in_stock && product.sizes_in_stock.length > 0 && (
+            {/* Interactive Apparel Size Quick-Select Bar — renders only sizes with stock > 0 */}
+            {showSizeBar && purchasableSizes.length > 0 && (
               <div
                 className="uiverse-size-bar hidden sm:flex sm:flex-wrap sm:justify-center absolute inset-x-0 bottom-0 min-w-0 max-w-full items-center gap-0.5 border-t border-border bg-background/95 px-1 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-[transform,opacity] duration-200 backdrop-blur-sm sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100"
                 aria-label="Quick select size"
               >
                 <span className="hidden sm:inline mr-1 text-muted-foreground">Sizes:</span>
-                {["S", "M", "L", "XL", "XXL"].map((sz) => {
-                  const available = product.sizes_in_stock.includes(sz);
-                  if (!available) {
-                    return (
-                      <span
-                        key={sz}
-                        aria-disabled="true"
-                        className="mx-0 inline-flex min-h-[44px] items-center justify-center px-0.5 py-0.5 text-[10px] font-medium tracking-[0.02em] text-muted-foreground/45 line-through sm:mx-0.5 sm:inline-block sm:min-h-0 sm:px-1 sm:tracking-[0.15em]"
-                      >
-                        {sz}
-                      </span>
-                    );
-                  }
-                  return (
-                    <button
-                      key={sz}
-                      type="button"
-                      onClick={(e) => handleQuickSize(e, sz)}
-                      aria-label={`Select size ${sz} for ${product.name}`}
-                      className="uiverse-chip-compact mx-0 inline-flex min-h-[44px] min-w-0 items-center justify-center px-0.5 text-[10px] font-medium tracking-[0.02em] text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none sm:mx-0.5 sm:min-h-[26px] sm:min-w-[24px] sm:px-1.5 sm:tracking-[0.15em]"
-                    >
-                      {sz}
-                    </button>
-                  );
-                })}
+                {purchasableSizes.map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={(e) => handleQuickSize(e, sz)}
+                    aria-label={`Select size ${sz} for ${product.name}`}
+                    className="uiverse-chip-compact mx-0 inline-flex min-h-[44px] min-w-0 items-center justify-center px-0.5 text-[10px] font-medium tracking-[0.02em] text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none sm:mx-0.5 sm:min-h-[26px] sm:min-w-[24px] sm:px-1.5 sm:tracking-[0.15em]"
+                  >
+                    {sz}
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -253,11 +253,11 @@ export function ProductCard({
             <div className="mt-1 flex min-h-[1.75rem] flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <div className="flex items-baseline gap-1.5">
                 <p className="text-[13px] font-semibold tabular-nums sm:text-[15px]">
-                  {formatBDT(product.price_bdt)}
+                  {formatBDT(pricing.priceBdt)}
                 </p>
-                {product.sale_active && product.compare_at_price_bdt ? (
+                {pricing.isOnSale && pricing.compareAtPriceBdt ? (
                   <p className="text-[11px] tabular-nums text-muted-foreground line-through sm:text-xs">
-                    {formatBDT(product.compare_at_price_bdt)}
+                    {formatBDT(pricing.compareAtPriceBdt)}
                   </p>
                 ) : null}
               </div>
@@ -278,8 +278,9 @@ export function ProductCard({
           <div className="uiverse-product-footer mt-3 sm:mt-4">
             <button
               type="button"
+              disabled={soldOut}
               onClick={handleBuyNow}
-              className="uiverse-btn-primary uiverse-buy-cta motion-press motion-focus-ring relative min-h-[44px] sm:min-h-[40px] w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-transform duration-120 hover:opacity-85 active:scale-[0.97] sm:text-xs"
+              className="uiverse-btn-primary uiverse-buy-cta motion-press motion-focus-ring relative min-h-[44px] sm:min-h-[40px] w-full border border-foreground bg-foreground px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-background transition-transform duration-120 hover:opacity-85 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 sm:text-xs"
             >
               {bagPulse && (
                 <span
@@ -287,7 +288,7 @@ export function ProductCard({
                   className="uiverse-bag-burst pointer-events-none absolute inset-0"
                 />
               )}
-              Buy Now
+              {soldOut ? "Sold Out" : "Buy Now"}
             </button>
           </div>
         )}

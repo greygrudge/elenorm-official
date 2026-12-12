@@ -1,15 +1,11 @@
 /**
- * Contact page — ecommerce-standard layout with hero, contact channels,
- * message composer (mailto), quick help links, hours, and map.
- *
- * Presentation-only. No backend changes: the "Send a message" form uses
- * a mailto: link so it hands off to the customer's own mail client and
- * we don't introduce a new server-side contact pipeline.
+ * Contact page — channels, server-backed enquiry form (contact_messages),
+ * conditional business identity block, quick help links, hours, and map.
  */
 import { RouteErrorFallback, RouteNotFoundFallback } from "@/components/route-fallbacks";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Header, Footer } from "@/components/site-chrome";
 import { settingsQueryOptions, shippingZonesQueryOptions } from "@/lib/settings";
 import {
@@ -18,6 +14,8 @@ import {
   normalizePolicies,
   resolveZoneRates,
 } from "@/lib/policies";
+import { CONTACT_TOPICS } from "@/lib/contact";
+import { submitContactMessage } from "@/lib/contact.functions";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import {
   Mail,
@@ -30,18 +28,27 @@ import {
   HelpCircle,
   Send,
 } from "lucide-react";
-import { socialImageMeta } from "@/lib/seo/engine";
+import { buildSeo, safeJsonLdScript } from "@/lib/seo/build-seo";
 
 export const Route = createFileRoute("/contact")({
   head: ({ loaderData }) => {
     const s: any = loaderData ?? {};
     const c = s.contact ?? {};
+    const brandName = s.brand?.name || "ELENORM";
+    const seo = buildSeo({
+      title: `Contact ${brandName}`,
+      description: `Get in touch with ${brandName}. Email, phone, and WhatsApp support for orders, returns, and product questions. Typical reply within one business day.`,
+      path: "/contact",
+      brandName,
+      image: s.seo?.og_image_url || null,
+      imageAlt: `Contact ${brandName}`,
+    });
     const localBusiness: Record<string, unknown> = {
       "@context": "https://schema.org",
       "@type": "LocalBusiness",
-      name: "ELENORM",
+      name: brandName,
       url: "https://www.elenormbd.shop/contact",
-      image: "https://www.elenormbd.shop/favicon.ico",
+      image: "https://www.elenormbd.shop/icon-512.png",
     };
     if (c.email) localBusiness.email = c.email;
     if (c.phone) localBusiness.telephone = c.phone;
@@ -53,25 +60,10 @@ export const Route = createFileRoute("/contact")({
       };
     if (c.hours) localBusiness.openingHours = c.hours;
     return {
-      meta: [
-        { title: "Contact ELENORM — Customer Care, Support & Store Info" },
-        {
-          name: "description",
-          content:
-            "Get in touch with ELENORM. Email, phone, and WhatsApp support for orders, returns, and product questions. Typical reply within one business day.",
-        },
-        { property: "og:title", content: "Contact ELENORM — We're here to help" },
-        {
-          property: "og:description",
-          content:
-            "Reach ELENORM customer care by email, phone, or WhatsApp. Delivery, returns, and product enquiries answered within one business day.",
-        },
-        { property: "og:url", content: "https://www.elenormbd.shop/contact" },
-        ...socialImageMeta(null, "Contact ELENORM"),
-      ],
-      links: [{ rel: "canonical", href: "https://www.elenormbd.shop/contact" }],
+      meta: seo.meta,
+      links: seo.links,
       scripts: [
-        { type: "application/ld+json", children: JSON.stringify(localBusiness) },
+        safeJsonLdScript(localBusiness),
         breadcrumbJsonLd([
           { name: "Home", path: "/" },
           { name: "Contact", path: "/contact" },
@@ -91,42 +83,28 @@ export const Route = createFileRoute("/contact")({
   component: ContactPage,
 });
 
-const TOPICS = [
-  "Order status",
-  "Returns & exchanges",
-  "Product enquiry",
-  "Sizing help",
-  "Wholesale / bulk",
-  "Something else",
-] as const;
-
 function ContactPage() {
   const { data: s } = useSuspenseQuery(settingsQueryOptions);
   const zonesQ = useSuspenseQuery(shippingZonesQueryOptions);
-  const c = s.contact ?? ({} as any);
+  const c = s.contact;
   const policies = normalizePolicies(s.policies);
   const zoneRates = resolveZoneRates(zonesQ.data ?? [], s.delivery);
 
-  const [topic, setTopic] = useState<string>(TOPICS[0]);
+  const [topic, setTopic] = useState<string>(CONTACT_TOPICS[0]);
   const [orderId, setOrderId] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const mountedAtRef = useRef<number>(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
 
-  const mailtoHref = useMemo(() => {
-    const to = c.email || "";
-    const subject = `[${topic}]${orderId ? ` Order #${orderId}` : ""} — ELENORM enquiry`;
-    const bodyLines = [
-      `Name: ${name || "-"}`,
-      `Email: ${email || "-"}`,
-      orderId ? `Order ID: ${orderId}` : null,
-      `Topic: ${topic}`,
-      "",
-      message || "",
-    ].filter(Boolean);
-    const body = bodyLines.join("\n");
-    return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }, [c.email, topic, orderId, name, email, message]);
+  useEffect(() => {
+    mountedAtRef.current = Date.now();
+  }, []);
 
   const waHref = c.whatsapp
     ? `https://wa.me/${String(c.whatsapp).replace(/[^\d]/g, "")}?text=${encodeURIComponent(
@@ -134,7 +112,38 @@ function ContactPage() {
       )}`
     : null;
 
-  const canSend = email.trim() && message.trim();
+  const hasBusinessIdentity = Boolean(
+    c.legalName || c.tradeLicenseNo || c.tinOrBin || c.registeredAddress || c.physicalAddress,
+  );
+  const canSend =
+    name.trim().length > 0 && email.trim().length > 0 && message.trim().length >= 10 && !submitting;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const res = await submitContactMessage({
+        data: {
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim() || null,
+          topic: topic as (typeof CONTACT_TOPICS)[number],
+          orderRef: orderId.trim() || null,
+          message: message.trim(),
+          companyWebsite,
+          formStartedAt: mountedAtRef.current || undefined,
+        },
+      });
+      setSubmittedRef(res.id);
+      setMessage("");
+      setOrderId("");
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not send message. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -218,74 +227,126 @@ function ContactPage() {
               </p>
               <h2 className="mt-3 text-2xl font-medium md:text-3xl">Tell us what you need.</h2>
               <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-                Fill in the details below and we'll open your mail app with everything ready to
-                send. Prefer chat? Use WhatsApp for a faster back-and-forth.
+                Submit your enquiry below and our customer care team will reply to your email —
+                typically within one business day. Prefer chat? Use WhatsApp for a faster
+                back-and-forth.
               </p>
 
-              <form
-                className="mt-8 space-y-5"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (canSend) window.location.href = mailtoHref;
-                }}
-              >
+              <div aria-live="polite" className="mt-6">
+                {submittedRef && (
+                  <div className="mb-5 border border-foreground bg-background p-4 text-sm text-foreground">
+                    <p className="font-medium">Message received — thank you.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Reference: <span className="font-mono">{submittedRef.slice(0, 8)}</span>. We
+                      have sent a confirmation email and will respond within one business day.
+                    </p>
+                  </div>
+                )}
+                {submitError && (
+                  <div
+                    id="contact-form-error"
+                    role="alert"
+                    className="mb-5 border border-foreground bg-background p-4 text-sm text-foreground"
+                  >
+                    {submitError}
+                  </div>
+                )}
+              </div>
+
+              <form className="mt-6 space-y-5" onSubmit={handleSubmit} noValidate>
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="contact-company-website">Company Website</label>
+                  <input
+                    id="contact-company-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={companyWebsite}
+                    onChange={(e) => setCompanyWebsite(e.target.value)}
+                  />
+                </div>
+
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Your name">
+                  <Field htmlFor="contact-name" label="Your name" required>
                     <input
+                      id="contact-name"
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       autoComplete="name"
-                      className="w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      required
+                      maxLength={100}
+                      aria-describedby={submitError ? "contact-form-error" : undefined}
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
                       placeholder="Full name"
                     />
                   </Field>
-                  <Field label="Email" required>
+                  <Field htmlFor="contact-email" label="Email" required>
                     <input
+                      id="contact-email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       autoComplete="email"
                       required
-                      className="w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      aria-describedby={submitError ? "contact-form-error" : undefined}
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
                       placeholder="you@example.com"
                     />
                   </Field>
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Topic">
+                <div className="grid gap-5 sm:grid-cols-3">
+                  <Field htmlFor="contact-phone" label="Phone (optional)">
+                    <input
+                      id="contact-phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      placeholder="+88017XXXXXXXX"
+                    />
+                  </Field>
+                  <Field htmlFor="contact-topic" label="Topic">
                     <select
+                      id="contact-topic"
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
-                      className="w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
                     >
-                      {TOPICS.map((t) => (
+                      {CONTACT_TOPICS.map((t) => (
                         <option key={t} value={t}>
                           {t}
                         </option>
                       ))}
                     </select>
                   </Field>
-                  <Field label="Order ID (optional)">
+                  <Field htmlFor="contact-order" label="Order ID (optional)">
                     <input
+                      id="contact-order"
                       type="text"
                       value={orderId}
                       onChange={(e) => setOrderId(e.target.value)}
-                      className="w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      maxLength={40}
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
                       placeholder="e.g. ELN-000123"
                     />
                   </Field>
                 </div>
 
-                <Field label="Message" required>
+                <Field htmlFor="contact-message" label="Message" required>
                   <textarea
+                    id="contact-message"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     required
+                    minLength={10}
+                    maxLength={2000}
                     rows={6}
+                    aria-describedby={submitError ? "contact-form-error" : undefined}
                     className="w-full resize-y border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
-                    placeholder="Share as much detail as you can — the more we know, the faster we can help."
+                    placeholder="Share as much detail as you can (minimum 10 characters)."
                   />
                 </Field>
 
@@ -296,7 +357,7 @@ function ContactPage() {
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 bg-foreground px-6 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-40 touch-manipulation"
                   >
                     <Send className="h-4 w-4" aria-hidden />
-                    Send via email
+                    {submitting ? "Sending…" : "Send message"}
                   </button>
                   {waHref && (
                     <a
@@ -355,16 +416,28 @@ function ContactPage() {
                 </ul>
               </div>
 
-              {(c.address || c.hours) && (
+              {(c.address || c.hours || hasBusinessIdentity) && (
                 <div className="mt-4 border border-border bg-background p-6">
                   <p className="text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
                     Visit / write to us
                   </p>
-                  {c.address && (
-                    <p className="mt-3 flex items-start gap-2 text-sm">
+                  {c.legalName && <p className="mt-3 text-sm font-medium">{c.legalName}</p>}
+                  {(c.physicalAddress || c.address) && (
+                    <p className="mt-2 flex items-start gap-2 text-sm">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                      <span>{c.address}</span>
+                      <span>{c.physicalAddress || c.address}</span>
                     </p>
+                  )}
+                  {c.registeredAddress && c.registeredAddress !== (c.physicalAddress || c.address) && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Registered office: {c.registeredAddress}
+                    </p>
+                  )}
+                  {(c.tradeLicenseNo || c.tinOrBin) && (
+                    <div className="mt-3 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+                      {c.tradeLicenseNo && <p>Trade Licence: {c.tradeLicenseNo}</p>}
+                      {c.tinOrBin && <p>TIN / BIN: {c.tinOrBin}</p>}
+                    </div>
                   )}
                   {c.hours && (
                     <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
@@ -453,22 +526,27 @@ function TrustItem({ icon, title, body }: { icon: React.ReactNode; title: string
 }
 
 function Field({
+  htmlFor,
   label,
   required,
   children,
 }: {
+  htmlFor: string;
   label: string;
   required?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <label className="block">
-      <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+    <div>
+      <label
+        htmlFor={htmlFor}
+        className="block text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+      >
         {label}
         {required && <span className="ml-1 text-foreground">*</span>}
-      </span>
+      </label>
       <div className="mt-2">{children}</div>
-    </label>
+    </div>
   );
 }
 

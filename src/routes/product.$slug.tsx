@@ -40,6 +40,12 @@ import { getProductBySlug } from "@/lib/products.functions";
 import { listProductReviews, listRelatedProducts } from "@/lib/reviews.functions";
 import { settingsQueryOptions, shippingZonesQueryOptions } from "@/lib/settings";
 import {
+  formatStockStatus,
+  getAvailableSizes,
+  isProductSoldOut,
+} from "@/lib/inventory";
+import { resolveProductPricing } from "@/lib/pricing";
+import {
   computeDispatchCutoffStatus,
   formatPolicyReturnText,
   formatReturnWindowTitle,
@@ -56,13 +62,16 @@ import { BackInStockForm } from "@/components/back-in-stock-form";
 import { TrustBadges } from "@/components/trust-badges";
 import { useSitePreset } from "@/lib/site-preset";
 
-// StarRow is small and used above the fold — import directly.
-import { StarRow } from "@/components/product-reviews";
-import { socialImageMeta } from "@/lib/seo/engine";
+// Direct import so approved reviews & ratings render in server HTML without "Loading reviews…" flash
+import ProductReviews, { StarRow } from "@/components/product-reviews";
+import {
+  buildProductJsonLd,
+  buildSeo,
+  safeJsonLdScript,
+} from "@/lib/seo/build-seo";
+import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { seoFlagsOpts } from "@/lib/seo-flags";
-// Lazy chunks — reviews UI + review-form + size-guide
-// only download when the user reaches / opens them.
-const ProductReviews = lazy(() => import("@/components/product-reviews"));
+// Lazy chunk — size-guide modal only downloads when opened.
 const SizeGuideModal = lazy(() => import("@/components/size-guide-modal"));
 
 const productOpts = (slug: string) =>
@@ -95,7 +104,7 @@ export const Route = createFileRoute("/product/$slug")({
     };
   },
   loader: async ({ context, params }) => {
-    const [data, seo] = await Promise.all([
+    const [data, seo, settings] = await Promise.all([
       context.queryClient.ensureQueryData(productOpts(params.slug)),
       context.queryClient
         .ensureQueryData(seoFlagsOpts)
@@ -104,112 +113,108 @@ export const Route = createFileRoute("/product/$slug")({
       context.queryClient.ensureQueryData(shippingZonesQueryOptions),
     ]);
     if (!data) throw notFound();
-    return { ...data, __languageCodes: [] as string[], __jsonLd: seo.structuredData !== false };
+    const reviews = await context.queryClient
+      .ensureQueryData(reviewsOpts(data.id))
+      .catch(() => ({
+        count: 0,
+        average: 0,
+        breakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } as Record<1 | 2 | 3 | 4 | 5, number>,
+        reviews: [],
+      }));
+    return {
+      ...data,
+      __reviews: reviews,
+      __brandName: settings?.brand?.name ?? "ELENORM",
+      __languageCodes: [] as string[],
+      __jsonLd: seo.structuredData !== false,
+    };
   },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.name} — ELENORM` },
-          {
-            name: "description",
-            content:
-              loaderData.description.slice(0, 160) ||
-              `${loaderData.name} — Premium minimalist t-shirt from ELENORM.`,
-          },
-          { property: "og:title", content: `${loaderData.name} — ELENORM` },
-          {
-            property: "og:description",
-            content:
-              loaderData.description.slice(0, 160) ||
-              `${loaderData.name} — a premium minimalist piece from ELENORM, designed for everyday comfort and quiet confidence. Cash on Delivery across Bangladesh.`,
-          },
-          { property: "og:type", content: "product" },
-          { property: "og:url", content: `https://www.elenormbd.shop/product/${loaderData.slug}` },
-          ...socialImageMeta(loaderData.image, loaderData.name),
-        ]
-      : [],
-    links: loaderData
-      ? [
-          { rel: "canonical", href: `https://www.elenormbd.shop/product/${loaderData.slug}` },
-          ...(loaderData.image ? [{ rel: "preload", as: "image", href: loaderData.image }] : []),
-          // SSR hreflang alternates (query-param locale scheme).
-          ...(loaderData.__languageCodes ?? []).map((code) => ({
-            rel: "alternate",
-            hreflang: code,
-            href:
-              code === "en"
-                ? `https://www.elenormbd.shop/product/${loaderData.slug}`
-                : `https://www.elenormbd.shop/product/${loaderData.slug}?lang=${code}`,
-          })),
-          ...((loaderData.__languageCodes ?? []).length
-            ? [
-                {
-                  rel: "alternate",
-                  hreflang: "x-default",
-                  href: `https://www.elenormbd.shop/product/${loaderData.slug}`,
-                },
-              ]
-            : []),
-        ]
-      : [],
-    scripts:
-      loaderData && loaderData.__jsonLd !== false
+  head: ({ loaderData }) => {
+    if (!loaderData) return { meta: [], links: [], scripts: [] };
+    const brandName = loaderData.__brandName || "ELENORM";
+    const seoTitle = loaderData.seo_title?.trim() || loaderData.name;
+    const seoDesc =
+      loaderData.seo_description?.trim() ||
+      loaderData.description ||
+      `${loaderData.name} — Premium minimalist apparel from ${brandName}. Cash on Delivery across Bangladesh.`;
+    const ogImage = loaderData.og_image_url?.trim() || loaderData.image || null;
+    const seo = buildSeo({
+      title: seoTitle,
+      description: seoDesc,
+      path: `/product/${loaderData.slug}`,
+      image: ogImage,
+      imageAlt: `${loaderData.name} — ${brandName}`,
+      type: "product",
+      brandName,
+      isProduct: true,
+    });
+    const activePricing = resolveProductPricing({
+      price_bdt: loaderData.price_bdt,
+      compare_at_price_bdt: loaderData.compare_at_price_bdt,
+      sale_starts_at: loaderData.sale_starts_at,
+      sale_ends_at: loaderData.sale_ends_at,
+    });
+    const inStock = !isProductSoldOut(loaderData);
+    const crumbs = [
+      { name: "Home", path: "/" },
+      { name: "Shop", path: "/shop" },
+      ...(loaderData.category
         ? [
             {
-              type: "application/ld+json",
-              children: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "Product",
-                inLanguage: "en",
-                name: loaderData.name,
-                description:
-                  loaderData.description ||
-                  `${loaderData.name} — Premium minimalist t-shirt from ELENORM.`,
-                image:
-                  loaderData.images && loaderData.images.length > 0 ? loaderData.images : undefined,
-                sku: loaderData.slug,
-                brand: { "@type": "Brand", name: "ELENORM" },
-                offers: {
-                  "@type": "Offer",
-                  url: `https://www.elenormbd.shop/product/${loaderData.slug}`,
-                  priceCurrency: "BDT",
-                  price: loaderData.price_bdt,
-                  availability: loaderData.variants?.some((v: any) => v.stock > 0)
-                    ? "https://schema.org/InStock"
-                    : "https://schema.org/OutOfStock",
-                },
-              }),
-            },
-            {
-              type: "application/ld+json",
-              children: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "BreadcrumbList",
-                itemListElement: [
-                  {
-                    "@type": "ListItem",
-                    position: 1,
-                    name: "Home",
-                    item: "https://www.elenormbd.shop/",
-                  },
-                  {
-                    "@type": "ListItem",
-                    position: 2,
-                    name: "Shop",
-                    item: "https://www.elenormbd.shop/shop",
-                  },
-                  {
-                    "@type": "ListItem",
-                    position: 3,
-                    name: loaderData.name,
-                    item: `https://www.elenormbd.shop/product/${loaderData.slug}`,
-                  },
-                ],
-              }),
+              name: loaderData.category,
+              path: `/shop?category=${encodeURIComponent(loaderData.category)}`,
             },
           ]
-        : [],
-  }),
+        : []),
+      { name: loaderData.name, path: `/product/${loaderData.slug}` },
+    ];
+    return {
+      meta: seo.meta,
+      links: [
+        ...seo.links,
+        ...(loaderData.image ? [{ rel: "preload", as: "image", href: loaderData.image }] : []),
+        ...(loaderData.__languageCodes ?? []).map((code) => ({
+          rel: "alternate",
+          hreflang: code,
+          href:
+            code === "en"
+              ? `https://www.elenormbd.shop/product/${loaderData.slug}`
+              : `https://www.elenormbd.shop/product/${loaderData.slug}?lang=${code}`,
+        })),
+        ...((loaderData.__languageCodes ?? []).length
+          ? [
+              {
+                rel: "alternate",
+                hreflang: "x-default",
+                href: `https://www.elenormbd.shop/product/${loaderData.slug}`,
+              },
+            ]
+          : []),
+      ],
+      scripts:
+        loaderData.__jsonLd !== false
+          ? [
+              safeJsonLdScript(
+                buildProductJsonLd({
+                  name: loaderData.name,
+                  slug: loaderData.slug,
+                  description: seoDesc,
+                  images: loaderData.images ?? [],
+                  sku: loaderData.sku || loaderData.slug,
+                  brandName,
+                  priceBdt: activePricing.priceBdt,
+                  inStock,
+                  saleEndsAt: activePricing.saleEndsAt,
+                  reviews: loaderData.__reviews?.reviews ?? [],
+                  ratingAvg: loaderData.__reviews?.average ?? 0,
+                  ratingCount: loaderData.__reviews?.count ?? 0,
+                }),
+              ),
+              breadcrumbJsonLd(crumbs),
+            ]
+          : [],
+    };
+  },
   component: ProductPage,
   pendingComponent: ProductPageSkeleton,
   errorComponent: ({ error, reset }) => <RouteErrorFallback error={error} reset={reset} />,
@@ -246,10 +251,17 @@ function ProductPage() {
   }, [p.id, p.name, p.price_bdt]);
   const { addItem } = useCart();
   const [activeImg, setActiveImg] = useState(0);
-  const inStockVariants = p.variants.filter((v) => v.stock > 0);
-  const availableSizes = Array.from(new Set(inStockVariants.map((v) => v.size)));
+  const purchasableVariants = p.backorder ? p.variants : p.variants.filter((v) => v.stock > 0);
+  const availableSizes = getAvailableSizes(p);
+  const soldOut = isProductSoldOut(p);
+  const pricing = resolveProductPricing({
+    price_bdt: p.price_bdt,
+    compare_at_price_bdt: p.compare_at_price_bdt,
+    sale_starts_at: p.sale_starts_at,
+    sale_ends_at: p.sale_ends_at,
+  });
   const availableColors = Array.from(
-    new Set(inStockVariants.map((v) => v.color ?? "").filter((c) => c !== "")),
+    new Set(purchasableVariants.map((v) => v.color ?? "").filter((c) => c !== "")),
   );
   const hasColorAxis = availableColors.length > 0;
   const requestedSize = search.size && availableSizes.includes(search.size) ? search.size : null;
@@ -573,7 +585,7 @@ function ProductPage() {
                   >
                     <ProductImage
                       src={p.images[activeImg]}
-                      alt={p.name}
+                      alt={`${p.name}${selectedColor ? ` — ${selectedColor}` : ""} (view ${activeImg + 1})`}
                       appearance
                       imgClassName="!p-0.5 sm:!p-2"
                       priority
@@ -582,7 +594,7 @@ function ProductPage() {
                 ) : (
                   <ProductImage
                     src={p.images[activeImg]}
-                    alt={p.name}
+                    alt={`${p.name}${selectedColor ? ` — ${selectedColor}` : ""} (view ${activeImg + 1})`}
                     appearance
                     imgClassName="!p-0.5 sm:!p-2"
                     priority
@@ -620,9 +632,9 @@ function ProductPage() {
                 </>
               )}
 
-              {p.sale_active && p.discount_percent !== null && (
+              {pricing.isOnSale && pricing.discountPercent !== null && (
                 <span className="uiverse-badge uiverse-badge-sale absolute left-3 top-3 sm:left-4 sm:top-4 bg-foreground px-2.5 py-1 text-[11px] sm:text-xs font-medium uppercase tracking-[0.15em] text-background">
-                  −{p.discount_percent}% Off
+                  −{pricing.discountPercent}% Off
                 </span>
               )}
             </div>
@@ -668,14 +680,14 @@ function ProductPage() {
             )}
 
             <div className="mt-4 flex items-baseline gap-3">
-              <p className="text-xl">{formatBDT(p.price_bdt)}</p>
-              {p.sale_active && p.compare_at_price_bdt && (
+              <p className="text-xl">{formatBDT(pricing.priceBdt)}</p>
+              {pricing.isOnSale && pricing.compareAtPriceBdt && (
                 <>
                   <p className="text-base text-muted-foreground line-through">
-                    {formatBDT(p.compare_at_price_bdt)}
+                    {formatBDT(pricing.compareAtPriceBdt)}
                   </p>
                   <span className="text-xs font-medium uppercase tracking-[0.15em] text-foreground">
-                    Save ৳{(p.compare_at_price_bdt - p.price_bdt).toLocaleString("en-BD")}
+                    Save ৳{pricing.savingsBdt.toLocaleString("en-BD")}
                   </span>
                 </>
               )}
@@ -708,32 +720,37 @@ function ProductPage() {
                 )}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                {availableSizes.map((sz) => {
-                  // A size is available if ANY variant with this size (matching color if selected) has stock
-                  const anyStock = p.variants.some(
-                    (v) =>
-                      v.size === sz &&
-                      v.stock > 0 &&
-                      (hasColorAxis && selectedColor
-                        ? (v.color ?? "") === selectedColor
-                        : true),
-                  );
-                  const disabled = !anyStock;
-                  const active = sz === selectedSize;
-                  return (
-                    <button
-                      key={sz}
-                      disabled={disabled}
-                      aria-pressed={active}
-                      onClick={() => setSelectedSize(sz)}
-                      className={`uiverse-chip min-h-[44px] sm:min-h-[40px] min-w-12 border px-4 py-2 text-sm uppercase tracking-[0.1em] transition-opacity
-                        ${active ? "border-foreground bg-foreground text-background" : "border-border"}
-                        ${disabled ? "opacity-30 line-through cursor-not-allowed" : ""}`}
-                    >
-                      {sz}
-                    </button>
-                  );
-                })}
+                {availableSizes.length === 0 ? (
+                  <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                    Sold out across all sizes
+                  </p>
+                ) : (
+                  availableSizes.map((sz) => {
+                    const anyStock = p.variants.some(
+                      (v) =>
+                        v.size === sz &&
+                        (v.stock > 0 || p.backorder) &&
+                        (hasColorAxis && selectedColor
+                          ? (v.color ?? "") === selectedColor
+                          : true),
+                    );
+                    const disabled = !anyStock;
+                    const active = sz === selectedSize;
+                    return (
+                      <button
+                        key={sz}
+                        disabled={disabled}
+                        aria-pressed={active}
+                        onClick={() => setSelectedSize(sz)}
+                        className={`uiverse-chip min-h-[44px] min-w-[44px] border px-4 py-2 text-sm uppercase tracking-[0.1em] transition-opacity
+                          ${active ? "border-foreground bg-foreground text-background" : "border-border"}
+                          ${disabled ? "opacity-30 line-through cursor-not-allowed" : ""}`}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })
+                )}
               </div>
 
               {hasColorAxis && (
@@ -774,27 +791,27 @@ function ProductPage() {
                 </div>
               )}
 
-              {variant && (
-                <div className="mt-4 flex items-center gap-2" aria-live="polite">
-                  <span
-                    aria-hidden="true"
-                    className={`inline-block h-2 w-2 rounded-full ${
-                      variant.stock > 0
-                        ? variant.stock <= 5 && lowStockEnabled
-                          ? "bg-amber-500 animate-pulse motion-reduce:animate-none uiverse-stock-dot"
-                          : "bg-emerald-500 uiverse-stock-dot"
-                        : "bg-red-500"
-                    }`}
-                  />
-                  <p className="text-xs font-medium">
-                    {variant.stock > 0
-                      ? variant.stock <= 5 && lowStockEnabled
-                        ? `Low Stock: Only ${variant.stock} left in ${variant.size} — order soon`
-                        : `In Stock (${variant.stock} units available)`
-                      : `Out of Stock in ${variant.size}`}
-                  </p>
-                </div>
-              )}
+              {variant && (() => {
+                const threshold = lowStockEnabled
+                  ? Number(settingsQ.data?.store?.low_stock_threshold ?? 5)
+                  : 0;
+                const stockInfo = formatStockStatus(variant.stock, threshold, p.backorder);
+                return (
+                  <div className="mt-4 flex items-center gap-2" aria-live="polite">
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block h-2 w-2 rounded-full ${
+                        stockInfo.state === "in_stock"
+                          ? "bg-emerald-500 uiverse-stock-dot"
+                          : stockInfo.state === "low_stock" || stockInfo.state === "backorder"
+                            ? "bg-amber-500 animate-pulse motion-reduce:animate-none uiverse-stock-dot"
+                            : "bg-red-500"
+                      }`}
+                    />
+                    <p className="text-xs font-medium">{stockInfo.label}</p>
+                  </div>
+                );
+              })()}
 
               {/* Delivery Estimation & Dispatch Cutoff */}
               <div className="mt-5 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3.5 space-y-2">
@@ -924,9 +941,9 @@ function ProductPage() {
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
                     disabled={qty <= 1}
                     aria-label="Decrease quantity"
-                    className="inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
+                    className="inline-flex h-11 w-11 items-center justify-center text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
                   >
-                    <Minus size={14} />
+                    <Minus size={14} aria-hidden="true" />
                   </button>
                   <span className="min-w-8 text-center text-sm font-medium tabular-nums">
                     {qty}
@@ -938,9 +955,9 @@ function ProductPage() {
                     }
                     disabled={!variant || qty >= variant.stock}
                     aria-label="Increase quantity"
-                    className="inline-flex h-11 w-10 items-center justify-center text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
+                    className="inline-flex h-11 w-11 items-center justify-center text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
                   >
-                    <Plus size={14} />
+                    <Plus size={14} aria-hidden="true" />
                   </button>
                 </div>
                 <button
@@ -1034,20 +1051,30 @@ function ProductPage() {
               <div className="flex flex-wrap items-stretch gap-2.5 sm:gap-3">
                 <button
                   onClick={handleAdd}
-                  disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+                  disabled={
+                    soldOut ||
+                    !variant ||
+                    (!p.backorder && variant.stock < 1) ||
+                    (requiresDesign && !hasDesign)
+                  }
                   className="uiverse-btn-outline motion-press motion-focus-ring flex-1 min-w-[8.5rem] min-h-[44px] border border-foreground bg-background px-5 py-3 text-xs font-medium uppercase tracking-[0.18em] text-foreground transition-opacity hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <span className="inline-flex items-center justify-center gap-2">
                     {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
-                    {justAdded ? "Added" : "Add to Cart"}
+                    {soldOut ? "Sold Out" : justAdded ? "Added" : "Add to Cart"}
                   </span>
                 </button>
                 <button
                   onClick={handleBuyNow}
-                  disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+                  disabled={
+                    soldOut ||
+                    !variant ||
+                    (!p.backorder && variant.stock < 1) ||
+                    (requiresDesign && !hasDesign)
+                  }
                   className="motion-press motion-focus-ring flex-1 min-w-[8.5rem] btn-elenorm min-h-[44px] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  Buy Now
+                  {soldOut ? "Sold Out" : "Buy Now"}
                 </button>
               </div>
             </div>
@@ -1084,7 +1111,7 @@ function ProductPage() {
             <div className="mt-8 border-t border-border pt-6">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex items-start gap-2.5 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3">
-                  <Sparkles size={16} className="mt-0.5 shrink-0 text-foreground" />
+                  <Sparkles size={16} className="mt-0.5 shrink-0 text-foreground" aria-hidden="true" />
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
                       Heavyweight Fabric
@@ -1182,17 +1209,9 @@ function ProductPage() {
           </section>
         )}
 
-        {/* Reviews — code-split under the modern preset */}
+        {/* Reviews — server-rendered with initial SSR data */}
         {reviewsEnabled && (
-          <Suspense
-            fallback={
-              <div className="mt-20 border-t border-border pt-12">
-                <p className="text-sm text-muted-foreground">Loading reviews…</p>
-              </div>
-            }
-          >
-            <ReviewsCmp productId={p.id} reviewOrderId={search.review} />
-          </Suspense>
+          <ReviewsCmp productId={p.id} reviewOrderId={search.review} />
         )}
       </main>
 
@@ -1219,22 +1238,32 @@ function ProductPage() {
               type="button"
               onClick={handleAdd}
               tabIndex={showStickyBar ? 0 : -1}
-              disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+              disabled={
+                soldOut ||
+                !variant ||
+                (!p.backorder && variant.stock < 1) ||
+                (requiresDesign && !hasDesign)
+              }
               className="uiverse-btn-outline motion-press motion-focus-ring shrink-0 border border-foreground bg-background px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
             >
               <span className="inline-flex items-center justify-center gap-1.5">
                 {justAdded && <Check size={14} className="motion-pop" aria-hidden="true" />}
-                {justAdded ? "Added" : "Add"}
+                {soldOut ? "Sold Out" : justAdded ? "Added" : "Add"}
               </span>
             </button>
             <button
               type="button"
               onClick={handleBuyNow}
               tabIndex={showStickyBar ? 0 : -1}
-              disabled={!variant || variant.stock < 1 || (requiresDesign && !hasDesign)}
+              disabled={
+                soldOut ||
+                !variant ||
+                (!p.backorder && variant.stock < 1) ||
+                (requiresDesign && !hasDesign)
+              }
               className="uiverse-btn-primary motion-press motion-focus-ring shrink-0 border border-foreground bg-foreground px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] text-background transition-opacity hover:opacity-85 disabled:opacity-40 min-h-[44px]"
             >
-              Buy Now
+              {soldOut ? "Sold Out" : "Buy Now"}
             </button>
           </div>
         </div>

@@ -376,13 +376,13 @@ export function Header() {
             />
             {showVisitorColorToggle && <ColorModeToggleButton />}
             {notificationCenterEnabled && signedIn && (
-              <span className="inline-flex h-10 w-9 sm:h-11 sm:w-10 shrink-0 items-center justify-center">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center">
                 <CustomerNotificationBell />
               </span>
             )}
             <Link
               to="/account"
-              className="motion-press inline-flex h-10 w-9 sm:h-11 sm:w-10 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors"
+              className="motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors"
               aria-label="Account"
             >
               <User size={20} aria-hidden="true" />
@@ -390,7 +390,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => openCart()}
-              className="motion-press relative inline-flex h-10 w-9 sm:h-11 sm:w-10 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground hover:bg-muted/80 transition-colors focus:outline-none"
+              className="motion-press relative inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground hover:bg-muted/80 transition-colors"
               aria-label={
                 count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"
               }
@@ -991,6 +991,31 @@ function FooterContent() {
                 {s.footer.about}
               </p>
             )}
+            {s.contact?.showOnFooter &&
+              (s.contact.legalName ||
+                s.contact.tradeLicenseNo ||
+                s.contact.tinOrBin ||
+                s.contact.registeredAddress ||
+                s.contact.physicalAddress) && (
+                <div className="mt-3 max-w-sm space-y-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  {s.contact.legalName && <p className="text-foreground">{s.contact.legalName}</p>}
+                  {(s.contact.physicalAddress || s.contact.registeredAddress) && (
+                    <p>{s.contact.physicalAddress || s.contact.registeredAddress}</p>
+                  )}
+                  {(s.contact.tradeLicenseNo || s.contact.tinOrBin) && (
+                    <p>
+                      {[
+                        s.contact.tradeLicenseNo
+                          ? `Trade Licence: ${s.contact.tradeLicenseNo}`
+                          : null,
+                        s.contact.tinOrBin ? `TIN/BIN: ${s.contact.tinOrBin}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
+                </div>
+              )}
             {(s.socials.facebook ||
               s.socials.instagram ||
               s.socials.youtube ||

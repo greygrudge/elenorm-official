@@ -68,7 +68,7 @@ function AdminLoginPage() {
   const claimOwnership = useServerFn(bootstrapOwnership);
   const usernameSignIn = useServerFn(signInWithUsername);
 
-  const storefrontUrl = isAdminHost ? "https://elenormbd.shop" : "/";
+  const storefrontUrl = isAdminHost ? "https://www.elenormbd.shop" : "/";
 
   // Check existing session
   useEffect(() => {

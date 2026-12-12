@@ -11,52 +11,34 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Header, Footer } from "@/components/site-chrome";
 import { settingsQueryOptions } from "@/lib/settings";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
-import { socialImageMeta } from "@/lib/seo/engine";
+import { buildSeo } from "@/lib/seo/build-seo";
 import { Layers, ShieldCheck, ArrowRight, Sparkles } from "lucide-react";
 import { HairlineCraftLoom } from "@/components/hairline/figures";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { title: "About — ELENORM" },
-      {
-        name: "description",
-        content:
-          "ELENORM crafts premium minimalist men's apparel in Bangladesh — the story, philosophy, and craft behind the brand.",
-      },
-      { property: "og:title", content: "About — ELENORM" },
-      {
-        property: "og:description",
-        content:
-          "The story, philosophy, and craft behind ELENORM — premium minimalist men's apparel made in Bangladesh.",
-      },
-      { property: "og:url", content: "https://www.elenormbd.shop/about" },
-      ...socialImageMeta(null, "About — ELENORM"),
-    ],
-    links: [{ rel: "canonical", href: "https://www.elenormbd.shop/about" }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "ELENORM",
-          url: "https://www.elenormbd.shop",
-          logo: "https://www.elenormbd.shop/favicon.ico",
-          description: "Premium minimalist men's apparel crafted in Bangladesh.",
-          foundingLocation: {
-            "@type": "Place",
-            name: "Dhaka, Bangladesh",
-          },
-        }),
-      },
-      breadcrumbJsonLd([
-        { name: "Home", path: "/" },
-        { name: "About", path: "/about" },
-      ]),
-    ],
-  }),
   loader: ({ context }) => context.queryClient.ensureQueryData(settingsQueryOptions),
+  head: ({ loaderData }) => {
+    const brandName = loaderData?.brand?.name || "ELENORM";
+    const seo = buildSeo({
+      title: "About",
+      description:
+        "ELENORM crafts premium minimalist men's apparel in Bangladesh — the story, philosophy, and craft behind the brand.",
+      path: "/about",
+      brandName,
+      image: loaderData?.seo?.og_image_url || null,
+      imageAlt: `About — ${brandName}`,
+    });
+    return {
+      meta: seo.meta,
+      links: seo.links,
+      scripts: [
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "About", path: "/about" },
+        ]),
+      ],
+    };
+  },
   errorComponent: ({ error, reset }) => <RouteErrorFallback error={error} reset={reset} />,
   notFoundComponent: () => <RouteNotFoundFallback />,
   component: AboutPage,
@@ -125,6 +107,48 @@ function AboutPage() {
         <div className="prose mt-12 max-w-none space-y-6 whitespace-pre-line text-base leading-relaxed text-muted-foreground">
           {s.page_about.body}
         </div>
+
+        {(s.contact?.legalName ||
+          s.contact?.tradeLicenseNo ||
+          s.contact?.tinOrBin ||
+          s.contact?.registeredAddress ||
+          s.contact?.physicalAddress) && (
+          <div className="mt-10 border border-border bg-card p-6 text-xs text-muted-foreground">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground">
+              Business Information
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {s.contact.legalName && (
+                <p>
+                  <span className="text-foreground">Legal Name:</span> {s.contact.legalName}
+                </p>
+              )}
+              {s.contact.tradeLicenseNo && (
+                <p>
+                  <span className="text-foreground">Trade Licence:</span>{" "}
+                  {s.contact.tradeLicenseNo}
+                </p>
+              )}
+              {s.contact.tinOrBin && (
+                <p>
+                  <span className="text-foreground">TIN / BIN:</span> {s.contact.tinOrBin}
+                </p>
+              )}
+              {s.contact.registeredAddress && (
+                <p>
+                  <span className="text-foreground">Registered Office:</span>{" "}
+                  {s.contact.registeredAddress}
+                </p>
+              )}
+              {s.contact.physicalAddress && (
+                <p>
+                  <span className="text-foreground">Studio / Address:</span>{" "}
+                  {s.contact.physicalAddress}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Exploration CTA */}
         <div className="mt-12 border-t border-border pt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

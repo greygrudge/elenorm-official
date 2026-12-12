@@ -110,7 +110,7 @@ export const Route = createFileRoute("/order/$id/")({
         content:
           "Your ELENORM order confirmation — review items, delivery details, and payment status, or request a return from this page.",
       },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex,nofollow" },
     ],
   }),
   component: OrderConfirmPage,

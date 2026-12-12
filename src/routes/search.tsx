@@ -40,7 +40,7 @@ import {
 } from "@/lib/search-analytics";
 import { supabase } from "@/integrations/supabase/client";
 import type { GroupedResults, SearchHit } from "@/lib/search.functions";
-import { socialImageMeta } from "@/lib/seo/engine";
+import { buildSeo } from "@/lib/seo/build-seo";
 
 const searchSchema = z.object({
   q: z.string().max(120).optional().default(""),
@@ -62,25 +62,20 @@ const productsOpts = queryOptions({
 });
 
 export const Route = createFileRoute("/search")({
-  head: () => ({
-    meta: [
-      { title: "Search — ELENORM" },
-      {
-        name: "description",
-        content:
-          "Search ELENORM's catalog of premium minimalist men's apparel — products and categories in one place.",
-      },
-      { name: "robots", content: "noindex,follow" },
-      { property: "og:title", content: "Search — ELENORM" },
-      {
-        property: "og:description",
-        content: "Find products and categories across the ELENORM store.",
-      },
-      { property: "og:url", content: "https://www.elenormbd.shop/search" },
-      ...socialImageMeta(null, "Search — ELENORM"),
-    ],
-    links: [{ rel: "canonical", href: "https://www.elenormbd.shop/search" }],
-  }),
+  head: () => {
+    const seo = buildSeo({
+      title: "Search",
+      description:
+        "Search ELENORM's catalog of premium minimalist men's apparel — products and categories in one place.",
+      path: "/search",
+      canonicalPath: "/search",
+      robots: "noindex,follow",
+    });
+    return {
+      meta: seo.meta,
+      links: seo.links,
+    };
+  },
   validateSearch: (s: unknown) => searchSchema.parse(s ?? {}),
   loader: ({ context }) => context.queryClient.ensureQueryData(productsOpts),
   component: SearchPage,

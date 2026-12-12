@@ -229,9 +229,7 @@ export function blockJsonLd(block: CmsBlockRow): Record<string, unknown>[] {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Main
-// ---------------------------------------------------------------------------
+import { buildSeo, SEO_CANONICAL_BASE, SEO_DEFAULT_SOCIAL_IMAGE, safeJsonLdScript } from "./build-seo";
 
 export function buildPageSeo({
   page,
@@ -248,8 +246,7 @@ export function buildPageSeo({
   const ogDescription = page.og_description || description;
   const ogImage = page.og_image_url || null;
   const twitterImage = page.twitter_image_url || ogImage;
-  const twitterCard = page.twitter_card || "summary_large_image";
-  const ogType = page.og_type || "website";
+  const ogTypeRaw = page.og_type === "product" || page.og_type === "article" ? page.og_type : "website";
 
   const canonicalRaw = page.canonical_url || absoluteUrl(path);
   const canonical = stripTrackingParams(canonicalRaw);
@@ -262,60 +259,40 @@ export function buildPageSeo({
       ? "index, follow"
       : `${idx ? "index" : "noindex"}, ${follow ? "follow" : "nofollow"}`;
 
-  const meta: HeadMeta[] = [{ title }, { name: "robots", content: robots }];
-  if (description) meta.push({ name: "description", content: description });
+  const base = buildSeo({
+    title: ogTitle,
+    description: ogDescription,
+    path: canonical.replace(SEO_CANONICAL_BASE, "") || path,
+    image: twitterImage || ogImage || SEO_DEFAULT_SOCIAL_IMAGE,
+    type: ogTypeRaw,
+    robots,
+    rawTitle: true,
+  });
+
+  const meta: HeadMeta[] = [...base.meta];
   if (page.author) meta.push({ name: "author", content: page.author });
   if (page.keywords && page.keywords.length > 0) {
     meta.push({ name: "keywords", content: page.keywords.join(", ") });
   }
 
-  // Open Graph
-  meta.push(
-    { property: "og:title", content: ogTitle },
-    { property: "og:url", content: canonical },
-    { property: "og:type", content: ogType },
-    { property: "og:site_name", content: SEO_SITE_NAME },
-  );
-  if (ogDescription) meta.push({ property: "og:description", content: ogDescription });
-  if (ogImage) {
-    meta.push(
-      { property: "og:image", content: absoluteUrl(ogImage) },
-      { property: "og:image:alt", content: ogTitle },
-    );
-  }
-
   // Article-specific
-  if (ogType === "article") {
+  if (ogTypeRaw === "article") {
     if (page.author) meta.push({ property: "article:author", content: page.author });
     if (page.published_at)
       meta.push({ property: "article:published_time", content: page.published_at });
     if (page.updated_at) meta.push({ property: "article:modified_time", content: page.updated_at });
   }
 
-  // Twitter / X
-  meta.push(
-    { name: "twitter:card", content: twitterCard },
-    { name: "twitter:title", content: ogTitle },
-  );
-  if (ogDescription) meta.push({ name: "twitter:description", content: ogDescription });
-  if (twitterImage) meta.push({ name: "twitter:image", content: absoluteUrl(twitterImage) });
+  const links: HeadLink[] = [...base.links];
 
-  const links: HeadLink[] = [{ rel: "canonical", href: canonical }];
-
-  // JSON-LD
+  // JSON-LD (root already emits Organization; avoid duplicate Organization JSON-LD)
   const scripts: HeadScript[] = [];
-  const push = (obj: unknown) =>
-    scripts.push({ type: "application/ld+json", children: JSON.stringify(obj) });
+  const push = (obj: unknown) => scripts.push(safeJsonLdScript(obj));
 
-  push(organizationJsonLd());
-  push(websiteJsonLd());
-
-  // Breadcrumbs
   const crumbs = buildBreadcrumbs(path, title);
   if (crumbs.length > 1) push(breadcrumbListJsonLd(crumbs));
 
-  // Article auto-schema when metadata suggests editorial content
-  if (page.author || ogType === "article") {
+  if (page.author || ogTypeRaw === "article") {
     push({
       "@context": "https://schema.org",
       "@type": "Article",
@@ -329,7 +306,6 @@ export function buildPageSeo({
     });
   }
 
-  // Block contributions
   for (const b of blocks) {
     if (b.hidden) continue;
     try {
@@ -340,7 +316,6 @@ export function buildPageSeo({
     }
   }
 
-  // Custom author-supplied schemas
   const custom = readArray(page.jsonld_schemas ?? null);
   for (const c of custom) {
     if (c && typeof c === "object") push(c);

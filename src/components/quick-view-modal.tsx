@@ -20,6 +20,12 @@ import { useCart } from "@/lib/cart";
 import { useQuery } from "@tanstack/react-query";
 import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
 import { useDialogA11y } from "@/lib/focus-trap";
+import {
+  formatStockStatus,
+  getAvailableSizes,
+  sortCanonicalSizes,
+} from "@/lib/inventory";
+import { resolveProductPricing } from "@/lib/pricing";
 
 type ContentType = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf";
 
@@ -93,10 +99,6 @@ export function QuickViewModal({
 
   useDialogA11y(open, dialogRef, onClose);
 
-  const sizes = useMemo(
-    () => (detail ? Array.from(new Set(detail.variants.map((v) => v.size))) : []),
-    [detail],
-  );
   const colors = useMemo(
     () =>
       detail
@@ -105,6 +107,14 @@ export function QuickViewModal({
     [detail],
   );
   const hasColor = colors.length > 0;
+  const sizes = useMemo(
+    () => (detail ? getAvailableSizes(detail, hasColor ? color : undefined) : []),
+    [detail, color, hasColor],
+  );
+  const sizesAll = useMemo(
+    () => (detail ? sortCanonicalSizes(detail.variants.map((v) => v.size)) : []),
+    [detail],
+  );
 
   // Match variant honoring both size and color when colors exist.
   const variant = useMemo(() => {
@@ -127,13 +137,28 @@ export function QuickViewModal({
   const hasDesign = !!(designUrl.trim() || designPath);
   // Per-order ceiling from Admin → Settings → Store & Invoicing, capped
   // further by real stock for the selected variant.
+  const settingsQ = useQuery(settingsQueryOptions);
   const perItemCap = Number(
-    useQuery(settingsQueryOptions).data?.store?.max_qty_per_item ??
-      DEFAULT_SETTINGS.store.max_qty_per_item,
+    settingsQ.data?.store?.max_qty_per_item ?? DEFAULT_SETTINGS.store.max_qty_per_item,
+  );
+  const lowStockThreshold = Number(
+    settingsQ.data?.store?.low_stock_threshold ?? DEFAULT_SETTINGS.store.low_stock_threshold,
   );
   const stockLeft = variant?.stock ?? 0;
-  const maxStock = perItemCap > 0 ? Math.min(stockLeft, perItemCap) : stockLeft;
-  const canProceed = !!variant && variant.stock > 0 && (!requiresDesign || hasDesign);
+  const maxStock =
+    detail?.backorder && stockLeft < 1
+      ? perItemCap > 0
+        ? perItemCap
+        : 10
+      : perItemCap > 0
+        ? Math.min(stockLeft, perItemCap)
+        : stockLeft;
+  const canProceed =
+    !!variant && (variant.stock > 0 || !!detail?.backorder) && (!requiresDesign || hasDesign);
+  const pricing = resolveProductPricing(detail ?? product ?? { price_bdt: 0 });
+  const stockDisplay = variant
+    ? formatStockStatus(variant.stock, lowStockThreshold, detail?.backorder)
+    : null;
 
   async function handleDesignFile(files: FileList | null) {
     const file = files?.[0];
@@ -377,15 +402,15 @@ export function QuickViewModal({
               )}
               <h2 className="mt-1 text-xl font-medium leading-tight">{product.name}</h2>
               <div className="mt-2 flex items-baseline gap-3">
-                <span className="text-lg tabular-nums">{formatBDT(product.price_bdt)}</span>
-                {product.sale_active && product.compare_at_price_bdt && (
+                <span className="text-lg tabular-nums">{formatBDT(pricing.priceBdt)}</span>
+                {pricing.isOnSale && pricing.compareAtPriceBdt && (
                   <span className="text-sm tabular-nums text-muted-foreground line-through">
-                    {formatBDT(product.compare_at_price_bdt)}
+                    {formatBDT(pricing.compareAtPriceBdt)}
                   </span>
                 )}
-                {product.sale_active && product.discount_percent != null && (
+                {pricing.isOnSale && pricing.discountPercent != null && (
                   <span className="uiverse-badge uiverse-badge-sale bg-foreground px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-background">
-                    −{product.discount_percent}%
+                    −{pricing.discountPercent}%
                   </span>
                 )}
               </div>
@@ -439,33 +464,28 @@ export function QuickViewModal({
                     Size {size && <span className="text-muted-foreground">· {size}</span>}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {sizes.map((sz) => {
-                      const anyStock = detail.variants.some(
-                        (v) =>
-                          v.size === sz &&
-                          v.stock > 0 &&
-                          (!hasColor || !color || v.color === color),
-                      );
-                      const active = size === sz;
-                      return (
-                        <button
-                          key={sz}
-                          type="button"
-                          disabled={!anyStock}
-                          aria-pressed={active}
-                          onClick={() => setSize(sz)}
-                          className={`uiverse-chip min-h-11 min-w-11 border px-3 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
-                            !anyStock
-                              ? "cursor-not-allowed border-border text-muted-foreground line-through opacity-50"
-                              : active
+                    {sizes.length === 0 && sizesAll.length > 0 ? (
+                      <p className="text-xs text-muted-foreground">Sold out</p>
+                    ) : (
+                      sizes.map((sz) => {
+                        const active = size === sz;
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSize(sz)}
+                            className={`uiverse-chip min-h-11 min-w-11 border px-3 py-2 text-xs uppercase tracking-[0.15em] transition-colors ${
+                              active
                                 ? "border-foreground bg-foreground text-background"
                                 : "border-border hover:bg-muted"
-                          }`}
-                        >
-                          {sz}
-                        </button>
-                      );
-                    })}
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
                 </div>
 
@@ -500,9 +520,9 @@ export function QuickViewModal({
                       <Plus size={14} />
                     </button>
                   </div>
-                  {variant && variant.stock <= 5 && variant.stock > 0 && (
+                  {stockDisplay && stockDisplay.state !== "in_stock" && (
                     <p className="mt-2 text-[11px] text-muted-foreground">
-                      Only {variant.stock} left
+                      {stockDisplay.label}
                     </p>
                   )}
                 </div>

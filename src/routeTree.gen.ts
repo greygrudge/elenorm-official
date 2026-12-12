@@ -61,6 +61,7 @@ import { Route as AuthenticatedAdminFeaturesRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminHealthRouteImport } from './routes/_authenticated/admin/health'
 import { Route as AuthenticatedAdminHomepageRouteImport } from './routes/_authenticated/admin/homepage'
 import { Route as AuthenticatedAdminMediaRouteImport } from './routes/_authenticated/admin/media'
+import { Route as AuthenticatedAdminMessagesRouteImport } from './routes/_authenticated/admin/messages'
 import { Route as AuthenticatedAdminMigrationRouteImport } from './routes/_authenticated/admin/migration'
 import { Route as AuthenticatedAdminNewsletterRouteImport } from './routes/_authenticated/admin/newsletter'
 import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin/notifications'
@@ -108,6 +109,7 @@ import { Route as AuthenticatedAdminProductsIdRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminProductsFromImagesRouteImport } from './routes/_authenticated/admin/products/from-images'
 import { Route as AuthenticatedAdminProductsImportRouteImport } from './routes/_authenticated/admin/products/import'
 import { Route as AuthenticatedAdminProductsNewRouteImport } from './routes/_authenticated/admin/products/new'
+import { Route as AuthenticatedAdminProductsQualityRouteImport } from './routes/_authenticated/admin/products/quality'
 import { Route as AuthenticatedAdminPwaAnalyticsRouteImport } from './routes/_authenticated/admin/pwa.analytics'
 import { Route as AuthenticatedAdminPwaHistoryRouteImport } from './routes/_authenticated/admin/pwa.history'
 import { Route as AuthenticatedAdminPwaScreenshotsRouteImport } from './routes/_authenticated/admin/pwa.screenshots'
@@ -406,6 +408,12 @@ const AuthenticatedAdminMediaRoute = AuthenticatedAdminMediaRouteImport.update({
   path: '/admin/media',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminMessagesRoute =
+  AuthenticatedAdminMessagesRouteImport.update({
+    id: '/admin/messages',
+    path: '/admin/messages',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminMigrationRoute =
   AuthenticatedAdminMigrationRouteImport.update({
     id: '/admin/migration',
@@ -678,6 +686,12 @@ const AuthenticatedAdminProductsNewRoute =
     path: '/admin/products/new',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminProductsQualityRoute =
+  AuthenticatedAdminProductsQualityRouteImport.update({
+    id: '/admin/products/quality',
+    path: '/admin/products/quality',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPwaAnalyticsRoute =
   AuthenticatedAdminPwaAnalyticsRouteImport.update({
     id: '/analytics',
@@ -853,6 +867,7 @@ export interface FileRoutesByFullPath {
   '/admin/health': typeof AuthenticatedAdminHealthRoute
   '/admin/homepage': typeof AuthenticatedAdminHomepageRoute
   '/admin/media': typeof AuthenticatedAdminMediaRoute
+  '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/migration': typeof AuthenticatedAdminMigrationRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -899,6 +914,7 @@ export interface FileRoutesByFullPath {
   '/admin/products/from-images': typeof AuthenticatedAdminProductsFromImagesRoute
   '/admin/products/import': typeof AuthenticatedAdminProductsImportRoute
   '/admin/products/new': typeof AuthenticatedAdminProductsNewRoute
+  '/admin/products/quality': typeof AuthenticatedAdminProductsQualityRoute
   '/admin/pwa/analytics': typeof AuthenticatedAdminPwaAnalyticsRoute
   '/admin/pwa/history': typeof AuthenticatedAdminPwaHistoryRoute
   '/admin/pwa/screenshots': typeof AuthenticatedAdminPwaScreenshotsRoute
@@ -972,6 +988,7 @@ export interface FileRoutesByTo {
   '/admin/health': typeof AuthenticatedAdminHealthRoute
   '/admin/homepage': typeof AuthenticatedAdminHomepageRoute
   '/admin/media': typeof AuthenticatedAdminMediaRoute
+  '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/migration': typeof AuthenticatedAdminMigrationRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -1018,6 +1035,7 @@ export interface FileRoutesByTo {
   '/admin/products/from-images': typeof AuthenticatedAdminProductsFromImagesRoute
   '/admin/products/import': typeof AuthenticatedAdminProductsImportRoute
   '/admin/products/new': typeof AuthenticatedAdminProductsNewRoute
+  '/admin/products/quality': typeof AuthenticatedAdminProductsQualityRoute
   '/admin/pwa/analytics': typeof AuthenticatedAdminPwaAnalyticsRoute
   '/admin/pwa/history': typeof AuthenticatedAdminPwaHistoryRoute
   '/admin/pwa/screenshots': typeof AuthenticatedAdminPwaScreenshotsRoute
@@ -1095,6 +1113,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/health': typeof AuthenticatedAdminHealthRoute
   '/_authenticated/admin/homepage': typeof AuthenticatedAdminHomepageRoute
   '/_authenticated/admin/media': typeof AuthenticatedAdminMediaRoute
+  '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/_authenticated/admin/migration': typeof AuthenticatedAdminMigrationRoute
   '/_authenticated/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
@@ -1141,6 +1160,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/products/from-images': typeof AuthenticatedAdminProductsFromImagesRoute
   '/_authenticated/admin/products/import': typeof AuthenticatedAdminProductsImportRoute
   '/_authenticated/admin/products/new': typeof AuthenticatedAdminProductsNewRoute
+  '/_authenticated/admin/products/quality': typeof AuthenticatedAdminProductsQualityRoute
   '/_authenticated/admin/pwa/analytics': typeof AuthenticatedAdminPwaAnalyticsRoute
   '/_authenticated/admin/pwa/history': typeof AuthenticatedAdminPwaHistoryRoute
   '/_authenticated/admin/pwa/screenshots': typeof AuthenticatedAdminPwaScreenshotsRoute
@@ -1218,6 +1238,7 @@ export interface FileRouteTypes {
     | '/admin/health'
     | '/admin/homepage'
     | '/admin/media'
+    | '/admin/messages'
     | '/admin/migration'
     | '/admin/newsletter'
     | '/admin/notifications'
@@ -1264,6 +1285,7 @@ export interface FileRouteTypes {
     | '/admin/products/from-images'
     | '/admin/products/import'
     | '/admin/products/new'
+    | '/admin/products/quality'
     | '/admin/pwa/analytics'
     | '/admin/pwa/history'
     | '/admin/pwa/screenshots'
@@ -1337,6 +1359,7 @@ export interface FileRouteTypes {
     | '/admin/health'
     | '/admin/homepage'
     | '/admin/media'
+    | '/admin/messages'
     | '/admin/migration'
     | '/admin/newsletter'
     | '/admin/notifications'
@@ -1383,6 +1406,7 @@ export interface FileRouteTypes {
     | '/admin/products/from-images'
     | '/admin/products/import'
     | '/admin/products/new'
+    | '/admin/products/quality'
     | '/admin/pwa/analytics'
     | '/admin/pwa/history'
     | '/admin/pwa/screenshots'
@@ -1459,6 +1483,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/health'
     | '/_authenticated/admin/homepage'
     | '/_authenticated/admin/media'
+    | '/_authenticated/admin/messages'
     | '/_authenticated/admin/migration'
     | '/_authenticated/admin/newsletter'
     | '/_authenticated/admin/notifications'
@@ -1505,6 +1530,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/products/from-images'
     | '/_authenticated/admin/products/import'
     | '/_authenticated/admin/products/new'
+    | '/_authenticated/admin/products/quality'
     | '/_authenticated/admin/pwa/analytics'
     | '/_authenticated/admin/pwa/history'
     | '/_authenticated/admin/pwa/screenshots'
@@ -1950,6 +1976,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminMediaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/messages': {
+      id: '/_authenticated/admin/messages'
+      path: '/admin/messages'
+      fullPath: '/admin/messages'
+      preLoaderRoute: typeof AuthenticatedAdminMessagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/migration': {
       id: '/_authenticated/admin/migration'
       path: '/admin/migration'
@@ -2279,6 +2312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProductsNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/products/quality': {
+      id: '/_authenticated/admin/products/quality'
+      path: '/admin/products/quality'
+      fullPath: '/admin/products/quality'
+      preLoaderRoute: typeof AuthenticatedAdminProductsQualityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/pwa/analytics': {
       id: '/_authenticated/admin/pwa/analytics'
       path: '/analytics'
@@ -2496,6 +2536,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminHealthRoute: typeof AuthenticatedAdminHealthRoute
   AuthenticatedAdminHomepageRoute: typeof AuthenticatedAdminHomepageRoute
   AuthenticatedAdminMediaRoute: typeof AuthenticatedAdminMediaRoute
+  AuthenticatedAdminMessagesRoute: typeof AuthenticatedAdminMessagesRoute
   AuthenticatedAdminMigrationRoute: typeof AuthenticatedAdminMigrationRoute
   AuthenticatedAdminNewsletterRoute: typeof AuthenticatedAdminNewsletterRoute
   AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
@@ -2532,6 +2573,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminProductsFromImagesRoute: typeof AuthenticatedAdminProductsFromImagesRoute
   AuthenticatedAdminProductsImportRoute: typeof AuthenticatedAdminProductsImportRoute
   AuthenticatedAdminProductsNewRoute: typeof AuthenticatedAdminProductsNewRoute
+  AuthenticatedAdminProductsQualityRoute: typeof AuthenticatedAdminProductsQualityRoute
   AuthenticatedAdminSystemChangelogRoute: typeof AuthenticatedAdminSystemChangelogRoute
   AuthenticatedAdminOrdersIndexRoute: typeof AuthenticatedAdminOrdersIndexRoute
   AuthenticatedAdminProductsIndexRoute: typeof AuthenticatedAdminProductsIndexRoute
@@ -2560,6 +2602,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminHealthRoute: AuthenticatedAdminHealthRoute,
   AuthenticatedAdminHomepageRoute: AuthenticatedAdminHomepageRoute,
   AuthenticatedAdminMediaRoute: AuthenticatedAdminMediaRoute,
+  AuthenticatedAdminMessagesRoute: AuthenticatedAdminMessagesRoute,
   AuthenticatedAdminMigrationRoute: AuthenticatedAdminMigrationRoute,
   AuthenticatedAdminNewsletterRoute: AuthenticatedAdminNewsletterRoute,
   AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
@@ -2598,6 +2641,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedAdminProductsFromImagesRoute,
   AuthenticatedAdminProductsImportRoute: AuthenticatedAdminProductsImportRoute,
   AuthenticatedAdminProductsNewRoute: AuthenticatedAdminProductsNewRoute,
+  AuthenticatedAdminProductsQualityRoute:
+    AuthenticatedAdminProductsQualityRoute,
   AuthenticatedAdminSystemChangelogRoute:
     AuthenticatedAdminSystemChangelogRoute,
   AuthenticatedAdminOrdersIndexRoute: AuthenticatedAdminOrdersIndexRoute,

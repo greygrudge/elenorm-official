@@ -964,13 +964,20 @@ html.dark[data-theme="uiverse"] header[data-scrolled="false"],
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (pointer: fine) {
   [data-theme="uiverse"] .uiverse-kbd-pill {
     display: inline-flex;
     border-radius: var(--ap-radius-xs, 6px);
     border: 1px solid var(--ap-glass-border);
     background-color: var(--muted);
     color: var(--foreground);
+  }
+}
+
+@media (pointer: coarse) {
+  .uiverse-kbd-pill,
+  [data-theme="uiverse"] .uiverse-kbd-pill {
+    display: none !important;
   }
 }
 

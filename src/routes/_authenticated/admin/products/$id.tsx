@@ -69,6 +69,7 @@ function EditProductPage() {
               active: product.active,
               allows_custom_design: !!(product as any).allows_custom_design,
               returnable: (product as any).returnable !== false,
+              ip_review_needed: Boolean(product.ip_review_needed),
 
               images: (product.product_images ?? [])
                 .slice()

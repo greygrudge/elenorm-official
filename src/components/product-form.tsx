@@ -38,6 +38,7 @@ export type ProductFormInitial = {
   active: boolean;
   allows_custom_design?: boolean;
   returnable?: boolean;
+  ip_review_needed?: boolean;
   images: string[];
   /** Map of public URL → R2 object key (for cleanup on delete). */
   imagePaths?: Record<string, string | null>;
@@ -62,6 +63,7 @@ const DEFAULT: ProductFormInitial = {
   active: true,
   allows_custom_design: false,
   returnable: true,
+  ip_review_needed: false,
   images: [],
   variants: DEFAULT_SIZES.map((s) => ({ size: s, color: "", stock: DEFAULT_STOCK })),
 };
@@ -400,6 +402,9 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
             : null,
         sale_starts_at: saleStart ? new Date(saleStart).toISOString() : null,
         sale_ends_at: saleEnd ? new Date(saleEnd).toISOString() : null,
+        allows_custom_design: !!state.allows_custom_design,
+        returnable: state.returnable !== false,
+        ip_review_needed: Boolean(state.ip_review_needed),
         variants: state.variants
           .filter((v) => v.size.trim())
           .map((v) => ({
@@ -487,6 +492,31 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
             required
             className="form-i"
           />
+          {(() => {
+            const trimmed = state.name.trim();
+            const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+            const genericSet = new Set([
+              "drop shoulders",
+              "drop shoulder",
+              "t-shirt",
+              "tshirt",
+              "tee",
+              "graphic tee",
+              "oversized tee",
+            ]);
+            if (trimmed && (words < 3 || genericSet.has(trimmed.toLowerCase()))) {
+              return (
+                <p className="mt-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-700 rounded-none">
+                  Tip: Use a descriptive title such as{" "}
+                  <span className="font-medium text-black">
+                    {"{Design/Theme} {Fit} Tee — {Colour}"}
+                  </span>{" "}
+                  for clearer SEO and catalog differentiation.
+                </p>
+              );
+            }
+            return null;
+          })()}
         </Field>
         <Field label="Slug (URL)">
           <div className="flex gap-1">
@@ -586,16 +616,24 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
         </div>
 
         {hasSale && (
-          <p className="text-xs text-muted-foreground">
-            Preview:{" "}
-            <span className="font-medium text-foreground">
-              ৳{state.price_bdt.toLocaleString("en-BD")}
-            </span>
-            <span className="ml-2 line-through">
-              ৳{state.compare_at_price_bdt!.toLocaleString("en-BD")}
-            </span>
-            <span className="ml-2">−{discountPct}% off</span>
-          </p>
+          <div className="space-y-1.5">
+            <p className="text-xs text-muted-foreground">
+              Preview:{" "}
+              <span className="font-medium text-foreground">
+                ৳{state.price_bdt.toLocaleString("en-BD")}
+              </span>
+              <span className="ml-2 line-through">
+                ৳{state.compare_at_price_bdt!.toLocaleString("en-BD")}
+              </span>
+              <span className="ml-2">−{discountPct}% off</span>
+            </p>
+            {!saleEnd.trim() && (
+              <p className="border border-border bg-neutral-50 px-3 py-2 text-xs text-foreground">
+                Open-ended discounts can look misleading to customers. Set a Sale ends date or use
+                the central bulk discount manager.
+              </p>
+            )}
+          </div>
         )}
 
         <div className="flex flex-wrap items-center gap-6">
@@ -631,6 +669,14 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
             />
             Returnable (within{" "}
             {returnsHours < 48 ? `${returnsHours} hours` : `${Math.round(returnsHours / 24)} days`})
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={Boolean(state.ip_review_needed)}
+              onChange={(e) => setField("ip_review_needed", e.target.checked)}
+            />
+            Flag for IP / trademark review (admin-only)
           </label>
         </div>
 

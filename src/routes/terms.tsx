@@ -11,33 +11,31 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Header, Footer } from "@/components/site-chrome";
 import { settingsQueryOptions } from "@/lib/settings";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
-import { socialImageMeta } from "@/lib/seo/engine";
+import { buildSeo } from "@/lib/seo/build-seo";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms & Conditions — ELENORM" },
-      {
-        name: "description",
-        content: "Terms and conditions for purchases, payments, and delivery on ELENORM.",
-      },
-      { property: "og:title", content: "Terms & Conditions — ELENORM" },
-      {
-        property: "og:description",
-        content: "Terms and conditions for purchases, payments, and delivery on ELENORM.",
-      },
-      { property: "og:url", content: "https://www.elenormbd.shop/terms" },
-      ...socialImageMeta(null, "Terms — ELENORM"),
-    ],
-    links: [{ rel: "canonical", href: "https://www.elenormbd.shop/terms" }],
-    scripts: [
-      breadcrumbJsonLd([
-        { name: "Home", path: "/" },
-        { name: "Terms", path: "/terms" },
-      ]),
-    ],
-  }),
   loader: ({ context }) => context.queryClient.ensureQueryData(settingsQueryOptions),
+  head: ({ loaderData }) => {
+    const brandName = loaderData?.brand?.name || "ELENORM";
+    const seo = buildSeo({
+      title: "Terms & Conditions",
+      description: "Terms and conditions for purchases, payments, and delivery on ELENORM.",
+      path: "/terms",
+      brandName,
+      image: loaderData?.seo?.og_image_url || null,
+      imageAlt: `Terms & Conditions — ${brandName}`,
+    });
+    return {
+      meta: seo.meta,
+      links: seo.links,
+      scripts: [
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Terms", path: "/terms" },
+        ]),
+      ],
+    };
+  },
   errorComponent: ({ error, reset }) => <RouteErrorFallback error={error} reset={reset} />,
   notFoundComponent: () => <RouteNotFoundFallback />,
   component: TermsPage,

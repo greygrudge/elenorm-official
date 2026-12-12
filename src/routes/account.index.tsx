@@ -42,7 +42,7 @@ import {
 
 export const Route = createFileRoute("/account/")({
   head: () => ({
-    meta: [{ title: "Your Account — ELENORM" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Your Account — ELENORM" }, { name: "robots", content: "noindex,nofollow" }],
   }),
   component: AccountPage,
 });

@@ -22,6 +22,7 @@ export type AdminProductInput = {
   active: boolean;
   allows_custom_design?: boolean;
   returnable?: boolean;
+  ip_review_needed?: boolean;
   images: string[];
   imagePaths?: (string | null)[];
   variants: Array<{ size: string; color: string; stock: number }>;
@@ -242,7 +243,7 @@ export async function adminListProductsServer(supabase: SupabaseClient<Database>
   const { data, error } = await supabaseAdmin
     .from("products")
     .select(
-      "id, slug, name, description, category, seo_title, seo_description, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, featured, active, allows_custom_design, returnable, product_images(url, storage_path, sort_order), product_variants(id, size, color, stock)",
+      "id, slug, name, description, category, seo_title, seo_description, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, featured, active, allows_custom_design, returnable, ip_review_needed, product_images(url, storage_path, sort_order), product_variants(id, size, color, stock)",
     )
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
@@ -316,6 +317,7 @@ export async function adminUpsertProductServer(
     active: data.active,
     allows_custom_design: !!data.allows_custom_design,
     returnable: data.returnable !== false,
+    ip_review_needed: Boolean(data.ip_review_needed),
   };
 
   let productId = data.id;
@@ -418,6 +420,119 @@ export async function adminBulkUpdateProductsServer(
   }).catch(() => {});
 
   return { updated: rows?.length ?? 0 };
+}
+
+export async function adminBulkApplyDiscountServer(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  input: {
+    ids: string[];
+    mode: "apply" | "clear";
+    discount_percent?: number;
+    sale_starts_at?: string | null;
+    sale_ends_at?: string | null;
+    restore_original_price?: boolean;
+  },
+) {
+  await assertAdminAccess(supabase, userId, "products", "write");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { computeBulkDiscountUpdate } = await import("@/lib/pricing");
+
+  const { data: products, error: fetchErr } = await supabaseAdmin
+    .from("products")
+    .select("id, price_bdt, compare_at_price_bdt")
+    .in("id", input.ids);
+  if (fetchErr) throw new Error(fetchErr.message);
+
+  let updatedCount = 0;
+
+  if (input.mode === "apply") {
+    const pct = input.discount_percent;
+    if (pct == null || pct < 1 || pct > 90) {
+      throw new Error("Discount percentage must be between 1 and 90.");
+    }
+    const startsIso = input.sale_starts_at ? new Date(input.sale_starts_at).toISOString() : null;
+    const endsIso = input.sale_ends_at ? new Date(input.sale_ends_at).toISOString() : null;
+    if (startsIso && endsIso && Date.parse(endsIso) <= Date.parse(startsIso)) {
+      throw new Error("Sale end time must be after sale start time.");
+    }
+
+    await Promise.all(
+      (products ?? []).map(async (row) => {
+        const next = computeBulkDiscountUpdate(
+          {
+            price_bdt: Number(row.price_bdt),
+            compare_at_price_bdt:
+              row.compare_at_price_bdt != null ? Number(row.compare_at_price_bdt) : null,
+          },
+          pct,
+        );
+        const { error: upErr } = await supabaseAdmin
+          .from("products")
+          .update({
+            price_bdt: next.price_bdt,
+            compare_at_price_bdt: next.compare_at_price_bdt,
+            sale_starts_at: startsIso,
+            sale_ends_at: endsIso,
+          })
+          .eq("id", row.id);
+        if (upErr) throw new Error(upErr.message);
+        updatedCount += 1;
+      }),
+    );
+  } else {
+    if (input.restore_original_price) {
+      await Promise.all(
+        (products ?? []).map(async (row) => {
+          const cmp =
+            row.compare_at_price_bdt != null ? Number(row.compare_at_price_bdt) : null;
+          const restoredPrice =
+            cmp !== null && cmp > Number(row.price_bdt) ? cmp : Number(row.price_bdt);
+          const { error: upErr } = await supabaseAdmin
+            .from("products")
+            .update({
+              price_bdt: restoredPrice,
+              compare_at_price_bdt: null,
+              sale_starts_at: null,
+              sale_ends_at: null,
+            })
+            .eq("id", row.id);
+          if (upErr) throw new Error(upErr.message);
+          updatedCount += 1;
+        }),
+      );
+    } else {
+      const { data: clearedRows, error: clearErr } = await supabaseAdmin
+        .from("products")
+        .update({
+          compare_at_price_bdt: null,
+          sale_starts_at: null,
+          sale_ends_at: null,
+        })
+        .in("id", input.ids)
+        .select("id");
+      if (clearErr) throw new Error(clearErr.message);
+      updatedCount = clearedRows?.length ?? 0;
+    }
+  }
+
+  const { logAdminActivity } = await import("@/lib/admin-log.server");
+  await logAdminActivity({
+    user_id: userId,
+    action: "products.bulk_discount",
+    entity: "products",
+    entity_id: null,
+    meta: {
+      mode: input.mode,
+      count: updatedCount,
+      discount_percent: input.discount_percent ?? null,
+      sale_starts_at: input.sale_starts_at ?? null,
+      sale_ends_at: input.sale_ends_at ?? null,
+      restore_original_price: Boolean(input.restore_original_price),
+    },
+  }).catch(() => {});
+
+  return { updated: updatedCount };
 }
 
 export async function adminQuickUpdateProductStockServer(

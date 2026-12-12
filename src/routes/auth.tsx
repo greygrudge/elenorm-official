@@ -33,7 +33,7 @@ const searchSchema = z
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
-    meta: [{ title: "Sign In — ELENORM" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Sign In — ELENORM" }, { name: "robots", content: "noindex,nofollow" }],
   }),
   validateSearch: (s) => searchSchema.parse(s),
   component: AuthPage,

@@ -94,6 +94,7 @@ export const Route = createFileRoute("/_authenticated/admin/broadcasts")({
   head: () => ({
     meta: [
       { title: "Broadcasts — ELENORM Admin" },
+      { name: "robots", content: "noindex,nofollow" },
       {
         name: "description",
         content:

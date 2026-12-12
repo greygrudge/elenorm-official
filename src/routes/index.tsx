@@ -10,7 +10,7 @@ import { useSuspenseQuery, queryOptions, useQuery } from "@tanstack/react-query"
 import { Header, Footer } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { seoFlagsOpts } from "@/lib/seo-flags";
-import { settingsQueryOptions } from "@/lib/settings";
+import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
 import { RecentlyViewedSection } from "@/components/recently-viewed-section";
 import { TrustBadges, trustBadgesQueryOptions } from "@/components/trust-badges";
 import { NewsletterForm } from "@/components/newsletter-form";
@@ -42,16 +42,9 @@ import { getPageBySlug } from "@/lib/cms.functions";
 import { ProductRailBlock } from "@/components/cms/product-rail";
 import { listFeatureFlags } from "@/lib/feature-flags.functions";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
-import { socialImageMeta } from "@/lib/seo/engine";
+import { buildSeo, buildWebsiteJsonLd, safeJsonLdScript } from "@/lib/seo/build-seo";
 
-const LOCKED_HOME_HERO = {
-  eyebrow: "PREMIUM ESSENTIALS",
-  heading: "Wear Confidence.",
-  subheading:
-    "Premium minimalist t-shirts crafted for everyday wear. Clean cuts. Honest materials.",
-  primary: { label: "SHOP NOW", href: "/shop" },
-  secondary: { label: "OUR STORY", href: "/about" },
-} as const;
+// Homepage hero copy, links, and image come from `site_settings.hero` with `DEFAULT_SETTINGS.hero` fallback.
 
 const blocksOpts = queryOptions({
   queryKey: ["public-homepage-blocks"],
@@ -94,52 +87,35 @@ export const Route = createFileRoute("/")({
             jsonLd?: boolean;
             siteTitle?: string | null;
             siteDescription?: string | null;
+            brandName?: string | null;
           }
         | undefined) ?? {};
     const lcp = ld.lcpImage;
     const og = ld.ogImage || ld.lcpImage || null;
-    const title = ld.siteTitle?.trim() || "ELENORM — Premium Minimalist Men's T-Shirts | Bangladesh";
+    const brandName = ld.brandName?.trim() || "ELENORM";
+    const title = ld.siteTitle?.trim() || `${brandName} — Premium Minimalist Men's T-Shirts | Bangladesh`;
     const description =
       ld.siteDescription?.trim() ||
-      "Discover ELENORM premium minimalist men's t-shirts. Cash on Delivery across Bangladesh.";
+      `Discover ${brandName} premium minimalist men's t-shirts. Cash on Delivery across Bangladesh.`;
+    const seo = buildSeo({
+      title,
+      description,
+      path: "/",
+      image: og,
+      imageAlt: `${brandName} — Premium Minimalist Men's T-Shirts`,
+      brandName,
+      rawTitle: true,
+    });
     return {
-      meta: [
-        { title },
-        {
-          name: "description",
-          content: description,
-        },
-        { property: "og:title", content: title },
-        {
-          property: "og:description",
-          content: description,
-        },
-        { property: "og:url", content: "https://www.elenormbd.shop/" },
-        ...socialImageMeta(og, "ELENORM — Premium Minimalist Men's T-Shirts"),
-      ],
+      meta: seo.meta,
       links: [
-        { rel: "canonical", href: "https://www.elenormbd.shop/" },
+        ...seo.links,
         ...(lcp ? [{ rel: "preload", as: "image", href: lcp }] : []),
       ],
       scripts:
         ld.jsonLd === false
           ? []
-          : [
-              {
-                type: "application/ld+json",
-                children: JSON.stringify({
-                  "@context": "https://schema.org",
-                  "@type": "WebSite",
-                  name: "ELENORM",
-                  url: "https://www.elenormbd.shop/",
-                  potentialAction: {
-                    "@type": "SearchAction",
-                    target: "https://www.elenormbd.shop/search?q={search_term_string}",
-                    "query-input": "required name=search_term_string",
-                  },
-                }),
-              },
-            ],
+          : [safeJsonLdScript(buildWebsiteJsonLd(brandName))],
     };
   },
   loader: async ({ context }) => {
@@ -160,11 +136,12 @@ export const Route = createFileRoute("/")({
     const heroImage = s?.hero?.image_url || null;
     const ogImage = s?.seo?.og_image_url || heroImage || firstProduct?.image || null;
     return {
-      lcpImage: firstProduct?.image || null,
+      lcpImage: heroImage || null,
       ogImage,
       jsonLd: seo.structuredData !== false,
       siteTitle: s?.seo?.site_title || null,
       siteDescription: s?.seo?.description || null,
+      brandName: s?.brand?.name || "ELENORM",
     };
   },
   component: HomePage,
@@ -193,22 +170,33 @@ function HomePage() {
     cmsHome.data?.page?.status === "published" &&
     (cmsHome.data?.blocks?.length ?? 0) > 0;
 
+  const hero = {
+    ...DEFAULT_SETTINGS.hero,
+    ...(settingsData?.hero ?? {}),
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
       <main className="flex-1">
-        <section
-          className="uiverse-hero-band relative isolate overflow-hidden border-b border-border"
-          data-locked-home-hero="true"
-        >
+        <section className="uiverse-hero-band relative isolate overflow-hidden border-b border-border">
           <PageHero
-            eyebrow={LOCKED_HOME_HERO.eyebrow}
-            heading={LOCKED_HOME_HERO.heading}
-            subheading={LOCKED_HOME_HERO.subheading}
-            imageUrl={null}
-            imageAlt=""
-            primary={LOCKED_HOME_HERO.primary}
-            secondary={LOCKED_HOME_HERO.secondary}
+            eyebrow={hero.eyebrow}
+            heading={hero.heading}
+            subheading={hero.subheading}
+            subheadingAsH2
+            imageUrl={hero.image_url?.trim() ? hero.image_url.trim() : null}
+            imageAlt={hero.image_alt ?? ""}
+            primary={
+              hero.cta_label && hero.cta_href
+                ? { label: hero.cta_label, href: hero.cta_href }
+                : null
+            }
+            secondary={
+              hero.secondary_label && hero.secondary_href
+                ? { label: hero.secondary_label, href: hero.secondary_href }
+                : null
+            }
             height={storefrontCfg?.hero_height}
             align={storefrontCfg?.hero_align}
             animate={false}

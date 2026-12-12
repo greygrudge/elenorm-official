@@ -6,6 +6,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { getAvailableSizes } from "./inventory";
+import { resolveProductPricing } from "./pricing";
 
 function publicClient() {
   return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -26,6 +28,9 @@ export type ProductListItem = {
   image: string | null;
   sizes_in_stock: string[];
   colors_in_stock: string[];
+  backorder: boolean;
+  sale_starts_at: string | null;
+  sale_ends_at: string | null;
   created_at: string;
   rating_avg: number;
   rating_count: number;
@@ -41,52 +46,36 @@ export type ProductDetail = ProductListItem & {
   barcode: string | null;
   weight_g: number | null;
   returnable: boolean;
-  backorder: boolean;
+  seo_title: string | null;
+  seo_description: string | null;
+  og_image_url: string | null;
 };
-
-function computeSale(p: {
-  price_bdt: number;
-  compare_at_price_bdt: number | null;
-  sale_starts_at: string | null;
-  sale_ends_at: string | null;
-}) {
-  const now = Date.now();
-  let active = !!(p.compare_at_price_bdt && p.compare_at_price_bdt > p.price_bdt);
-  if (active && p.sale_starts_at && new Date(p.sale_starts_at).getTime() > now) active = false;
-  if (active && p.sale_ends_at && new Date(p.sale_ends_at).getTime() < now) active = false;
-  const pct =
-    active && p.compare_at_price_bdt
-      ? Math.round(((p.compare_at_price_bdt - p.price_bdt) / p.compare_at_price_bdt) * 100)
-      : null;
-  return {
-    sale_active: active,
-    discount_percent: pct,
-    compare_at_price_bdt: active ? p.compare_at_price_bdt : null,
-  };
-}
 
 // Columns needed to hydrate a ProductListItem via hydrateProductRow.
 export const PRODUCT_LIST_SELECT =
-  "id, slug, name, category, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, featured, created_at, product_images(url, sort_order), product_variants(size, color, stock)";
-
-const SIZE_ORDER = ["S", "M", "L", "XL", "XXL"];
+  "id, slug, name, category, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, featured, backorder, created_at, product_images(url, sort_order), product_variants(size, color, stock)";
 
 export function hydrateProductRow(
   p: any,
   ratings?: Map<string, { avg: number; count: number }>,
 ): ProductListItem {
   const imgs = (p.product_images ?? []).sort((a: any, b: any) => a.sort_order - b.sort_order);
-  const sale = computeSale(p);
-  const inStock = (p.product_variants ?? []).filter((v: any) => v.stock > 0);
-  const sizes = Array.from(new Set(inStock.map((v: any) => v.size as string))).sort(
-    (a: any, b: any) => {
-      const ia = SIZE_ORDER.indexOf(a);
-      const ib = SIZE_ORDER.indexOf(b);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    },
-  );
+  const pricing = resolveProductPricing({
+    price_bdt: p.price_bdt,
+    compare_at_price_bdt: p.compare_at_price_bdt,
+    sale_starts_at: p.sale_starts_at ?? null,
+    sale_ends_at: p.sale_ends_at ?? null,
+  });
+  const backorder = !!p.backorder;
+  const variants = (p.product_variants ?? []).map((v: any) => ({
+    size: String(v.size ?? ""),
+    color: (v.color ?? "") as string,
+    stock: Number(v.stock ?? 0),
+  }));
+  const sizes = getAvailableSizes({ variants, backorder });
+  const inStock = variants.filter((v: { stock: number }) => v.stock > 0 || backorder);
   const colors = Array.from(
-    new Set(inStock.map((v: any) => (v.color ?? "") as string).filter((c: string) => c !== "")),
+    new Set(inStock.map((v: { color: string }) => v.color).filter((c: string) => c !== "")),
   );
   const r = ratings?.get(p.id);
   return {
@@ -94,14 +83,17 @@ export function hydrateProductRow(
     slug: p.slug,
     name: p.name,
     category: p.category ?? null,
-    price_bdt: p.price_bdt,
-    compare_at_price_bdt: sale.compare_at_price_bdt,
-    sale_active: sale.sale_active,
-    discount_percent: sale.discount_percent,
+    price_bdt: pricing.priceBdt,
+    compare_at_price_bdt: pricing.compareAtPriceBdt,
+    sale_active: pricing.isOnSale,
+    discount_percent: pricing.discountPercent,
     featured: !!p.featured,
     image: imgs[0]?.url ?? null,
-    sizes_in_stock: sizes as string[],
+    sizes_in_stock: sizes,
     colors_in_stock: colors as string[],
+    backorder,
+    sale_starts_at: p.sale_starts_at ?? null,
+    sale_ends_at: p.sale_ends_at ?? null,
     created_at: p.created_at ?? new Date().toISOString(),
     rating_avg: r?.avg ?? 0,
     rating_count: r?.count ?? 0,
@@ -284,7 +276,7 @@ export const getProductBySlug = createServerFn({ method: "GET" })
     const { data: row, error } = await sb
       .from("products")
       .select(
-        "id, slug, name, description, category, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, featured, active, created_at, allows_custom_design, sku, barcode, weight_g, returnable, backorder, product_images(url, sort_order), product_variants(id, size, stock, color)",
+        "id, slug, name, description, category, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, featured, active, created_at, allows_custom_design, sku, barcode, weight_g, returnable, backorder, seo_title, seo_description, og_image_url, product_images(url, sort_order), product_variants(id, size, stock, color)",
       )
 
       .eq("slug", data.slug)
@@ -311,9 +303,15 @@ export const getProductBySlug = createServerFn({ method: "GET" })
         if (s !== 0) return s;
         return a.color.localeCompare(b.color);
       });
-    const sale = computeSale(row as any);
-    const inStock = variants.filter((v) => v.stock > 0);
-    const sizesInStock = Array.from(new Set(inStock.map((v) => v.size)));
+    const pricing = resolveProductPricing({
+      price_bdt: row.price_bdt,
+      compare_at_price_bdt: row.compare_at_price_bdt,
+      sale_starts_at: row.sale_starts_at ?? null,
+      sale_ends_at: row.sale_ends_at ?? null,
+    });
+    const backorder = !!row.backorder;
+    const sizesInStock = getAvailableSizes({ variants, backorder });
+    const inStock = variants.filter((v) => v.stock > 0 || backorder);
     const colorsInStock = Array.from(new Set(inStock.map((v) => v.color).filter((c) => c !== "")));
     const ratings = await fetchRatingsMap(sb, [row.id]);
     const rr = ratings.get(row.id);
@@ -321,27 +319,32 @@ export const getProductBySlug = createServerFn({ method: "GET" })
       id: row.id,
       slug: row.slug,
       name: row.name,
-      category: (row as any).category ?? null,
+      category: row.category ?? null,
       description: row.description,
-      price_bdt: row.price_bdt,
-      compare_at_price_bdt: sale.compare_at_price_bdt,
-      sale_active: sale.sale_active,
-      discount_percent: sale.discount_percent,
+      price_bdt: pricing.priceBdt,
+      compare_at_price_bdt: pricing.compareAtPriceBdt,
+      sale_active: pricing.isOnSale,
+      discount_percent: pricing.discountPercent,
       featured: row.featured,
       image: images[0] ?? null,
       sizes_in_stock: sizesInStock,
       colors_in_stock: colorsInStock,
-      created_at: (row as any).created_at ?? new Date().toISOString(),
+      sale_starts_at: row.sale_starts_at ?? null,
+      sale_ends_at: row.sale_ends_at ?? null,
+      created_at: row.created_at ?? new Date().toISOString(),
       rating_avg: rr?.avg ?? 0,
       rating_count: rr?.count ?? 0,
       images,
       variants,
-      allows_custom_design: !!(row as any).allows_custom_design,
-      sku: ((row as any).sku ?? null) as string | null,
-      barcode: ((row as any).barcode ?? null) as string | null,
-      weight_g: ((row as any).weight_g ?? null) as number | null,
-      returnable: (row as any).returnable !== false,
-      backorder: !!(row as any).backorder,
+      allows_custom_design: !!row.allows_custom_design,
+      sku: row.sku ?? null,
+      barcode: row.barcode ?? null,
+      weight_g: row.weight_g ?? null,
+      returnable: row.returnable !== false,
+      backorder,
+      seo_title: row.seo_title ?? null,
+      seo_description: row.seo_description ?? null,
+      og_image_url: row.og_image_url ?? null,
     };
   });
 

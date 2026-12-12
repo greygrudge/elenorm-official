@@ -105,7 +105,7 @@ export const Route = createFileRoute("/checkout")({
         content:
           "Complete your ELENORM order — enter delivery details, choose a payment method, and confirm with Cash on Delivery across Bangladesh.",
       },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex,nofollow" },
     ],
   }),
   loader: async ({ context }) =>

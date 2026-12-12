@@ -544,7 +544,7 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
   font-weight: 600 !important;
-  color: var(--muted-foreground, #71717a) !important;
+  color: var(--muted-foreground, #525252) !important;
   border-bottom: 1px solid var(--border, #e4e4e7) !important;
 }
 
@@ -670,7 +670,7 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
   :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: var(--ap-radius-xs, 0px);
   }
   /* Suppress focus ring for mouse users; keep it for keyboard */
   :where(a, button, [role="button"]):focus:not(:focus-visible) {

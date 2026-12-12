@@ -36,7 +36,7 @@ export const Route = createFileRoute("/cart")({
         content:
           "Review your ELENORM cart, adjust quantities or sizes, and continue to checkout with Cash on Delivery across Bangladesh.",
       },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex,nofollow" },
     ],
   }),
   component: CartPage,

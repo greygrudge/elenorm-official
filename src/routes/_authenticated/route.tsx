@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_authenticated")({
         if (onAdminHost) {
           await supabase.auth.signOut();
           if (typeof window !== "undefined") {
-            window.location.replace("https://elenormbd.shop");
+            window.location.replace("https://www.elenormbd.shop");
             await new Promise(() => {});
           }
           throw redirect({ to: "/auth" });

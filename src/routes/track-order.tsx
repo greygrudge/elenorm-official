@@ -41,7 +41,7 @@ export const Route = createFileRoute("/track-order")({
         content:
           "Check the status of your ELENORM order using your order number and the email or phone used at checkout.",
       },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex,nofollow" },
     ],
   }),
   component: TrackOrderPage,

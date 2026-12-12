@@ -19,6 +19,7 @@ import {
   adminListProducts,
   adminDeleteProduct,
   adminBulkUpdateProducts,
+  adminBulkApplyDiscount,
   adminQuickUpdateProductStock,
   adminQuickUpdateProductPrice,
   exportProductsCsv,
@@ -40,6 +41,7 @@ import {
   RefreshCw,
   Check,
   X,
+  Percent,
 } from "lucide-react";
 
 const PAGE_SIZE = 20;
@@ -71,6 +73,7 @@ const PRODUCT_PRESET_CHIPS = [
   { id: "hidden", label: "Hidden" },
   { id: "featured", label: "Featured" },
   { id: "sale", label: "On Sale" },
+  { id: "ip_review", label: "IP Review" },
 ] as const;
 
 function ProductsPage() {
@@ -83,6 +86,7 @@ function ProductsPage() {
   const list = useServerFn(adminListProducts);
   const del = useServerFn(adminDeleteProduct);
   const bulk = useServerFn(adminBulkUpdateProducts);
+  const bulkDiscount = useServerFn(adminBulkApplyDiscount);
   const quickStock = useServerFn(adminQuickUpdateProductStock);
   const quickPrice = useServerFn(adminQuickUpdateProductPrice);
   const exportFn = useServerFn(exportProductsCsv);
@@ -91,7 +95,7 @@ function ProductsPage() {
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState(searchObj.q ?? "");
   const [status, setStatus] = useState<
-    "all" | "active" | "hidden" | "low" | "out" | "featured" | "sale"
+    "all" | "active" | "hidden" | "low" | "out" | "featured" | "sale" | "ip_review"
   >((searchObj.status as any) || "all");
   const [category, setCategory] = useState("all");
   const [sortKey, setSortKey] = useState<
@@ -105,6 +109,12 @@ function ProductsPage() {
 
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string } | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [discountModalOpen, setDiscountModalOpen] = useState(false);
+  const [discountPct, setDiscountPct] = useState(15);
+  const [discountStartsAt, setDiscountStartsAt] = useState("");
+  const [discountEndsAt, setDiscountEndsAt] = useState("");
+  const [confirmClearDiscounts, setConfirmClearDiscounts] = useState(false);
+  const [restorePriceOnClear, setRestorePriceOnClear] = useState(true);
   const [focusedIndex, setFocusedIndex] = useState(-1);
 
   useEffect(() => {
@@ -203,6 +213,59 @@ function ProductsPage() {
     }
   }
 
+  async function performBulkApplyDiscount(e: React.FormEvent) {
+    e.preventDefault();
+    const ids = [...selected];
+    if (!ids.length) return;
+    setBusy(true);
+    try {
+      const res = await bulkDiscount({
+        data: {
+          ids,
+          mode: "apply",
+          discount_percent: Number(discountPct),
+          sale_starts_at: discountStartsAt.trim()
+            ? new Date(discountStartsAt).toISOString()
+            : null,
+          sale_ends_at: discountEndsAt.trim() ? new Date(discountEndsAt).toISOString() : null,
+        },
+      });
+      toast.success(
+        `Applied ${discountPct}% discount to ${res.updated} product${res.updated === 1 ? "" : "s"}`,
+      );
+      setDiscountModalOpen(false);
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to apply discount");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function performBulkClearDiscount() {
+    const ids = [...selected];
+    if (!ids.length) return;
+    setBusy(true);
+    try {
+      const res = await bulkDiscount({
+        data: {
+          ids,
+          mode: "clear",
+          restore_original_price: restorePriceOnClear,
+        },
+      });
+      toast.success(
+        `Cleared discounts on ${res.updated} product${res.updated === 1 ? "" : "s"}`,
+      );
+      setConfirmClearDiscounts(false);
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to clear discounts");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function performBulkDelete() {
     const ids = [...selected];
     if (!ids.length) return;
@@ -271,6 +334,7 @@ function ProductsPage() {
       if (status === "low" && (p.totalStock === 0 || p.totalStock > 10)) return false;
       if (status === "featured" && !p.featured) return false;
       if (status === "sale" && p.saleStatus !== "active") return false;
+      if (status === "ip_review" && !p.ip_review_needed) return false;
       return true;
     });
     rows = [...rows];
@@ -392,6 +456,12 @@ function ProductsPage() {
           >
             <RefreshCw size={12} /> Refresh
           </button>
+          <Link
+            to="/admin/products/quality"
+            className="inline-flex min-h-[38px] items-center gap-2 border border-border bg-white px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+          >
+            Data Quality
+          </Link>
           <button
             onClick={handleExport}
             className="inline-flex min-h-[38px] items-center gap-2 border border-border bg-white px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
@@ -524,6 +594,12 @@ function ProductsPage() {
             <BulkBtn disabled={busy} onClick={() => handleBulk({ featured: false }, "Unfeatured")}>
               <StarOff size={12} /> Unfeature
             </BulkBtn>
+            <BulkBtn disabled={busy} onClick={() => setDiscountModalOpen(true)}>
+              <Percent size={12} /> Set Discount %
+            </BulkBtn>
+            <BulkBtn disabled={busy} onClick={() => setConfirmClearDiscounts(true)}>
+              Clear Discounts
+            </BulkBtn>
             <BulkBtn disabled={busy} onClick={() => setConfirmBulkDelete(true)}>
               <Trash2 size={12} /> Delete
             </BulkBtn>
@@ -628,7 +704,14 @@ function ProductsPage() {
                           )}
                         </div>
                         <div className="min-w-0 max-w-[220px]">
-                          <p className="truncate font-medium">{p.name}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate font-medium">{p.name}</p>
+                            {p.ip_review_needed && (
+                              <span className="shrink-0 border border-foreground bg-white px-1 py-0.5 text-[9px] uppercase tracking-[0.1em] text-foreground">
+                                IP Review
+                              </span>
+                            )}
+                          </div>
                           <p className="truncate text-xs text-muted-foreground">/{p.slug}</p>
                         </div>
                       </div>
@@ -848,6 +931,159 @@ function ProductsPage() {
         onConfirm={performBulkDelete}
         onCancel={() => setConfirmBulkDelete(false)}
       />
+
+      {discountModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-discount-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
+          <div className="w-full max-w-md border border-foreground bg-white p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-3">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Central Discount Manager
+                </p>
+                <h2 id="bulk-discount-title" className="mt-1 text-base font-medium">
+                  Set Discount for {selected.size} Product{selected.size === 1 ? "" : "s"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDiscountModalOpen(false)}
+                aria-label="Close discount modal"
+                className="inline-flex h-8 w-8 items-center justify-center border border-border text-foreground hover:bg-neutral-100"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+            <form onSubmit={performBulkApplyDiscount} className="mt-4 space-y-4">
+              <div>
+                <label
+                  htmlFor="bulk-discount-pct"
+                  className="block text-[11px] uppercase tracking-[0.15em] text-muted-foreground"
+                >
+                  Discount percentage (1–90%)
+                </label>
+                <input
+                  id="bulk-discount-pct"
+                  type="number"
+                  min={1}
+                  max={90}
+                  required
+                  value={discountPct}
+                  onChange={(e) => setDiscountPct(Number(e.target.value))}
+                  className="mt-1.5 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Computes sale price from each product&apos;s base price without compounding.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="bulk-sale-start"
+                    className="block text-[11px] uppercase tracking-[0.15em] text-muted-foreground"
+                  >
+                    Starts at (optional)
+                  </label>
+                  <input
+                    id="bulk-sale-start"
+                    type="datetime-local"
+                    value={discountStartsAt}
+                    onChange={(e) => setDiscountStartsAt(e.target.value)}
+                    className="mt-1.5 w-full border border-border bg-white px-2.5 py-2 text-xs focus:border-foreground focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="bulk-sale-end"
+                    className="block text-[11px] uppercase tracking-[0.15em] text-muted-foreground"
+                  >
+                    Ends at (recommended)
+                  </label>
+                  <input
+                    id="bulk-sale-end"
+                    type="datetime-local"
+                    value={discountEndsAt}
+                    onChange={(e) => setDiscountEndsAt(e.target.value)}
+                    className="mt-1.5 w-full border border-border bg-white px-2.5 py-2 text-xs focus:border-foreground focus:outline-none"
+                  />
+                </div>
+              </div>
+              {!discountEndsAt.trim() && (
+                <p className="border border-border bg-neutral-50 px-3 py-2 text-xs text-foreground">
+                  Open-ended discounts can look misleading to customers. Set an end date whenever
+                  possible.
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setDiscountModalOpen(false)}
+                  className="border border-border bg-white px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="border border-foreground bg-foreground px-4 py-2 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90 disabled:opacity-50"
+                >
+                  {busy ? "Applying…" : "Apply Discount"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {confirmClearDiscounts && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clear-discount-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
+          <div className="w-full max-w-md border border-foreground bg-white p-6">
+            <h2 id="clear-discount-title" className="text-base font-medium">
+              Clear discounts on {selected.size} product{selected.size === 1 ? "" : "s"}?
+            </h2>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Removes compare-at pricing and sale schedule windows from the selected products.
+            </p>
+            <label className="mt-4 flex items-center gap-2 text-xs text-foreground cursor-pointer">
+              <input
+                type="checkbox"
+                checked={restorePriceOnClear}
+                onChange={(e) => setRestorePriceOnClear(e.target.checked)}
+                className="h-4 w-4 accent-black"
+              />
+              Restore selling price to the original compare-at price where applicable
+            </label>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmClearDiscounts(false)}
+                className="border border-border bg-white px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={performBulkClearDiscount}
+                className="border border-foreground bg-foreground px-4 py-2 text-xs uppercase tracking-[0.15em] text-background hover:opacity-90 disabled:opacity-50"
+              >
+                {busy ? "Clearing…" : "Clear Discounts"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AdminShell>
   );
 }

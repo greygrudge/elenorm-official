@@ -18,10 +18,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { SlidersHorizontal, X, Grid2X2, LayoutGrid } from "lucide-react";
 
 import { listProducts } from "@/lib/products.functions";
+import { SIZE_ORDER, getAvailableSizes, isProductSoldOut } from "@/lib/inventory";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { seoFlagsOpts } from "@/lib/seo-flags";
 import { settingsQueryOptions, DEFAULT_SETTINGS } from "@/lib/settings";
-import { socialImageMeta } from "@/lib/seo/engine";
+import { buildSeo, safeJsonLdScript } from "@/lib/seo/build-seo";
 
 const productsOpts = queryOptions({
   queryKey: ["all-products"],
@@ -42,69 +43,88 @@ const SORT_VALUES = ["featured", "price-asc", "price-desc", "newest"] as const;
 type SortKey = (typeof SORT_VALUES)[number];
 
 const searchSchema = z.object({
-  category: z.string().trim().min(1).max(80).optional(),
-  size: z.enum(["S", "M", "L", "XL", "XXL"]).optional(),
-  min: z.coerce.number().int().min(0).max(1000000).optional(),
-  max: z.coerce.number().int().min(0).max(1000000).optional(),
-  sort: z.enum(SORT_VALUES).optional(),
-  page: z.coerce.number().int().min(1).max(500).optional(),
+  category: z.string().trim().min(1).max(80).optional().catch(undefined),
+  size: z.enum(["S", "M", "L", "XL", "XXL"]).optional().catch(undefined),
+  min: z.coerce.number().int().min(0).max(1000000).optional().catch(undefined),
+  max: z.coerce.number().int().min(0).max(1000000).optional().catch(undefined),
+  sort: z.enum(SORT_VALUES).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).max(500).optional().catch(undefined),
 });
 
 type ShopSearch = z.infer<typeof searchSchema>;
 
 export const Route = createFileRoute("/shop")({
-  head: ({ loaderData }: { loaderData?: { jsonLd: boolean } }) => ({
-    meta: [
-      { title: "Shop — Men's Apparel | ELENORM" },
-      {
-        name: "description",
-        content:
-          "Browse the full ELENORM catalog of premium minimalist men's t-shirts and apparel. Cash on Delivery across Bangladesh.",
-      },
-      { property: "og:title", content: "Shop — ELENORM" },
-      {
-        property: "og:description",
-        content:
-          "Browse the full ELENORM catalog of premium minimalist men's t-shirts and apparel. Designed for quality and comfort, with Cash on Delivery across Bangladesh.",
-      },
-      { property: "og:url", content: "https://www.elenormbd.shop/shop" },
-      ...socialImageMeta(null, "Shop — ELENORM"),
-    ],
-    links: [{ rel: "canonical", href: "https://www.elenormbd.shop/shop" }],
-    scripts:
-      loaderData?.jsonLd === false
-        ? []
-        : [
-            {
-              type: "application/ld+json",
-              children: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "CollectionPage",
-                name: "Shop — ELENORM",
-                description: "Full catalog of ELENORM premium minimalist men's apparel.",
-                url: "https://www.elenormbd.shop/shop",
-                isPartOf: {
-                  "@type": "WebSite",
-                  name: "ELENORM",
-                  url: "https://www.elenormbd.shop",
-                },
-              }),
-            },
-            breadcrumbJsonLd([
-              { name: "Home", path: "/" },
-              { name: "Shop", path: "/shop" },
-            ]),
-          ],
-  }),
   validateSearch: (s) => searchSchema.parse(s),
-  loader: async ({ context }): Promise<{ jsonLd: boolean }> => {
-    const [, seo] = await Promise.all([
+  loaderDeps: ({ search }) => ({
+    hasFilter: Boolean(
+      search.category ||
+        search.size ||
+        search.min !== undefined ||
+        search.max !== undefined ||
+        search.sort ||
+        (search.page && search.page > 1),
+    ),
+  }),
+  loader: async ({ context, deps }): Promise<{
+    jsonLd: boolean;
+    isFiltered: boolean;
+    brandName: string;
+    ogImage: string | null;
+  }> => {
+    const [, seo, settings] = await Promise.all([
       context.queryClient.ensureQueryData(productsOpts),
       context.queryClient
         .ensureQueryData(seoFlagsOpts)
         .catch(() => ({ structuredData: true }) as { structuredData: boolean }),
+      context.queryClient.ensureQueryData(settingsQueryOptions),
     ]);
-    return { jsonLd: seo.structuredData !== false };
+    return {
+      jsonLd: seo.structuredData !== false,
+      isFiltered: deps.hasFilter,
+      brandName: settings?.brand?.name || "ELENORM",
+      ogImage: settings?.seo?.og_image_url || null,
+    };
+  },
+  head: ({ loaderData }) => {
+    const ld = loaderData as
+      | { jsonLd?: boolean; isFiltered?: boolean; brandName?: string; ogImage?: string | null }
+      | undefined;
+    const brandName = ld?.brandName || "ELENORM";
+    const seo = buildSeo({
+      title: "Shop — Men's Apparel",
+      description: `Browse the full ${brandName} catalog of premium minimalist men's t-shirts and apparel. Cash on Delivery across Bangladesh.`,
+      path: "/shop",
+      canonicalPath: "/shop",
+      brandName,
+      image: ld?.ogImage || null,
+      imageAlt: `Shop — ${brandName}`,
+      robots: ld?.isFiltered ? "noindex,follow" : undefined,
+    });
+    return {
+      meta: seo.meta,
+      links: seo.links,
+      scripts:
+        ld?.jsonLd === false
+          ? []
+          : [
+              safeJsonLdScript({
+                "@context": "https://schema.org",
+                "@type": "CollectionPage",
+                name: `Shop — ${brandName}`,
+                description: `Full catalog of ${brandName} premium minimalist men's apparel.`,
+                url: "https://www.elenormbd.shop/shop",
+                isPartOf: {
+                  "@type": "WebSite",
+                  name: brandName,
+                  url: "https://www.elenormbd.shop/",
+                },
+              }),
+              breadcrumbJsonLd([
+                { name: "Home", path: "/" },
+                { name: "Shop", path: "/shop" },
+              ]),
+            ],
+    };
   },
   component: ShopPage,
   pendingComponent: ShopPageSkeleton,
@@ -133,10 +153,10 @@ function ShopPage() {
     return Array.from(set).sort();
   }, [products]);
 
-  // Facet count computations
+  // Facet count computations using shared getAvailableSizes / isProductSoldOut
   const baseAvailableProducts = useMemo(() => {
     return catalog.hide_out_of_stock
-      ? products.filter((p) => p.sizes_in_stock.length > 0)
+      ? products.filter((p) => !isProductSoldOut(p))
       : products;
   }, [products, catalog.hide_out_of_stock]);
 
@@ -157,7 +177,7 @@ function ShopPage() {
       : baseAvailableProducts;
     const counts = new Map<string, number>();
     for (const p of scoped) {
-      for (const sz of p.sizes_in_stock) {
+      for (const sz of getAvailableSizes(p)) {
         counts.set(sz, (counts.get(sz) ?? 0) + 1);
       }
     }
@@ -203,9 +223,9 @@ function ShopPage() {
 
   const filtered = useMemo(() => {
     let list = products.slice();
-    if (catalog.hide_out_of_stock) list = list.filter((p) => p.sizes_in_stock.length > 0);
+    if (catalog.hide_out_of_stock) list = list.filter((p) => !isProductSoldOut(p));
     if (search.category) list = list.filter((p) => p.category === search.category);
-    if (search.size) list = list.filter((p) => p.sizes_in_stock.includes(search.size!));
+    if (search.size) list = list.filter((p) => getAvailableSizes(p).includes(search.size!));
     if (typeof search.min === "number") list = list.filter((p) => p.price_bdt >= search.min!);
     if (typeof search.max === "number") list = list.filter((p) => p.price_bdt <= search.max!);
     const sort: SortKey = search.sort ?? (catalog.default_sort as SortKey) ?? "featured";
@@ -315,7 +335,7 @@ function ShopPage() {
           >
             Any <span className="opacity-70">({baseAvailableProducts.length})</span>
           </FilterChip>
-          {ALL_SIZES.map((s) => {
+          {SIZE_ORDER.map((s) => {
             const count = sizeCounts.get(s) ?? 0;
             return (
               <FilterChip

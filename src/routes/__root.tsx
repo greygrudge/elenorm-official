@@ -35,6 +35,7 @@ import type { ColorMode, SiteSettings } from "../lib/settings";
 import { sanitizeColorMode } from "../lib/appearance/validate";
 import type { FeatureFlag } from "../lib/feature-flags.functions";
 import { getAppearance } from "../lib/appearance/registry";
+import { buildOrganizationJsonLd, safeJsonLdScript } from "../lib/seo/build-seo";
 import { reportClientError } from "../lib/client-error-reporting";
 import { CartProvider } from "../lib/cart";
 import { currentIsAdminHost, isAdminHostAllowedPath } from "../lib/admin-host";
@@ -147,6 +148,9 @@ interface RootLoaderData {
   appearanceOverrideCss: string;
   siteSettings?: SiteSettings;
   featureFlags?: FeatureFlag[];
+  brandName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
   pwa: {
     app_name: string;
     short_name: string;
@@ -277,6 +281,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         appearanceOverrideCss,
         siteSettings: s as SiteSettings,
         featureFlags,
+        brandName: (s as SiteSettings)?.brand?.name ?? "ELENORM",
+        contactEmail: (s as SiteSettings)?.contact?.email ?? "",
+        contactPhone: (s as SiteSettings)?.contact?.phone ?? "",
 
         pwa: {
           app_name: p.app_name ?? "ELENORM",
@@ -307,6 +314,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         surface: isAdminSurface ? "admin" : "site",
         colorMode: "light",
         appearanceOverrideCss: "",
+        brandName: "ELENORM",
+        contactEmail: "",
+        contactPhone: "",
 
         pwa: {
           app_name: "ELENORM",
@@ -332,17 +342,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ELENORM — Premium Minimalist Men's T-Shirts | Bangladesh" },
-      {
-        name: "description",
-        content:
-          "Heavyweight cotton t-shirts with clean, modern cuts. Honest pricing and nationwide Cash on Delivery across Bangladesh.",
-      },
-      { property: "og:site_name", content: "ELENORM" },
-      { property: "og:type", content: "website" },
-      // og:url / og:image / twitter:image are intentionally NOT set here:
-      // root meta applies to every match, so a root-level image would win over
-      // each page's own artwork. Leaf routes own their social image.
+      { property: "og:site_name", content: loaderData?.brandName || "ELENORM" },
+      // Title, description, og:* and twitter:* tags are owned by leaf routes via buildSeo()
+      // so root metadata never overwrites page-specific Twitter/OG tags.
       { name: "twitter:card", content: "summary_large_image" },
 
       { name: "theme-color", content: loaderData?.pwa?.theme_color ?? "#000000" },
@@ -355,21 +357,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "apple-mobile-web-app-title", content: loaderData?.pwa?.short_name ?? "ELENORM" },
       { name: "application-name", content: loaderData?.pwa?.short_name ?? "ELENORM" },
-      { property: "og:title", content: "ELENORM — Premium Minimalist Men's T-Shirts | Bangladesh" },
-      {
-        name: "twitter:title",
-        content: "ELENORM — Premium Minimalist Men's T-Shirts | Bangladesh",
-      },
-      {
-        property: "og:description",
-        content:
-          "Heavyweight cotton t-shirts with clean, modern cuts. Honest pricing and nationwide Cash on Delivery across Bangladesh.",
-      },
-      {
-        name: "twitter:description",
-        content:
-          "Heavyweight cotton t-shirts with clean, modern cuts. Honest pricing and nationwide Cash on Delivery across Bangladesh.",
-      },
       ...(loaderData?.google_verification
         ? [{ name: "google-site-verification", content: loaderData.google_verification }]
         : []),
@@ -464,20 +451,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
 
     scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "ELENORM",
-          legalName: "ELENORM",
-          url: "https://www.elenormbd.shop/",
-          logo: "https://www.elenormbd.shop/icon-512.png",
-          image: "https://www.elenormbd.shop/icon-512.png",
-          description: "Premium minimalist men's apparel from Bangladesh.",
-          ...(loaderData?.same_as?.length ? { sameAs: loaderData.same_as } : {}),
+      safeJsonLdScript(
+        buildOrganizationJsonLd({
+          name: loaderData?.brandName || "ELENORM",
+          sameAs: loaderData?.same_as,
+          email: loaderData?.contactEmail,
+          telephone: loaderData?.contactPhone,
         }),
-      },
+      ),
     ],
   }),
 

@@ -30,7 +30,7 @@ export const Route = createFileRoute("/wishlist")({
         content:
           "Your saved ELENORM pieces — revisit favorite men's t-shirts and apparel, and move them straight into your cart when you're ready.",
       },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex,nofollow" },
     ],
   }),
   loader: ({ context }) => {

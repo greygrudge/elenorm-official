@@ -5,6 +5,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { PRODUCT_LIST_SELECT, hydrateProductRow, fetchRatingsMap } from "./products.functions";
+import { curateHomepageBlocks } from "./homepage-curation";
+import { resolveProductPricing } from "./pricing";
 import type {
   HomepageBlockConfig,
   HomepageBlockProduct,
@@ -35,27 +37,62 @@ function migrateConfig(type: HomepageBlockType, raw: unknown): HomepageBlockConf
   }
   if (PRODUCT_TYPES.includes(type) && !cfg.source) {
     const hasManualPicks = Array.isArray(cfg.product_ids) && cfg.product_ids.length > 0;
-    const kind: SourceKind = hasManualPicks
-      ? "manual"
-      : type === "new"
-        ? "newest"
-        : type === "flashsale"
-          ? "on_sale"
-          : type === "bestsellers"
-            ? "bestsellers"
-            : "manual";
+    const kind: SourceKind =
+      type === "bestsellers"
+        ? "bestsellers"
+        : hasManualPicks
+          ? "manual"
+          : type === "new"
+            ? "newest"
+            : type === "flashsale"
+              ? "on_sale"
+              : "manual";
     cfg.source = { kind };
+  } else if (type === "bestsellers") {
+    // Best Sellers is always computed from real sales velocity, never manual filler
+    cfg.source = { ...(cfg.source ?? {}), kind: "bestsellers" };
   }
   if (!cfg.columns) cfg.columns = 4;
   return cfg;
 }
 
+type CurationSettings = {
+  windowDays: number;
+  minUnits: number;
+  sectionLimit: number;
+};
+
+async function loadCurationSettings(sb: ReturnType<typeof publicClient>): Promise<CurationSettings> {
+  try {
+    const { data } = await sb
+      .from("site_settings")
+      .select("value")
+      .eq("key", "catalog")
+      .maybeSingle();
+    const raw = (data?.value ?? {}) as Record<string, unknown>;
+    const windowDays = Number(raw.bestsellers_window_days ?? 90);
+    const minUnits = Number(raw.bestsellers_min_units ?? 5);
+    const sectionLimit = Number(raw.homepage_section_limit ?? 8);
+    return {
+      windowDays: Number.isFinite(windowDays) && windowDays >= 1 ? Math.min(365, Math.round(windowDays)) : 90,
+      minUnits: Number.isFinite(minUnits) && minUnits >= 1 ? Math.min(500, Math.round(minUnits)) : 5,
+      sectionLimit: Number.isFinite(sectionLimit) && sectionLimit >= 1 ? Math.min(24, Math.round(sectionLimit)) : 8,
+    };
+  } catch {
+    return { windowDays: 90, minUnits: 5, sectionLimit: 8 };
+  }
+}
+
 async function resolveProducts(
   sb: ReturnType<typeof publicClient>,
+  type: HomepageBlockType,
   cfg: HomepageBlockConfig,
+  curation: CurationSettings,
 ): Promise<HomepageBlockProduct[]> {
   const src = cfg.source ?? { kind: "manual" as SourceKind };
-  const limit = Math.max(1, Math.min(24, src.limit ?? 8));
+  // Fetch slightly extra candidates when filtering duplicates across sections, capped by configured limit later
+  const limit = Math.max(1, Math.min(24, curation.sectionLimit));
+  const fetchLimit = Math.min(24, limit + 8);
 
   async function fetchByIds(ids: string[]): Promise<HomepageBlockProduct[]> {
     if (!ids.length) return [];
@@ -69,8 +106,25 @@ async function resolveProducts(
     return ids.map((id) => byId.get(id)).filter((x): x is HomepageBlockProduct => !!x);
   }
 
+  if (type === "bestsellers" || src.kind === "bestsellers") {
+    try {
+      const { data: bestRows, error } = await sb.rpc("get_bestselling_product_ids", {
+        p_days: curation.windowDays,
+        p_min_units: curation.minUnits,
+        p_limit: fetchLimit,
+      });
+      if (error || !bestRows || bestRows.length === 0) return [];
+      const rankedIds = (bestRows as Array<{ product_id: string }>)
+        .map((r) => r.product_id)
+        .filter(Boolean);
+      return fetchByIds(rankedIds);
+    } catch {
+      return [];
+    }
+  }
+
   if (src.kind === "manual") {
-    return (await fetchByIds(cfg.product_ids ?? [])).slice(0, limit);
+    return (await fetchByIds(cfg.product_ids ?? [])).slice(0, fetchLimit);
   }
 
   if (src.kind === "newest") {
@@ -79,7 +133,7 @@ async function resolveProducts(
       .select(PRODUCT_LIST_SELECT)
       .eq("active", true)
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(fetchLimit);
     return (data ?? []).map((p) => hydrateProductRow(p));
   }
 
@@ -91,51 +145,37 @@ async function resolveProducts(
       .not("compare_at_price_bdt", "is", null)
       .order("created_at", { ascending: false })
       .limit(200);
-    const now = Date.now();
+    const now = new Date();
     const rows = (data ?? [])
-      .filter((p) => {
-        if (!(p.compare_at_price_bdt && p.compare_at_price_bdt > p.price_bdt)) return false;
-        const starts = p.sale_starts_at ? new Date(p.sale_starts_at).getTime() : null;
-        const ends = p.sale_ends_at ? new Date(p.sale_ends_at).getTime() : null;
-        if (starts && starts > now) return false;
-        if (ends && ends < now) return false;
-        return true;
-      })
-      .slice(0, limit);
+      .filter((p) =>
+        resolveProductPricing(
+          {
+            price_bdt: p.price_bdt,
+            compare_at_price_bdt: p.compare_at_price_bdt,
+            sale_starts_at: p.sale_starts_at,
+            sale_ends_at: p.sale_ends_at,
+          },
+          now,
+        ).isOnSale,
+      )
+      .slice(0, fetchLimit);
     return rows.map((p) => hydrateProductRow(p));
-  }
-
-  if (src.kind === "bestsellers") {
-    try {
-      const since = new Date(Date.now() - 60 * 86400000).toISOString();
-      const { data } = await sb
-        .from("order_items")
-        .select("product_id, orders!inner(created_at, payment_status)")
-        .gte("orders.created_at", since)
-        .eq("orders.payment_status", "paid" as never)
-        .limit(1000);
-      const counts = new Map<string, number>();
-      for (const r of data ?? []) {
-        if (!r.product_id) continue;
-        counts.set(r.product_id, (counts.get(r.product_id) ?? 0) + 1);
-      }
-      const ranked = Array.from(counts.entries())
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, limit)
-        .map(([id]) => id);
-      return fetchByIds(ranked);
-    } catch {
-      return [];
-    }
   }
 
   return [];
 }
 
-function resolveCta(cfg: HomepageBlockConfig): { href: string | null; label: string | null } {
+function resolveCta(
+  type: HomepageBlockType,
+  cfg: HomepageBlockConfig,
+): { href: string | null; label: string | null } {
   const cta = cfg.cta ?? { kind: "none" };
   if (cta.kind === "none") return { href: null, label: null };
-  if (cta.kind === "shop") return { href: "/shop", label: cta.label || "View all" };
+  if (cta.kind === "shop") {
+    if (type === "new") return { href: "/shop?sort=newest", label: cta.label || "View all" };
+    if (type === "featured") return { href: "/shop?sort=featured", label: cta.label || "View all" };
+    return { href: "/shop", label: cta.label || "View all" };
+  }
   if (cta.kind === "custom") {
     const href = (cta.href || "").trim();
     if (!href) return { href: null, label: null };
@@ -171,11 +211,14 @@ export async function listPublicHomepageBlocksServer(): Promise<HomepageBlockPub
     return true;
   });
 
+  const curation = await loadCurationSettings(sb);
   const out: HomepageBlockPublic[] = [];
   for (const raw of rows) {
     const cfg = migrateConfig(raw.type, raw.config);
-    const products = PRODUCT_TYPES.includes(raw.type) ? await resolveProducts(sb, cfg) : [];
-    const cta = resolveCta(cfg);
+    const products = PRODUCT_TYPES.includes(raw.type)
+      ? await resolveProducts(sb, raw.type, cfg, curation)
+      : [];
+    const cta = resolveCta(raw.type, cfg);
     out.push({
       ...raw,
       config: cfg,
@@ -185,18 +228,21 @@ export async function listPublicHomepageBlocksServer(): Promise<HomepageBlockPub
     });
   }
 
-  const allIds = Array.from(new Set(out.flatMap((b) => (b.products ?? []).map((p) => p.id))));
+  const curatedOut = curateHomepageBlocks(out, { sectionLimit: curation.sectionLimit });
+  const allIds = Array.from(
+    new Set(curatedOut.flatMap((b) => (b.products ?? []).map((p) => p.id))),
+  );
   if (allIds.length) {
     const ratings = await fetchRatingsMap(sb, allIds);
-    for (const b of out) {
+    for (const b of curatedOut) {
       b.products = (b.products ?? []).map((p) => {
         const r = ratings.get(p.id);
         return r ? { ...p, rating_avg: r.avg, rating_count: r.count } : p;
       });
     }
   }
-  cachedPublicBlocks = { data: out, expiresAt: nowMs + 60_000 };
-  return out;
+  cachedPublicBlocks = { data: curatedOut, expiresAt: nowMs + 60_000 };
+  return curatedOut;
 }
 
 type SupabaseClientLike = SupabaseClient<Database>;

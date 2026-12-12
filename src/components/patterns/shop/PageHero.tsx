@@ -45,6 +45,7 @@ export type PageHeroProps = {
   animate?: boolean;
   height?: "compact" | "standard" | "tall";
   align?: "left" | "center";
+  subheadingAsH2?: boolean;
 };
 
 export function PageHero({
@@ -59,6 +60,7 @@ export function PageHero({
   animate = true,
   height = "standard",
   align = "center",
+  subheadingAsH2 = false,
 }: PageHeroProps) {
   const padClass =
     height === "compact"
@@ -109,14 +111,22 @@ export function PageHero({
           >
             {heading}
           </h1>
-          {subheading && (
-            <p
-              {...anim(160)}
-              className={`mt-6 max-w-xl text-base text-white/85 ${anim(160).className}`}
-            >
-              {subheading}
-            </p>
-          )}
+          {subheading &&
+            (subheadingAsH2 ? (
+              <h2
+                {...anim(160)}
+                className={`mt-6 max-w-xl text-base font-normal text-white/85 ${anim(160).className}`}
+              >
+                {subheading}
+              </h2>
+            ) : (
+              <p
+                {...anim(160)}
+                className={`mt-6 max-w-xl text-base text-white/85 ${anim(160).className}`}
+              >
+                {subheading}
+              </p>
+            ))}
           {(primary || secondary) && (
             <div
               {...anim(240)}
@@ -167,14 +177,22 @@ export function PageHero({
       >
         {heading}
       </h1>
-      {subheading && (
-        <p
-          {...anim(160)}
-          className={`mt-4 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-[17px] ${anim(160).className}`}
-        >
-          {subheading}
-        </p>
-      )}
+      {subheading &&
+        (subheadingAsH2 ? (
+          <h2
+            {...anim(160)}
+            className={`mt-4 max-w-2xl text-balance text-base font-normal leading-relaxed text-muted-foreground sm:text-[17px] ${anim(160).className}`}
+          >
+            {subheading}
+          </h2>
+        ) : (
+          <p
+            {...anim(160)}
+            className={`mt-4 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-[17px] ${anim(160).className}`}
+          >
+            {subheading}
+          </p>
+        ))}
       {(primary || secondary) && (
         <div
           {...anim(240)}

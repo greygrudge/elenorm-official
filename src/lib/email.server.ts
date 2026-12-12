@@ -36,6 +36,8 @@ export type EmailEventKey =
   | "admin_new_review"
   | "back_in_stock"
   | "abandoned_cart"
+  | "contact_ack"
+  | "contact_admin_alert"
   | "test";
 
 // Template registry keys — one row per key in email_template_overrides.
@@ -53,6 +55,8 @@ export const TEMPLATE_KEYS = [
   "newsletter_welcome",
   "review_thanks",
   "review_request",
+  "contact_ack",
+  "contact_admin_alert",
 ] as const;
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 
@@ -134,6 +138,24 @@ export const TEMPLATE_META: Record<
     label: "Review request (after delivery)",
     event: "review_request",
     vars: ["customer_name", "order_number", "review_url"],
+  },
+  contact_ack: {
+    label: "Contact form — auto-acknowledgement",
+    event: "contact_ack",
+    vars: ["customer_name", "topic", "order_ref", "message_excerpt"],
+  },
+  contact_admin_alert: {
+    label: "Contact form — admin alert",
+    event: "contact_admin_alert",
+    vars: [
+      "customer_name",
+      "customer_email",
+      "customer_phone",
+      "topic",
+      "order_ref",
+      "message_text",
+      "admin_messages_url",
+    ],
   },
 };
 
@@ -957,6 +979,70 @@ export async function renderTemplate(
       defaultTitle = "Your feedback";
       break;
     }
+    case "contact_ack": {
+      const o = input as {
+        customer_name: string;
+        topic: string;
+        order_ref?: string | null;
+        message_excerpt?: string;
+      };
+      const orderRef = (o.order_ref ?? "").trim() || "—";
+      const excerpt = (o.message_excerpt ?? "").trim();
+      vars = {
+        customer_name: o.customer_name,
+        topic: o.topic,
+        order_ref: orderRef,
+        message_excerpt: excerpt,
+      };
+      defaultSubject = `We received your message — ${o.topic} | ELENORM`;
+      defaultInner = `
+<h1 class="hero-h1 fg" style="margin:6px 0 14px;font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.2;color:#0a0a0a">Thank you, ${esc(o.customer_name)}.</h1>
+<p class="fg-mute" style="margin:0 0 16px;font-size:15px;color:#424242;line-height:1.7">We have received your enquiry and a member of our customer care team will reply — typically within one business day (Sat–Thu, 10:00–20:00 BST).</p>
+<div style="margin:18px 0;padding:16px 18px;background:#faf9f5;border:1px solid #eeece5">
+  <div style="font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#8a8a8a">Topic</div>
+  <div style="font-size:14px;font-weight:600;color:#0a0a0a;margin-top:2px">${esc(o.topic)}${orderRef !== "—" ? ` · Order ${esc(orderRef)}` : ""}</div>
+  ${excerpt ? `<div style="margin-top:10px;font-size:13px;color:#525252;line-height:1.6">${esc(excerpt)}</div>` : ""}
+</div>
+<p class="fg-mute" style="margin:16px 0 0;font-size:13px;color:#616161;line-height:1.7">Need an urgent update? Reply directly to this email or reach us via WhatsApp during store hours.</p>`;
+      defaultTitle = "Message received";
+      break;
+    }
+    case "contact_admin_alert": {
+      const o = input as {
+        customer_name: string;
+        customer_email: string;
+        customer_phone?: string | null;
+        topic: string;
+        order_ref?: string | null;
+        message_text: string;
+        admin_messages_url?: string;
+      };
+      const phone = (o.customer_phone ?? "").trim() || "—";
+      const orderRef = (o.order_ref ?? "").trim() || "—";
+      const inboxUrl = o.admin_messages_url || "https://admin.elenormbd.shop/admin/messages";
+      vars = {
+        customer_name: o.customer_name,
+        customer_email: o.customer_email,
+        customer_phone: phone,
+        topic: o.topic,
+        order_ref: orderRef,
+        message_text: o.message_text,
+        admin_messages_url: inboxUrl,
+      };
+      defaultSubject = `[ELENORM Contact] ${o.topic} — ${o.customer_name}`;
+      defaultInner = `
+<h1 class="hero-h1 fg" style="margin:6px 0 14px;font-size:24px;font-weight:500;letter-spacing:-0.02em;line-height:1.25;color:#0a0a0a">New storefront enquiry</h1>
+<div style="margin:16px 0;padding:16px 18px;background:#faf9f5;border:1px solid #eeece5;font-size:14px;color:#0a0a0a;line-height:1.6">
+  <div><strong>From:</strong> ${esc(o.customer_name)} &lt;${esc(o.customer_email)}&gt;</div>
+  <div><strong>Phone:</strong> ${esc(phone)}</div>
+  <div><strong>Topic:</strong> ${esc(o.topic)}</div>
+  <div><strong>Order Ref:</strong> ${esc(orderRef)}</div>
+</div>
+<div style="margin:16px 0;padding:16px 18px;border:1px solid #e5e5e5;font-size:14px;color:#262626;line-height:1.7;white-space:pre-wrap">${esc(o.message_text)}</div>
+<div style="margin:22px 0 6px">${ctaButton(inboxUrl, "Open Admin Messages")}</div>`;
+      defaultTitle = "New contact message";
+      break;
+    }
   }
 
   const showUnsub = key === "newsletter" || key === "newsletter_welcome";
@@ -1164,7 +1250,7 @@ export async function verifyUnsubscribeToken(token: string): Promise<string | nu
 // Recipients: `emails.admin_notify_addresses` (comma-separated) →
 // falls back to `contact.email` → falls back to hard-coded support email.
 
-async function loadAdminRecipients(): Promise<string[]> {
+export async function loadAdminRecipients(): Promise<string[]> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin

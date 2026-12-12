@@ -34,12 +34,16 @@ function useReducedMotion() {
   return reduced;
 }
 
-function MessageContent({ m }: { m: AnnouncementMessage }) {
+function MessageContent({ m, inClone = false }: { m: AnnouncementMessage; inClone?: boolean }) {
   return (
     <>
       <span>{m.text}</span>
       {m.link_url && (
-        <a href={m.link_url} className="ml-3 underline underline-offset-4 hover:opacity-80">
+        <a
+          href={m.link_url}
+          tabIndex={inClone ? -1 : undefined}
+          className="ml-3 underline underline-offset-4 hover:opacity-80"
+        >
           {m.link_label?.trim() || "Learn more"}
         </a>
       )}
@@ -117,15 +121,19 @@ function MarqueeTrack({
         }}
       >
         {items}
-        <div className="flex shrink-0 items-center" aria-hidden>
+        <div className="flex shrink-0 items-center" aria-hidden="true">
           {messages.map((m, i) => (
             <span
               key={`d-${i}`}
               className="inline-flex shrink-0 items-center whitespace-nowrap"
               style={{ paddingRight: `${gap}px` }}
             >
-              {icon && <span className="mr-3 opacity-80">{icon}</span>}
-              <MessageContent m={m} />
+              {icon && (
+                <span className="mr-3 opacity-80" aria-hidden="true">
+                  {icon}
+                </span>
+              )}
+              <MessageContent m={m} inClone />
             </span>
           ))}
         </div>
@@ -255,7 +263,7 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
             announcement.background_color ? "" : "bg-foreground"
           }`}
         >
-          <X size={14} />
+          <X size={14} aria-hidden="true" />
         </button>
       )}
     </div>

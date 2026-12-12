@@ -17,7 +17,10 @@ import { useFeatureFlag } from "@/hooks/use-feature-flag";
 
 export const Route = createFileRoute("/_authenticated/admin/observability")({
   head: () => ({
-    meta: [{ title: "Observability — ELENORM Admin" }],
+    meta: [
+      { title: "Observability — ELENORM Admin" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
   }),
   component: GatedObservabilityPage,
   errorComponent: ({ error, reset }) => (

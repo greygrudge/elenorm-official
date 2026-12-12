@@ -719,10 +719,7 @@ function SettingsPage() {
                   <div className="flex items-start gap-2.5 border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
                     <Info size={14} className="mt-0.5 shrink-0 text-foreground" />
                     <div>
-                      The storefront homepage (<code className="font-mono">/</code>) currently renders{" "}
-                      <strong className="font-medium text-foreground">LOCKED_HOME_HERO</strong>{" "}
-                      copy and CTAs. <strong className="font-medium text-foreground">Hero image</strong>{" "}
-                      below is still used as the OG / LCP preload image fallback.
+                      These fields drive the storefront homepage (<code className="font-mono">/</code>) hero eyebrow, H1 heading, H2 description, CTAs, and optional background artwork.
                     </div>
                   </div>
                   <Text
@@ -763,12 +760,17 @@ function SettingsPage() {
                     />
                   </Grid2>
                   <EnterpriseImagePicker
-                    label="Hero image (leave blank to use first featured product)"
+                    label="Hero image (optional)"
                     value={draft.hero.image_url ?? ""}
                     onChange={(v) => set("hero", { ...draft.hero, image_url: v })}
                     area="settings"
                     keyPrefix="settings/hero"
                     aspect="banner"
+                  />
+                  <Text
+                    label="Hero image alt text"
+                    value={draft.hero.image_alt ?? ""}
+                    onChange={(v) => set("hero", { ...draft.hero, image_alt: v })}
                   />
                 </Section>
               )}
@@ -887,6 +889,46 @@ function SettingsPage() {
                     value={draft.contact.map_embed_url}
                     onChange={(v) => set("contact", { ...draft.contact, map_embed_url: v })}
                   />
+                  <div className="mt-4 space-y-4 border-t border-border pt-4">
+                    <p className="text-xs font-medium uppercase tracking-[0.18em]">
+                      Business Identity (Trust Signals)
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Optional verified legal details shown on /contact, /about, and footer when filled in.
+                    </p>
+                    <Grid2>
+                      <Text
+                        label="Legal business name"
+                        value={draft.contact.legalName ?? ""}
+                        onChange={(v) => set("contact", { ...draft.contact, legalName: v })}
+                      />
+                      <Text
+                        label="Trade licence no."
+                        value={draft.contact.tradeLicenseNo ?? ""}
+                        onChange={(v) => set("contact", { ...draft.contact, tradeLicenseNo: v })}
+                      />
+                    </Grid2>
+                    <Text
+                      label="TIN / BIN (optional)"
+                      value={draft.contact.tinOrBin ?? ""}
+                      onChange={(v) => set("contact", { ...draft.contact, tinOrBin: v })}
+                    />
+                    <TextArea
+                      label="Registered address"
+                      value={draft.contact.registeredAddress ?? ""}
+                      onChange={(v) => set("contact", { ...draft.contact, registeredAddress: v })}
+                    />
+                    <TextArea
+                      label="Physical studio / pickup address"
+                      value={draft.contact.physicalAddress ?? ""}
+                      onChange={(v) => set("contact", { ...draft.contact, physicalAddress: v })}
+                    />
+                    <Check
+                      label="Show verified business identity in storefront footer"
+                      value={Boolean(draft.contact.showOnFooter)}
+                      onChange={(v) => set("contact", { ...draft.contact, showOnFooter: v })}
+                    />
+                  </div>
                 </Section>
               )}
 
@@ -1186,6 +1228,36 @@ function SettingsPage() {
                       label="“New” badge window (days)"
                       value={draft.catalog.new_badge_days}
                       onChange={(v) => set("catalog", { ...draft.catalog, new_badge_days: v })}
+                    />
+                    <Num
+                      label="Homepage products per section"
+                      value={draft.catalog.homepage_section_limit ?? 8}
+                      onChange={(v) =>
+                        set("catalog", {
+                          ...draft.catalog,
+                          homepage_section_limit: Math.min(24, Math.max(1, v)),
+                        })
+                      }
+                    />
+                    <Num
+                      label="Best Sellers window (days)"
+                      value={draft.catalog.bestsellers_window_days ?? 90}
+                      onChange={(v) =>
+                        set("catalog", {
+                          ...draft.catalog,
+                          bestsellers_window_days: Math.min(365, Math.max(1, v)),
+                        })
+                      }
+                    />
+                    <Num
+                      label="Best Sellers minimum units sold"
+                      value={draft.catalog.bestsellers_min_units ?? 5}
+                      onChange={(v) =>
+                        set("catalog", {
+                          ...draft.catalog,
+                          bestsellers_min_units: Math.min(500, Math.max(1, v)),
+                        })
+                      }
                     />
                   </Grid2>
                   <Check

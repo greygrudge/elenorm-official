@@ -28,6 +28,7 @@ export const productSchema = z.object({
   active: z.boolean(),
   allows_custom_design: z.boolean().optional().default(false),
   returnable: z.boolean().optional().default(true),
+  ip_review_needed: z.boolean().optional().default(false),
   images: z.array(z.string().url()).max(5),
   imagePaths: z.array(z.string().nullable()).max(5).optional(),
   variants: z
@@ -218,4 +219,38 @@ export const importProductsCsv = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { importProductsCsvServer } = await import("./admin-ops.server");
     return importProductsCsvServer(context.supabase, context.userId, data.csv, data.dryRun);
+  });
+
+const optionalDatetimeSchema = z
+  .string()
+  .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid datetime")
+  .nullable()
+  .optional();
+
+export const adminBulkApplyDiscount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z
+      .object({
+        ids: z.array(z.string().uuid()).min(1).max(200),
+        mode: z.enum(["apply", "clear"]),
+        discount_percent: z.number().int().min(1).max(90).optional(),
+        sale_starts_at: optionalDatetimeSchema,
+        sale_ends_at: optionalDatetimeSchema,
+        restore_original_price: z.boolean().optional(),
+      })
+      .superRefine((val, ctx) => {
+        if (val.mode === "apply" && val.discount_percent == null) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["discount_percent"],
+            message: "Discount percentage is required when applying a discount.",
+          });
+        }
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { adminBulkApplyDiscountServer } = await import("./admin-ops.server");
+    return adminBulkApplyDiscountServer(context.supabase, context.userId, data);
   });

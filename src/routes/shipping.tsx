@@ -21,7 +21,7 @@ import {
   resolveZoneRates,
   type PublicShippingZone,
 } from "@/lib/policies";
-import { socialImageMeta } from "@/lib/seo/engine";
+import { buildSeo, safeJsonLdScript } from "@/lib/seo/build-seo";
 import { Truck, RotateCcw, ArrowRight } from "lucide-react";
 import { HairlineParcelTracker } from "@/components/hairline/figures";
 
@@ -37,46 +37,37 @@ export const Route = createFileRoute("/shipping")({
     const ld = loaderData as
       | { settings?: SiteSettings; zones?: PublicShippingZone[] }
       | undefined;
+    const brandName = ld?.settings?.brand?.name || "ELENORM";
     const policies = normalizePolicies(ld?.settings?.policies);
     const zoneRates = resolveZoneRates(ld?.zones ?? [], ld?.settings?.delivery);
+    const seo = buildSeo({
+      title: "Shipping & Returns",
+      description: `Delivery times (${policies.delivery.dhaka.etaText} Dhaka, ${policies.delivery.outside.etaText} outside), nationwide COD coverage, fees, and ${policies.returns.windowHours}-hour returns at ${brandName}.`,
+      path: "/shipping",
+      brandName,
+      image: ld?.settings?.seo?.og_image_url || null,
+      imageAlt: `Shipping & Returns — ${brandName}`,
+    });
     return {
-      meta: [
-        { title: "Shipping & Returns — ELENORM" },
-        {
-          name: "description",
-          content: "Delivery times, coverage across Bangladesh, fees, and return policy at ELENORM.",
-        },
-        { property: "og:title", content: "Shipping & Returns — ELENORM" },
-        {
-          property: "og:description",
-          content: "Delivery times, coverage across Bangladesh, fees, and return policy at ELENORM.",
-        },
-        { property: "og:url", content: "https://www.elenormbd.shop/shipping" },
-        ...socialImageMeta(null, "Shipping — ELENORM"),
-      ],
-      links: [{ rel: "canonical", href: "https://www.elenormbd.shop/shipping" }],
+      meta: seo.meta,
+      links: seo.links,
       scripts: [
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Home", item: "https://www.elenormbd.shop/" },
-              {
-                "@type": "ListItem",
-                position: 2,
-                name: "Shipping & Returns",
-                item: "https://www.elenormbd.shop/shipping",
-              },
-            ],
-          }),
-        },
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
+        safeJsonLdScript({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://www.elenormbd.shop/" },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Shipping & Returns",
+              item: "https://www.elenormbd.shop/shipping",
+            },
+          ],
+        }),
+        safeJsonLdScript({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
             mainEntity: [
               {
                 "@type": "Question",
@@ -119,8 +110,7 @@ export const Route = createFileRoute("/shipping")({
                 },
               },
             ],
-          }),
-        },
+        }),
       ],
     };
   },
