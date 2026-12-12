@@ -642,7 +642,7 @@ export function GlobalSearchTrigger({
         )}
         <kbd
           aria-hidden="true"
-          className="uiverse-kbd-pill hidden shrink-0 items-center justify-center gap-0.5 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none tracking-normal"
+          className="uiverse-kbd-pill hidden shrink-0 items-center justify-center gap-1 px-2 py-1 font-mono text-[10px] font-medium leading-none tracking-[0.04em]"
         >
           <span>{shortcutMod}</span>
           <span>K</span>

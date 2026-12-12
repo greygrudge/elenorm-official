@@ -62,11 +62,16 @@ type SortKey = "newest" | "highest" | "lowest" | "helpful";
 export function ProductReviews({
   productId,
   reviewOrderId,
+  initialData,
 }: {
   productId: string;
   reviewOrderId?: string;
+  initialData?: Awaited<ReturnType<typeof listProductReviews>>;
 }) {
-  const reviewsQ = useQuery(reviewsOpts(productId));
+  const reviewsQ = useQuery({
+    ...reviewsOpts(productId),
+    initialData,
+  });
   const [formOpen, setFormOpen] = useState(false);
   const submissionEnabled = useFeatureFlag("review_submission").enabled;
   const [sort, setSort] = useState<SortKey>("newest");

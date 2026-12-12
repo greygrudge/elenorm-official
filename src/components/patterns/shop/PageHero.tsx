@@ -64,10 +64,10 @@ export function PageHero({
 }: PageHeroProps) {
   const padClass =
     height === "compact"
-      ? "py-10 md:py-14"
+      ? "py-8 md:py-10"
       : height === "tall"
-        ? "py-24 md:py-32"
-        : "py-14 md:py-20";
+        ? "py-16 md:py-24"
+        : "py-10 md:py-14";
   const alignClass =
     align === "left" ? "items-start text-left" : "items-center text-center";
   const ctaAlignClass = align === "left" ? "justify-start" : "justify-center";
@@ -115,7 +115,7 @@ export function PageHero({
             (subheadingAsH2 ? (
               <h2
                 {...anim(160)}
-                className={`mt-6 max-w-xl text-base font-normal text-white/85 ${anim(160).className}`}
+                className={`mt-6 max-w-xl text-base font-normal tracking-normal [font-family:var(--ap-font-body)] text-white/85 ${anim(160).className}`}
               >
                 {subheading}
               </h2>
@@ -173,7 +173,7 @@ export function PageHero({
       )}
       <h1
         {...anim(80)}
-        className={`mt-5 text-balance text-4xl font-semibold leading-[1.1] tracking-[-0.025em] md:text-6xl ${anim(80).className}`}
+        className={`mt-4 text-balance text-4xl font-semibold leading-[1.1] tracking-[-0.025em] md:text-6xl ${anim(80).className}`}
       >
         {heading}
       </h1>
@@ -181,14 +181,14 @@ export function PageHero({
         (subheadingAsH2 ? (
           <h2
             {...anim(160)}
-            className={`mt-4 max-w-2xl text-balance text-base font-normal leading-relaxed text-muted-foreground sm:text-[17px] ${anim(160).className}`}
+            className={`mt-3.5 max-w-2xl text-balance text-base font-normal leading-relaxed tracking-normal [font-family:var(--ap-font-body)] text-muted-foreground sm:text-[17px] ${anim(160).className}`}
           >
             {subheading}
           </h2>
         ) : (
           <p
             {...anim(160)}
-            className={`mt-4 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-[17px] ${anim(160).className}`}
+            className={`mt-3.5 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-[17px] ${anim(160).className}`}
           >
             {subheading}
           </p>
@@ -196,7 +196,7 @@ export function PageHero({
       {(primary || secondary) && (
         <div
           {...anim(240)}
-          className={`mt-8 flex flex-wrap gap-3.5 ${ctaAlignClass} ${anim(240).className}`}
+          className={`mt-6 flex flex-wrap gap-3.5 ${ctaAlignClass} ${anim(240).className}`}
         >
           {primary && (
             <HeroCta

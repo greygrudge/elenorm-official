@@ -1211,7 +1211,11 @@ function ProductPage() {
 
         {/* Reviews — server-rendered with initial SSR data */}
         {reviewsEnabled && (
-          <ReviewsCmp productId={p.id} reviewOrderId={search.review} />
+          <ReviewsCmp
+            productId={p.id}
+            reviewOrderId={search.review}
+            initialData={product.__reviews}
+          />
         )}
       </main>
 

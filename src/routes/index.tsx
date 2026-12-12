@@ -300,7 +300,7 @@ function HomepageBlockSection({
   if (isProductBlock && railsEnabled && (v2 || isRailLayout(cfg.layout))) {
     return (
       <section
-        className={`${style.sectionClass} ${isAboveFold ? "" : "animate-fade-in"} py-12 md:py-20`}
+        className={`${style.sectionClass} ${isAboveFold ? "pt-8 pb-14 md:pt-10 md:pb-16" : "py-14 md:py-20 animate-fade-in"}`}
       >
         <ProductRailBlock
           initialProducts={products as any}
@@ -483,7 +483,9 @@ function HomepageBlockSection({
 
   return (
     <section className={`${style.sectionClass} ${isAboveFold ? "" : "animate-fade-in"}`}>
-      <div className={`${style.containerClass} py-16 md:py-24 ${style.alignClass}`}>
+      <div
+        className={`${style.containerClass} ${isAboveFold ? "pt-8 pb-14 md:pt-10 md:pb-16" : "py-14 md:py-20"} ${style.alignClass}`}
+      >
         <div className={style.headingClass}>
           <SectionHeader
             eyebrow={cfg.eyebrow}
@@ -505,7 +507,7 @@ function HomepageBlockSection({
         </div>
 
         {isProductBlock ? (
-          <div className={`mt-10 ${gridCols}`}>
+          <div className={`mt-6 md:mt-7 ${gridCols}`}>
             {products.map((p, i) => (
               <ProductCard key={p.id} product={p} priority={isAboveFold && i === 0} />
             ))}

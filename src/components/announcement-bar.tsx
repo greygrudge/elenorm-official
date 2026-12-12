@@ -222,7 +222,7 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
       style={inlineStyle}
     >
       <div
-        className={`mx-auto flex h-9 w-full max-w-7xl items-center px-4 text-[11px] uppercase tracking-[0.2em] ${dismissible ? "pr-12" : ""}`}
+        className={`mx-auto flex h-9 w-full max-w-7xl items-center px-4 text-[11px] uppercase tracking-[0.2em] ${dismissible ? "pr-14" : ""}`}
       >
         <div className="min-w-0 flex-1 overflow-hidden">
           {effective === "marquee" ? (
@@ -254,14 +254,11 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
           type="button"
           onClick={dismiss}
           aria-label="Dismiss announcement"
-          style={
-            announcement.background_color
-              ? { background: announcement.background_color }
-              : undefined
-          }
-          className={`absolute right-0 top-0 z-10 inline-flex h-full min-w-[44px] items-center justify-center !rounded-none px-3 text-current/75 transition-colors hover:text-current ${
-            announcement.background_color ? "" : "bg-foreground"
-          }`}
+          style={{
+            background: announcement.background_color || "var(--foreground)",
+            boxShadow: "none",
+          }}
+          className="absolute right-0 top-0 z-10 inline-flex h-full min-w-[44px] items-center justify-center !rounded-none px-3 text-current/80 transition-colors hover:text-current"
         >
           <X size={14} aria-hidden="true" />
         </button>
