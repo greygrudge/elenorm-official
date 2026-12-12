@@ -11,6 +11,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import type { HomepageBlockType, HomepageBlockConfig } from "@/lib/homepage-blocks.functions";
+import { DEFAULT_POLICIES, formatPolicyReturnText } from "@/lib/policies";
 
 export interface PreviewProduct {
   id: string;
@@ -419,7 +420,10 @@ export function HomepageLivePreview({
                   config.items ?? [
                     {
                       title: "What is your return policy?",
-                      body: "7-day doorstep exchange across Bangladesh.",
+                      body: formatPolicyReturnText(
+                        DEFAULT_POLICIES.returns.summaryShort,
+                        DEFAULT_POLICIES.returns.windowHours,
+                      ),
                     },
                     {
                       title: "How do I care for the cotton?",
@@ -489,7 +493,10 @@ export function HomepageLivePreview({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
                 {[
                   { title: "Pure Combed Cotton", desc: "280 GSM heavyweight weave" },
-                  { title: "Doorstep Exchange", desc: "7-day seamless size swap" },
+                  {
+                    title: "Returns & Exchanges",
+                    desc: `${DEFAULT_POLICIES.returns.windowHours}-hour return window`,
+                  },
                   { title: "Nationwide COD", desc: "Cash on delivery across Bangladesh" },
                 ].map((tb, i) => (
                   <div

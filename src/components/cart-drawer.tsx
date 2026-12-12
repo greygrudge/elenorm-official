@@ -27,7 +27,8 @@ import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { formatBDT } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
-import { settingsQueryOptions } from "@/lib/settings";
+import { settingsQueryOptions, shippingZonesQueryOptions } from "@/lib/settings";
+import { normalizePolicies, resolveZoneRates } from "@/lib/policies";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { validatePromoCode, type PromoValidationResult } from "@/lib/promo.functions";
 import { readPendingPromo, writePendingPromo } from "@/lib/promo-session";
@@ -42,8 +43,11 @@ export function CartDrawer() {
   const navigate = useNavigate();
   const validatePromo = useServerFn(validatePromoCode);
   const settingsQ = useQuery(settingsQueryOptions);
-  const delivery = settingsQ.data?.delivery;
-  const freeShippingThreshold = delivery?.free_shipping_threshold ?? 1500;
+  const zonesQ = useQuery(shippingZonesQueryOptions);
+  const policies = normalizePolicies(settingsQ.data?.policies);
+  const zoneRates = resolveZoneRates(zonesQ.data ?? [], settingsQ.data?.delivery);
+  const freeShippingThreshold =
+    zoneRates.sameFreeThreshold ?? zoneRates.dhakaFreeThreshold ?? 0;
   const freeShippingProgressEnabled = useFeatureFlag("free_shipping_progress").enabled;
   const promoCodesEnabled = useFeatureFlag("promo_codes").enabled;
   const wishlistEnabled = useFeatureFlag("wishlist").enabled;
@@ -205,7 +209,9 @@ export function CartDrawer() {
                     </>
                   ) : (
                     <span className="font-semibold text-foreground">
-                      You unlocked FREE Delivery across Bangladesh!
+                      {zoneRates.sameFreeThreshold !== null
+                        ? "You unlocked FREE Delivery!"
+                        : "You unlocked FREE Delivery (Inside Dhaka)!"}
                     </span>
                   )}
                 </span>
@@ -486,7 +492,7 @@ export function CartDrawer() {
               <span>•</span>
               <span>Open-Box Checking</span>
               <span>•</span>
-              <span>7-Day Exchange</span>
+              <span>{policies.returns.windowHours}-Hour Returns</span>
             </div>
 
             {/* Subtotal + Optional Promo Discount */}
@@ -518,7 +524,8 @@ export function CartDrawer() {
             </div>
 
             <p className="mb-4 text-[11px] text-muted-foreground">
-              Shipping calculated at checkout (৳70 Dhaka / ৳130 Nationwide).
+              Shipping calculated at checkout (৳{zoneRates.dhakaFee} Dhaka / ৳
+              {zoneRates.outsideFee} Nationwide).
             </p>
 
             {/* Main Action Button */}

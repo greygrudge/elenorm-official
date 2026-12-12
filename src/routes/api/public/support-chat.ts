@@ -392,18 +392,56 @@ export const Route = createFileRoute("/api/public/support-chat")({
             // ignore
           }
 
-          // Site settings brand + contact context
+          // Site settings brand + contact + policies context
+          const {
+            formatPolicyReturnText,
+            normalizePolicies,
+            resolveZoneRates,
+          } = await import("@/lib/policies");
           let brand = "ELENORM";
           let contactLines = "";
+          let policies = normalizePolicies(null);
+          let zoneRates = resolveZoneRates([], null);
           try {
-            const { data: rows } = await (supabaseAdmin as any)
-              .from("site_settings")
-              .select("key,value")
-              .in("key", ["brand", "contact"]);
-            for (const r of rows ?? []) {
-              if (r.key === "brand" && r.value?.name) brand = r.value.name;
+            const [settingsRes, zonesRes] = await Promise.all([
+              supabaseAdmin
+                .from("site_settings")
+                .select("key,value")
+                .in("key", ["brand", "contact", "policies", "delivery"]),
+              supabaseAdmin
+                .from("shipping_zones")
+                .select("id, name, districts, fee_bdt, free_threshold_bdt, sort_order")
+                .eq("enabled", true)
+                .order("sort_order", { ascending: true }),
+            ]);
+            const rows = (settingsRes.data ?? []) as Array<{
+              key: string;
+              value: Record<string, unknown> | null;
+            }>;
+            const deliveryRow = (rows.find((r) => r.key === "delivery")?.value ?? null) as {
+              dhaka_fee?: number | null;
+              outside_fee?: number | null;
+              free_shipping_threshold?: number | null;
+            } | null;
+            const policiesRow = rows.find((r) => r.key === "policies")?.value ?? null;
+            policies = normalizePolicies(policiesRow);
+            const zoneRows = (zonesRes.data ?? []).map((z) => ({
+              id: z.id,
+              name: z.name,
+              districts: Array.isArray(z.districts) ? z.districts : [],
+              fee_bdt: Number(z.fee_bdt ?? 0),
+              free_threshold_bdt:
+                z.free_threshold_bdt == null ? null : Number(z.free_threshold_bdt),
+              sort_order: Number(z.sort_order ?? 0),
+            }));
+            zoneRates = resolveZoneRates(zoneRows, deliveryRow);
+
+            for (const r of rows) {
+              if (r.key === "brand" && typeof r.value?.name === "string" && r.value.name) {
+                brand = r.value.name;
+              }
               if (r.key === "contact" && r.value) {
-                const c = r.value;
+                const c = r.value as Record<string, string | undefined>;
                 const parts: string[] = [];
                 if (c.email) parts.push(`Email: ${c.email}`);
                 if (c.phone) parts.push(`Phone: ${c.phone}`);
@@ -433,11 +471,16 @@ export const Route = createFileRoute("/api/public/support-chat")({
             `- About the brand: /about\n` +
             `- Contact us: /contact`;
 
+          const returnPolicyLine = formatPolicyReturnText(
+            policies.returns.exchangePolicyText,
+            policies.returns.windowHours,
+          );
           const policyBlock =
             `\n\nSTORE POLICIES (verified — safe to share):\n` +
             `- Payment: Cash on Delivery (COD) nationwide in Bangladesh.\n` +
-            `- Delivery: 4–7 business days across Bangladesh via Pathao.\n` +
-            `- Returns: 48 hours from delivery for unworn, unwashed items with tags.\n` +
+            `- Delivery: Inside Dhaka ${policies.delivery.dhaka.etaText} (৳${zoneRates.dhakaFee}); Outside Dhaka ${policies.delivery.outside.etaText} (৳${zoneRates.outsideFee}) via Pathao/Steadfast. ${policies.delivery.processingText}\n` +
+            `- Free Shipping: ${zoneRates.freeShippingCopy ?? "See /shipping for active thresholds"}\n` +
+            `- Returns (${policies.returns.windowHours}h window): ${returnPolicyLine} ${policies.returns.finalSaleText}\n` +
             `- Sizes: Standard menswear S / M / L / XL / XXL (check /size-guide for measurements).\n` +
             `- Currency: All prices in Bangladeshi Taka (BDT / ৳).`;
 
@@ -496,7 +539,7 @@ export const Route = createFileRoute("/api/public/support-chat")({
             degraded = true;
             assistantText =
               `I'm having trouble reaching our assistant right now, but I've alerted our support team — they'll reply here shortly.\n\n` +
-              `In the meantime: payment is Cash on Delivery nationwide, delivery takes 4–7 business days via Pathao, and returns are accepted within 48 hours of delivery for unworn items with tags. ` +
+              `In the meantime: payment is Cash on Delivery nationwide, delivery takes ${policies.delivery.dhaka.etaText} inside Dhaka and ${policies.delivery.outside.etaText} outside Dhaka, and ${formatPolicyReturnText(policies.returns.summaryShort, policies.returns.windowHours)}. ` +
               `You can track an order at /track-order, browse everything at /shop, or check /size-guide for measurements.` +
               (contactLines
                 ? `\n\nPrefer to reach us directly?\n` +

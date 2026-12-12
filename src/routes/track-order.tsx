@@ -28,6 +28,8 @@ import { lookupOrder } from "@/lib/orders.functions";
 import { getMyAccount } from "@/lib/account.functions";
 import { formatBDT } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
+import { settingsQueryOptions } from "@/lib/settings";
+import { normalizePolicies, type PoliciesSettings } from "@/lib/policies";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/track-order")({
@@ -69,16 +71,28 @@ const STAGES: {
   { label: "Delivered", hint: "At your door", icon: Truck },
 ];
 
-function etaHint(area?: string | null, idx?: number): string {
+function etaHint(
+  policies: PoliciesSettings,
+  area?: string | null,
+  idx?: number,
+): string {
   const isDhaka = (area || "").toLowerCase() === "dhaka";
   if (idx === 3) return "Delivered";
   if (idx === -1) return "Order closed";
-  if (idx === 2) return isDhaka ? "Arriving in 1–2 days" : "Arriving in 2–4 days";
-  if (idx === 1) return isDhaka ? "Ships within 24 hours" : "Ships within 24 hours";
-  return isDhaka ? "Delivery in 4–5 days" : "Delivery in 5–7 days";
+  if (idx === 2) {
+    return isDhaka
+      ? `Dhaka: ${policies.delivery.dhaka.etaText}`
+      : `Outside Dhaka: ${policies.delivery.outside.etaText}`;
+  }
+  if (idx === 1) return policies.delivery.processingText;
+  return isDhaka
+    ? `Delivery in ${policies.delivery.dhaka.etaText}`
+    : `Delivery in ${policies.delivery.outside.etaText}`;
 }
 
 function TrackOrderPage() {
+  const settingsQ = useQuery(settingsQueryOptions);
+  const policies = normalizePolicies(settingsQ.data?.policies);
   // Admin flag: `track_order_page` off → the public tracking form is withdrawn.
   const trackingEnabled = useFeatureFlag("track_order_page").enabled;
   const realtimeStatus = useFeatureFlag("order_status_realtime").enabled;
@@ -305,7 +319,7 @@ function TrackOrderPage() {
                 {visibleOrders.map((o: any) => {
                   const idx = stageIndex(o.status);
                   const cancelled = idx === -1;
-                  const eta = etaHint(o.area, idx);
+                  const eta = etaHint(policies, o.area, idx);
                   const created = new Date(o.created_at);
                   return (
                     <li key={o.id} className="group border border-border bg-card">
@@ -743,9 +757,13 @@ function TrackOrderPage() {
         <section className="mt-12 border border-border bg-muted px-5 py-5 text-sm">
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Need a hand?</p>
           <p className="mt-2 text-sm">
-            Delivery takes <span className="font-medium">4–5 days inside Dhaka</span> and{" "}
-            <span className="font-medium">5–7 days outside Dhaka</span>. If your order is past that
-            window, our team is here to help.
+            Delivery takes{" "}
+            <span className="font-medium">{policies.delivery.dhaka.etaText} inside Dhaka</span> and{" "}
+            <span className="font-medium">
+              {policies.delivery.outside.etaText} outside Dhaka
+            </span>
+            . {policies.delivery.processingText} If your order is past that window, our team is
+            here to help.
           </p>
           <div className="mt-3 flex flex-wrap gap-4">
             <Link

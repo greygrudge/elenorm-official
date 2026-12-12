@@ -5,6 +5,8 @@
  */
 import { queryOptions } from "@tanstack/react-query";
 import { getSiteSettings, getAdminSettings } from "./settings.functions";
+import { getPublicShippingZones } from "./shipping-zones.functions";
+import { DEFAULT_POLICIES, type PoliciesSettings, type PublicShippingZone } from "./policies";
 import type { DocumentSettings } from "./documents/types";
 
 export type Brand = { name: string; tagline: string; logo_text: string };
@@ -395,6 +397,7 @@ export type SiteSettings = {
   layout: Layout;
   emails: Emails;
   returns: Returns;
+  policies: PoliciesSettings;
   /** Mobile Admin Experience v2 config (flag-gated presentation layer). */
   admin_mobile?: AdminMobileSettings;
   store: Store;
@@ -526,7 +529,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
       admin_new_review: true,
     },
   },
-  returns: { window_hours: 24 },
+  returns: { window_hours: DEFAULT_POLICIES.returns.windowHours },
+  policies: DEFAULT_POLICIES,
   admin_mobile: DEFAULT_ADMIN_MOBILE,
   store: {
     currency: "BDT",
@@ -632,4 +636,18 @@ export const adminSettingsQueryOptions = queryOptions({
   queryFn: async (): Promise<SiteSettings> => (await getAdminSettings()) as SiteSettings,
   staleTime: 60_000,
   gcTime: 10 * 60_000,
+});
+
+export const shippingZonesQueryOptions = queryOptions({
+  queryKey: ["shipping-zones"],
+  queryFn: async (): Promise<PublicShippingZone[]> => {
+    try {
+      return await getPublicShippingZones();
+    } catch (e) {
+      console.warn("[shipping-zones] falling back to empty list:", (e as Error)?.message);
+      return [];
+    }
+  },
+  staleTime: 5 * 60_000,
+  gcTime: 30 * 60_000,
 });

@@ -71,6 +71,7 @@ import { getLocalAccount, setLocalAccount } from "@/lib/account-local";
 import { supabase } from "@/integrations/supabase/client";
 
 import { settingsQueryOptions } from "@/lib/settings";
+import { formatPolicyReturnText, normalizePolicies } from "@/lib/policies";
 import { listPaymentMethods, type PaymentMethod } from "@/lib/payments.functions";
 import { validatePromoCode, type PromoValidationResult } from "@/lib/promo.functions";
 import { readPendingPromo, writePendingPromo } from "@/lib/promo-session";
@@ -135,6 +136,7 @@ function CheckoutPage() {
   const saveProfileFn = useServerFn(updateMyProfile);
   const validate = useServerFn(validatePromoCode);
   const { data: settings } = useSuspenseQuery(settingsQueryOptions);
+  const policies = normalizePolicies(settings.policies);
   const { data: payments } = useSuspenseQuery(paymentsOpts);
 
   const activeItems = cartItems;
@@ -1182,7 +1184,7 @@ function CheckoutPage() {
             <ul className="mt-6 space-y-2.5 border-t border-border pt-5 text-xs text-muted-foreground">
               <li className="flex items-center gap-2">
                 <Truck size={13} className="shrink-0" strokeWidth={1.6} />
-                <span>Nationwide delivery via Pathao.</span>
+                <span>{policies.delivery.processingText}</span>
               </li>
               <li className="flex items-center gap-2">
                 <ShieldCheck size={13} className="shrink-0" strokeWidth={1.6} />
@@ -1190,7 +1192,13 @@ function CheckoutPage() {
               </li>
               <li className="flex items-center gap-2">
                 <RotateCcw size={13} className="shrink-0" strokeWidth={1.6} />
-                <span>48-hour returns on damaged or defective items.</span>
+                <span>
+                  {formatPolicyReturnText(
+                    policies.returns.summaryShort,
+                    policies.returns.windowHours,
+                  )}
+                  .
+                </span>
               </li>
             </ul>
           </aside>

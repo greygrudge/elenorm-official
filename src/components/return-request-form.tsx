@@ -6,8 +6,11 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ImagePlus, X, Loader2 } from "lucide-react";
+import { settingsQueryOptions } from "@/lib/settings";
+import { formatPolicyReturnText, normalizePolicies } from "@/lib/policies";
 import {
   submitReturnRequest,
   listOrderReturnRequests,
@@ -55,6 +58,11 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
   const [gate, setGate] = useState<{ eligible: boolean; reason: string | null } | null>(null);
   const [windowHours, setWindowHours] = useState<number>(24);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const settingsQ = useQuery(settingsQueryOptions);
+  const policies = normalizePolicies(settingsQ.data?.policies);
+  const effectiveWindowHours =
+    settingsQ.data?.policies?.returns?.windowHours ?? windowHours;
 
   function refresh() {
     list({ data: { order_id: orderId } })
@@ -172,17 +180,19 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
       <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">After-sales</p>
       <h2 className="mt-2 text-lg font-medium">Return, Exchange or Refund</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Available within {windowLabel(windowHours)} of delivery. Our team will contact you after
-        review.
+        Available within {windowLabel(effectiveWindowHours)} of delivery. Our team will contact you
+        after review.
       </p>
       <ul className="mt-3 space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
         <li className="flex gap-2">
           <span aria-hidden className="mt-2 h-1 w-1 shrink-0 bg-foreground" />
-          <span>Non-custom items that arrive damaged, defective, or incorrect qualify.</span>
+          <span>
+            {formatPolicyReturnText(policies.returns.exchangePolicyText, effectiveWindowHours)}
+          </span>
         </li>
         <li className="flex gap-2">
           <span aria-hidden className="mt-2 h-1 w-1 shrink-0 bg-foreground" />
-          <span>Custom-designed pieces are final sale and cannot be returned.</span>
+          <span>{policies.returns.finalSaleText}</span>
         </li>
         <li className="flex gap-2">
           <span aria-hidden className="mt-2 h-1 w-1 shrink-0 bg-foreground" />

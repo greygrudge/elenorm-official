@@ -38,7 +38,15 @@ import { useTransientFlag } from "@/hooks/use-motion";
 import { Header, Footer } from "@/components/site-chrome";
 import { getProductBySlug } from "@/lib/products.functions";
 import { listProductReviews, listRelatedProducts } from "@/lib/reviews.functions";
-import { settingsQueryOptions } from "@/lib/settings";
+import { settingsQueryOptions, shippingZonesQueryOptions } from "@/lib/settings";
+import {
+  computeDispatchCutoffStatus,
+  formatPolicyReturnText,
+  formatReturnWindowTitle,
+  normalizePolicies,
+  resolveZoneRates,
+  type DispatchCutoffStatus,
+} from "@/lib/policies";
 import { formatBDT } from "@/lib/format";
 import { useCart } from "@/lib/cart";
 
@@ -92,6 +100,8 @@ export const Route = createFileRoute("/product/$slug")({
       context.queryClient
         .ensureQueryData(seoFlagsOpts)
         .catch(() => ({ structuredData: true }) as { structuredData: boolean }),
+      context.queryClient.ensureQueryData(settingsQueryOptions),
+      context.queryClient.ensureQueryData(shippingZonesQueryOptions),
     ]);
     if (!data) throw notFound();
     return { ...data, __languageCodes: [] as string[], __jsonLd: seo.structuredData !== false };
@@ -285,22 +295,6 @@ function ProductPage() {
     touchEndX.current = null;
   };
 
-  // Dispatch countdown calculation (cutoff at 4:00 PM local Bangladesh time UTC+6)
-  const dispatchRemaining = useMemo(() => {
-    const now = new Date();
-    // UTC + 6 hours
-    const bdtHours = (now.getUTCHours() + 6) % 24;
-    const bdtMinutes = now.getUTCMinutes();
-    const cutoffHour = 16; // 4:00 PM
-    if (bdtHours < cutoffHour) {
-      const remainingMinutes = (cutoffHour - bdtHours) * 60 - bdtMinutes;
-      const hours = Math.floor(remainingMinutes / 60);
-      const mins = remainingMinutes % 60;
-      return `${hours}h ${mins}m`;
-    }
-    return "next business day";
-  }, []);
-
   useEffect(() => {
     if (p?.id) pushRecentlyViewed(p.id);
   }, [p?.id]);
@@ -314,7 +308,24 @@ function ProductPage() {
 
   const reviewsQ = useQuery(reviewsOpts(p.id));
   const relatedQ = useQuery(relatedOpts(p.id));
-  const settingsQ = useQuery(settingsQueryOptions);
+  const settingsQ = useSuspenseQuery(settingsQueryOptions);
+  const zonesQ = useQuery(shippingZonesQueryOptions);
+  const policies = normalizePolicies(settingsQ.data?.policies);
+  const zoneRates = resolveZoneRates(zonesQ.data ?? [], settingsQ.data?.delivery);
+
+  // Client-only dispatch countdown (only renders when admin enables dispatchCutoff; zero SSR text to prevent hydration mismatch)
+  const [cutoffStatus, setCutoffStatus] = useState<DispatchCutoffStatus>(null);
+  useEffect(() => {
+    if (!policies.delivery.dispatchCutoff.enabled) {
+      setCutoffStatus(null);
+      return;
+    }
+    const update = () =>
+      setCutoffStatus(computeDispatchCutoffStatus(new Date(), policies.delivery.dispatchCutoff));
+    update();
+    const id = window.setInterval(update, 60_000);
+    return () => window.clearInterval(id);
+  }, [policies.delivery.dispatchCutoff]);
   const preset = useSitePreset();
   const modern = preset === "modern";
   const ReviewsCmp = ProductReviews;
@@ -364,11 +375,13 @@ function ProductPage() {
     }
     rows.push({
       label: "Returns",
-      value: p.returnable ? "48-hour returns on damaged or defective items" : "Final sale",
+      value: p.allows_custom_design
+        ? policies.returns.finalSaleText
+        : formatPolicyReturnText(policies.returns.summaryShort, policies.returns.windowHours),
     });
     if (p.backorder) rows.push({ label: "Availability", value: "Backorder accepted" });
     return rows;
-  }, [p, customDesignEnabled]);
+  }, [p, customDesignEnabled, policies]);
 
   async function handleDesignFile(files: FileList | null) {
     const file = files?.[0];
@@ -671,7 +684,10 @@ function ProductPage() {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 border border-border bg-muted/50 px-2.5 py-1 text-[11px] uppercase tracking-[0.12em] text-foreground">
                 <Truck size={13} className="text-foreground" aria-hidden="true" />
-                <span>24–48h Dhaka · 3–5d Nationwide</span>
+                <span>
+                  {policies.delivery.dhaka.etaText} Dhaka · {policies.delivery.outside.etaText}{" "}
+                  Nationwide
+                </span>
               </span>
               <span className="inline-flex items-center gap-1.5 border border-border bg-muted/50 px-2.5 py-1 text-[11px] uppercase tracking-[0.12em] text-foreground">
                 <ShieldCheck size={13} className="text-foreground" aria-hidden="true" />
@@ -794,21 +810,35 @@ function ProductPage() {
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded-[var(--ap-radius-sm)] border border-border/60 bg-background p-2">
                     <p className="font-medium text-foreground">Dhaka Metro</p>
-                    <p className="text-[11px] text-muted-foreground">24–48 Hours · ৳70</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {policies.delivery.dhaka.etaText} · ৳{zoneRates.dhakaFee}
+                    </p>
                   </div>
                   <div className="rounded-[var(--ap-radius-sm)] border border-border/60 bg-background p-2">
                     <p className="font-medium text-foreground">Outside Dhaka</p>
-                    <p className="text-[11px] text-muted-foreground">3–5 Days · ৳130</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {policies.delivery.outside.etaText} · ৳{zoneRates.outsideFee}
+                    </p>
                   </div>
                 </div>
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-1 border-t border-border/40">
-                  <Clock size={12} className="text-foreground" aria-hidden="true" />
-                  <span>
-                    Order within{" "}
-                    <strong className="text-foreground font-medium">{dispatchRemaining}</strong> for
-                    today's courier dispatch
-                  </span>
+                <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                  {policies.delivery.processingText}
                 </p>
+                {cutoffStatus && (
+                  <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-1 border-t border-border/40">
+                    <Clock size={12} className="text-foreground" aria-hidden="true" />
+                    {cutoffStatus.kind === "same_day" ? (
+                      <span>
+                        Same-day courier cutoff in{" "}
+                        <strong className="text-foreground font-medium">
+                          {cutoffStatus.remainingText}
+                        </strong>
+                      </span>
+                    ) : (
+                      <span>{cutoffStatus.text}</span>
+                    )}
+                  </p>
+                )}
               </div>
 
               {/* Restock waitlist — shown when the chosen option (or the whole
@@ -1081,10 +1111,12 @@ function ProductPage() {
                   <Truck size={16} className="mt-0.5 shrink-0 text-foreground" />
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                      Fast Nationwide Shipping
+                      Nationwide Shipping
                     </h4>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                      Inside Dhaka: 24–48 hours (৳70). Outside Dhaka: 3–5 days (৳130).
+                      Inside Dhaka: {policies.delivery.dhaka.etaText} (৳{zoneRates.dhakaFee}).
+                      Outside Dhaka: {policies.delivery.outside.etaText} (৳{zoneRates.outsideFee}).
+                      {zoneRates.freeShippingCopy ? ` ${zoneRates.freeShippingCopy}.` : ""}
                     </p>
                   </div>
                 </div>
@@ -1092,10 +1124,15 @@ function ProductPage() {
                   <RotateCcw size={16} className="mt-0.5 shrink-0 text-foreground" />
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                      7-Day Easy Exchange
+                      {formatReturnWindowTitle(policies.returns.windowHours)}
                     </h4>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                      Hassle-free size or product exchange if the fit isn't completely perfect.
+                      {p.allows_custom_design
+                        ? policies.returns.finalSaleText
+                        : formatPolicyReturnText(
+                            policies.returns.exchangePolicyText,
+                            policies.returns.windowHours,
+                          )}
                     </p>
                   </div>
                 </div>

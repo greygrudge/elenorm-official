@@ -6,6 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { DEFAULT_POLICIES, normalizePolicies, type PoliciesSettings } from "./policies";
 
 async function assertAdmin(supabase: any, userId: string, mode: "read" | "write" = "write") {
   const { data, error } = await supabase.rpc("has_area_access", {
@@ -17,20 +18,27 @@ async function assertAdmin(supabase: any, userId: string, mode: "read" | "write"
   if (!data) throw new Error("Forbidden");
 }
 
-async function getReturnWindowHours(supabaseAdmin: any): Promise<number> {
+type AdminClient = typeof import("@/integrations/supabase/client.server").supabaseAdmin;
+
+async function getPoliciesSettingsServer(supabaseAdmin: AdminClient): Promise<PoliciesSettings> {
   try {
     const { data } = await supabaseAdmin
       .from("site_settings")
-      .select("value")
-      .eq("key", "returns")
-      .maybeSingle();
-    const raw = (data?.value as any)?.window_hours;
-    const n = typeof raw === "number" ? raw : parseInt(String(raw ?? ""), 10);
-    if (Number.isFinite(n) && n >= 0) return n;
+      .select("key, value")
+      .in("key", ["policies", "returns"]);
+    const rows = data ?? [];
+    const policiesRow = rows.find((r) => r.key === "policies")?.value;
+    const returnsRow = rows.find((r) => r.key === "returns")?.value as
+      | { window_hours?: unknown }
+      | undefined;
+    const normalized = normalizePolicies(policiesRow);
+    if (!policiesRow && returnsRow && typeof returnsRow.window_hours === "number") {
+      normalized.returns.windowHours = Math.max(0, Math.round(returnsRow.window_hours));
+    }
+    return normalized;
   } catch {
-    /* fall through to default */
+    return DEFAULT_POLICIES;
   }
-  return 24;
 }
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -147,12 +155,13 @@ export const submitReturnRequest = createServerFn({ method: "POST" })
       throw new Error("Only delivered orders can request a return/exchange/refund.");
     }
     // Return window (hours) — configurable from Site Settings → Returns
-    const windowHours = await getReturnWindowHours(supabaseAdmin);
+    const policies = await getPoliciesSettingsServer(supabaseAdmin);
+    const windowHours = policies.returns.windowHours;
     const ageHours = (Date.now() - new Date(order.created_at).getTime()) / (1000 * 60 * 60);
     if (ageHours > windowHours) {
       throw new Error(`Return window has closed (${windowHours} hours).`);
     }
-    // Custom-designed items and products marked non-returnable are final-sale
+    // Custom-designed items and products marked non-returnable are excluded from return
     const { data: items, error: iErr } = await supabaseAdmin
       .from("order_items")
       .select("custom_design_url, custom_design_file_path, product_id, products(returnable)")
@@ -162,13 +171,13 @@ export const submitReturnRequest = createServerFn({ method: "POST" })
       (r: any) => r.custom_design_url || r.custom_design_file_path,
     );
     if (hasCustom) {
-      throw new Error("Custom-designed items are final sale and cannot be returned or exchanged.");
+      throw new Error(policies.returns.finalSaleText);
     }
     const hasNonReturnable = (items ?? []).some(
       (r: any) => r.products && r.products.returnable === false,
     );
     if (hasNonReturnable) {
-      throw new Error("This order contains final-sale items that cannot be returned.");
+      throw new Error("This order contains non-returnable items that cannot be returned.");
     }
     // Rate limit per order — at most 3 open requests
     const { count } = await supabaseAdmin
@@ -207,7 +216,8 @@ export const getReturnEligibility = createServerFn({ method: "GET" })
     if (order.status !== "delivered") {
       return { eligible: false, reason: "Returns open once the order is delivered." };
     }
-    const windowHours = await getReturnWindowHours(supabaseAdmin);
+    const policies = await getPoliciesSettingsServer(supabaseAdmin);
+    const windowHours = policies.returns.windowHours;
     const ageHours = (Date.now() - new Date(order.created_at).getTime()) / (1000 * 60 * 60);
     if (ageHours > windowHours) {
       return {
@@ -225,7 +235,7 @@ export const getReturnEligibility = createServerFn({ method: "GET" })
     if (hasCustom) {
       return {
         eligible: false,
-        reason: "Custom-designed items are final sale — no returns or exchanges.",
+        reason: policies.returns.finalSaleText,
       };
     }
     const hasNonReturnable = (items ?? []).some(
@@ -234,7 +244,7 @@ export const getReturnEligibility = createServerFn({ method: "GET" })
     if (hasNonReturnable) {
       return {
         eligible: false,
-        reason: "This order contains final-sale items and cannot be returned.",
+        reason: "This order contains non-returnable items and cannot be returned.",
       };
     }
     return { eligible: true, reason: null };
@@ -245,7 +255,8 @@ export const getReturnEligibility = createServerFn({ method: "GET" })
 export const getReturnsWindowHours = createServerFn({ method: "GET" }).handler(
   async (): Promise<{ hours: number }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    return { hours: await getReturnWindowHours(supabaseAdmin) };
+    const policies = await getPoliciesSettingsServer(supabaseAdmin);
+    return { hours: policies.returns.windowHours };
   },
 );
 

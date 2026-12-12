@@ -9,6 +9,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { DEFAULT_SETTINGS, type SiteSettings } from "./settings";
+import { normalizePolicies, policiesSettingsSchema } from "./policies";
 
 function publicClient() {
   return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -21,9 +22,9 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * 2-level deep merge so nested defaults (e.g. `layout.storefront`,
- * `cookie_consent.categories`, `documents.*`, `emails.events`) are preserved
- * without corrupting array-valued keys into plain objects.
+ * Recursive plain-object deep merge so nested defaults (e.g. `policies.delivery.dhaka`,
+ * `policies.delivery.dispatchCutoff`, `layout.storefront`, `cookie_consent.categories`)
+ * are preserved without corrupting array-valued keys into plain objects.
  */
 function mergeSettingValue(base: unknown, incoming: unknown): unknown {
   if (Array.isArray(incoming)) return incoming;
@@ -31,7 +32,8 @@ function mergeSettingValue(base: unknown, incoming: unknown): unknown {
   const out: Record<string, unknown> = { ...base };
   for (const [k, v] of Object.entries(incoming)) {
     if (v === undefined) continue;
-    out[k] = isPlainObject(base[k]) && isPlainObject(v) ? { ...(base[k] as object), ...v } : v;
+    out[k] =
+      isPlainObject(base[k]) && isPlainObject(v) ? mergeSettingValue(base[k], v) : v;
   }
   return out;
 }
@@ -45,6 +47,10 @@ const ALLOWED_SETTING_KEYS = new Set<string>([
 
 let cachedSiteSettings: { data: SiteSettings; expiresAt: number } | null = null;
 
+export function bustSiteSettingsCache() {
+  cachedSiteSettings = null;
+}
+
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(
   async (): Promise<SiteSettings> => {
     const now = Date.now();
@@ -54,11 +60,12 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(
     const sb = publicClient();
     const { data, error } = await sb.from("site_settings").select("key, value");
     if (error) throw new Error(error.message);
-    const out = { ...DEFAULT_SETTINGS } as any;
+    const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
     for (const row of data ?? []) {
       out[row.key] = mergeSettingValue(out[row.key], row.value);
     }
-    const settings = out as SiteSettings;
+    out.policies = normalizePolicies(out.policies);
+    const settings = out as unknown as SiteSettings;
     cachedSiteSettings = { data: settings, expiresAt: now + 60_000 };
     return settings;
   },
@@ -83,11 +90,12 @@ export const getAdminSettings = createServerFn({ method: "GET" })
     if (!ok) throw new Error("Forbidden");
     const { data, error } = await context.supabase.from("site_settings").select("key, value");
     if (error) throw new Error(error.message);
-    const out = { ...DEFAULT_SETTINGS } as any;
+    const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
     for (const row of data ?? []) {
       out[row.key] = mergeSettingValue(out[row.key], row.value);
     }
-    return out as SiteSettings;
+    out.policies = normalizePolicies(out.policies);
+    return out as unknown as SiteSettings;
   });
 
 const updateSchema = z.object({
@@ -172,12 +180,54 @@ export const adminUpdateSetting = createServerFn({ method: "POST" })
       value = layout;
     }
 
+    if (data.key === "policies") {
+      value = policiesSettingsSchema.parse(value);
+    }
+
     const { error } = await supabaseAdmin
       .from("site_settings")
       .upsert({ key: data.key, value }, { onConflict: "key" });
     if (error) throw new Error(error.message);
 
+    // Keep legacy `returns.window_hours` and `policies.returns.windowHours` in sync.
+    if (data.key === "policies") {
+      const parsedPolicies = value as ReturnType<typeof policiesSettingsSchema.parse>;
+      await supabaseAdmin
+        .from("site_settings")
+        .upsert(
+          { key: "returns", value: { window_hours: parsedPolicies.returns.windowHours } },
+          { onConflict: "key" },
+        );
+    } else if (data.key === "returns" && isPlainObject(value)) {
+      const hours = Number(value.window_hours);
+      if (Number.isFinite(hours) && hours >= 0) {
+        const { data: existingPolicies } = await supabaseAdmin
+          .from("site_settings")
+          .select("value")
+          .eq("key", "policies")
+          .maybeSingle();
+        const currentPolicies = normalizePolicies(existingPolicies?.value);
+        currentPolicies.returns.windowHours = Math.min(720, Math.round(hours));
+        await supabaseAdmin
+          .from("site_settings")
+          .upsert({ key: "policies", value: currentPolicies }, { onConflict: "key" });
+      }
+    }
+
     cachedSiteSettings = null; // Bust in-memory server cache
+
+    try {
+      const { logAdminActivity } = await import("./admin-log.server");
+      await logAdminActivity({
+        user_id: context.userId,
+        action: "settings.update",
+        entity: "site_settings",
+        entity_id: data.key,
+        meta: { key: data.key },
+      });
+    } catch (e) {
+      console.warn("[settings] activity log skipped:", (e as Error).message);
+    }
 
     // System push: settings changed. Debounced per-key over 10 min so a burst
     // of edits on the same section collapses to one alert.

@@ -18,6 +18,7 @@ import { EnterpriseImagePicker } from "@/components/enterprise-image-picker";
 import { ThemeStudio } from "@/components/admin/appearance-studio";
 import { DocumentsPanel } from "@/components/admin/settings/documents-panel";
 import { MobileAdminPanel } from "@/components/admin/settings/mobile-admin-panel";
+import { PoliciesPanel } from "@/components/admin/settings/policies-panel";
 import { adminUpdateSetting } from "@/lib/settings.functions";
 import { generateSiteSeo } from "@/lib/ai.functions";
 import {
@@ -69,6 +70,7 @@ type TabId =
   | "delivery"
   | "shipping"
   | "returns"
+  | "policies"
   | "seo"
   | "appearance"
   | "store"
@@ -130,6 +132,11 @@ const GROUPS: TabGroup[] = [
       { id: "delivery", label: "Delivery & COD", hint: "fees free shipping threshold" },
       { id: "shipping", label: "Courier", hint: "pathao steadfast default" },
       { id: "returns", label: "Returns", hint: "window hours refund exchange" },
+      {
+        id: "policies",
+        label: "Policies",
+        hint: "delivery eta dispatch cutoff return window exchange final sale",
+      },
       { id: "loyalty", label: "Customer Tiers", hint: "vip frequent returning loyalty" },
     ],
   },
@@ -169,6 +176,7 @@ const TAB_KEY: Record<TabId, string> = {
   delivery: "delivery",
   shipping: "shipping",
   returns: "returns",
+  policies: "policies",
   seo: "seo",
   appearance: "layout",
   store: "store",
@@ -1252,6 +1260,15 @@ function SettingsPage() {
                     every storefront page so Meta can claim the domain and link it to the pixel.
                   </p>
                 </Section>
+              )}
+
+              {tab === "policies" && (
+                <PoliciesPanel
+                  value={draft.policies}
+                  onChange={(next) => set("policies", next)}
+                  onSave={() => persist("policies")}
+                  busy={busy}
+                />
               )}
 
               {tab === "loyalty" && (

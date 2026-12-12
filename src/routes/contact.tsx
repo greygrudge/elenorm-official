@@ -11,7 +11,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Header, Footer } from "@/components/site-chrome";
-import { settingsQueryOptions } from "@/lib/settings";
+import { settingsQueryOptions, shippingZonesQueryOptions } from "@/lib/settings";
+import {
+  formatPolicyReturnText,
+  formatReturnWindowLabel,
+  normalizePolicies,
+  resolveZoneRates,
+} from "@/lib/policies";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import {
   Mail,
@@ -73,7 +79,13 @@ export const Route = createFileRoute("/contact")({
       ],
     };
   },
-  loader: ({ context }) => context.queryClient.ensureQueryData(settingsQueryOptions),
+  loader: async ({ context }) => {
+    const [settings, zones] = await Promise.all([
+      context.queryClient.ensureQueryData(settingsQueryOptions),
+      context.queryClient.ensureQueryData(shippingZonesQueryOptions),
+    ]);
+    return settings;
+  },
   errorComponent: ({ error, reset }) => <RouteErrorFallback error={error} reset={reset} />,
   notFoundComponent: () => <RouteNotFoundFallback />,
   component: ContactPage,
@@ -90,7 +102,10 @@ const TOPICS = [
 
 function ContactPage() {
   const { data: s } = useSuspenseQuery(settingsQueryOptions);
+  const zonesQ = useSuspenseQuery(shippingZonesQueryOptions);
   const c = s.contact ?? ({} as any);
+  const policies = normalizePolicies(s.policies);
+  const zoneRates = resolveZoneRates(zonesQ.data ?? [], s.delivery);
 
   const [topic, setTopic] = useState<string>(TOPICS[0]);
   const [orderId, setOrderId] = useState("");
@@ -184,12 +199,12 @@ function ContactPage() {
             <TrustItem
               icon={<Truck className="h-4 w-4" aria-hidden />}
               title="Delivery help"
-              body={`Dhaka ৳${s.delivery.dhaka_fee} · Outside ৳${s.delivery.outside_fee} · COD available`}
+              body={`Dhaka ৳${zoneRates.dhakaFee} (${policies.delivery.dhaka.etaText}) · Outside ৳${zoneRates.outsideFee} (${policies.delivery.outside.etaText}) · COD`}
             />
             <TrustItem
               icon={<ShieldCheck className="h-4 w-4" aria-hidden />}
-              title="48-hour return window"
-              body="Damaged, defective, or incorrect items only. Custom designs are final sale."
+              title={`${policies.returns.windowHours}-hour return window`}
+              body={`${formatPolicyReturnText(policies.returns.summaryShort, policies.returns.windowHours)}. ${policies.returns.finalSaleText}`}
             />
           </div>
         </section>
@@ -324,7 +339,7 @@ function ContactPage() {
                   />
                   <QuickLink
                     to="/shipping"
-                    label="Return policy (48 hours)"
+                    label={`Return policy (${formatReturnWindowLabel(policies.returns.windowHours)})`}
                     icon={<ShieldCheck className="h-4 w-4" aria-hidden />}
                   />
                   <QuickLink

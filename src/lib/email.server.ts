@@ -151,6 +151,57 @@ type SendArgs = {
 
 type SendResult = { id?: string; error?: string; status: "sent" | "failed" | "skipped" };
 
+import {
+  formatPolicyReturnText,
+  normalizePolicies,
+  resolveZoneRates,
+  type PoliciesSettings,
+  type ResolvedZoneRates,
+} from "./policies";
+
+async function loadPoliciesAndZoneRates(): Promise<{
+  policies: PoliciesSettings;
+  zoneRates: ResolvedZoneRates;
+}> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [settingsRes, zonesRes] = await Promise.all([
+      supabaseAdmin
+        .from("site_settings")
+        .select("key, value")
+        .in("key", ["policies", "delivery"]),
+      supabaseAdmin
+        .from("shipping_zones")
+        .select("id, name, districts, fee_bdt, free_threshold_bdt, sort_order")
+        .eq("enabled", true)
+        .order("sort_order", { ascending: true }),
+    ]);
+    const rows = settingsRes.data ?? [];
+    const policiesRow = rows.find((r) => r.key === "policies")?.value;
+    const deliveryRow = (rows.find((r) => r.key === "delivery")?.value ?? null) as
+      | { dhaka_fee?: number; outside_fee?: number; free_shipping_threshold?: number }
+      | null;
+    const zones = (zonesRes.data ?? []).map((z) => ({
+      id: z.id,
+      name: z.name,
+      districts: Array.isArray(z.districts) ? z.districts : [],
+      fee_bdt: Number(z.fee_bdt ?? 0),
+      free_threshold_bdt:
+        z.free_threshold_bdt == null ? null : Number(z.free_threshold_bdt),
+      sort_order: Number(z.sort_order ?? 0),
+    }));
+    return {
+      policies: normalizePolicies(policiesRow),
+      zoneRates: resolveZoneRates(zones, deliveryRow),
+    };
+  } catch {
+    return {
+      policies: normalizePolicies(null),
+      zoneRates: resolveZoneRates([], null),
+    };
+  }
+}
+
 async function loadEmailSettings() {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -631,43 +682,46 @@ ${cta ? `<div style="margin:28px 0 4px">${cta}</div>` : ""}
 <p class="fg-mute" style="margin:22px 0 0;font-size:13px;color:#616161;line-height:1.7">Need to update your delivery address, size, or cancel this order? Reply to this email within the next few hours and a real person on our team will take care of it — we don't hide behind bots.</p>`;
 }
 
-const STATUS_META = {
-  confirmed: {
-    title: "Order confirmed",
-    heading: "Your order is confirmed.",
-    line: "Great news — your order has been reviewed and confirmed by our team. It's now queued for packing and quality inspection. You'll receive another update the moment it leaves our studio.",
-    cta: "View order details",
-    footer:
-      "Sit back — we'll take it from here. Feel free to reply if you need to make any last-minute changes.",
-  },
-  shipped: {
-    title: "Order shipped",
-    heading: "Your order is on its way.",
-    line: "Your parcel has been handed to our delivery partner and is now heading to you. Please keep your phone nearby so the delivery agent can reach you when they arrive.",
-    cta: "Track your parcel",
-    footer:
-      "Tip: most deliveries arrive within 1–2 working days inside Dhaka and 2–4 days outside. If you're unavailable, the agent will call to reschedule.",
-  },
-  delivered: {
-    title: "Order delivered",
-    heading: "Delivered. Thank you.",
-    line: "Your order has been marked as delivered. We hope every detail lives up to what you expected — the fit, the fabric, the finish. Wear it well.",
-    cta: "View order",
-    footer:
-      "A short review would mean the world to us and helps other customers shop with confidence. If anything isn't right, reply to this email within 7 days and we'll make it right.",
-  },
-  cancelled: {
-    title: "Order cancelled",
-    heading: "Your order has been cancelled.",
-    line: "This order has been cancelled and removed from our fulfilment queue. If you'd already paid online, a refund is being processed and will reach you within 5–7 working days.",
-    cta: "Contact support",
-    footer:
-      "If this was unexpected — or if you'd like to place the order again — simply reply to this email and we'll help right away.",
-  },
-} as const;
+function buildStatusMeta(policies: PoliciesSettings) {
+  return {
+    confirmed: {
+      title: "Order confirmed",
+      heading: "Your order is confirmed.",
+      line: `Great news — your order has been reviewed and confirmed by our team. ${policies.delivery.processingText} You'll receive another update the moment it leaves our studio.`,
+      cta: "View order details",
+      footer:
+        "Sit back — we'll take it from here. Feel free to reply if you need to make any last-minute changes.",
+    },
+    shipped: {
+      title: "Order shipped",
+      heading: "Your order is on its way.",
+      line: "Your parcel has been handed to our delivery partner and is now heading to you. Please keep your phone nearby so the delivery agent can reach you when they arrive.",
+      cta: "Track your parcel",
+      footer: `Estimated delivery: ${policies.delivery.dhaka.etaText} inside Dhaka and ${policies.delivery.outside.etaText} outside Dhaka. If you're unavailable, the agent will call to reschedule.`,
+    },
+    delivered: {
+      title: "Order delivered",
+      heading: "Delivered. Thank you.",
+      line: "Your order has been marked as delivered. We hope every detail lives up to what you expected — the fit, the fabric, the finish. Wear it well.",
+      cta: "View order",
+      footer: `A short review would mean the world to us and helps other customers shop with confidence. If anything isn't right, reply to this email within ${policies.returns.windowHours} hours and we'll make it right.`,
+    },
+    cancelled: {
+      title: "Order cancelled",
+      heading: "Your order has been cancelled.",
+      line: "This order has been cancelled and removed from our fulfilment queue. If you'd already paid online, a refund is being processed back to your payment account.",
+      cta: "Contact support",
+      footer:
+        "If this was unexpected — or if you'd like to place the order again — simply reply to this email and we'll help right away.",
+    },
+  } as const;
+}
 
-function defaultStatusInner(o: OrderVars & { status: keyof typeof STATUS_META }) {
-  const m = STATUS_META[o.status];
+function defaultStatusInner(
+  o: OrderVars & { status: "confirmed" | "shipped" | "delivered" | "cancelled" },
+  metaMap: ReturnType<typeof buildStatusMeta>,
+) {
+  const m = metaMap[o.status];
   const cta = o.track_url ? ctaButton(o.track_url, m.cta) : "";
   return `
 <h1 class="hero-h1 fg" style="margin:6px 0 12px;font-size:30px;font-weight:500;letter-spacing:-0.02em;line-height:1.15;color:#0a0a0a">${esc(m.heading)}</h1>
@@ -684,7 +738,7 @@ const RETURN_META = {
   approved: {
     title: "Return approved",
     heading: "Your return request has been approved.",
-    line: "Good news — after reviewing your request, we've approved your return. Our team will reach out within the next 24 hours to arrange a convenient pickup time and confirm the next steps for your refund or exchange.",
+    line: "Good news — after reviewing your request, we've approved your return. Our team will reach out within 1 business day to arrange pickup and confirm the next steps for your refund or exchange.",
     footer:
       "Please keep the item unworn, with its original packaging and tags intact, so pickup can go smoothly.",
   },
@@ -698,7 +752,7 @@ const RETURN_META = {
   completed: {
     title: "Return completed",
     heading: "Your return has been completed.",
-    line: "Everything has been processed on our end. If a refund was due, it's now on its way — please allow 5–7 working days for it to appear in your account, depending on your bank. Thank you for giving us the chance to make this right.",
+    line: "Everything has been processed on our end. If a refund was due, it has been initiated to your original payment method or mobile wallet — timing depends on your bank or provider. Thank you for giving us the chance to make this right.",
     footer:
       "We'd love to see you back — and we've kept notes on what didn't work this time so your next order fits perfectly.",
   },
@@ -741,6 +795,9 @@ export async function renderTemplate(
       : null
     : await loadOverride(key, opts?.locale ?? null);
 
+  const { policies, zoneRates } = await loadPoliciesAndZoneRates();
+  const statusMetaMap = buildStatusMeta(policies);
+
   // Build the flat variable map + a default (subject, innerHtml) pair per key.
   let vars: Record<string, string> = {};
   let defaultSubject = "";
@@ -770,16 +827,16 @@ export async function renderTemplate(
     case "order_status_shipped":
     case "order_status_delivered":
     case "order_status_cancelled": {
-      const status = key.replace("order_status_", "") as keyof typeof STATUS_META;
+      const status = key.replace("order_status_", "") as keyof ReturnType<typeof buildStatusMeta>;
       const o = input as OrderVars;
       vars = {
         order_number: o.order_number,
         customer_name: o.customer_name,
         track_url: o.track_url ?? "",
       };
-      const meta = STATUS_META[status];
+      const meta = statusMetaMap[status];
       defaultSubject = `${meta.title} — ${o.order_number}`;
-      defaultInner = defaultStatusInner({ ...o, status });
+      defaultInner = defaultStatusInner({ ...o, status }, statusMetaMap);
       defaultTitle = meta.title;
       break;
     }
@@ -826,8 +883,8 @@ export async function renderTemplate(
 <div style="margin:18px 0 22px;padding:16px 18px;background:#faf9f5;border:1px solid #eeece5">
   <div style="font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#8a8a8a;margin-bottom:8px">A few things worth knowing</div>
   <div style="font-size:13px;color:#424242;line-height:1.75">
-    • Free delivery inside Dhaka on orders above ৳2,000<br>
-    • 7-day easy return and size exchange<br>
+    ${zoneRates.freeShippingCopy ? `• ${esc(zoneRates.freeShippingCopy)}<br>` : ""}
+    • ${esc(formatPolicyReturnText(policies.returns.summaryShort, policies.returns.windowHours))}<br>
     • Real people on WhatsApp, Sat–Thu · 10am – 8pm
   </div>
 </div>
@@ -938,7 +995,9 @@ export async function tplOrderConfirmation(
 ) {
   return renderTemplate("order_confirmation", o);
 }
-export async function tplOrderStatus(o: OrderVars & { status: keyof typeof STATUS_META }) {
+export async function tplOrderStatus(
+  o: OrderVars & { status: "confirmed" | "shipped" | "delivered" | "cancelled" },
+) {
   return renderTemplate(`order_status_${o.status}` as TemplateKey, o);
 }
 export async function tplReturnStatus(

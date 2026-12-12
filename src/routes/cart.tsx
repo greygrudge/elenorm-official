@@ -14,7 +14,8 @@ import { ProductImage } from "@/components/product-image";
 import { CheckoutSteps } from "@/components/checkout-steps";
 import { CartIssuesNotice } from "@/components/cart-issues";
 import { useQuery } from "@tanstack/react-query";
-import { settingsQueryOptions } from "@/lib/settings";
+import { settingsQueryOptions, shippingZonesQueryOptions } from "@/lib/settings";
+import { formatPolicyReturnText, normalizePolicies, resolveZoneRates } from "@/lib/policies";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { useServerFn } from "@tanstack/react-start";
 import { listCartUpsells } from "@/lib/products.functions";
@@ -47,10 +48,13 @@ function CartPage() {
   const navigate = Route.useNavigate();
   const itemCount = items.reduce((n, it) => n + it.qty, 0);
   const settingsQ = useQuery(settingsQueryOptions);
+  const zonesQ = useQuery(shippingZonesQueryOptions);
+  const policies = normalizePolicies(settingsQ.data?.policies);
+  const zoneRates = resolveZoneRates(zonesQ.data ?? [], settingsQ.data?.delivery);
   // Per-line quantity ceiling from Settings → Store & Invoicing (0 = unlimited).
   const maxPerItem = settingsQ.data?.store?.max_qty_per_item ?? 0;
   const freeShippingProgressEnabled = useFeatureFlag("free_shipping_progress").enabled;
-  const freeThreshold = settingsQ.data?.delivery?.free_shipping_threshold ?? 0;
+  const freeThreshold = zoneRates.sameFreeThreshold ?? zoneRates.dhakaFreeThreshold ?? 0;
   const showFreeShipping = freeShippingProgressEnabled && freeThreshold > 0 && itemCount > 0;
   const remainingToFree = Math.max(0, freeThreshold - subtotal);
   // Cart upsells (flag: cart_upsell) — real catalogue recommendations ranked
@@ -310,7 +314,10 @@ function CartPage() {
               <ul className="mt-6 space-y-2.5 border-t border-border pt-5 text-xs text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Truck size={13} className="shrink-0" strokeWidth={1.6} />
-                  <span>Nationwide delivery via Pathao — 4–5 days in Dhaka.</span>
+                  <span>
+                    Nationwide delivery — {policies.delivery.dhaka.etaText} in Dhaka,{" "}
+                    {policies.delivery.outside.etaText} outside.
+                  </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <ShieldCheck size={13} className="shrink-0" strokeWidth={1.6} />
@@ -318,7 +325,13 @@ function CartPage() {
                 </li>
                 <li className="flex items-center gap-2">
                   <RotateCcw size={13} className="shrink-0" strokeWidth={1.6} />
-                  <span>48-hour returns on damaged or defective items.</span>
+                  <span>
+                    {formatPolicyReturnText(
+                      policies.returns.summaryShort,
+                      policies.returns.windowHours,
+                    )}
+                    .
+                  </span>
                 </li>
               </ul>
             </aside>

@@ -1,4 +1,5 @@
 import type { HomepageBlockType, HomepageBlockConfig } from "@/lib/homepage-blocks.functions";
+import { DEFAULT_POLICIES, formatPolicyReturnText } from "@/lib/policies";
 
 export interface CampaignBundleBlock {
   type: HomepageBlockType;
@@ -96,11 +97,11 @@ export const CAMPAIGN_BUNDLES: CampaignBundle[] = [
           items: [
             {
               title: "What are the standard delivery timelines?",
-              body: "Orders within Dhaka are delivered within 24 to 48 hours. Nationwide express delivery takes 48 to 72 hours via Pathao and Steadfast Express.",
+              body: `Orders inside Dhaka take ${DEFAULT_POLICIES.delivery.dhaka.etaText}. Nationwide delivery outside Dhaka takes ${DEFAULT_POLICIES.delivery.outside.etaText} via Pathao and Steadfast Express.`,
             },
             {
-              title: "What is your size exchange policy?",
-              body: "We offer a seamless 7-day doorstep size exchange. If the fit isn't immaculate, our courier picks it up directly from your doorstep.",
+              title: "What is your return & exchange policy?",
+              body: `${formatPolicyReturnText(DEFAULT_POLICIES.returns.exchangePolicyText, DEFAULT_POLICIES.returns.windowHours)} ${DEFAULT_POLICIES.returns.finalSaleText}`,
             },
             {
               title: "How should I care for the 280 GSM heavyweight cotton?",

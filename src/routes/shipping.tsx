@@ -9,97 +9,121 @@ import { RouteErrorFallback, RouteNotFoundFallback } from "@/components/route-fa
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Header, Footer } from "@/components/site-chrome";
-import { settingsQueryOptions } from "@/lib/settings";
+import {
+  settingsQueryOptions,
+  shippingZonesQueryOptions,
+  type SiteSettings,
+} from "@/lib/settings";
+import {
+  formatPolicyReturnText,
+  formatReturnWindowTitle,
+  normalizePolicies,
+  resolveZoneRates,
+  type PublicShippingZone,
+} from "@/lib/policies";
 import { socialImageMeta } from "@/lib/seo/engine";
 import { Truck, RotateCcw, ArrowRight } from "lucide-react";
 import { HairlineParcelTracker } from "@/components/hairline/figures";
 
 export const Route = createFileRoute("/shipping")({
-  head: () => ({
-    meta: [
-      { title: "Shipping & Returns — ELENORM" },
-      {
-        name: "description",
-        content: "Delivery times, coverage across Bangladesh, fees, and return policy at ELENORM.",
-      },
-      { property: "og:title", content: "Shipping & Returns — ELENORM" },
-      {
-        property: "og:description",
-        content: "Delivery times, coverage across Bangladesh, fees, and return policy at ELENORM.",
-      },
-      { property: "og:url", content: "https://www.elenormbd.shop/shipping" },
-      ...socialImageMeta(null, "Shipping — ELENORM"),
-    ],
-    links: [{ rel: "canonical", href: "https://www.elenormbd.shop/shipping" }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: "https://www.elenormbd.shop/" },
-            {
-              "@type": "ListItem",
-              position: 2,
-              name: "Shipping & Returns",
-              item: "https://www.elenormbd.shop/shipping",
-            },
-          ],
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "Where does ELENORM deliver?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "ELENORM currently delivers to all districts across Bangladesh.",
+  loader: async ({ context }) => {
+    const [settings, zones] = await Promise.all([
+      context.queryClient.ensureQueryData(settingsQueryOptions),
+      context.queryClient.ensureQueryData(shippingZonesQueryOptions),
+    ]);
+    return { settings, zones };
+  },
+  head: ({ loaderData }) => {
+    const ld = loaderData as
+      | { settings?: SiteSettings; zones?: PublicShippingZone[] }
+      | undefined;
+    const policies = normalizePolicies(ld?.settings?.policies);
+    const zoneRates = resolveZoneRates(ld?.zones ?? [], ld?.settings?.delivery);
+    return {
+      meta: [
+        { title: "Shipping & Returns — ELENORM" },
+        {
+          name: "description",
+          content: "Delivery times, coverage across Bangladesh, fees, and return policy at ELENORM.",
+        },
+        { property: "og:title", content: "Shipping & Returns — ELENORM" },
+        {
+          property: "og:description",
+          content: "Delivery times, coverage across Bangladesh, fees, and return policy at ELENORM.",
+        },
+        { property: "og:url", content: "https://www.elenormbd.shop/shipping" },
+        ...socialImageMeta(null, "Shipping — ELENORM"),
+      ],
+      links: [{ rel: "canonical", href: "https://www.elenormbd.shop/shipping" }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: "https://www.elenormbd.shop/" },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: "Shipping & Returns",
+                item: "https://www.elenormbd.shop/shipping",
               },
-            },
-            {
-              "@type": "Question",
-              name: "How much does delivery cost?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Inside Dhaka: ৳70. Outside Dhaka: ৳130. Shipping charges are calculated automatically at checkout.",
+            ],
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: [
+              {
+                "@type": "Question",
+                name: "Where does ELENORM deliver?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "ELENORM currently delivers to all districts across Bangladesh.",
+                },
               },
-            },
-            {
-              "@type": "Question",
-              name: "How long does delivery take?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Please expect 4–5 business days inside Dhaka and 5–7 business days outside Dhaka. We ask customers to plan for this window so your order arrives without stress.",
+              {
+                "@type": "Question",
+                name: "How much does delivery cost?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: `Inside Dhaka: ৳${zoneRates.dhakaFee}. Outside Dhaka: ৳${zoneRates.outsideFee}.${zoneRates.freeShippingCopy ? ` ${zoneRates.freeShippingCopy}.` : ""} Shipping charges are calculated automatically at checkout.`,
+                },
               },
-            },
-            {
-              "@type": "Question",
-              name: "Can I return or exchange an item?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Yes. Items must be unused, unworn, unwashed, and returned in their original condition with tags and packaging. Custom-designed products are non-returnable.",
+              {
+                "@type": "Question",
+                name: "How long does delivery take?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: `Estimated delivery is ${policies.delivery.dhaka.etaText} inside Dhaka and ${policies.delivery.outside.etaText} outside Dhaka. ${policies.delivery.processingText}`,
+                },
               },
-            },
-            {
-              "@type": "Question",
-              name: "What if my order arrives damaged or incorrect?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Contact us within 48 hours of delivery with your order number, photos of the product and packaging, and a brief description. We'll arrange a replacement, exchange, or refund.",
+              {
+                "@type": "Question",
+                name: "Can I return or exchange an item?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: `${formatPolicyReturnText(policies.returns.exchangePolicyText, policies.returns.windowHours)} ${policies.returns.finalSaleText}`,
+                },
               },
-            },
-          ],
-        }),
-      },
-    ],
-  }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(settingsQueryOptions),
+              {
+                "@type": "Question",
+                name: "What if my order arrives damaged or incorrect?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: `Contact us within ${policies.returns.windowHours} hours of delivery with your order number, photos of the product and packaging, and a brief description. We'll arrange a replacement, exchange, or refund.`,
+                },
+              },
+            ],
+          }),
+        },
+      ],
+    };
+  },
   errorComponent: ({ error, reset }) => <RouteErrorFallback error={error} reset={reset} />,
   notFoundComponent: () => <RouteNotFoundFallback />,
   component: ShippingPage,
@@ -107,6 +131,9 @@ export const Route = createFileRoute("/shipping")({
 
 function ShippingPage() {
   const { data: s } = useSuspenseQuery(settingsQueryOptions);
+  const { data: zones } = useSuspenseQuery(shippingZonesQueryOptions);
+  const policies = normalizePolicies(s.policies);
+  const zoneRates = resolveZoneRates(zones, s.delivery);
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
@@ -116,8 +143,8 @@ function ShippingPage() {
         </p>
         <h1 className="mt-3 text-3xl font-medium md:text-5xl">{s.page_shipping.title}</h1>
         <p className="mt-4 max-w-2xl text-sm text-muted-foreground md:text-base">
-          Transparent shipping timelines, flat-rate courier coverage across Bangladesh, and our
-          48-hour return commitment.
+          Transparent shipping timelines, flat-rate courier coverage across Bangladesh, and our{" "}
+          {policies.returns.windowHours}-hour return commitment.
         </p>
 
         {/* Visual Zone & Rates Cards */}
@@ -128,18 +155,21 @@ function ShippingPage() {
                 Inside Dhaka
               </span>
               <span className="border border-foreground bg-foreground px-2 py-0.5 text-xs font-semibold tabular-nums text-background">
-                ৳{s.delivery.dhaka_fee} Flat
+                ৳{zoneRates.dhakaFee} Flat
               </span>
             </div>
             <p className="mt-3 text-lg font-medium">Standard City Delivery</p>
-            <p className="mt-1 text-sm text-muted-foreground">Estimated 4–5 business days</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Estimated {policies.delivery.dhaka.etaText}
+            </p>
             <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground space-y-1">
+              <p>• {policies.delivery.processingText}</p>
               <p>• Handled via Pathao &amp; Steadfast automated courier</p>
               <p>• Cash on Delivery (COD) available</p>
-              {s.delivery.free_shipping_threshold > 0 && (
+              {zoneRates.dhakaFreeThreshold !== null && (
                 <p>
-                  • Free shipping on orders over ৳
-                  {s.delivery.free_shipping_threshold.toLocaleString("en-BD")}
+                  • Free shipping inside Dhaka on orders over ৳
+                  {zoneRates.dhakaFreeThreshold.toLocaleString("en-BD")}
                 </p>
               )}
             </div>
@@ -151,15 +181,22 @@ function ShippingPage() {
                 Outside Dhaka
               </span>
               <span className="border border-border bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
-                ৳{s.delivery.outside_fee} Flat
+                ৳{zoneRates.outsideFee} Flat
               </span>
             </div>
             <p className="mt-3 text-lg font-medium">Nationwide Delivery</p>
-            <p className="mt-1 text-sm text-muted-foreground">Estimated 5–7 business days</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Estimated {policies.delivery.outside.etaText}
+            </p>
             <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground space-y-1">
               <p>• Covers all 64 districts across Bangladesh</p>
               <p>• Cash on Delivery (COD) supported</p>
-              <p>• Live SMS &amp; phone tracking notifications</p>
+              {zoneRates.outsideFreeThreshold !== null && (
+                <p>
+                  • Free shipping outside Dhaka on orders over ৳
+                  {zoneRates.outsideFreeThreshold.toLocaleString("en-BD")}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -189,22 +226,24 @@ function ShippingPage() {
         <div className="mt-12 border-t border-border pt-10">
           <h2 className="text-xl font-medium">Delivery &amp; Return Guidelines</h2>
           <div className="mt-6 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-            {s.page_shipping.body}
+            {formatPolicyReturnText(s.page_shipping.body, policies.returns.windowHours)}
           </div>
         </div>
 
-        {/* 48-Hour Return Commitment */}
+        {/* Return & Exchange Commitment */}
         <div className="mt-10 border border-border p-6 bg-card">
           <div className="flex items-start gap-4">
             <RotateCcw className="h-6 w-6 text-foreground shrink-0 mt-0.5" aria-hidden />
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-[0.15em]">
-                48-Hour Return &amp; Exchange Window
+                {formatReturnWindowTitle(policies.returns.windowHours)}
               </h3>
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                If your order arrives damaged, defective, or incorrect, please submit a return
-                request or contact our care team within 48 hours of doorstep delivery. Items must be
-                unworn, unwashed, and in original packaging with intact tags.
+                {formatPolicyReturnText(
+                  policies.returns.exchangePolicyText,
+                  policies.returns.windowHours,
+                )}{" "}
+                {policies.returns.finalSaleText}
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link

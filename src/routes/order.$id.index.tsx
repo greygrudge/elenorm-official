@@ -34,9 +34,15 @@ import {
 import { Header, Footer } from "@/components/site-chrome";
 import { OrderPageSkeleton } from "@/components/motion";
 import { CheckoutSteps } from "@/components/checkout-steps";
+import { formatBDT } from "@/lib/format";
 import { getOrder } from "@/lib/orders.functions";
 import { listProducts } from "@/lib/products.functions";
-import { formatBDT } from "@/lib/format";
+import { settingsQueryOptions } from "@/lib/settings";
+import {
+  formatPolicyReturnText,
+  normalizePolicies,
+  type PoliciesSettings,
+} from "@/lib/policies";
 import { ReturnRequestForm } from "@/components/return-request-form";
 import { OrderHelpCard } from "@/components/order-help-card";
 import { ProductImage } from "@/components/product-image";
@@ -44,37 +50,39 @@ import { toast } from "sonner";
 
 type TimelineStage = "placed" | "confirmed" | "shipped" | "delivered";
 
-const TIMELINE: {
+function timelineSteps(policies: PoliciesSettings): {
   key: TimelineStage;
   title: string;
   body: string;
   icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
-}[] = [
-  {
-    key: "placed",
-    title: "Order placed",
-    body: "We received your order and sent confirmation details to your inbox.",
-    icon: CheckCircle2,
-  },
-  {
-    key: "confirmed",
-    title: "Concierge verification",
-    body: "Our concierge team calls to verify size, fit, and delivery details before dispatch.",
-    icon: PhoneCall,
-  },
-  {
-    key: "shipped",
-    title: "Dispatched via courier",
-    body: "Handed over to Pathao or Steadfast express delivery for secure nationwide transit.",
-    icon: PackageCheck,
-  },
-  {
-    key: "delivered",
-    title: "Delivered to your door",
-    body: "Inside Dhaka: 48–72h · Outside Dhaka: 5–7 days · Inspect before paying on COD.",
-    icon: Truck,
-  },
-];
+}[] {
+  return [
+    {
+      key: "placed",
+      title: "Order placed",
+      body: "We received your order and sent confirmation details to your inbox.",
+      icon: CheckCircle2,
+    },
+    {
+      key: "confirmed",
+      title: "Concierge verification",
+      body: "Our concierge team calls to verify size, fit, and delivery details before dispatch.",
+      icon: PhoneCall,
+    },
+    {
+      key: "shipped",
+      title: "Dispatched via courier",
+      body: "Handed over to Pathao or Steadfast express delivery for secure nationwide transit.",
+      icon: PackageCheck,
+    },
+    {
+      key: "delivered",
+      title: "Delivered to your door",
+      body: `Inside Dhaka: ${policies.delivery.dhaka.etaText} · Outside Dhaka: ${policies.delivery.outside.etaText} · Inspect before paying on COD.`,
+      icon: Truck,
+    },
+  ];
+}
 
 function currentStageIndex(status: string): number {
   const s = (status || "").toLowerCase();
@@ -85,7 +93,7 @@ function currentStageIndex(status: string): number {
 }
 
 function isDeliveredStatus(status: string): boolean {
-  return currentStageIndex(status) === TIMELINE.length - 1;
+  return currentStageIndex(status) === 3;
 }
 
 export const Route = createFileRoute("/order/$id/")({
@@ -126,6 +134,9 @@ export const Route = createFileRoute("/order/$id/")({
 
 function OrderConfirmPage() {
   const order = Route.useLoaderData();
+  const settingsQ = useQuery(settingsQueryOptions);
+  const policies = normalizePolicies(settingsQ.data?.policies);
+  const timeline = timelineSteps(policies);
   const [copied, setCopied] = useState(false);
   const [careOpen, setCareOpen] = useState(false);
   const delivered = isDeliveredStatus(order.status);
@@ -153,7 +164,10 @@ function OrderConfirmPage() {
     ? "Your ELENORM pieces have landed safely. We hope they elevate your wardrobe."
     : "We're preparing your garment with meticulous craftsmanship. A confirmation has been dispatched to your contact details.";
 
-  const etaPillText = order.area === "dhaka" ? "Inside Dhaka: 48–72h" : "Outside Dhaka: 5–7 Days";
+  const etaPillText =
+    order.area === "dhaka"
+      ? `Inside Dhaka: ${policies.delivery.dhaka.etaText}`
+      : `Outside Dhaka: ${policies.delivery.outside.etaText}`;
 
   // Pre-filled WhatsApp concierge support link
   const conciergeWhatsAppUrl = `https://wa.me/8801726372143?text=${encodeURIComponent(
@@ -162,7 +176,7 @@ function OrderConfirmPage() {
 
   // Size exchange WhatsApp link
   const exchangeWhatsAppUrl = `https://wa.me/8801726372143?text=${encodeURIComponent(
-    `Hi ELENORM, I received order #${order.order_number} and would like to request a 24-hour size swap.`,
+    `Hi ELENORM, I received order #${order.order_number} and would like to request a ${policies.returns.windowHours}-hour size swap.`,
   )}`;
 
   // Courier tracking link
@@ -300,16 +314,16 @@ function OrderConfirmPage() {
 
           {(() => {
             const activeIdx = currentStageIndex(order.status);
-            const isDelivered = activeIdx === TIMELINE.length - 1;
+            const isDelivered = activeIdx === timeline.length - 1;
             return (
               <ol className="mt-7 space-y-7">
-                {TIMELINE.map((step, i) => {
+                {timeline.map((step, i) => {
                   const done = isDelivered ? i <= activeIdx : i < activeIdx;
                   const active = !isDelivered && i === activeIdx;
                   const Icon = step.icon;
                   return (
                     <li key={step.key} className="relative flex gap-4">
-                      {i < TIMELINE.length - 1 && (
+                      {i < timeline.length - 1 && (
                         <span
                           aria-hidden
                           className={`absolute left-[17px] top-9 h-[calc(100%-6px)] w-px ${
@@ -600,7 +614,7 @@ function OrderConfirmPage() {
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs uppercase tracking-[0.2em] font-medium text-foreground">
-                  24-Hour Hassle-Free Size Exchange
+                  {policies.returns.windowHours}-Hour Return &amp; Exchange Window
                 </p>
                 <span className="border border-border bg-white px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-foreground font-medium">
                   Doorstep Courier Swap
@@ -608,8 +622,8 @@ function OrderConfirmPage() {
               </div>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 {hasPlainItems
-                  ? "Ordered a plain heavyweight dropshoulder? If the fit isn't spot on, swap sizes within 24 hours of delivery. Keep original tags intact, and our delivery partner will swap your size right at your doorstep. (Custom bespoke prints are produced to order and final sale)."
-                  : "Every ELENORM piece is backed by our customer satisfaction guarantee. If an item arrives damaged or defective, let us know within 48 hours for immediate replacement."}
+                  ? `${formatPolicyReturnText(policies.returns.exchangePolicyText, policies.returns.windowHours)} (${policies.returns.finalSaleText})`
+                  : `${formatPolicyReturnText(policies.returns.summaryShort, policies.returns.windowHours)}. ${policies.returns.finalSaleText}`}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <a
