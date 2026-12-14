@@ -309,7 +309,7 @@ function AuthPage() {
           </div>
         ) : (
           <>
-            <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+            <form data-clarity-mask="true" onSubmit={handleSubmit} className="mt-8 space-y-4">
               {mode === "signin" ? (
                 <label className="uiverse-field block">
                   <span className="uiverse-field-label text-xs uppercase tracking-[0.15em]">

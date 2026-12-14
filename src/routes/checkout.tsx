@@ -83,6 +83,7 @@ import {
   trackBeginCheckout,
   trackAddPaymentInfo,
   trackAddShippingInfo,
+  trackCheckoutValidationError,
   trackPurchase,
 } from "@/lib/analytics/track";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -528,6 +529,7 @@ function CheckoutPage() {
     const errs = validateForm();
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
+      trackCheckoutValidationError(Object.keys(errs));
       focusFirstError(errs);
       toast.error(errs[ERROR_ORDER.find((k) => errs[k]) as string]);
       return;
@@ -688,7 +690,7 @@ function CheckoutPage() {
           className="mt-10 grid gap-10 md:grid-cols-3 pb-24 md:pb-0"
         >
           <div className="space-y-5 md:col-span-2">
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div data-clarity-mask="true" className="grid gap-5 sm:grid-cols-2">
               <Field label="Full name" required error={errors.name} htmlFor="checkout-name">
                 <input
                   id="checkout-name"
@@ -738,9 +740,9 @@ function CheckoutPage() {
                 ) : undefined
               }
             >
-              <div className="relative">
-                <input
-                  id="checkout-phone"
+                <div data-clarity-mask="true" className="relative">
+                  <input
+                    id="checkout-phone"
                   type="tel"
                   autoComplete="tel"
                   value={phone}
@@ -770,29 +772,33 @@ function CheckoutPage() {
                 </div>
               </div>
             </Field>
-            <Field label="Full address" required error={errors.address} htmlFor="checkout-address">
-              <textarea
-                id="checkout-address"
-                autoComplete="street-address"
-                value={address}
-                onChange={(e) => {
-                  setAddress(e.target.value);
-                  clearError("address");
-                }}
-                maxLength={500}
-                rows={3}
-                className="form-input"
-                aria-invalid={!!errors.address}
-                aria-describedby={errors.address ? "checkout-address-error" : undefined}
-                required
-              />
-            </Field>
+            <div data-clarity-mask="true">
+              <Field label="Full address" required error={errors.address} htmlFor="checkout-address">
+                <textarea
+                  id="checkout-address"
+                  autoComplete="street-address"
+                  value={address}
+                  onChange={(e) => {
+                    setAddress(e.target.value);
+                    clearError("address");
+                  }}
+                  maxLength={500}
+                  rows={3}
+                  className="form-input"
+                  aria-invalid={!!errors.address}
+                  aria-describedby={errors.address ? "checkout-address-error" : undefined}
+                  required
+                />
+              </Field>
+            </div>
             <div id="checkout-destination">
-              <p className="text-xs uppercase tracking-[0.15em]">Delivery destination</p>
+              <p data-clarity-unmask="true" className="text-xs uppercase tracking-[0.15em]">
+                Delivery destination
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Pick your Pathao city, zone and area — we use these to dispatch your order.
               </p>
-              <div className="mt-3">
+              <div data-clarity-mask="true" className="mt-3">
                 <PathaoAddressPicker
                   value={pathaoAddr}
                   onChange={(v) => {
@@ -806,7 +812,7 @@ function CheckoutPage() {
                 <FieldError id="checkout-destination-error" message={errors.destination} />
               )}
 
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div data-clarity-mask="true" className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field label="Postal code">
                   <input
                     autoComplete="postal-code"
@@ -840,7 +846,9 @@ function CheckoutPage() {
 
             {/* Payment method */}
             <div>
-              <p className="text-xs uppercase tracking-[0.15em]">Payment method</p>
+              <p data-clarity-unmask="true" className="text-xs uppercase tracking-[0.15em]">
+                Payment method
+              </p>
               {payments.length === 0 && (
                 <p className="mt-3 border border-border p-4 text-sm text-muted-foreground">
                   No payment method is available right now. Please contact support to complete your
@@ -956,6 +964,7 @@ function CheckoutPage() {
                       >
                         <input
                           id="checkout-txn"
+                          data-clarity-mask="true"
                           value={txn}
                           onChange={(e) => {
                             setTxn(e.target.value);
@@ -974,21 +983,25 @@ function CheckoutPage() {
                 )}
             </div>
 
-            <Field label="Notes (optional)">
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                maxLength={500}
-                rows={2}
-                className="form-input"
-              />
-            </Field>
+            <div data-clarity-mask="true">
+              <Field label="Notes (optional)">
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={500}
+                  rows={2}
+                  className="form-input"
+                />
+              </Field>
+            </div>
           </div>
 
           {/* Summary */}
           <aside className="border border-border p-6 md:sticky md:top-24 md:self-start">
-            <p className="text-xs uppercase tracking-[0.15em]">Order Summary</p>
-            <ul className="mt-5 space-y-3 text-sm">
+            <p data-clarity-unmask="true" className="text-xs uppercase tracking-[0.15em]">
+              Order Summary
+            </p>
+            <ul data-clarity-unmask="true" className="mt-5 space-y-3 text-sm">
               {activeItems.map((i) => (
                 <li key={i.variantId} className="flex justify-between gap-2">
                   <span className="truncate">
@@ -1171,6 +1184,7 @@ function CheckoutPage() {
 
             <button
               type="submit"
+              data-clarity-unmask="true"
               disabled={
                 submitting || mustSignIn || belowMinimum || (termsGateEnabled && !termsAccepted)
               }
@@ -1214,6 +1228,7 @@ function CheckoutPage() {
             <button
               type="submit"
               form="checkout-form"
+              data-clarity-unmask="true"
               disabled={
                 submitting || mustSignIn || belowMinimum || (termsGateEnabled && !termsAccepted)
               }

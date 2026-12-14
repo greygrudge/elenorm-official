@@ -392,6 +392,7 @@ export function QuickViewModal({
         <div className="flex flex-1 flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
             <div
+              data-clarity-unmask="true"
               className="animate-modal-content-in"
               style={{ "--modal-content-delay": "60ms" } as React.CSSProperties}
             >
@@ -425,7 +426,7 @@ export function QuickViewModal({
               >
                 {/* Color */}
                 {hasColor && (
-                  <div>
+                  <div data-clarity-unmask="true">
                     <div className="flex items-center justify-between">
                       <p className="text-[11px] font-medium uppercase tracking-[0.2em]">
                         Color {color && <span className="text-muted-foreground">· {color}</span>}
@@ -459,7 +460,7 @@ export function QuickViewModal({
                 )}
 
                 {/* Size */}
-                <div>
+                <div data-clarity-unmask="true">
                   <p className="text-[11px] font-medium uppercase tracking-[0.2em]">
                     Size {size && <span className="text-muted-foreground">· {size}</span>}
                   </p>
@@ -492,7 +493,7 @@ export function QuickViewModal({
                 {/* Quantity */}
                 <div>
                   <p className="text-[11px] font-medium uppercase tracking-[0.2em]">Quantity</p>
-                  <div className="mt-3 inline-flex items-center border border-border">
+                  <div data-clarity-unmask="true" className="mt-3 inline-flex items-center border border-border">
                     <button
                       type="button"
                       onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -610,6 +611,7 @@ export function QuickViewModal({
 
           {/* Sticky action bar */}
           <div
+            data-clarity-unmask="true"
             className="uiverse-modal-footer border-t border-border bg-background px-4 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,0.04)] animate-modal-content-in sm:p-4"
             style={
               {

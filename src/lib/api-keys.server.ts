@@ -90,6 +90,9 @@ export const KNOWN_API_KEYS = [
   // Operational alerting webhooks
   "ALERT_SLACK_WEBHOOK_URL",
   "ALERT_DISCORD_WEBHOOK_URL",
+
+  // Microsoft Clarity Data Export API (10 req/day cap, write-only sealed secret)
+  "CLARITY_API_TOKEN",
 ] as const;
 export type KnownApiKey = (typeof KNOWN_API_KEYS)[number];
 
@@ -116,6 +119,7 @@ export const SEALED_API_KEYS: readonly string[] = [
   "CLOUDFLARE_API_TOKEN",
   "ALERT_SLACK_WEBHOOK_URL",
   "ALERT_DISCORD_WEBHOOK_URL",
+  "CLARITY_API_TOKEN",
 ];
 
 export function isSealedApiKey(name: string): boolean {

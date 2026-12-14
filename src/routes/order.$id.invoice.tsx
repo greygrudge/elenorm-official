@@ -167,7 +167,7 @@ function PublicInvoicePage() {
       </div>
 
       <DocumentPrintStyles paper={paper} theme={documents.theme} />
-      <div className="py-4 sm:py-8 print:p-0">
+      <div data-clarity-mask="true" className="py-4 sm:py-8 print:p-0">
         <DocumentStack>
           <DocumentZoom paper={paper} zoom="fit">
             <DocumentView

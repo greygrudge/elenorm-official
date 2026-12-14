@@ -492,6 +492,7 @@ function ReviewForm({
 
   return (
     <form
+      data-clarity-mask="true"
       onSubmit={onSubmit}
       className="mt-8 grid gap-4 border border-border bg-card p-5 md:grid-cols-2"
     >

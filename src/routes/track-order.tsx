@@ -508,6 +508,7 @@ function TrackOrderPage() {
           </p>
 
           <form
+            data-clarity-mask="true"
             className="mt-6 grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
             onSubmit={(e) => {
               e.preventDefault();
@@ -571,7 +572,7 @@ function TrackOrderPage() {
         </section>
 
         {result && result.found && (
-          <div className="mt-8 border border-border bg-card">
+          <div data-clarity-mask="true" className="mt-8 border border-border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Order</p>

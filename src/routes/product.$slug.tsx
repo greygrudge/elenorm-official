@@ -664,22 +664,31 @@ function ProductPage() {
           {/* Info */}
           <div className="min-w-0">
             <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">ELENORM</p>
-            <h1 className="mt-3 text-2xl font-medium md:text-3xl">{p.name}</h1>
+            <h1 data-clarity-unmask="true" className="mt-3 text-2xl font-medium md:text-3xl">
+              {p.name}
+            </h1>
 
             {reviewsQ.data && reviewsQ.data.count > 0 && (
-              <a
-                href="#reviews"
-                className="mt-3 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+              <button
+                type="button"
+                data-clarity-unmask="true"
+                onClick={() =>
+                  document.getElementById("reviews")?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  })
+                }
+                className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
               >
                 <StarRow rating={Math.round(reviewsQ.data.average)} />
                 <span>
                   {reviewsQ.data.average.toFixed(1)} · {reviewsQ.data.count} review
                   {reviewsQ.data.count === 1 ? "" : "s"}
                 </span>
-              </a>
+              </button>
             )}
 
-            <div className="mt-4 flex items-baseline gap-3">
+            <div data-clarity-unmask="true" className="mt-4 flex items-baseline gap-3">
               <p className="text-xl">{formatBDT(pricing.priceBdt)}</p>
               {pricing.isOnSale && pricing.compareAtPriceBdt && (
                 <>
@@ -707,7 +716,7 @@ function ProductPage() {
               </span>
             </div>
 
-            <div className="mt-8">
+            <div data-clarity-unmask="true" className="mt-8">
               <div className="flex items-center justify-between">
                 <p className="text-xs uppercase tracking-[0.15em]">Size</p>
                 {sizeGuideEnabled && (
@@ -797,7 +806,11 @@ function ProductPage() {
                   : 0;
                 const stockInfo = formatStockStatus(variant.stock, threshold, p.backorder);
                 return (
-                  <div className="mt-4 flex items-center gap-2" aria-live="polite">
+                  <div
+                    data-clarity-unmask="true"
+                    className="mt-4 flex cursor-default select-none items-center gap-2"
+                    aria-live="polite"
+                  >
                     <span
                       aria-hidden="true"
                       className={`inline-block h-2 w-2 rounded-full ${
@@ -872,7 +885,7 @@ function ProductPage() {
             </div>
 
             {requiresDesign && (
-              <div className="mt-8 border border-border bg-muted p-4">
+              <div data-clarity-mask="true" className="mt-8 border border-border bg-muted p-4">
                 <p className="text-xs uppercase tracking-[0.15em]">Your custom design</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Attach a design link or upload a file (PDF, PNG, JPG, WebP · max 5MB). Required
@@ -912,7 +925,7 @@ function ProductPage() {
             )}
 
             {specialNotesEnabled && (
-              <div className="mt-8">
+              <div data-clarity-mask="true" className="mt-8">
                 <label htmlFor="product-note" className="text-xs uppercase tracking-[0.15em]">
                   Special requests <span className="text-muted-foreground">(optional)</span>
                 </label>
@@ -1048,7 +1061,10 @@ function ProductPage() {
               </div>
 
               {/* Primary Add to Cart & Buy Now CTAs */}
-              <div className="flex flex-wrap items-stretch gap-2.5 sm:gap-3">
+              <div
+                data-clarity-unmask="true"
+                className="flex flex-wrap items-stretch gap-2.5 sm:gap-3"
+              >
                 <button
                   onClick={handleAdd}
                   disabled={
@@ -1091,7 +1107,10 @@ function ProductPage() {
             {specsTableEnabled && specs.length > 0 && (
               <div className="mt-10 border-t border-border pt-8">
                 <p className="text-xs uppercase tracking-[0.15em]">Specifications</p>
-                <dl className="mt-4 overflow-hidden rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] text-sm">
+                <dl
+                  data-clarity-unmask="true"
+                  className="mt-4 overflow-hidden rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] text-sm"
+                >
                   {specs.map((row, i) => (
                     <div
                       key={row.label}

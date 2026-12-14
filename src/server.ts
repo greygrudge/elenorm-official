@@ -89,6 +89,7 @@ const TAG_CONNECT = [
   "https://*.tiktok.com",
   "https://www.clarity.ms",
   "https://*.clarity.ms",
+  "https://c.bing.com",
 ].join(" ");
 
 const TAG_IMG = [
@@ -109,7 +110,9 @@ const TAG_IMG = [
   "https://www.facebook.com",
   "https://*.facebook.com",
   "https://analytics.tiktok.com",
+  "https://www.clarity.ms",
   "https://*.clarity.ms",
+  "https://c.bing.com",
 ].join(" ");
 
 const CSP = [

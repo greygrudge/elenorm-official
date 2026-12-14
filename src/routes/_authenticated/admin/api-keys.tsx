@@ -133,6 +133,8 @@ const DESCRIPTIONS: Record<string, string> = {
     "Current signing secret for the admin-subdomain access cookie.",
   ADMIN_SUBDOMAIN_GATE_SECRET_PREVIOUS:
     "Previous admin-subdomain signing secret — kept during rotation so live sessions stay valid.",
+  CLARITY_API_TOKEN:
+    "Microsoft Clarity Data Export API JWT (Settings → Data Export → Generate new API token). Write-only sealed secret; ELENORM enforces the 10 calls/day cap with a 4-hour cache.",
 };
 
 function ApiKeysPage() {

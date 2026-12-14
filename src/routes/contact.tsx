@@ -253,7 +253,7 @@ function ContactPage() {
                 )}
               </div>
 
-              <form className="mt-6 space-y-5" onSubmit={handleSubmit} noValidate>
+              <form data-clarity-mask="true" className="mt-6 space-y-5" onSubmit={handleSubmit} noValidate>
                 <div className="hidden" aria-hidden="true">
                   <label htmlFor="contact-company-website">Company Website</label>
                   <input

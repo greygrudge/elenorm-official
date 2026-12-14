@@ -30,7 +30,7 @@ async function run() {
   const executablePath = findCachedChromium();
   const browser = await chromium.launch({
     headless: true,
-    ...(executablePath ? { executablePath } : {}),
+    ...(executablePath ? { executablePath } : { channel: "msedge" }),
   });
 
   const issues = [];
@@ -150,6 +150,116 @@ async function run() {
     }
 
     await context.close();
+  }
+
+  // Isolated Microsoft Clarity verification pass:
+  // 1) Never load Clarity on /admin/**
+  // 2) Gate Clarity behind explicit consent on /
+  // 3) Verify PII masking & merchandising unmasking attributes
+  // 4) Verify zero Clarity CSP / script errors
+  {
+    const clarityCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const clarityPage = await clarityCtx.newPage();
+    const clarityConsoleErrors = [];
+
+    clarityPage.on("console", (msg) => {
+      if (msg.type() === "error") {
+        const txt = msg.text();
+        if (/clarity\.ms|c\.bing\.com|content security policy/i.test(txt)) {
+          clarityConsoleErrors.push(txt);
+        }
+      }
+    });
+
+    await clarityPage.goto(`${BASE}/admin/login`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await clarityPage.waitForTimeout(800);
+    const adminClarity = await clarityPage.evaluate(() => ({
+      hasTag: Boolean(document.getElementById("elenorm-clarity")),
+      hasGlobal: typeof window.clarity !== "undefined",
+    }));
+    console.log(`[clarity] /admin/login -> tag=${adminClarity.hasTag}, global=${adminClarity.hasGlobal}`);
+    if (adminClarity.hasTag || adminClarity.hasGlobal) {
+      issues.push("[clarity] Clarity script leaked onto /admin/login");
+    }
+
+    await clarityPage.goto(`${BASE}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await clarityPage.waitForTimeout(800);
+    const homeClarity = await clarityPage.evaluate(() => {
+      const hasBanner = Boolean(
+        document.querySelector('[aria-label*="Cookie" i], [data-cookie-banner]'),
+      );
+      let hasStoredConsent = false;
+      try {
+        hasStoredConsent = Boolean(
+          localStorage.getItem("elenorm_consent") || document.cookie.includes("elenorm_consent"),
+        );
+      } catch {
+        /* ignore */
+      }
+      return {
+        hasTag: Boolean(document.getElementById("elenorm-clarity")),
+        hasBanner,
+        hasStoredConsent,
+      };
+    });
+    console.log(
+      `[clarity] / pre-consent -> tag=${homeClarity.hasTag}, banner=${homeClarity.hasBanner}`,
+    );
+    if (!homeClarity.hasStoredConsent && homeClarity.hasTag) {
+      issues.push("[clarity] Clarity tag injected before explicit consent");
+    }
+
+    await clarityPage.goto(`${BASE}/track-order`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await clarityPage.waitForTimeout(500);
+    const trackMaskCount = await clarityPage.evaluate(
+      () => document.querySelectorAll('[data-clarity-mask="true"]').length,
+    );
+    console.log(`[clarity] /track-order data-clarity-mask count: ${trackMaskCount}`);
+    if (trackMaskCount <= 0) {
+      issues.push("[clarity] /track-order missing data-clarity-mask=\"true\"");
+    }
+
+    await clarityPage.goto(`${BASE}/checkout`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await clarityPage.waitForTimeout(500);
+    const checkoutMaskState = await clarityPage.evaluate(() => ({
+      hasInputs: document.querySelectorAll("input, form").length > 0,
+      maskCount: document.querySelectorAll('[data-clarity-mask="true"]').length,
+    }));
+    console.log(
+      `[clarity] /checkout mask count: ${checkoutMaskState.maskCount} (hasInputs=${checkoutMaskState.hasInputs})`,
+    );
+    if (checkoutMaskState.hasInputs && checkoutMaskState.maskCount <= 0) {
+      issues.push("[clarity] /checkout missing data-clarity-mask=\"true\" on PII form");
+    }
+
+    await clarityPage.goto(`${BASE}/shop`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await clarityPage.waitForTimeout(600);
+    const shopUnmaskCount = await clarityPage.evaluate(
+      () => document.querySelectorAll('[data-clarity-unmask="true"]').length,
+    );
+    console.log(`[clarity] /shop data-clarity-unmask count: ${shopUnmaskCount}`);
+    if (shopUnmaskCount <= 0) {
+      issues.push("[clarity] /shop missing data-clarity-unmask=\"true\"");
+    }
+
+    await clarityPage.goto(`${BASE}/product/drop-shoulders`, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+    });
+    await clarityPage.waitForTimeout(600);
+    const pdpUnmaskCount = await clarityPage.evaluate(
+      () => document.querySelectorAll('[data-clarity-unmask="true"]').length,
+    );
+    console.log(`[clarity] /product/drop-shoulders data-clarity-unmask count: ${pdpUnmaskCount}`);
+    if (pdpUnmaskCount <= 0) {
+      issues.push("[clarity] /product/drop-shoulders missing data-clarity-unmask=\"true\"");
+    }
+
+    if (clarityConsoleErrors.length > 0) {
+      issues.push(`[clarity] CSP/script errors: ${clarityConsoleErrors.join(" | ")}`);
+    }
+
+    await clarityCtx.close();
   }
 
   await browser.close();

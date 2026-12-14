@@ -958,6 +958,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      clarity_export_cache: {
+        Row: {
+          by_device: NonNullable<Json>;
+          by_url: NonNullable<Json>;
+          calls_used_today: number;
+          day_utc: string;
+          id: string;
+          last_error: string | null;
+          last_fetched_at: string | null;
+          num_of_days: number;
+          summary: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          by_device?: NonNullable<Json>;
+          by_url?: NonNullable<Json>;
+          calls_used_today?: number;
+          day_utc?: string;
+          id?: string;
+          last_error?: string | null;
+          last_fetched_at?: string | null;
+          num_of_days?: number;
+          summary?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          by_device?: NonNullable<Json>;
+          by_url?: NonNullable<Json>;
+          calls_used_today?: number;
+          day_utc?: string;
+          id?: string;
+          last_error?: string | null;
+          last_fetched_at?: string | null;
+          num_of_days?: number;
+          summary?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       cms_block_templates: {
         Row: {
           config: NonNullable<Json>;

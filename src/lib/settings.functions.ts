@@ -10,6 +10,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { DEFAULT_SETTINGS, type SiteSettings } from "./settings";
 import { normalizePolicies, policiesSettingsSchema } from "./policies";
+import { isValidClarityId } from "./analytics/clarity";
 
 function publicClient() {
   return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -182,6 +183,19 @@ export const adminUpdateSetting = createServerFn({ method: "POST" })
 
     if (data.key === "policies") {
       value = policiesSettingsSchema.parse(value);
+    }
+
+    if (data.key === "analytics" && isPlainObject(value)) {
+      const nextAnalytics = { ...value };
+      const rawClarity =
+        typeof nextAnalytics.clarity_id === "string" ? nextAnalytics.clarity_id.trim() : "";
+      if (rawClarity && !isValidClarityId(rawClarity)) {
+        throw new Error(
+          "Microsoft Clarity ID must be 6–20 alphanumeric characters (no spaces or symbols).",
+        );
+      }
+      nextAnalytics.clarity_id = rawClarity;
+      value = nextAnalytics;
     }
 
     const { error } = await supabaseAdmin

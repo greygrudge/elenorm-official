@@ -55,6 +55,7 @@ export const EVENT_SPEC: Record<TrackEvent, Spec> = {
   add_payment_info: { required: ["payment_type"], items: true, value: true },
   purchase: { required: ["transaction_id"], items: true, value: true },
   payment_failed: { required: ["reason"] },
+  checkout_validation_error: { required: ["fields"] },
   refund: { required: ["transaction_id"], value: true },
   order_cancelled: { required: ["transaction_id"] },
   search: { required: ["search_term"] },

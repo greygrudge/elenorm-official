@@ -31,6 +31,7 @@ import {
   getLocalRecent,
   clearLocalRecent,
 } from "@/lib/search-analytics";
+import { trackSearch } from "@/lib/analytics/track";
 import { DEFAULT_SEARCH_PAGE_SEARCH } from "@/lib/route-search-defaults";
 import { supabase } from "@/integrations/supabase/client";
 import { formatBDT } from "@/lib/format";
@@ -232,6 +233,14 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const hasQuery = term.length > 0;
   const isLoading = searchQ.isFetching && hasQuery;
   const noResults = hasQuery && !searchQ.isFetching && flat.length === 0;
+  const zeroResultTrackedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !noResults || !searchQ.data) return;
+    if (zeroResultTrackedRef.current === term) return;
+    zeroResultTrackedRef.current = term;
+    trackSearch(term, 0);
+  }, [open, noResults, searchQ.data, term]);
 
   return createPortal(
     <div
@@ -252,6 +261,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
           <Search size={18} className="text-muted-foreground shrink-0" />
           <input
             ref={inputRef}
+            data-clarity-mask="true"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
@@ -280,7 +290,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
 
         <div id={listId} role="listbox" className="max-h-[70vh] overflow-y-auto">
           {!hasQuery ? (
-            <div className="p-4 space-y-6">
+            <div data-clarity-unmask="true" className="p-4 space-y-6">
               {recentList.length > 0 && (
                 <div>
                   <div className="mb-2 flex items-center justify-between">
@@ -386,7 +396,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               <span>Searching…</span>
             </div>
           ) : noResults ? (
-            <div className="p-6 text-center">
+            <div data-clarity-unmask="true" className="p-6 text-center space-y-4">
               <p className="text-sm text-muted-foreground">
                 No matches for <span className="font-medium text-foreground">"{term}"</span>.
               </p>
@@ -409,6 +419,37 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   </div>
                 </div>
               )}
+              <div className="pt-2 border-t border-border/70">
+                <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Explore categories
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {[
+                    { label: "All Products", to: "/shop" as const, search: undefined },
+                    {
+                      label: "Drop Shoulders",
+                      to: "/shop" as const,
+                      search: { category: "Drop Shoulders" },
+                    },
+                    {
+                      label: "T-Shirts",
+                      to: "/shop" as const,
+                      search: { category: "T-Shirts" },
+                    },
+                    { label: "Contact Us", to: "/contact" as const, search: undefined },
+                  ].map((item) => (
+                    <Link
+                      key={item.label}
+                      to={item.to}
+                      search={item.search}
+                      onClick={onClose}
+                      className="uiverse-chip inline-flex min-h-[44px] items-center border border-border bg-muted/40 px-3 py-1 text-xs hover:bg-muted sm:min-h-0"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           ) : (
             <ResultGroups
@@ -462,7 +503,7 @@ function ResultGroups({
   const products = data?.products ?? [];
   const categories = data?.categories ?? [];
   return (
-    <div className="py-2">
+    <div data-clarity-unmask="true" className="py-2">
       {products.length > 0 && (
         <Section label="Products" icon={<Package size={11} />}>
           {products.map((h) => {
@@ -642,7 +683,7 @@ export function GlobalSearchTrigger({
         )}
         <kbd
           aria-hidden="true"
-          className="uiverse-kbd-pill hidden shrink-0 items-center justify-center gap-1 px-2 py-1 font-mono text-[10px] font-medium leading-none tracking-[0.04em]"
+          className="uiverse-kbd-pill pointer-events-none hidden shrink-0 items-center justify-center gap-1 px-2 py-1 font-mono text-[10px] font-medium leading-none tracking-[0.04em]"
         >
           <span>{shortcutMod}</span>
           <span>K</span>

@@ -519,7 +519,7 @@ function OrderConfirmPage() {
         </div>
 
         {/* 5. Destination & Contact Privacy Summary */}
-        <div className="mt-8 border border-border bg-white p-5 text-sm">
+        <div data-clarity-mask="true" className="mt-8 border border-border bg-white p-5 text-sm">
           <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Delivering to</p>
           <p className="mt-2 font-medium">{order.customer_first_name || "Customer"}</p>
           <p className="text-muted-foreground">{order.masked_address}</p>

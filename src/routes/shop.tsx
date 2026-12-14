@@ -291,7 +291,7 @@ function ShopPage() {
     (typeof search.max === "number" ? 1 : 0);
 
   const filterControls = (
-    <div className="space-y-8">
+    <div data-clarity-unmask="true" className="space-y-8">
       {categories.length > 0 && (
         <div>
           <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Category</p>
@@ -401,7 +401,10 @@ function ShopPage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
       <main className="mx-auto w-full max-w-[var(--ap-container-max)] flex-1 px-4 ap-section-y sm:px-6 animate-fade-in">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div
+          data-clarity-unmask="true"
+          className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6"
+        >
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Catalog</p>
             <h1 className="mt-3 text-3xl font-medium md:text-4xl">
@@ -449,7 +452,7 @@ function ShopPage() {
               </button>
             </div>
 
-            <label className="flex items-center gap-2">
+            <label data-clarity-unmask="true" className="flex items-center gap-2">
               <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
                 Sort
               </span>
@@ -468,7 +471,10 @@ function ShopPage() {
         </div>
 
         {/* Mobile Quick Size Filter Bar (desktop uses the sticky sidebar Size in stock) */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-border/70 pb-4 md:hidden">
+        <div
+          data-clarity-unmask="true"
+          className="mt-4 flex flex-wrap items-center gap-2 border-b border-border/70 pb-4 md:hidden"
+        >
           <span className="mr-1 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Size:
           </span>
@@ -510,7 +516,10 @@ function ShopPage() {
 
         {/* Active Filter Dismiss Tag Strip */}
         {activeCount > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-border/70 py-3 text-xs">
+          <div
+            data-clarity-unmask="true"
+            className="flex flex-wrap items-center gap-2 border-b border-border/70 py-3 text-xs"
+          >
             <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground mr-1">
               Active:
             </span>

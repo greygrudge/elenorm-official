@@ -14,6 +14,20 @@ import { CONSENT_CHANGE_EVENT, getConsentCategories } from "@/components/cookie-
 import { mirrorInitialPageView, setAnalyticsTags, trackPageView } from "@/lib/analytics/track";
 import { captureAttribution } from "@/lib/analytics/attribution";
 import { setProvider } from "@/lib/analytics/diagnostics";
+import {
+  clarityConsentV2,
+  clarityEvent,
+  clarityUpgrade,
+  classifyCartTier,
+  classifyRouteGroup,
+  classifyViewport,
+  isClarityAllowedRoute,
+  isValidClarityId,
+  resetClarityTagCache,
+  syncClaritySessionTags,
+} from "@/lib/analytics/clarity";
+import { getAppearance } from "@/lib/appearance/registry";
+import { useCart } from "@/lib/cart";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 
 const loaded = new Set<string>();
@@ -31,6 +45,8 @@ function injectScript(id: string, src?: string, inline?: string) {
 
 export function AnalyticsScripts() {
   const { data: settings } = useQuery(settingsQueryOptions);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { count: cartCount, subtotal: cartSubtotal } = useCart();
   const cfg = settings?.analytics;
   const consentMode = settings?.cookie_consent?.google_consent_mode === true;
   const bannerFlag = useFeatureFlag("cookie_consent_banner");
@@ -54,12 +70,36 @@ export function AnalyticsScripts() {
   const granted = consentRequired
     ? accepted || (impliedPolicy && undecided)
     : settings !== undefined;
+  const marketingGranted = consentRequired
+    ? choice?.marketing === true || (impliedPolicy && undecided)
+    : settings !== undefined;
+  const validClarityId = isValidClarityId(cfg?.clarity_id) ? cfg!.clarity_id.trim() : "";
+  const clarityConsented =
+    Boolean(validClarityId) &&
+    (consentRequired ? accepted : granted) &&
+    isClarityAllowedRoute(pathname);
+  const [viewportWidth, setViewportWidth] = useState<number>(1280);
 
   useEffect(() => {
     const sync = () => setChoice(getConsentCategories() as Record<string, boolean> | null);
     sync();
     window.addEventListener(CONSENT_CHANGE_EVENT, sync);
     return () => window.removeEventListener(CONSENT_CHANGE_EVENT, sync);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let t: number | undefined;
+    const onResize = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => setViewportWidth(window.innerWidth), 150);
+    };
+    setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   // Google Consent Mode v2: publish a denied-by-default state as early as
@@ -158,13 +198,17 @@ export function AnalyticsScripts() {
     }
 
     // Session recording is intrusive, so it stays behind an *explicit* yes even
-    // under the implied policy.
-    if (cfg.clarity_id && (consentRequired ? accepted : granted)) {
+    // under the implied policy. Project ID is strictly allowlist-validated.
+    if (clarityConsented && validClarityId) {
       injectScript(
         "elenorm-clarity",
         undefined,
-        `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${cfg.clarity_id}");`,
+        `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${validClarityId}");`,
       );
+      clarityConsentV2({
+        analytics_Storage: "granted",
+        ad_Storage: marketingGranted ? "granted" : "denied",
+      });
     }
 
     // Script load status for the admin diagnostics panel.
@@ -177,14 +221,27 @@ export function AnalyticsScripts() {
     ];
     const timer = window.setTimeout(() => {
       for (const [dest, global] of probes) {
-        setProvider(dest, { loaded: Boolean((window as any)[global]) });
+        const isLoaded = Boolean((window as any)[global]);
+        setProvider(dest, {
+          loaded: isLoaded,
+          ...(dest === "clarity"
+            ? {
+                detail: clarityConsented
+                  ? "Consent API v2: granted"
+                  : validClarityId
+                    ? "Gated pending explicit consent"
+                    : "Clarity ID not configured",
+              }
+            : {}),
+        });
       }
     }, 2500);
     return () => window.clearTimeout(timer);
-  }, [cfg, consentMode, consentRequired, granted, accepted]);
+  }, [cfg, consentMode, consentRequired, granted, clarityConsented, validClarityId, marketingGranted]);
 
   // Consent transitions. Grant lifts the pixel-level revocation (Meta replays
-  // the events it queued while revoked) and re-enables TikTok cookies.
+  // the events it queued while revoked), re-enables TikTok cookies, and syncs
+  // Microsoft Clarity Consent API v2 (revoking stops cookies & clears storage).
   useEffect(() => {
     const w = window as any;
     try {
@@ -200,7 +257,12 @@ export function AnalyticsScripts() {
     } catch {
       /* ignore */
     }
-  }, [granted]);
+    clarityConsentV2({
+      analytics_Storage: clarityConsented ? "granted" : "denied",
+      ad_Storage: clarityConsented && marketingGranted ? "granted" : "denied",
+    });
+    if (!clarityConsented) resetClarityTagCache();
+  }, [granted, clarityConsented, marketingGranted]);
 
   // Event dispatch stays strictly consent-gated: until the visitor agrees no
   // destination is active, so `track()` buffers rather than sends.
@@ -219,14 +281,44 @@ export function AnalyticsScripts() {
       gtm: Boolean(cfg.gtm_id),
       meta: Boolean(cfg.meta_pixel_id),
       tiktok: Boolean(cfg.tiktok_pixel_id),
-      clarity: Boolean(cfg.clarity_id),
+      clarity: clarityConsented,
       capi: Boolean(cfg.meta_pixel_id),
     });
-  }, [granted, cfg]);
+  }, [granted, cfg, clarityConsented]);
+
+  // Phase 3: Enrich active Clarity sessions with storefront context & capture
+  // unhandled client-side runtime errors (upgraded once per session).
+  useEffect(() => {
+    if (!clarityConsented) return;
+    const appearancePreset = getAppearance(settings?.layout?.theme).id;
+    syncClaritySessionTags({
+      appearance_preset: appearancePreset,
+      route_group: classifyRouteGroup(pathname),
+      cart_tier: classifyCartTier(cartSubtotal, cartCount),
+      cart_items_count: String(cartCount),
+      device_viewport: classifyViewport(viewportWidth),
+    });
+  }, [clarityConsented, settings?.layout?.theme, pathname, cartSubtotal, cartCount, viewportWidth]);
+
+  useEffect(() => {
+    if (!clarityConsented || typeof window === "undefined") return;
+    let upgradedRuntimeErr = false;
+    const trigger = () => {
+      if (upgradedRuntimeErr) return;
+      upgradedRuntimeErr = true;
+      clarityEvent("storefront_runtime_error");
+      clarityUpgrade("storefront_runtime_error");
+    };
+    window.addEventListener("error", trigger);
+    window.addEventListener("unhandledrejection", trigger);
+    return () => {
+      window.removeEventListener("error", trigger);
+      window.removeEventListener("unhandledrejection", trigger);
+    };
+  }, [clarityConsented]);
 
   // The tag snippets emit the first page view themselves; every client-side
   // navigation after that needs an explicit one.
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const firstPath = useRef<string | null>(null);
   useEffect(() => {
     if (!granted) return;

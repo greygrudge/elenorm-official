@@ -340,7 +340,7 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
             >
               {initials}
             </div>
-            <div className="min-w-0">
+            <div data-clarity-mask="true" className="min-w-0">
               <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                 Welcome back
               </p>
@@ -496,7 +496,11 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
                 These auto-fill at checkout on this device and follow you across devices when you're
                 signed in.
               </p>
-              <form onSubmit={handleSave} className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <form
+                data-clarity-mask="true"
+                onSubmit={handleSave}
+                className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2"
+              >
                 <Field label="Full name">
                   <input
                     value={form.display_name}
@@ -694,7 +698,7 @@ function RecentOrdersCard({
           </Link>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-border">
+        <ul data-clarity-mask="true" className="mt-4 divide-y divide-border">
           {orders.map((o) => (
             <li key={o.id}>
               <Link

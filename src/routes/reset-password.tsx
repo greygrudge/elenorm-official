@@ -78,7 +78,7 @@ function ResetPasswordPage() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form data-clarity-mask="true" onSubmit={handleSubmit} className="mt-6 space-y-4">
             <label className="block">
               <span className="text-xs uppercase tracking-[0.15em]">New password</span>
               <input

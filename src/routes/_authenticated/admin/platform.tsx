@@ -22,6 +22,7 @@ import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { HealthPage } from "@/components/admin/platform/health-panel";
 import { ReliabilityPage } from "@/components/admin/platform/reliability-panel";
 import { SeoPerformancePage } from "@/components/admin/platform/seo-panel-page";
+import { ClarityHealthPanel, ClarityStatusCard } from "@/components/admin/clarity-health-panel";
 import { getHealthReport } from "@/lib/health.functions";
 import {
   getAvailability,
@@ -38,6 +39,7 @@ import {
   LayoutDashboard,
   ShieldCheck,
   Gauge,
+  MousePointerClick,
   ArrowRight,
   Loader2,
   RefreshCw,
@@ -50,6 +52,7 @@ const TABS = [
   { id: "health", label: "Health", icon: Activity },
   { id: "reliability", label: "Reliability", icon: ShieldCheck },
   { id: "seo", label: "SEO & Performance", icon: Gauge },
+  { id: "clarity", label: "Clarity UX", icon: MousePointerClick },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -117,6 +120,7 @@ function PlatformWorkspace() {
           />
         )}
         {tab === "seo" && seoOn && <SeoPerformancePage />}
+        {tab === "clarity" && <ClarityHealthPanel />}
       </div>
     </AdminShell>
   );
@@ -478,7 +482,9 @@ function PlatformOverview() {
         )}
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <ClarityStatusCard compact />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <JumpCard
           to="health"
           title="Platform Health"
@@ -493,6 +499,11 @@ function PlatformOverview() {
           to="seo"
           title="SEO & Performance"
           body="Search Console metrics, sitemap coverage and Core Web Vitals RUM."
+        />
+        <JumpCard
+          to="clarity"
+          title="Clarity UX"
+          body="Dead clicks, rage clicks, quickbacks, scroll depth and Data Export quota."
         />
       </div>
     </div>

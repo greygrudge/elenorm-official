@@ -184,6 +184,7 @@ export function ProductCard({
               </span>
             ) : showSaleBadge && pricing.isOnSale && pricing.discountPercent !== null ? (
               <span
+                data-clarity-unmask="true"
                 className="uiverse-badge uiverse-badge-sale absolute left-2 top-2 bg-foreground/95 px-1.5 py-0.5 text-[10px] font-medium tabular-nums tracking-wide text-background sm:left-3 sm:top-3 sm:px-2 sm:py-1"
                 aria-label={`${pricing.discountPercent} percent off`}
               >
@@ -220,6 +221,7 @@ export function ProductCard({
             {/* Interactive Apparel Size Quick-Select Bar — renders only sizes with stock > 0 */}
             {showSizeBar && purchasableSizes.length > 0 && (
               <div
+                data-clarity-unmask="true"
                 className="uiverse-size-bar hidden sm:flex sm:flex-wrap sm:justify-center absolute inset-x-0 bottom-0 min-w-0 max-w-full items-center gap-0.5 border-t border-border bg-background/95 px-1 py-1 text-center text-[10px] uppercase tracking-[0.15em] text-foreground transition-[transform,opacity] duration-200 backdrop-blur-sm sm:translate-y-full sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100"
                 aria-label="Quick select size"
               >
@@ -238,7 +240,7 @@ export function ProductCard({
               </div>
             )}
           </div>
-          <div className="uiverse-product-info mt-3 flex flex-1 flex-col sm:mt-4">
+          <div data-clarity-unmask="true" className="uiverse-product-info mt-3 flex flex-1 flex-col sm:mt-4">
             <h3
               className="min-h-[2.5rem] overflow-hidden text-[13px] font-medium leading-snug sm:text-sm"
               title={product.name}
@@ -275,7 +277,7 @@ export function ProductCard({
           </div>
         </Link>
         {showQuickBuy && (
-          <div className="uiverse-product-footer mt-3 sm:mt-4">
+          <div data-clarity-unmask="true" className="uiverse-product-footer mt-3 sm:mt-4">
             <button
               type="button"
               disabled={soldOut}

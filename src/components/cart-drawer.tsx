@@ -256,7 +256,7 @@ export function CartDrawer() {
               </button>
             </div>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul data-clarity-unmask="true" className="divide-y divide-border">
               {items.map((item, idx) => (
                 <li
                   key={`${item.variantId}-${idx}`}
@@ -496,7 +496,7 @@ export function CartDrawer() {
             </div>
 
             {/* Subtotal + Optional Promo Discount */}
-            <div className="mb-3 space-y-1.5 text-sm" aria-live="polite">
+            <div data-clarity-unmask="true" className="mb-3 space-y-1.5 text-sm" aria-live="polite">
               <div className="flex items-center justify-between">
                 <span className="uppercase tracking-wider text-muted-foreground">
                   Estimated Subtotal
@@ -531,6 +531,7 @@ export function CartDrawer() {
             {/* Main Action Button */}
             <button
               type="button"
+              data-clarity-unmask="true"
               onClick={handleCheckout}
               className="uiverse-btn-primary motion-press flex w-full items-center justify-center gap-2 border border-foreground bg-foreground py-3.5 min-h-[48px] text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-90 active:scale-[0.97]"
             >

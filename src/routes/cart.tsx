@@ -163,7 +163,10 @@ function CartPage() {
           <div className="mt-10 grid gap-10 md:grid-cols-3">
             <div className="md:col-span-2">
               <CartIssuesNotice className="mb-6" />
-              <div className="divide-y divide-border border-y border-border">
+              <div
+                data-clarity-unmask="true"
+                className="divide-y divide-border border-y border-border"
+              >
                 {items.map((item, idx) => {
                   const lowStock =
                     typeof item.maxStock === "number" && item.maxStock > 0 && item.maxStock <= 3;
@@ -197,7 +200,10 @@ function CartPage() {
                               </p>
                             )}
                             {item.note && (
-                              <p className="mt-1 line-clamp-2 text-xs italic text-muted-foreground">
+                              <p
+                                data-clarity-mask="true"
+                                className="mt-1 line-clamp-2 text-xs italic text-muted-foreground"
+                              >
                                 “{item.note}”
                               </p>
                             )}
@@ -253,7 +259,10 @@ function CartPage() {
               </div>
             </div>
 
-            <aside className="border border-border p-6 md:sticky md:top-24 md:self-start">
+            <aside
+              data-clarity-unmask="true"
+              className="border border-border p-6 md:sticky md:top-24 md:self-start"
+            >
               <p className="text-xs uppercase tracking-[0.15em]">Summary</p>
               <div className="mt-6 space-y-3 text-sm" aria-live="polite">
                 <div className="flex justify-between">

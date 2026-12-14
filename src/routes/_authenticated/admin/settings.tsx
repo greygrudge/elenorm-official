@@ -19,6 +19,8 @@ import { ThemeStudio } from "@/components/admin/appearance-studio";
 import { DocumentsPanel } from "@/components/admin/settings/documents-panel";
 import { MobileAdminPanel } from "@/components/admin/settings/mobile-admin-panel";
 import { PoliciesPanel } from "@/components/admin/settings/policies-panel";
+import { ClarityStatusCard } from "@/components/admin/clarity-health-panel";
+import { isValidClarityId } from "@/lib/analytics/clarity";
 import { adminUpdateSetting } from "@/lib/settings.functions";
 import { generateSiteSeo } from "@/lib/ai.functions";
 import {
@@ -267,6 +269,13 @@ function SettingsPage() {
   }
 
   async function persist(key: keyof SiteSettings | string) {
+    if (key === "analytics") {
+      const cid = String(draft.analytics.clarity_id ?? "").trim();
+      if (cid && !isValidClarityId(cid)) {
+        toast.error("Invalid Microsoft Clarity ID — must be 6–20 alphanumeric characters.");
+        return;
+      }
+    }
     setBusy(true);
     try {
       await save({ data: { key: String(key), value: (draft as any)[key] } });
@@ -1310,13 +1319,26 @@ function SettingsPage() {
                         set("analytics", { ...draft.analytics, tiktok_pixel_id: v.trim() })
                       }
                     />
-                    <Text
-                      label="Microsoft Clarity ID"
-                      value={draft.analytics.clarity_id}
-                      onChange={(v) =>
-                        set("analytics", { ...draft.analytics, clarity_id: v.trim() })
-                      }
-                    />
+                    <div className="space-y-1.5">
+                      <Text
+                        label="Microsoft Clarity ID"
+                        placeholder="e.g. zt0x6r735z"
+                        value={draft.analytics.clarity_id}
+                        onChange={(v) =>
+                          set("analytics", { ...draft.analytics, clarity_id: v.trim() })
+                        }
+                      />
+                      {draft.analytics.clarity_id.trim() &&
+                      !isValidClarityId(draft.analytics.clarity_id) ? (
+                        <p className="text-[11px] text-red-600">
+                          Must be 6–20 alphanumeric characters (letters and digits only).
+                        </p>
+                      ) : (
+                        <p className="text-[11px] text-muted-foreground">
+                          6–20 alphanumeric project ID (loaded on storefront only after explicit opt-in).
+                        </p>
+                      )}
+                    </div>
                     <Text
                       label="Meta domain verification token"
                       placeholder="e.g. a1b2c3d4e5f6g7h8i9"
@@ -1331,6 +1353,7 @@ function SettingsPage() {
                     Paste only the token (not the whole meta tag); it is rendered server-side on
                     every storefront page so Meta can claim the domain and link it to the pixel.
                   </p>
+                  <ClarityStatusCard clarityIdOverride={draft.analytics.clarity_id} compact />
                 </Section>
               )}
 

@@ -39,6 +39,7 @@ import {
 import { initMetaDebug, logMetaDispatch } from "./debug";
 import { sendMetaConversion } from "./meta-capi.functions";
 import { validateEvent } from "./validate";
+import { clarityEvent, clarityIdentify, claritySet, clarityUpgrade } from "./clarity";
 
 export type EcomItem = {
   item_id: string;
@@ -90,6 +91,7 @@ export type TrackEvent =
   | "add_payment_info"
   | "purchase"
   | "payment_failed"
+  | "checkout_validation_error"
   | "refund"
   | "order_cancelled"
   | "search"
@@ -129,6 +131,7 @@ export const ALL_EVENTS: TrackEvent[] = [
   "add_payment_info",
   "purchase",
   "payment_failed",
+  "checkout_validation_error",
   "refund",
   "order_cancelled",
   "search",
@@ -183,6 +186,7 @@ const PIXEL_MAP: Record<
   add_payment_info: { meta: "AddPaymentInfo", tiktok: "AddPaymentInfo" },
   purchase: { meta: "Purchase", tiktok: "CompletePayment", capi: true },
   payment_failed: { meta: "PaymentFailed", metaCustom: true, tiktok: null },
+  checkout_validation_error: { meta: null, tiktok: null },
   refund: { meta: "Refund", metaCustom: true, tiktok: null },
   order_cancelled: { meta: "OrderCancelled", metaCustom: true, tiktok: null },
   search: { meta: "Search", tiktok: "Search", capi: true },
@@ -355,17 +359,15 @@ export function setUserContext(next: Partial<UserContext>) {
     /* ignore */
   }
 
-  try {
-    if (typeof w.clarity === "function" && userContext.user_id) {
-      w.clarity("identify", userContext.user_id);
-    }
-  } catch {
-    /* ignore */
+  claritySet("auth_state", userContext.logged_in ? "authenticated" : "guest");
+  if (userContext.user_id) {
+    clarityIdentify(userContext.user_id, undefined, window.location.pathname);
   }
 }
 
 export function clearUserContext() {
   userContext = { logged_in: false, customer_type: "guest" };
+  claritySet("auth_state", "guest");
 }
 
 // ------------------------------------------------------------------ payloads
@@ -680,11 +682,41 @@ function fanOut(event: TrackEvent, params: TrackParams) {
     outcomes.tiktok = "skipped";
   }
 
-  // Clarity — tag the session so recordings can be filtered by funnel step.
-  if (active.clarity && typeof w.clarity === "function") {
+  // Clarity — tag the session so recordings can be filtered by funnel step & friction.
+  if (active.clarity) {
     try {
-      w.clarity("event", event);
-      outcomes.clarity = "sent";
+      const sent = clarityEvent(event);
+      if (event === "coupon_rejected") {
+        clarityUpgrade("coupon_rejected");
+      } else if (event === "payment_failed") {
+        clarityUpgrade("payment_failed");
+      } else if (event === "search" && params.results === 0) {
+        clarityEvent("search_zero_results");
+        clarityUpgrade("search_zero_results");
+      } else if (event === "back_in_stock_subscribe") {
+        clarityUpgrade("out_of_stock_interest");
+      } else if (event === "checkout_validation_error") {
+        if (typeof params.fields === "string" && params.fields) {
+          claritySet("checkout_error_fields", params.fields);
+        }
+        clarityUpgrade("checkout_validation_error");
+      }
+
+      if (
+        (event === "select_shipping_method" || event === "add_shipping_info") &&
+        typeof params.shipping_tier === "string"
+      ) {
+        const tierNorm = params.shipping_tier.toLowerCase().includes("outside")
+          ? "outside_dhaka"
+          : "dhaka";
+        claritySet("shipping_zone", tierNorm);
+      } else if (event === "apply_coupon") {
+        claritySet("coupon_applied", "yes");
+      } else if (event === "remove_coupon") {
+        claritySet("coupon_applied", "no");
+      }
+
+      outcomes.clarity = sent ? "sent" : "error";
     } catch {
       outcomes.clarity = "error";
     }
@@ -882,6 +914,15 @@ export function trackPaymentFailed(reason: string, value?: number, paymentType?:
     ...(value === undefined ? {} : { value }),
     ...(paymentType ? { payment_type: paymentType } : {}),
   });
+}
+
+export function trackCheckoutValidationError(fields: string[]) {
+  const clean = fields
+    .map((f) => f.trim().toLowerCase().replace(/[^a-z0-9_]/g, ""))
+    .filter(Boolean)
+    .slice(0, 8);
+  if (clean.length === 0) return;
+  track("checkout_validation_error", { fields: clean.join(",").slice(0, 100) });
 }
 
 /**

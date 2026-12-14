@@ -61,7 +61,7 @@ function ForgotPasswordPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               Enter the email you signed up with and we'll send you a link to set a new password.
             </p>
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <form data-clarity-mask="true" onSubmit={handleSubmit} className="mt-6 space-y-4">
               <label className="block">
                 <span className="text-xs uppercase tracking-[0.15em]">Email</span>
                 <input

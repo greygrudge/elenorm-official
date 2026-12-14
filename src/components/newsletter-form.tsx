@@ -42,6 +42,7 @@ export function NewsletterForm({ source }: { source?: string }) {
   return (
     <form onSubmit={onSubmit} className="flex w-full max-w-sm items-center gap-2">
       <input
+        data-clarity-mask="true"
         type="email"
         required
         value={email}

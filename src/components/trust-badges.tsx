@@ -127,7 +127,7 @@ export function TrustBadges({
           );
           const cls = b.link_url
             ? "flex min-h-[44px] items-start gap-3 border border-transparent p-2.5 transition-all duration-200 hover:border-border/80 hover:bg-background/60 sm:min-h-0"
-            : "flex items-start gap-3 border border-transparent p-2.5 transition-all duration-200 hover:border-border/60 hover:bg-background/40";
+            : "flex cursor-default select-none items-start gap-3 border border-transparent p-2.5";
           return (
             <li key={b.id}>
               {b.link_url ? (

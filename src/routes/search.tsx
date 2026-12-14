@@ -393,7 +393,7 @@ function EmptyState({
   onClearRecent: () => void;
 }) {
   return (
-    <div className="mt-10 space-y-8">
+    <div data-clarity-unmask="true" className="mt-10 space-y-8">
       {recentList.length > 0 && (
         <div>
           <div className="mb-3 flex items-center justify-between">
@@ -457,7 +457,7 @@ function NoResults({
   recommendedProducts?: ProductListItem[];
 }) {
   return (
-    <div className="mt-10 space-y-12">
+    <div data-clarity-unmask="true" className="mt-10 space-y-12">
       <div className="border border-border bg-card p-8 md:p-12 text-center">
         <p className="text-base font-medium">
           No results found for <span className="underline">"{term}"</span>
@@ -543,7 +543,7 @@ function ProductGrid({
     return <p className="text-sm text-muted-foreground">No product matches.</p>;
 
   return (
-    <div className="grid grid-cols-2 gap-6 md:grid-cols-3 md:gap-8 lg:grid-cols-4">
+    <div data-clarity-unmask="true" className="grid grid-cols-2 gap-6 md:grid-cols-3 md:gap-8 lg:grid-cols-4">
       {rows.map((p, i) => (
         <div
           key={p.id}
@@ -577,7 +577,7 @@ function CategoryGrid({
   if (hits.length === 0)
     return <p className="text-sm text-muted-foreground">No category matches.</p>;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+    <div data-clarity-unmask="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
       {hits.map((h, i) => (
         <Link
           key={h.entity_id}
