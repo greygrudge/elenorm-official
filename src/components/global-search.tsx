@@ -228,8 +228,6 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     [flat, activeIdx, term, finalize, onClose],
   );
 
-  if (!open || typeof document === "undefined") return null;
-
   const hasQuery = term.length > 0;
   const isLoading = searchQ.isFetching && hasQuery;
   const noResults = hasQuery && !searchQ.isFetching && flat.length === 0;
@@ -241,6 +239,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     zeroResultTrackedRef.current = term;
     trackSearch(term, 0);
   }, [open, noResults, searchQ.data, term]);
+
+  if (!open || typeof document === "undefined") return null;
 
   return createPortal(
     <div
