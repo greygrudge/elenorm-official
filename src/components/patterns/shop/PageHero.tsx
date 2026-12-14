@@ -64,10 +64,10 @@ export function PageHero({
 }: PageHeroProps) {
   const padClass =
     height === "compact"
-      ? "py-8 md:py-10"
+      ? "py-9 md:py-12"
       : height === "tall"
         ? "py-16 md:py-24"
-        : "py-10 md:py-14";
+        : "py-12 md:py-16";
   const alignClass =
     align === "left" ? "items-start text-left" : "items-center text-center";
   const ctaAlignClass = align === "left" ? "justify-start" : "justify-center";
@@ -162,18 +162,14 @@ export function PageHero({
       {eyebrow && (
         <p
           {...anim(0)}
-          className={`inline-flex items-center gap-2 rounded-[var(--ap-badge-radius)] border border-border/80 bg-card/80 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.24em] text-muted-foreground backdrop-blur-sm ${anim(0).className}`}
+          className={`text-[11px] font-medium uppercase tracking-[0.28em] text-muted-foreground ${anim(0).className}`}
         >
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-[var(--ap-badge-radius)] bg-foreground/70"
-          />
           {eyebrow}
         </p>
       )}
       <h1
         {...anim(80)}
-        className={`mt-4 text-balance text-4xl font-semibold leading-[1.1] tracking-[-0.025em] md:text-6xl ${anim(80).className}`}
+        className={`mt-4 text-balance text-3xl font-medium leading-[1.08] tracking-[-0.03em] sm:text-5xl md:text-[3.5rem] ${anim(80).className}`}
       >
         {heading}
       </h1>
@@ -181,14 +177,14 @@ export function PageHero({
         (subheadingAsH2 ? (
           <h2
             {...anim(160)}
-            className={`mt-3.5 max-w-2xl text-balance text-base font-normal leading-relaxed tracking-normal [font-family:var(--ap-font-body)] text-muted-foreground sm:text-[17px] ${anim(160).className}`}
+            className={`mt-4 max-w-lg text-balance text-sm font-normal leading-relaxed tracking-normal [font-family:var(--ap-font-body)] text-muted-foreground sm:text-[15px] ${anim(160).className}`}
           >
             {subheading}
           </h2>
         ) : (
           <p
             {...anim(160)}
-            className={`mt-3.5 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-[17px] ${anim(160).className}`}
+            className={`mt-4 max-w-lg text-balance text-sm leading-relaxed text-muted-foreground sm:text-[15px] ${anim(160).className}`}
           >
             {subheading}
           </p>
@@ -196,12 +192,12 @@ export function PageHero({
       {(primary || secondary) && (
         <div
           {...anim(240)}
-          className={`mt-6 flex flex-wrap gap-3.5 ${ctaAlignClass} ${anim(240).className}`}
+          className={`mt-7 flex flex-wrap items-center gap-4 ${ctaAlignClass} ${anim(240).className}`}
         >
           {primary && (
             <HeroCta
               href={primary.href}
-              className="btn-elenorm group inline-flex min-h-[44px] items-center gap-2 px-7 transition-all hover:opacity-90"
+              className="btn-elenorm group inline-flex min-h-[44px] items-center gap-2 px-7 transition-opacity hover:opacity-85"
             >
               <span>{primary.label}</span>
               <ArrowRight
@@ -214,7 +210,7 @@ export function PageHero({
           {secondary && (
             <HeroCta
               href={secondary.href}
-              className="btn-elenorm-outline inline-flex min-h-[44px] items-center px-7 transition-all hover:bg-muted/70"
+              className="inline-flex min-h-[44px] items-center px-3 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
             >
               {secondary.label}
             </HeroCta>

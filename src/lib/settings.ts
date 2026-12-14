@@ -450,9 +450,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     gap_px: 64,
   },
   hero: {
-    eyebrow: "New Arrivals",
-    heading: "Designed for the modern man.",
-    subheading: "Premium minimalist t-shirts crafted for everyday wear.",
+    eyebrow: "Essentials",
+    heading: "Essential menswear, refined.",
+    subheading: "Heavyweight cotton t-shirts with clean cuts and understated silhouettes.",
     cta_label: "Shop Now",
     cta_href: "/shop",
     secondary_label: "Our Story",
