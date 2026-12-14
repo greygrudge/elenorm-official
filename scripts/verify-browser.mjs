@@ -219,7 +219,9 @@ async function run() {
       issues.push("[clarity] /track-order missing data-clarity-mask=\"true\"");
     }
 
-    await clarityPage.goto(`${BASE}/checkout`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await clarityPage.goto(`${BASE}/checkout`, { waitUntil: "networkidle", timeout: 30000 }).catch(
+      () => clarityPage.goto(`${BASE}/checkout`, { waitUntil: "load", timeout: 30000 }),
+    );
     await clarityPage.waitForTimeout(500);
     const checkoutMaskState = await clarityPage.evaluate(() => ({
       hasInputs: document.querySelectorAll("input, form").length > 0,
@@ -232,8 +234,10 @@ async function run() {
       issues.push("[clarity] /checkout missing data-clarity-mask=\"true\" on PII form");
     }
 
-    await clarityPage.goto(`${BASE}/shop`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await clarityPage.waitForTimeout(600);
+    await clarityPage.goto(`${BASE}/shop`, { waitUntil: "networkidle", timeout: 30000 }).catch(
+      () => clarityPage.goto(`${BASE}/shop`, { waitUntil: "load", timeout: 30000 }),
+    );
+    await clarityPage.waitForSelector('[data-clarity-unmask="true"]', { timeout: 10000 }).catch(() => {});
     const shopUnmaskCount = await clarityPage.evaluate(
       () => document.querySelectorAll('[data-clarity-unmask="true"]').length,
     );
@@ -243,10 +247,12 @@ async function run() {
     }
 
     await clarityPage.goto(`${BASE}/product/drop-shoulders`, {
-      waitUntil: "domcontentloaded",
+      waitUntil: "networkidle",
       timeout: 30000,
-    });
-    await clarityPage.waitForTimeout(600);
+    }).catch(() =>
+      clarityPage.goto(`${BASE}/product/drop-shoulders`, { waitUntil: "load", timeout: 30000 }),
+    );
+    await clarityPage.waitForSelector('[data-clarity-unmask="true"]', { timeout: 10000 }).catch(() => {});
     const pdpUnmaskCount = await clarityPage.evaluate(
       () => document.querySelectorAll('[data-clarity-unmask="true"]').length,
     );
