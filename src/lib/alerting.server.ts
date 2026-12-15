@@ -6,7 +6,8 @@
  * Server-only module (Edge / Cloudflare Worker compatible).
  */
 import { getApiKey } from "./api-keys.server";
-import { fetchWithTimeout } from "./http.server";
+import { assertSafeExternalUrl } from "./ssrf-rules";
+import { safeFetch } from "./ssrf.server";
 
 export type AlertSeverity = "info" | "warning" | "critical";
 
@@ -48,20 +49,9 @@ const DEFAULT_CONFIG: AlertingSettingsConfig = {
 const inMemoryCooldown = new Map<string, number>();
 
 export function isValidWebhookUrl(raw: string): boolean {
-  const trimmed = raw.trim();
-  if (!trimmed) return false;
+  if (!raw?.trim()) return false;
   try {
-    const u = new URL(trimmed);
-    if (u.protocol !== "https:") return false;
-    const host = u.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host.endsWith(".local") ||
-      /^\d+\.\d+\.\d+\.\d+$/.test(host) ||
-      host.includes(":")
-    ) {
-      return false;
-    }
+    assertSafeExternalUrl(raw);
     return true;
   } catch {
     return false;
@@ -179,42 +169,38 @@ async function sendSlack(
         : "#52525b";
   const routesText = (input.affected_routes ?? []).filter(Boolean).join(", ") || "—";
   try {
-    const res = await fetchWithTimeout(
-      webhookUrl,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          text: `[ELENORM ${input.severity.toUpperCase()}] ${input.title}`,
-          attachments: [
-            {
-              color,
-              fields: [
-                { title: "Severity", value: input.severity.toUpperCase(), short: true },
-                { title: "Category", value: input.category, short: true },
-                { title: "Affected Routes", value: routesText, short: false },
-                ...(input.cause
-                  ? [{ title: "Cause", value: input.cause.slice(0, 600), short: false }]
-                  : []),
-                ...(input.suggested_fix
-                  ? [
-                      {
-                        title: "Suggested Fix",
-                        value: input.suggested_fix.slice(0, 600),
-                        short: false,
-                      },
-                    ]
-                  : []),
-              ],
-              footer: "ELENORM Platform Monitor · https://www.elenormbd.shop/admin/platform",
-              ts: Math.floor(Date.now() / 1000),
-            },
-          ],
-        }),
-      },
-      6000,
-      "alert.slack",
-    );
+    const res = await safeFetch(webhookUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      timeoutMs: 6000,
+      body: JSON.stringify({
+        text: `[ELENORM ${input.severity.toUpperCase()}] ${input.title}`,
+        attachments: [
+          {
+            color,
+            fields: [
+              { title: "Severity", value: input.severity.toUpperCase(), short: true },
+              { title: "Category", value: input.category, short: true },
+              { title: "Affected Routes", value: routesText, short: false },
+              ...(input.cause
+                ? [{ title: "Cause", value: input.cause.slice(0, 600), short: false }]
+                : []),
+              ...(input.suggested_fix
+                ? [
+                    {
+                      title: "Suggested Fix",
+                      value: input.suggested_fix.slice(0, 600),
+                      short: false,
+                    },
+                  ]
+                : []),
+            ],
+            footer: "ELENORM Platform Monitor · https://www.elenormbd.shop/admin/platform",
+            ts: Math.floor(Date.now() / 1000),
+          },
+        ],
+      }),
+    });
     if (!res.ok) {
       return {
         channel: "slack",
@@ -246,40 +232,36 @@ async function sendDiscord(
     input.severity === "critical" ? 0xdc2626 : input.severity === "warning" ? 0xd97706 : 0x52525b;
   const routesText = (input.affected_routes ?? []).filter(Boolean).join(", ") || "—";
   try {
-    const res = await fetchWithTimeout(
-      webhookUrl,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          embeds: [
-            {
-              title: `[${input.severity.toUpperCase()}] ${input.title}`.slice(0, 250),
-              description: (input.cause || "Operational alert detected on ELENORM.").slice(0, 1500),
-              color,
-              url: "https://www.elenormbd.shop/admin/platform",
-              fields: [
-                { name: "Category", value: input.category, inline: true },
-                { name: "Severity", value: input.severity.toUpperCase(), inline: true },
-                { name: "Routes", value: routesText, inline: false },
-                ...(input.suggested_fix
-                  ? [
-                      {
-                        name: "Suggested Fix",
-                        value: input.suggested_fix.slice(0, 900),
-                        inline: false,
-                      },
-                    ]
-                  : []),
-              ],
-              timestamp: new Date().toISOString(),
-            },
-          ],
-        }),
-      },
-      6000,
-      "alert.discord",
-    );
+    const res = await safeFetch(webhookUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      timeoutMs: 6000,
+      body: JSON.stringify({
+        embeds: [
+          {
+            title: `[${input.severity.toUpperCase()}] ${input.title}`.slice(0, 250),
+            description: (input.cause || "Operational alert detected on ELENORM.").slice(0, 1500),
+            color,
+            url: "https://www.elenormbd.shop/admin/platform",
+            fields: [
+              { name: "Category", value: input.category, inline: true },
+              { name: "Severity", value: input.severity.toUpperCase(), inline: true },
+              { name: "Routes", value: routesText, inline: false },
+              ...(input.suggested_fix
+                ? [
+                    {
+                      name: "Suggested Fix",
+                      value: input.suggested_fix.slice(0, 900),
+                      inline: false,
+                    },
+                  ]
+                : []),
+            ],
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      }),
+    });
     if (!res.ok) {
       return {
         channel: "discord",

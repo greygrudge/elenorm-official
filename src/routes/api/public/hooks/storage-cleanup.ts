@@ -9,38 +9,31 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 
-function timingSafeEqualStr(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 export const Route = createFileRoute("/api/public/hooks/storage-cleanup")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const provided =
-          request.headers.get("x-cron-secret") || request.headers.get("apikey") || "";
-        const { getApiKey } = await import("@/lib/api-keys.server");
-        const cronSecret = (await getApiKey("CRON_SECRET")) ?? "";
-        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
-        const ok =
-          (cronSecret && timingSafeEqualStr(provided, cronSecret)) ||
-          (serviceKey && timingSafeEqualStr(provided, serviceKey));
-        if (!ok) {
-          return new Response(JSON.stringify({ error: "unauthorized" }), {
-            status: 401,
-            headers: { "Content-Type": "application/json" },
-          });
+        const { isAuthorizedCronRequest, cronUnauthorizedResponse } = await import(
+          "@/lib/cron-auth.server"
+        );
+        if (!(await isAuthorizedCronRequest(request))) {
+          return cronUnauthorizedResponse();
         }
 
         let mode: "dry_run" | "cleanup" = "dry_run";
         let includeDuplicates = false;
         try {
-          const body = (await request.json()) as { mode?: string; include_duplicates?: boolean };
-          if (body.mode === "cleanup") mode = "cleanup";
-          includeDuplicates = !!body.include_duplicates;
+          const { readBoundedJson } = await import("@/lib/request-guards");
+          const bounded = await readBoundedJson(request, {
+            maxBytes: 16_384,
+            maxDepth: 4,
+            allowEmpty: true,
+          });
+          if (bounded.ok && bounded.data && typeof bounded.data === "object") {
+            const body = bounded.data as { mode?: string; include_duplicates?: boolean };
+            if (body.mode === "cleanup") mode = "cleanup";
+            includeDuplicates = !!body.include_duplicates;
+          }
         } catch {
           /* empty body ok */
         }
@@ -196,8 +189,9 @@ export const Route = createFileRoute("/api/public/hooks/storage-cleanup")({
           return new Response(JSON.stringify({ ok: true, mode, results }), {
             headers: { "Content-Type": "application/json" },
           });
-        } catch (e: any) {
-          return new Response(JSON.stringify({ error: e?.message || "cleanup failed" }), {
+        } catch (e) {
+          console.error("[cron:storage-cleanup] failed", e);
+          return new Response(JSON.stringify({ error: "cleanup_failed" }), {
             status: 500,
             headers: { "Content-Type": "application/json" },
           });

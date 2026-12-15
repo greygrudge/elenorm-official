@@ -23,9 +23,8 @@ async function callCustom(req: AiCompletionRequest, key: string): Promise<AiComp
       "Custom endpoint is not configured. Set CUSTOM_OPENAI_BASE_URL in Admin → API Keys (public HTTPS URL ending in /v1).",
     );
   }
-  if (!/^https?:\/\//i.test(baseUrl)) {
-    throw new Error("CUSTOM_OPENAI_BASE_URL must start with https:// (public URL, not LAN).");
-  }
+  const { validateExternalHttpsUrl } = await import("@/lib/ssrf.server");
+  await validateExternalHttpsUrl(baseUrl);
   return callOpenAiCompatible(baseUrl, key, req);
 }
 

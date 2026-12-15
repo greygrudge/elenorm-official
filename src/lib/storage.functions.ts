@@ -14,6 +14,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type { AdminArea } from "./authz.server";
 import { logAdminActivity } from "./admin-log.server";
+import { ALLOWED_ADMIN_UPLOAD_MIMES, REVIEW_MIME_TO_EXT, safeStorageKey } from "./ssrf-rules";
 
 async function assertArea(supabase: any, userId: string, area: AdminArea, mode: "read" | "write") {
   const { data, error } = await supabase.rpc("has_area_access", {
@@ -25,17 +26,9 @@ async function assertArea(supabase: any, userId: string, area: AdminArea, mode: 
   if (!data) throw new Error("Forbidden");
 }
 
-// Very small key sanitizer — keep alnum, dash, underscore, dot, slash.
 function safeKey(key: string) {
-  const k = key.replace(/^\/+/, "").trim();
-  if (!k) throw new Error("Empty key");
-  if (k.includes("..")) throw new Error("Invalid key");
-  if (!/^[a-zA-Z0-9/_.-]+$/.test(k)) throw new Error("Invalid key characters");
-  if (k.length > 512) throw new Error("Key too long");
-  return k;
+  return safeStorageKey(key);
 }
-
-const contentTypeRe = /^[a-zA-Z0-9!#$&^_.+-]+\/[a-zA-Z0-9!#$&^_.+-]+$/;
 
 /**
  * Key prefixes each admin area is allowed to write to. `settings` is the
@@ -82,7 +75,10 @@ export const presignAdminUpload = createServerFn({ method: "POST" })
     z
       .object({
         key: z.string().min(1).max(512),
-        contentType: z.string().regex(contentTypeRe),
+        contentType: z
+          .string()
+          .trim()
+          .refine((v) => ALLOWED_ADMIN_UPLOAD_MIMES.has(v.toLowerCase()), "Unsupported file type"),
         area: z.enum([
           "products",
           "reviews",
@@ -105,7 +101,7 @@ export const presignAdminUpload = createServerFn({ method: "POST" })
     assertKeyInArea(key, data.area as AdminArea);
     return (await getStorage()).presignUpload({
       key,
-      contentType: data.contentType,
+      contentType: data.contentType.toLowerCase(),
       cacheControl: data.cacheControl,
     });
   });
@@ -119,6 +115,7 @@ export const presignUserReviewUpload = createServerFn({ method: "POST" })
       .object({
         filename: z.string().min(1).max(200),
         contentType: z.string().regex(/^image\/(png|jpe?g|webp|gif|avif)$/),
+        contentLength: z.number().int().min(1).max(5 * 1024 * 1024).optional(),
       })
       .parse(data),
   )
@@ -134,12 +131,14 @@ export const presignUserReviewUpload = createServerFn({ method: "POST" })
     if (!dailyOk) throw new Error("Daily upload limit reached.");
 
     const { getStorage } = await import("./storage/r2.server");
-    const ext = (data.filename.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const ext = REVIEW_MIME_TO_EXT[data.contentType.toLowerCase()];
+    if (!ext) throw new Error("Unsupported image type.");
     const id = crypto.randomUUID();
     const key = safeKey(`reviews/${context.userId}/${Date.now()}-${id}.${ext}`);
     return (await getStorage()).presignUpload({
       key,
-      contentType: data.contentType,
+      contentType: data.contentType.toLowerCase(),
+      contentLength: data.contentLength,
     });
   });
 
@@ -159,7 +158,7 @@ export const deleteStorageObjects = createServerFn({ method: "POST" })
     const { getStorage } = await import("./storage/r2.server");
     const keys = data.keys.map((k) => safeKey(k));
     for (const k of keys) assertKeyInArea(k, data.area as AdminArea);
-    (await getStorage()).delete(keys);
+    await (await getStorage()).delete(keys);
     void logAdminActivity({
       user_id: context.userId,
       action: "storage.delete",
@@ -493,7 +492,7 @@ export const deleteStorageUpload = createServerFn({ method: "POST" })
 
     const key = safeKey(row.key);
     const { getStorage } = await import("./storage/r2.server");
-    (await getStorage()).delete([key]);
+    await (await getStorage()).delete([key]);
 
     if (data.purgeRow) {
       await context.supabase.from("storage_uploads").delete().eq("id", data.id);

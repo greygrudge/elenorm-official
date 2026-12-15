@@ -82,3 +82,30 @@ const OPTIONS: sanitize.IOptions = {
 export function sanitizeRichHtml(html: string): string {
   return sanitize(html, OPTIONS);
 }
+
+const EMAIL_OPTIONS: sanitize.IOptions = {
+  ...OPTIONS,
+  allowedTags: [...(OPTIONS.allowedTags as string[]), "center"],
+  allowedAttributes: {
+    ...OPTIONS.allowedAttributes,
+    "*": [
+      "class",
+      "id",
+      "aria-hidden",
+      "role",
+      "style",
+      "align",
+      "valign",
+      "bgcolor",
+      "border",
+      "cellpadding",
+      "cellspacing",
+      "width",
+      "height",
+    ],
+  },
+};
+
+export function sanitizeEmailHtml(html: string): string {
+  return sanitize(html, EMAIL_OPTIONS);
+}

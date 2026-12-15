@@ -587,6 +587,10 @@ function ctaButton(href: string, label: string): string {
 
 const fmt = (n: number) => `৳${Number(n || 0).toLocaleString("en-BD")}`;
 
+import { sanitizeEmailHtml } from "./sanitize-html.server";
+
+const RAW_HTML_TEMPLATE_VARS = new Set(["items_html", "body_html"]);
+
 function esc(s: string) {
   return String(s ?? "").replace(
     /[&<>"']/g,
@@ -594,10 +598,14 @@ function esc(s: string) {
   );
 }
 
-function substitute(tpl: string, vars: Record<string, string>) {
-  return tpl.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, k) =>
-    vars[k] != null ? String(vars[k]) : "",
-  );
+function substitute(tpl: string, vars: Record<string, string>, htmlEscape = true) {
+  return tpl.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, k) => {
+    if (vars[k] == null) return "";
+    const raw = String(vars[k]);
+    if (!htmlEscape) return raw;
+    if (RAW_HTML_TEMPLATE_VARS.has(k)) return sanitizeEmailHtml(raw);
+    return esc(raw);
+  });
 }
 
 async function loadOverride(
@@ -1050,16 +1058,16 @@ export async function renderTemplate(
   const preheader = key === "newsletter" ? String(input?.subject ?? "") : defaultTitle;
 
   if (override) {
-    const subject = substitute(override.subject, vars);
-    const inner = substitute(override.body_md, vars);
-    if (/^\s*<mjml[\s>]/i.test(inner)) {
+    const subject = substitute(override.subject, vars, false);
+    const rawInner = substitute(override.body_md, vars, true);
+    if (/^\s*<mjml[\s>]/i.test(rawInner)) {
       const { renderMjmlEmail } = await import("./rust/engine");
-      const mjmlRes = await renderMjmlEmail(inner);
+      const mjmlRes = await renderMjmlEmail(rawInner);
       if (mjmlRes.ok && mjmlRes.html) {
-        return { subject, html: mjmlRes.html };
+        return { subject, html: sanitizeEmailHtml(mjmlRes.html) };
       }
     }
-    const html = await wrap(defaultTitle, inner, {
+    const html = await wrap(defaultTitle, sanitizeEmailHtml(rawInner), {
       preheader,
       showUnsubscribe: showUnsub,
       unsubscribeUrl,

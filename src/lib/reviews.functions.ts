@@ -7,6 +7,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { stripHtmlTags } from "./sanitize";
+import { isReviewMediaAssetUrl } from "./ssrf-rules";
+
+const reviewImageUrlSchema = z
+  .string()
+  .url()
+  .refine(isReviewMediaAssetUrl, "Review images must reside on assets.elenormbd.shop/reviews/");
 
 export type PublicReview = {
   id: string;
@@ -62,14 +68,14 @@ const submitSchema = z.object({
   customerName: z.string().trim().min(1).max(80).transform(stripHtmlTags),
   rating: z.number().int().min(1).max(5),
   body: z.string().trim().min(4).max(2000).transform(stripHtmlTags),
-  images: z.array(z.string().url()).max(4).optional(),
+  images: z.array(reviewImageUrlSchema).max(4).optional(),
 });
 
 const updateMySchema = z.object({
   id: z.string().uuid(),
   rating: z.number().int().min(1).max(5),
   body: z.string().trim().min(4).max(2000),
-  images: z.array(z.string().url()).max(4).optional(),
+  images: z.array(reviewImageUrlSchema).max(4).optional(),
 });
 
 const updateSchema = z.object({

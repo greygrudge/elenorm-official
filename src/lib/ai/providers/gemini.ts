@@ -6,17 +6,23 @@
 import type { AiContentBlock, AiMessage, ProviderAdapter } from "./types";
 import { normalizeModelId } from "../normalize-model";
 
+const MAX_INLINE_IMAGE_BYTES = 10 * 1024 * 1024;
+
 // Fetch a remote image and return {mimeType, base64} for Gemini inline_data.
 async function urlToInline(url: string): Promise<{ mimeType: string; data: string }> {
   if (url.startsWith("data:")) {
-    const m = url.match(/^data:([^;]+);base64,(.+)$/);
-    if (!m) throw new Error("Invalid data URL");
+    const m = url.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,(.+)$/i);
+    if (!m) throw new Error("Invalid image data URL");
     return { mimeType: m[1], data: m[2] };
   }
-  const res = await fetch(url);
+  const { safeFetch } = await import("@/lib/ssrf.server");
+  const res = await safeFetch(url, { maxBytes: MAX_INLINE_IMAGE_BYTES, timeoutMs: 10_000 });
   if (!res.ok) throw new Error(`Image fetch failed: ${res.status}`);
   const mimeType = res.headers.get("content-type") ?? "image/jpeg";
   const buf = new Uint8Array(await res.arrayBuffer());
+  if (buf.byteLength > MAX_INLINE_IMAGE_BYTES) {
+    throw new Error("Image exceeds maximum allowed size");
+  }
   let bin = "";
   for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
   return { mimeType, data: btoa(bin) };

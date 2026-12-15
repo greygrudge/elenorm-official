@@ -652,6 +652,7 @@ export function CampaignsPanel() {
           {previewHtml && (
             <iframe
               title="Email preview"
+              sandbox=""
               srcDoc={previewHtml}
               className="h-72 w-full border border-border bg-white"
             />

@@ -13,11 +13,13 @@
  * Server-only module.
  */
 
+import { createHash, timingSafeEqual } from "node:crypto";
+
 function constantTimeEqual(a: string, b: string): boolean {
-  if (!a || !b || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+  if (!a || !b) return false;
+  const da = createHash("sha256").update(a, "utf8").digest();
+  const db = createHash("sha256").update(b, "utf8").digest();
+  return timingSafeEqual(da, db);
 }
 
 export async function isAuthorizedCronRequest(request: Request): Promise<boolean> {

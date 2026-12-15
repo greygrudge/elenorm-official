@@ -48,7 +48,13 @@ const SUPABASE_MARKER = "/storage/v1/object/public/";
 const supabase: ProviderAdapter = {
   id: "supabase-storage",
   label: "Supabase Storage",
-  detect: (url) => url.includes(SUPABASE_MARKER),
+  detect: (url) => {
+    const u = safeUrl(url);
+    if (!u || u.protocol !== "https:") return false;
+    const host = u.hostname.toLowerCase();
+    const isSupabaseHost = host.endsWith(".supabase.co") || host.endsWith(".supabase.in");
+    return isSupabaseHost && u.pathname.includes(SUPABASE_MARKER);
+  },
   parse: (url) => {
     const idx = url.indexOf(SUPABASE_MARKER);
     if (idx < 0) return null;

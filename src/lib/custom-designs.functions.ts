@@ -84,7 +84,7 @@ export const uploadCustomDesign = createServerFn({ method: "POST" })
     const { getStorage } = await import("./storage/r2.server");
     const safeName = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
     const key = `custom-designs/${data.productSlug}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
-    (await getStorage()).put({
+    await (await getStorage()).put({
       key,
       body: new Uint8Array(bytes),
       contentType: data.contentType,

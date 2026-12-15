@@ -129,6 +129,7 @@ export const r2Provider: StorageProvider = {
     contentType,
     expiresIn = 60 * 10,
     cacheControl = "public, max-age=31536000, immutable",
+    contentLength,
   }): Promise<PresignedUpload> {
     const { client, bucket } = getClient();
     const k = sanitizeKey(key);
@@ -137,10 +138,13 @@ export const r2Provider: StorageProvider = {
       Key: k,
       ContentType: contentType,
       CacheControl: cacheControl,
+      ...(contentLength !== undefined ? { ContentLength: contentLength } : {}),
     });
+    const signableHeaders = new Set(["host", "content-type", "cache-control"]);
+    if (contentLength !== undefined) signableHeaders.add("content-length");
     const url = await getSignedUrl(client, cmd, {
       expiresIn,
-      signableHeaders: new Set(["host", "content-type", "cache-control"]),
+      signableHeaders,
     });
     return {
       url,

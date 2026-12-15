@@ -4,6 +4,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isAllowedWebPushEndpoint } from "./ssrf-rules";
+
+const pushEndpointSchema = z
+  .string()
+  .trim()
+  .url()
+  .max(500)
+  .refine(isAllowedWebPushEndpoint, "Unsupported push service endpoint");
 
 // Public VAPID key for the browser to subscribe with.
 export const getCustomerVapidPublicKey = createServerFn({ method: "GET" }).handler(async () => {
@@ -17,7 +25,7 @@ export const subscribeCustomerPush = createServerFn({ method: "POST" })
   .validator((data: unknown) =>
     z
       .object({
-        endpoint: z.string().url(),
+        endpoint: pushEndpointSchema,
         p256dh: z.string().min(1),
         auth: z.string().min(1),
         user_agent: z.string().max(500).optional(),
@@ -42,7 +50,7 @@ export const subscribeCustomerPush = createServerFn({ method: "POST" })
 
 export const unsubscribeCustomerPush = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: unknown) => z.object({ endpoint: z.string().url() }).parse(data))
+  .validator((data: unknown) => z.object({ endpoint: pushEndpointSchema }).parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { error } = await supabase

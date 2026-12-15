@@ -7,43 +7,15 @@ import Firecrawl from "@mendable/firecrawl-js";
 import { z } from "zod";
 import { getApiKey } from "./api-keys.server";
 import { extractJson } from "./ai/json-extract";
-
-const PRIVATE_HOST_PATTERNS = [
-  /^localhost$/i,
-  /^127\./,
-  /^10\./,
-  /^192\.168\./,
-  /^169\.254\./,
-  /^0\./,
-  /^172\.(1[6-9]|2\d|3[0-1])\./,
-  /^\[?::1\]?$/,
-  /^\[?fe80:/i,
-  /^\[?fc00:/i,
-  /^\[?fd00:/i,
-  /\.local$/i,
-  /\.internal$/i,
-];
+import { assertSafeExternalUrl } from "./ssrf-rules";
+import { assertSafeDnsHost } from "./ssrf.server";
 
 /**
- * Validates that a URL is a public HTTP/HTTPS target and blocks SSRF attempts
- * against loopback, private LAN ranges, or cloud metadata endpoints.
+ * Validates that a URL is a public HTTPS target and blocks SSRF attempts
+ * against loopback, private LAN ranges, CGNAT, or cloud metadata endpoints.
  */
 export function validateExternalUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  let parsed: URL;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    throw new Error("Please enter a valid URL (including https://).");
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("Only http:// and https:// URLs are supported.");
-  }
-  const host = parsed.hostname.toLowerCase();
-  if (!host || PRIVATE_HOST_PATTERNS.some((re) => re.test(host))) {
-    throw new Error("Private, local, and internal network URLs are not permitted.");
-  }
-  return parsed.toString();
+  return assertSafeExternalUrl(rawUrl).toString();
 }
 
 export async function isFirecrawlConfigured(): Promise<boolean> {
@@ -80,6 +52,7 @@ export async function firecrawlScrapeUrl(input: {
   includeImages?: boolean;
 }): Promise<FirecrawlScrapeResult> {
   const safeUrl = validateExternalUrl(input.url);
+  await assertSafeDnsHost(new URL(safeUrl).hostname);
   const client = await getFirecrawlClient();
 
   const formats: ("markdown" | "links" | "images")[] = ["markdown"];
@@ -117,6 +90,7 @@ export async function firecrawlMapSite(input: {
   limit?: number;
 }): Promise<{ links: string[] }> {
   const safeUrl = validateExternalUrl(input.url);
+  await assertSafeDnsHost(new URL(safeUrl).hostname);
   const client = await getFirecrawlClient();
   const limit = Math.min(200, Math.max(1, input.limit ?? 50));
   const res = await client.map(safeUrl, { limit });
@@ -185,6 +159,7 @@ export async function firecrawlExtractProduct(input: {
   userId: string;
 }): Promise<ExtractedProductDraft> {
   const safeUrl = validateExternalUrl(input.url);
+  await assertSafeDnsHost(new URL(safeUrl).hostname);
   const client = await getFirecrawlClient();
 
   const doc = await client.scrape(safeUrl, {

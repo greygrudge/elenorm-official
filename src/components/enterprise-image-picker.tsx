@@ -42,13 +42,12 @@ import { listStorageObjects } from "@/lib/storage.functions";
 
 type Area = "products" | "reviews" | "orders" | "returns" | "customers" | "settings" | "emails";
 
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/svg+xml,image/avif";
+const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif";
 const ACCEPTED_MIME = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
-  "image/svg+xml",
   "image/avif",
 ]);
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -129,7 +128,7 @@ export function EnterpriseImagePicker({
         const headerSlice = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
         const { verifyImageBuffer } = await import("@/lib/rust/engine");
         const meta = await verifyImageBuffer(headerSlice);
-        if (!meta.valid && !meta.mime_type) {
+        if (!meta.valid) {
           toast.error("File failed asset integrity verification: unrecognized image signature");
           return;
         }

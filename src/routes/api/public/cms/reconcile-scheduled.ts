@@ -18,14 +18,11 @@ export const Route = createFileRoute("/api/public/cms/reconcile-scheduled")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { getApiKey } = await import("@/lib/api-keys.server");
-        const secret = (await getApiKey("CRON_SECRET")) ?? null;
-        if (!secret) {
-          return new Response("Not configured", { status: 500 });
-        }
-        const provided = request.headers.get("x-cron-secret") ?? "";
-        if (provided !== secret) {
-          return new Response("Unauthorized", { status: 401 });
+        const { isAuthorizedCronRequest, cronUnauthorizedResponse } = await import(
+          "@/lib/cron-auth.server"
+        );
+        if (!(await isAuthorizedCronRequest(request))) {
+          return cronUnauthorizedResponse();
         }
 
         const url = process.env.SUPABASE_URL!;
@@ -50,7 +47,8 @@ export const Route = createFileRoute("/api/public/cms/reconcile-scheduled")({
           .select("id");
 
         if (pubErr) {
-          return Response.json({ ok: false, error: pubErr.message }, { status: 500 });
+          console.error("[cms/reconcile-scheduled] publish error", pubErr);
+          return Response.json({ ok: false, error: "internal_error" }, { status: 500 });
         }
 
         // Auto-unpublish (back to draft)
@@ -66,7 +64,8 @@ export const Route = createFileRoute("/api/public/cms/reconcile-scheduled")({
           .select("id");
 
         if (unpubErr) {
-          return Response.json({ ok: false, error: unpubErr.message }, { status: 500 });
+          console.error("[cms/reconcile-scheduled] unpublish error", unpubErr);
+          return Response.json({ ok: false, error: "internal_error" }, { status: 500 });
         }
 
         return Response.json({

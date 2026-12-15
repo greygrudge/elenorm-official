@@ -29,6 +29,7 @@ import {
 import { getAppearance } from "@/lib/appearance/registry";
 import { useCart } from "@/lib/cart";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { isSafeAnalyticsId } from "@/lib/ssrf-rules";
 
 const loaded = new Set<string>();
 
@@ -164,23 +165,25 @@ export function AnalyticsScripts() {
     // Google tags, so those keep the strict gate.
     const googleOk = consentMode || granted;
 
-    if (cfg.gtm_id && googleOk) {
+    if (cfg.gtm_id && googleOk && isSafeAnalyticsId("gtm_id", cfg.gtm_id)) {
+      const gtmLiteral = JSON.stringify(cfg.gtm_id.trim());
       injectScript(
         "elenorm-gtm",
         undefined,
-        `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${cfg.gtm_id}');`,
+        `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(i)+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',${gtmLiteral});`,
       );
     }
 
-    if (cfg.ga4_measurement_id && googleOk) {
+    if (cfg.ga4_measurement_id && googleOk && isSafeAnalyticsId("ga4_measurement_id", cfg.ga4_measurement_id)) {
+      const ga4Trimmed = cfg.ga4_measurement_id.trim();
       injectScript(
         "elenorm-ga4-src",
-        `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(cfg.ga4_measurement_id)}`,
+        `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Trimmed)}`,
       );
       injectScript(
         "elenorm-ga4",
         undefined,
-        `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=window.gtag||gtag;gtag('js',new Date());gtag('config','${cfg.ga4_measurement_id}',{anonymize_ip:true});`,
+        `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=window.gtag||gtag;gtag('js',new Date());gtag('config',${JSON.stringify(ga4Trimmed)},{anonymize_ip:true});`,
       );
     }
 
@@ -188,12 +191,13 @@ export function AnalyticsScripts() {
     // it out of this deferred client effect makes the Pixel visible to Meta's
     // Event Setup crawler and avoids a second init/PageView during hydration.
 
-    if (cfg.tiktok_pixel_id) {
+    if (cfg.tiktok_pixel_id && isSafeAnalyticsId("tiktok_pixel_id", cfg.tiktok_pixel_id)) {
+      const ttLiteral = JSON.stringify(cfg.tiktok_pixel_id.trim());
       const cookieMode = consentRequired && !granted ? "ttq.disableCookie();" : "";
       injectScript(
         "elenorm-tiktok-pixel",
         undefined,
-        `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"];ttq.setAndDefer=function(e,n){e[n]=function(){e.push([n].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=r;ttq._t=ttq._t||{};ttq._t[e]=+new Date;ttq._o=ttq._o||{};ttq._o[e]=n||{};var o=d.createElement("script");o.type="text/javascript";o.async=!0;o.src=r+"?sdkid="+e+"&lib="+t;var a=d.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};${cookieMode}ttq.load('${cfg.tiktok_pixel_id}');ttq.page()}(window,document,'ttq');`,
+        `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"];ttq.setAndDefer=function(e,n){e[n]=function(){e.push([n].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=r;ttq._t=ttq._t||{};ttq._t[e]=+new Date;ttq._o=ttq._o||{};ttq._o[e]=n||{};var o=d.createElement("script");o.type="text/javascript";o.async=!0;o.src=r+"?sdkid="+encodeURIComponent(e)+"&lib="+t;var a=d.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};${cookieMode}ttq.load(${ttLiteral});ttq.page()}(window,document,'ttq');`,
       );
     }
 

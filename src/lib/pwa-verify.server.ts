@@ -45,12 +45,41 @@ const REQUIRED_FIELDS = [
 
 const REQUIRED_ICON_SIZES = ["192x192", "512x512"];
 
-async function probeIcon(url: string): Promise<IconProbe> {
+import { safeFetch } from "./ssrf.server";
+
+const ALLOWED_PWA_VERIFY_ORIGINS = new Set([
+  "https://www.elenormbd.shop",
+  "https://elenormbd.shop",
+  "https://admin.elenormbd.shop",
+]);
+
+function normalizePwaOrigin(rawOrigin: string): { origin: string; allowLocalOrigins?: string[] } {
+  let u: URL;
   try {
-    const r = await fetch(url, {
+    u = new URL(rawOrigin);
+  } catch {
+    throw new Error("Invalid origin for PWA verification.");
+  }
+  const normalized = u.origin.toLowerCase();
+  if (ALLOWED_PWA_VERIFY_ORIGINS.has(normalized)) {
+    return { origin: normalized };
+  }
+  if (
+    u.protocol === "http:" &&
+    (u.hostname.toLowerCase() === "localhost" || u.hostname === "127.0.0.1")
+  ) {
+    return { origin: normalized, allowLocalOrigins: [normalized] };
+  }
+  throw new Error("Origin is not an authorized ELENORM storefront domain.");
+}
+
+async function probeIcon(url: string, allowLocalOrigins?: string[]): Promise<IconProbe> {
+  try {
+    const r = await safeFetch(url, {
       method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(8000),
+      maxBytes: 5 * 1024 * 1024,
+      timeoutMs: 8000,
+      allowLocalOrigins,
     });
     const ct = r.headers.get("content-type");
     return {
@@ -75,7 +104,8 @@ async function probeIcon(url: string): Promise<IconProbe> {
   }
 }
 
-export async function verifyManifest(origin: string): Promise<VerifyReport> {
+export async function verifyManifest(rawOrigin: string): Promise<VerifyReport> {
+  const { origin, allowLocalOrigins } = normalizePwaOrigin(rawOrigin);
   const manifestUrl = new URL("/manifest.webmanifest", origin).toString();
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -84,10 +114,11 @@ export async function verifyManifest(origin: string): Promise<VerifyReport> {
 
   let res: Response;
   try {
-    res = await fetch(manifestUrl, {
+    res = await safeFetch(manifestUrl, {
       method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(8000),
+      maxBytes: 512_000,
+      timeoutMs: 8000,
+      allowLocalOrigins,
     });
   } catch (e: any) {
     return {
@@ -151,7 +182,7 @@ export async function verifyManifest(origin: string): Promise<VerifyReport> {
     const absolute = /^https?:\/\//i.test(icon.src)
       ? icon.src
       : new URL(icon.src, origin).toString();
-    checks.push(await probeIcon(absolute));
+    checks.push(await probeIcon(absolute, allowLocalOrigins));
   }
 
   for (const size of REQUIRED_ICON_SIZES) {

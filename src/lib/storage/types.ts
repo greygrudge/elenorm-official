@@ -45,6 +45,7 @@ export interface StorageProvider {
     contentType: string;
     expiresIn?: number;
     cacheControl?: string;
+    contentLength?: number;
   }): Promise<PresignedUpload>;
   presignRead(input: { key: string; expiresIn?: number }): Promise<string>;
   download(key: string): Promise<Uint8Array>;

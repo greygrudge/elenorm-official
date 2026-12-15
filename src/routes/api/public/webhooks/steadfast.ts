@@ -1,16 +1,19 @@
 /**
  * Webhook Steadfast Courier calls when a shipment status changes.
- * Verifies bearer token / secret, updates order status idempotently,
+ * Verifies bearer token / webhook secret, updates order status idempotently,
  * synchronizes inventory on returns/cancellations, and triggers delivery notifications.
  */
 import { createFileRoute } from "@tanstack/react-router";
-import { timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { readBoundedJson } from "@/lib/request-guards";
+
+const MAX_WEBHOOK_BYTES = 65_536;
 
 function safeCompare(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
+  if (!a || !b) return false;
+  const da = createHash("sha256").update(a, "utf8").digest();
+  const db = createHash("sha256").update(b, "utf8").digest();
+  return timingSafeEqual(da, db);
 }
 
 export const Route = createFileRoute("/api/public/webhooks/steadfast")({
@@ -20,9 +23,7 @@ export const Route = createFileRoute("/api/public/webhooks/steadfast")({
         const { getApiKey } = await import("@/lib/api-keys.server");
         const webhookSecret =
           (await getApiKey("STEADFAST_WEBHOOK_SECRET")) ||
-          (await getApiKey("STEADFAST_SECRET_KEY")) ||
-          process.env.STEADFAST_WEBHOOK_SECRET ||
-          process.env.STEADFAST_SECRET_KEY;
+          process.env.STEADFAST_WEBHOOK_SECRET;
 
         if (!webhookSecret) {
           return new Response("Webhook not configured", { status: 503 });
@@ -38,12 +39,14 @@ export const Route = createFileRoute("/api/public/webhooks/steadfast")({
           return new Response("Unauthorized", { status: 401 });
         }
 
-        let payload: any;
-        try {
-          payload = await request.json();
-        } catch {
-          return new Response("Bad JSON", { status: 400 });
+        const bounded = await readBoundedJson(request, {
+          maxBytes: MAX_WEBHOOK_BYTES,
+          maxDepth: 6,
+        });
+        if (!bounded.ok) {
+          return new Response(bounded.error, { status: bounded.status });
         }
+        const payload = bounded.data as any;
 
         const invoice = payload?.invoice || payload?.order_number || payload?.data?.invoice;
         const consignmentId = payload?.consignment_id || payload?.data?.consignment_id;
@@ -76,6 +79,25 @@ export const Route = createFileRoute("/api/public/webhooks/steadfast")({
           return new Response("Order not found", { status: 404 });
         }
 
+        // Atomic replay / duplicate guard
+        const eventKey = `${order.id}:${status}:${consignmentId ?? invoice}`;
+        const payloadHash = createHash("sha256").update(bounded.raw, "utf8").digest("hex");
+        const { error: dedupErr } = await supabaseAdmin.from("webhook_events").insert({
+          provider: "steadfast",
+          event_key: eventKey,
+          payload_hash: payloadHash,
+        });
+        if (dedupErr) {
+          if (dedupErr.code === "23505") {
+            return new Response(JSON.stringify({ ok: true, duplicate: true, status }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          console.error("[steadfast-webhook] webhook_events insert error", dedupErr);
+          return new Response("Internal error", { status: 500 });
+        }
+
         // Map Steadfast statuses to ELENORM order statuses
         const isDelivered = status === "delivered" || status === "partial_delivered";
         const isCancelled =
@@ -92,31 +114,35 @@ export const Route = createFileRoute("/api/public/webhooks/steadfast")({
           last_synced_at: new Date().toISOString(),
         };
 
-        const patch: {
-          courier?: string;
-          courier_data?: any;
-          status?: "cancelled" | "delivered";
-        } = {
-          courier: "steadfast",
-          courier_data: updatedCourierData,
-        };
+        // Update courier metadata (without prematurely marking "delivered" before finalizer runs).
+        await supabaseAdmin
+          .from("orders")
+          .update({
+            courier: "steadfast",
+            courier_data: updatedCourierData,
+          })
+          .eq("id", order.id);
 
-        if (isCancelled && order.status !== "cancelled") {
-          patch.status = "cancelled";
-        } else if (isDelivered && order.status !== "delivered") {
-          patch.status = "delivered";
+        // Guard terminal state regressions: never downgrade "delivered" -> "cancelled"
+        if (isCancelled && order.status !== "cancelled" && order.status !== "delivered") {
+          const { data: transitioned } = await supabaseAdmin
+            .from("orders")
+            .update({ status: "cancelled" })
+            .eq("id", order.id)
+            .neq("status", "delivered")
+            .neq("status", "cancelled")
+            .select("id")
+            .maybeSingle();
+
+          if (transitioned) {
+            const { syncStockForStatusChange } = await import("@/lib/order-stock.server");
+            await syncStockForStatusChange(order.id, order.status, "cancelled", order.order_number);
+          }
         }
 
-        await supabaseAdmin.from("orders").update(patch).eq("id", order.id);
-
-        // Idempotent inventory sync: only runs if status transitioned to cancelled
-        if (isCancelled && order.status !== "cancelled") {
-          const { syncStockForStatusChange } = await import("@/lib/order-stock.server");
-          await syncStockForStatusChange(order.id, order.status, "cancelled", order.order_number);
-        }
-
-        // Customer notification and payment auto-verify on delivery
-        if (isDelivered && order.status !== "delivered") {
+        // Never promote "cancelled" -> "delivered"; markOrderDeliveredFromCourier
+        // atomically sets status = "delivered" and triggers email/notification/COD verify once.
+        if (isDelivered && order.status !== "delivered" && order.status !== "cancelled") {
           try {
             const { markOrderDeliveredFromCourier } = await import("@/lib/order-delivery.server");
             await markOrderDeliveredFromCourier(order.id);

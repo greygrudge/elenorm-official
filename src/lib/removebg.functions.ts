@@ -102,8 +102,9 @@ export const getCustomDesignSignedUrl = createServerFn({ method: "POST" })
       _mode: "read",
     });
     if (!allowed) throw new Error("Forbidden");
+    const { safeStorageKey } = await import("./ssrf-rules");
+    const key = safeStorageKey(data.path, "custom-designs/");
     const { getStorage } = await import("./storage/r2.server");
-    const key = data.path.startsWith("custom-designs/") ? data.path : `custom-designs/${data.path}`;
     const url = await (await getStorage()).presignRead({ key, expiresIn: 60 * 60 });
     return { url };
   });

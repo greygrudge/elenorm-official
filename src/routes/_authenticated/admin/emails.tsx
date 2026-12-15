@@ -373,7 +373,7 @@ function PreviewModal({
             Close
           </button>
         </div>
-        <iframe title="Email preview" srcDoc={html} className="flex-1 w-full border-0" />
+        <iframe title="Email preview" sandbox="" srcDoc={html} className="flex-1 w-full border-0" />
       </div>
     </div>
   );
@@ -647,6 +647,7 @@ function TemplatesTab() {
           <div className="flex justify-center bg-neutral-100/60">
             <iframe
               title="Template preview"
+              sandbox=""
               srcDoc={previewHtml}
               className={`h-[520px] border-0 bg-white transition-all ${
                 previewWidth === "mobile" ? "w-[390px] border-x border-border shadow-sm" : "w-full"
@@ -788,6 +789,7 @@ function BroadcastTab() {
         </div>
         <iframe
           title="Broadcast preview"
+          sandbox=""
           srcDoc={previewHtml}
           className="h-[600px] w-full border-0"
         />

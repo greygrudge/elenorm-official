@@ -208,6 +208,19 @@ export const adminUpdateSetting = createServerFn({ method: "POST" })
           "Microsoft Clarity ID must be 6–20 alphanumeric characters (no spaces or symbols).",
         );
       }
+      const { isSafeAnalyticsId } = await import("./ssrf-rules");
+      for (const field of [
+        "gtm_id",
+        "ga4_measurement_id",
+        "meta_pixel_id",
+        "tiktok_pixel_id",
+      ] as const) {
+        const rawId = typeof nextAnalytics[field] === "string" ? nextAnalytics[field].trim() : "";
+        if (!isSafeAnalyticsId(field, rawId)) {
+          throw new Error(`Invalid analytics identifier format for ${field}.`);
+        }
+        nextAnalytics[field] = rawId;
+      }
       nextAnalytics.clarity_id = rawClarity;
       value = nextAnalytics;
     }
