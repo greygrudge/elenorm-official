@@ -29,7 +29,7 @@ export const adminGetClarityInsights = createServerFn({ method: "GET" })
 
 export const adminRefreshClarityInsights = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => refreshSchema.parse(input))
+  .validator((input: unknown) => refreshSchema.parse(input))
   .handler(async ({ data, context }): Promise<ClarityInsightsPayload> => {
     const { assertAdminAccess } = await import("./admin-ops.server");
     await assertAdminAccess(context.supabase, context.userId, "settings", "write");

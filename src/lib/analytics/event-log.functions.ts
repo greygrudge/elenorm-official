@@ -94,7 +94,7 @@ const listSchema = z.object({
 
 export const listMetaEventLog = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => listSchema.parse(d ?? {}))
+  .validator((d: unknown) => listSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const since = new Date(Date.now() - data.windowHours * 3600_000).toISOString();
@@ -161,7 +161,7 @@ const summarySchema = z.object({
 
 export const metaEventLogSummary = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => summarySchema.parse(d ?? {}))
+  .validator((d: unknown) => summarySchema.parse(d ?? {}))
   .handler(async ({ data, context }): Promise<MetaEventLogSummary> => {
     await assertStaff(context);
     const since = new Date(Date.now() - data.windowHours * 3600_000).toISOString();
@@ -384,7 +384,7 @@ const seriesSchema = z.object({
 
 export const metaEventTimeseries = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => seriesSchema.parse(d ?? {}))
+  .validator((d: unknown) => seriesSchema.parse(d ?? {}))
   .handler(async ({ data, context }): Promise<{ buckets: PixelBucket[]; bucketHours: number }> => {
     await assertStaff(context);
     const bucketHours = data.windowHours <= 24 ? 1 : data.windowHours <= 24 * 7 ? 6 : 24;
@@ -438,7 +438,7 @@ const testSchema = z.object({
 
 export const sendMetaTestEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => testSchema.parse(d))
+  .validator((d: unknown) => testSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { assertCan } = await import("@/lib/authz.server");
     await assertCan(context.supabase, context.userId, "settings", "write");

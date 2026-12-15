@@ -272,7 +272,7 @@ export const getBackupVerifications = createServerFn({ method: "GET" })
 // ============================================================
 export const getIncidentTimeline = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => windowSchema.parse(d ?? {}))
+  .validator((d: unknown) => windowSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -392,7 +392,7 @@ export const getMaintenanceState = createServerFn({ method: "GET" }).handler(asy
 
 export const setMaintenanceState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => maintenanceSchema.parse(d))
+  .validator((d: unknown) => maintenanceSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

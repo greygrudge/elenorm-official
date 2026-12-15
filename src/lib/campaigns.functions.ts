@@ -72,7 +72,7 @@ const campaignInput = z.object({
 
 export const saveCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => campaignInput.parse(d))
+  .validator((d: unknown) => campaignInput.parse(d))
   .handler(async ({ data, context }) => {
     await guard(context, "write");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -111,7 +111,7 @@ export const saveCampaign = createServerFn({ method: "POST" })
 
 export const deleteCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await guard(context, "write");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -126,7 +126,7 @@ export const deleteCampaign = createServerFn({ method: "POST" })
 
 export const previewCampaignAudience = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         segment_target: z.enum(SEGMENTS),
@@ -152,7 +152,7 @@ export const previewCampaignAudience = createServerFn({ method: "POST" })
 
 export const renderCampaignPreview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await guard(context, "read");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -169,7 +169,7 @@ export const renderCampaignPreview = createServerFn({ method: "POST" })
 
 export const sendCampaignTestEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ id: z.string().uuid(), email: z.string().email().optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -183,7 +183,7 @@ export const sendCampaignTestEmail = createServerFn({ method: "POST" })
 
 export const launchCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await guard(context, "write");
     const { isFlagOn } = await import("./feature-flags.server");
@@ -198,7 +198,7 @@ export const launchCampaign = createServerFn({ method: "POST" })
 
 export const stopCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await guard(context, "write");
     const { completeCampaign } = await import("./campaigns.server");
@@ -209,7 +209,7 @@ export const stopCampaign = createServerFn({ method: "POST" })
 
 export const cancelCampaignSchedule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await guard(context, "write");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -225,7 +225,7 @@ export const cancelCampaignSchedule = createServerFn({ method: "POST" })
 
 export const listCampaignRecipients = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ id: z.string().uuid(), status: z.string().optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {

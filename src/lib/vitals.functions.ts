@@ -60,7 +60,7 @@ async function assertStaff(context: { supabase: any; userId: string }) {
 // ============================================================
 export const adminGetVitalsSummary = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => rangeSchema.parse(d))
+  .validator((d: unknown) => rangeSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const since = new Date(Date.now() - data.windowHours * 3600 * 1000).toISOString();
@@ -114,7 +114,7 @@ export const adminGetVitalsSummary = createServerFn({ method: "POST" })
 // ============================================================
 export const adminGetVitalsSummaryV2 = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => rangeSchema.parse(d))
+  .validator((d: unknown) => rangeSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const windowHours = data.windowHours;
@@ -343,7 +343,7 @@ export const adminGetVitalsSummaryV2 = createServerFn({ method: "POST" })
 // ============================================================
 export const adminGetVitalsLive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d),
   )
   .handler(async ({ data, context }) => {

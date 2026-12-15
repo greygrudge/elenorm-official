@@ -48,7 +48,7 @@ export type CartValidationResult = {
 };
 
 export const validateCart = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => inputSchema.parse(data))
+  .validator((data: unknown) => inputSchema.parse(data))
   .handler(async ({ data }): Promise<CartValidationResult> => {
     if (data.items.length === 0) return { ok: true, issues: [], hasBlocking: false };
 

@@ -40,7 +40,7 @@ const payloadSchema = z.object({
 });
 
 export const sendMetaConversion = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => payloadSchema.parse(input))
+  .validator((input: unknown) => payloadSchema.parse(input))
   .handler(async ({ data }) => {
     const { checkRateLimit, clientIpFromRequest } = await import("../rate-limit.server");
     const { sendCapiEvent } = await import("./meta-capi.server");

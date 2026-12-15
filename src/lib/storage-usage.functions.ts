@@ -189,7 +189,7 @@ export const getStorageUsage = createServerFn({ method: "GET" })
  */
 export const getPrefixStats = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { prefix?: string }) => ({ prefix: String(d?.prefix ?? "").slice(0, 512) }))
+  .validator((d: { prefix?: string }) => ({ prefix: String(d?.prefix ?? "").slice(0, 512) }))
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("has_area_access", {
       _user_id: context.userId,

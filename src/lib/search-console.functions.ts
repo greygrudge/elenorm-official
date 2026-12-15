@@ -101,7 +101,7 @@ const querySchema = z.object({
 /** Aggregate + top queries + top pages for a site. */
 export const adminGetSearchConsoleOverview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => querySchema.parse(d))
+  .validator((d: unknown) => querySchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { ok } = await creds();
@@ -169,7 +169,7 @@ const inspectSchema = z.object({
 /** Live indexing status for a single URL. */
 export const adminInspectSearchConsoleUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => inspectSchema.parse(d))
+  .validator((d: unknown) => inspectSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { ok } = await creds();
