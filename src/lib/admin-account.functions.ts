@@ -11,13 +11,21 @@ const updateProfileSchema = z.object({
   last_name: z.string().trim().max(80).nullable().optional(),
   display_name: z.string().trim().max(120).nullable().optional(),
   phone: z.string().trim().max(30).nullable().optional(),
-  avatar_url: z.string().trim().max(1000).nullable().optional(),
+  avatar_url: z
+    .string()
+    .trim()
+    .max(1000)
+    .refine((v) => !v || v.startsWith("https://"), "Avatar URL must use HTTPS.")
+    .nullable()
+    .optional(),
 });
 
 export const getAdminProfile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId, claims } = context as any;
+    const { assertStaff } = await import("./authz.server");
+    await assertStaff(supabase, userId);
     const email = (claims?.email as string | undefined) ?? "";
 
     // 1. Fetch profile row
@@ -54,6 +62,8 @@ export const updateAdminProfile = createServerFn({ method: "POST" })
   .validator((d: unknown) => updateProfileSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
+    const { assertStaff } = await import("./authz.server");
+    await assertStaff(supabase, userId);
 
     const fullName =
       [data.first_name, data.last_name].filter(Boolean).join(" ") || data.display_name;
@@ -111,6 +121,8 @@ export const getAdminSecurityTrail = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as any;
+    const { assertStaff } = await import("./authz.server");
+    await assertStaff(supabase, userId);
 
     const { data: logs, error } = await supabase
       .from("admin_activity_log")
@@ -132,6 +144,8 @@ export const getAdminActiveSessions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as any;
+    const { assertStaff } = await import("./authz.server");
+    await assertStaff(supabase, userId);
 
     // Pull distinct recent sessions from activity logs
     const { data: sessions } = await supabase
@@ -165,12 +179,22 @@ export const getAdminActiveSessions = createServerFn({ method: "GET" })
 export const revokeOtherAdminSessions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { userId } = context as any;
+    const { supabase, userId } = context as any;
+    const { assertStaff } = await import("./authz.server");
+    await assertStaff(supabase, userId);
 
     try {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      // Sign out all sessions for this user on Supabase Auth
-      await supabaseAdmin.auth.admin.signOut(userId, "others" as any);
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const auth = getRequest().headers.get("authorization") || "";
+      const jwt = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+      if (jwt) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.auth.admin.signOut(jwt, "others");
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.auth.signOut({ scope: "others" });
+        if (error) throw error;
+      }
       return { success: true, message: "All other sessions have been terminated." };
     } catch (e: any) {
       return { success: false, error: e?.message || "Failed to terminate sessions." };

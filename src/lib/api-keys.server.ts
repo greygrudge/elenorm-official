@@ -93,6 +93,9 @@ export const KNOWN_API_KEYS = [
 
   // Microsoft Clarity Data Export API (10 req/day cap, write-only sealed secret)
   "CLARITY_API_TOKEN",
+
+  // Meta Conversions API (server-side conversion mirroring, write-only sealed secret)
+  "META_CAPI_ACCESS_TOKEN",
 ] as const;
 export type KnownApiKey = (typeof KNOWN_API_KEYS)[number];
 
@@ -120,6 +123,7 @@ export const SEALED_API_KEYS: readonly string[] = [
   "ALERT_SLACK_WEBHOOK_URL",
   "ALERT_DISCORD_WEBHOOK_URL",
   "CLARITY_API_TOKEN",
+  "META_CAPI_ACCESS_TOKEN",
 ];
 
 export function isSealedApiKey(name: string): boolean {

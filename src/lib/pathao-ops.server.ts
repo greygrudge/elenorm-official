@@ -46,6 +46,9 @@ const FALLBACK_CITIES = [
   { city_id: 10, city_name: "Narayanganj" },
 ];
 
+const PATHAO_SECRET_MASK = "••••••••";
+const PATHAO_SECRET_FIELDS = ["client_secret", "password", "webhook_secret"] as const;
+
 export async function pathaoGetSettingsServer(
   supabase: SupabaseClient<Database>,
   userId: string,
@@ -57,10 +60,16 @@ export async function pathaoGetSettingsServer(
     supabaseAdmin.from("site_settings").select("value").eq("key", "pathao").maybeSingle(),
     supabaseAdmin.from("site_settings").select("value").eq("key", "pathao_token").maybeSingle(),
   ]);
-  const s = (settings.data?.value as Record<string, unknown>) ?? {};
+  const raw = (settings.data?.value as Record<string, unknown>) ?? {};
+  const masked: Record<string, unknown> = { ...raw };
+  for (const field of PATHAO_SECRET_FIELDS) {
+    const val = typeof raw[field] === "string" ? (raw[field] as string).trim() : "";
+    masked[`has_${field}`] = val.length > 0;
+    masked[field] = val.length > 0 ? PATHAO_SECRET_MASK : "";
+  }
   const t = token.data?.value as { expires_at?: string | null } | undefined;
   return {
-    settings: s,
+    settings: masked,
     token_status: t
       ? { has_token: true, expires_at: t.expires_at ?? null }
       : { has_token: false, expires_at: null },
@@ -68,18 +77,41 @@ export async function pathaoGetSettingsServer(
 }
 
 export async function pathaoSaveSettingsServer(
-  supabase: SupabaseClient<Database>,
+  _supabase: SupabaseClient<Database>,
   userId: string,
   data: Record<string, unknown> & {
     stores?: Array<{ id: number; name: string; is_default: boolean }>;
     default_store_id?: number | string;
   },
 ) {
-  await assertPathaoAdmin(supabase, userId, "write");
+  // Only admin/owner may update courier credentials or webhook_secret.
+  const { assertAdminOrOwner } = await import("./authz.server");
+  await assertAdminOrOwner(userId);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const nextData = { ...data };
-  let normalizedStores = nextData.stores ?? [];
-  if (normalizedStores.length) {
+  const { data: existingRow } = await supabaseAdmin
+    .from("site_settings")
+    .select("value")
+    .eq("key", "pathao")
+    .maybeSingle();
+  const existing = (existingRow?.value as Record<string, unknown>) ?? {};
+
+  const nextData: Record<string, unknown> = { ...data };
+  for (const field of PATHAO_SECRET_FIELDS) {
+    const incoming = typeof nextData[field] === "string" ? (nextData[field] as string).trim() : "";
+    if (!incoming || incoming === PATHAO_SECRET_MASK) {
+      if (typeof existing[field] === "string" && (existing[field] as string).trim()) {
+        nextData[field] = existing[field];
+      } else {
+        delete nextData[field];
+      }
+    }
+    delete nextData[`has_${field}`];
+  }
+
+  let normalizedStores = nextData.stores as
+    | Array<{ id: number; name: string; is_default: boolean }>
+    | undefined;
+  if (normalizedStores && normalizedStores.length) {
     const defaultId =
       nextData.default_store_id != null
         ? Number(nextData.default_store_id)

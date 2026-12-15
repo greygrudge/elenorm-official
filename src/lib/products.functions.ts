@@ -207,7 +207,8 @@ export const queryCatalogPage = createServerFn({ method: "GET" })
     if (typeof data.minPrice === "number") q = q.gte("price_bdt", data.minPrice);
     if (typeof data.maxPrice === "number") q = q.lte("price_bdt", data.maxPrice);
     if (data.search) {
-      const safe = data.search.replace(/[%_\\,()]/g, "").trim();
+      const { safeOrTerm } = await import("./postgrest");
+      const safe = safeOrTerm(data.search);
       if (safe) {
         q = q.or(`name.ilike.%${safe}%,category.ilike.%${safe}%,slug.ilike.%${safe}%`);
       }

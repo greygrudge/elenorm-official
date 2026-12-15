@@ -48,7 +48,10 @@ export async function resolveSupportIdentity(
 /** True when the conversation belongs to this caller. */
 export function ownsConversation(conv: any, id: SupportIdentity): boolean {
   if (!conv) return false;
-  if (id.userId && conv.user_id && conv.user_id === id.userId) return true;
+  if (conv.user_id) {
+    // Once a thread is linked to an authenticated account, disallow guest sessionId-only access.
+    return Boolean(id.userId && conv.user_id === id.userId);
+  }
   if (id.sessionId && conv.session_id && conv.session_id === id.sessionId) return true;
   return false;
 }
@@ -91,6 +94,7 @@ export async function findCustomerConversation(
       .from("support_conversations")
       .select(SELECT)
       .eq("session_id", identity.sessionId)
+      .is("user_id", null)
       .in("status", LIVE_STATUSES)
       .order("updated_at", { ascending: false })
       .limit(1);

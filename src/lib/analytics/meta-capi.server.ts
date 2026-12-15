@@ -82,25 +82,20 @@ function stripUndefined(obj: Record<string, unknown>) {
 async function resolveCapiCredentials(
   explicitPixelId?: string,
 ): Promise<{ token?: string; pixelId?: string }> {
-  let token = process.env["META_CAPI_ACCESS_TOKEN"];
+  const { getApiKey } = await import("@/lib/api-keys.server");
+  const token = (await getApiKey("META_CAPI_ACCESS_TOKEN")) || process.env["META_CAPI_ACCESS_TOKEN"];
   let pixelId = process.env["META_PIXEL_ID"] || explicitPixelId;
   if (token && pixelId) return { token, pixelId };
 
   try {
-    const { createClient } = await import("@supabase/supabase-js");
-    const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-    if (url && key) {
-      const sb = createClient(url, key, { auth: { persistSession: false } });
-      const { data } = await sb
-        .from("site_settings")
-        .select("value")
-        .eq("key", "analytics")
-        .single();
-      const val = (data?.value ?? {}) as Record<string, string>;
-      if (!token && val.meta_capi_token) token = val.meta_capi_token;
-      if (!pixelId && val.meta_pixel_id) pixelId = val.meta_pixel_id;
-    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "analytics")
+      .maybeSingle();
+    const val = (data?.value ?? {}) as Record<string, string>;
+    if (!pixelId && val.meta_pixel_id) pixelId = val.meta_pixel_id;
   } catch {
     /* fallback failsafe */
   }

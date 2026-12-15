@@ -115,7 +115,24 @@ export const adminSetApiKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => setSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertApiKeyAccess(context.supabase, context.userId);
+    const { isOwner } = await assertApiKeyAccess(context.supabase, context.userId);
+    if (!isOwner && isSealedApiKey(data.name)) {
+      try {
+        const { logAdminActivity } = await import("./admin-log.server");
+        await logAdminActivity({
+          user_id: context.userId,
+          action: "api_key.write_denied",
+          entity: "api_key",
+          entity_id: data.name,
+          meta: { reason: "sealed" },
+        });
+      } catch {
+        /* best-effort */
+      }
+      throw new Error(
+        "Forbidden — only the owner can modify sealed infrastructure credentials.",
+      );
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("api_keys").upsert(
       {
@@ -136,7 +153,24 @@ export const adminDeleteApiKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ name: z.string().trim().regex(API_KEY_NAME_RE) }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertApiKeyAccess(context.supabase, context.userId);
+    const { isOwner } = await assertApiKeyAccess(context.supabase, context.userId);
+    if (!isOwner && isSealedApiKey(data.name)) {
+      try {
+        const { logAdminActivity } = await import("./admin-log.server");
+        await logAdminActivity({
+          user_id: context.userId,
+          action: "api_key.delete_denied",
+          entity: "api_key",
+          entity_id: data.name,
+          meta: { reason: "sealed" },
+        });
+      } catch {
+        /* best-effort */
+      }
+      throw new Error(
+        "Forbidden — only the owner can delete sealed infrastructure credentials.",
+      );
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("api_keys").delete().eq("name", data.name);
     if (error) throw new Error(error.message);

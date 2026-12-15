@@ -39,38 +39,8 @@ export const getPublicOrderInvoice = createServerFn({ method: "GET" })
     const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
     await enforcePublicRateLimit("public-invoice", 30, 600);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const req = getRequest();
-
-    // Authenticate caller if token or cookie is present
-    let callerId: string | null = null;
-    let isStaff = false;
-    try {
-      const authHeader = req.headers.get("authorization") || "";
-      const cookieHeader = req.headers.get("cookie") || "";
-      let token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
-      if (!token && cookieHeader) {
-        const match = cookieHeader.match(/sb-[a-z0-9]+-auth-token=([^;]+)/);
-        if (match) {
-          try {
-            const parsed = JSON.parse(decodeURIComponent(match[1]));
-            token = parsed?.[0] || parsed?.access_token || "";
-          } catch {
-            /* best-effort */
-          }
-        }
-      }
-      if (token) {
-        const { data: u } = await supabaseAdmin.auth.getUser(token);
-        if (u?.user) {
-          callerId = u.user.id;
-          const { data: staffOk } = await supabaseAdmin.rpc("is_staff", { _user_id: u.user.id });
-          isStaff = !!staffOk;
-        }
-      }
-    } catch {
-      /* ignore */
-    }
+    const { resolveCallerIdentityFromRequest } = await import("./authz.server");
+    const { callerId, isStaff } = await resolveCallerIdentityFromRequest();
 
     const [{ data: order, error }, { data: settingRows }] = await Promise.all([
       supabaseAdmin
@@ -115,12 +85,20 @@ export const getPublicOrderInvoice = createServerFn({ method: "GET" })
     }
     const settings = merged as unknown as SiteSettings;
 
+    const isVerifiedAccountOrStaff = isStaff || (Boolean(order.user_id) && callerId === order.user_id);
+    const firstNameOnly = (order.customer_name ?? "").trim().split(/\s+/)[0] || "Customer";
+    const maskedTxn = order.transaction_number
+      ? order.transaction_number.length > 4
+        ? `•••${order.transaction_number.slice(-4)}`
+        : "•••"
+      : null;
+
     const safeOrder: OrderRow = {
       id: order.id,
       order_number: order.order_number,
       created_at: order.created_at,
       status: order.status,
-      customer_name: order.customer_name,
+      customer_name: isVerifiedAccountOrStaff ? order.customer_name : firstNameOnly,
       email: maskEmail(order.email),
       phone: maskPhone(order.phone),
       // Masked, exactly like the public order page.
@@ -139,8 +117,8 @@ export const getPublicOrderInvoice = createServerFn({ method: "GET" })
       total_bdt: order.total_bdt,
       payment_method: order.payment_method,
       payment_status: order.payment_status,
-      transaction_number: order.transaction_number,
-      customer_notes: order.customer_notes,
+      transaction_number: isVerifiedAccountOrStaff ? order.transaction_number : maskedTxn,
+      customer_notes: isVerifiedAccountOrStaff ? order.customer_notes : null,
       promo_snapshot: (order.promo_snapshot ?? null) as OrderRow["promo_snapshot"],
       order_items: (order.order_items ?? []) as OrderRow["order_items"],
     };

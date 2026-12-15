@@ -214,13 +214,16 @@ export const metaEventLogSummary = createServerFn({ method: "POST" })
       if (warningsFor(r).length || v === "lost" || r.error) problems += 1;
     }
 
+    const { getApiKey } = await import("@/lib/api-keys.server");
+    const hasCapiToken = Boolean(await getApiKey("META_CAPI_ACCESS_TOKEN"));
+
     return {
       windowHours: data.windowHours,
       total: rows.length,
       byEvent: [...map.values()].sort((a, b) => b.total - a.total),
       dedup,
       problems,
-      capiConfigured: Boolean(process.env["META_CAPI_ACCESS_TOKEN"]),
+      capiConfigured: hasCapiToken,
       lastEventAt: (rows[0]?.created_at as string | undefined) ?? null,
     };
   });
@@ -264,6 +267,8 @@ export const metaPixelDiagnostics = createServerFn({ method: "POST" })
     const domainToken: string = analytics.meta_domain_verification || "";
     const trackingPolicy: string = consent.tracking_policy || "opt_in";
 
+    const { getApiKey } = await import("@/lib/api-keys.server");
+    const hasCapiToken = Boolean(await getApiKey("META_CAPI_ACCESS_TOKEN"));
     const { verifyCapiCredentials } = await import("./meta-capi.server");
     const live = await verifyCapiCredentials(pixelId ?? undefined);
 
@@ -305,15 +310,15 @@ export const metaPixelDiagnostics = createServerFn({ method: "POST" })
       {
         id: "capi_token",
         label: "Conversions API token",
-        status: process.env["META_CAPI_ACCESS_TOKEN"] ? "pass" : "warn",
-        detail: process.env["META_CAPI_ACCESS_TOKEN"]
-          ? "META_CAPI_ACCESS_TOKEN present."
-          : "Add META_CAPI_ACCESS_TOKEN to mirror events server-side.",
+        status: hasCapiToken ? "pass" : "warn",
+        detail: hasCapiToken
+          ? "META_CAPI_ACCESS_TOKEN configured (sealed)."
+          : "Add META_CAPI_ACCESS_TOKEN in Admin -> API Keys to mirror events server-side.",
       },
       {
         id: "capi_live",
         label: "Graph API credential check",
-        status: live.ok ? "pass" : process.env["META_CAPI_ACCESS_TOKEN"] ? "fail" : "warn",
+        status: live.ok ? "pass" : hasCapiToken ? "fail" : "warn",
         detail: live.ok
           ? `Token can read pixel ${live.pixelId}${live.pixelName ? ` (${live.pixelName})` : ""}.`
           : live.reason === "no_access_token"
@@ -346,7 +351,7 @@ export const metaPixelDiagnostics = createServerFn({ method: "POST" })
       pixelId,
       domainVerified: Boolean(domainToken),
       trackingPolicy,
-      capiTokenPresent: Boolean(process.env["META_CAPI_ACCESS_TOKEN"]),
+      capiTokenPresent: hasCapiToken,
       capiLive: live.ok,
       pixelName: live.pixelName ?? null,
       lastFiredAt: live.lastFiredAt ?? null,
@@ -435,7 +440,8 @@ export const sendMetaTestEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => testSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertStaff(context);
+    const { assertCan } = await import("@/lib/authz.server");
+    await assertCan(context.supabase, context.userId, "settings", "write");
 
     const { data: row } = await context.supabase
       .from("site_settings")

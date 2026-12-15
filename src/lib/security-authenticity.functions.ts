@@ -70,10 +70,13 @@ export const listDeviceSignals = createServerFn({ method: "POST" })
       .limit(data.limit ?? 60);
     if (data.onlySuspicious) q = q.or("bot_suspected.eq.true,abuse_score.gte.60");
     if (data.q) {
-      const term = data.q.replace(/[%,]/g, "");
-      q = q.or(
-        `fingerprint.ilike.%${term}%,last_ip.ilike.%${term}%,last_city.ilike.%${term}%,gpu_renderer.ilike.%${term}%`,
-      );
+      const { safeOrTerm } = await import("./postgrest");
+      const term = safeOrTerm(data.q);
+      if (term) {
+        q = q.or(
+          `fingerprint.ilike.%${term}%,last_ip.ilike.%${term}%,last_city.ilike.%${term}%,gpu_renderer.ilike.%${term}%`,
+        );
+      }
     }
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);

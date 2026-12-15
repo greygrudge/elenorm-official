@@ -307,8 +307,8 @@ export const setSupportStatus = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
-    const { data: isStaff } = await supabase.rpc("is_staff", { _user_id: userId });
-    if (!isStaff) throw new Error("Forbidden");
+    const { assertCan } = await import("../authz.server");
+    await assertCan(supabase, userId, "customers", "write");
     const { error } = await supabase
       .from("support_conversations")
       .update({ status: data.status })
@@ -385,8 +385,8 @@ export const sendSupportReply = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<SupportMessage> => {
     const { supabase, userId } = context as any;
-    const { data: isStaff } = await supabase.rpc("is_staff", { _user_id: userId });
-    if (!isStaff) throw new Error("Forbidden");
+    const { assertCan } = await import("../authz.server");
+    await assertCan(supabase, userId, "customers", "write");
 
     const { data: conv, error: cErr } = await supabase
       .from("support_conversations")

@@ -54,7 +54,7 @@ const submitSchema = z.object({
   customerContact: z
     .string()
     .trim()
-    .min(3)
+    .min(5)
     .max(120)
     .optional()
     .transform((v) => (v ? stripHtmlTags(v) : v)),

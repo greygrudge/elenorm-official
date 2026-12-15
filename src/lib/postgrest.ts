@@ -9,7 +9,7 @@
  */
 export function safeOrTerm(raw: string): string {
   return raw
-    .replace(/[%,().\\_"']/g, "")
+    .replace(/[%,().\\_"'\*]/g, "")
     .trim()
     .slice(0, 200);
 }

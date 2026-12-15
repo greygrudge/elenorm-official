@@ -192,7 +192,8 @@ export const logAuthSuccess = createServerFn({ method: "POST" })
     // are not admin-panel events. Notify every OTHER admin (skip self).
     try {
       const admin: any = supabaseAdmin;
-      const { data: isStaff } = await admin.rpc("is_staff", { _user_id: context.userId });
+      const { isStaffUserAdmin } = await import("./authz.server");
+      const isStaff = await isStaffUserAdmin(context.userId);
       if (isStaff) {
         // Extract a short device label from the UA string.
         const device = (() => {
@@ -204,7 +205,10 @@ export const logAuthSuccess = createServerFn({ method: "POST" })
           if (/Linux/i.test(ua)) return "Linux";
           return "web";
         })();
-        const { data: rows } = await admin.from("user_roles").select("user_id").eq("role", "admin");
+        const { data: rows } = await admin
+          .from("user_roles")
+          .select("user_id")
+          .in("role", ["admin", "owner"]);
         const others = (rows ?? [])
           .map((r: any) => r.user_id as string)
           .filter((uid: string) => uid !== context.userId);

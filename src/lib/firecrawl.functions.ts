@@ -35,8 +35,8 @@ export const adminFirecrawlScrape = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => scrapeSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const { assertStaff } = await import("./authz.server");
-    await assertStaff(context.supabase, context.userId);
+    const { assertCan } = await import("./authz.server");
+    await assertCan(context.supabase, context.userId, "products", "write");
     const { firecrawlScrapeUrl } = await import("./firecrawl.server");
     return firecrawlScrapeUrl(data);
   });
@@ -45,8 +45,8 @@ export const adminFirecrawlMap = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => mapSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const { assertStaff } = await import("./authz.server");
-    await assertStaff(context.supabase, context.userId);
+    const { assertCan } = await import("./authz.server");
+    await assertCan(context.supabase, context.userId, "products", "write");
     const { firecrawlMapSite } = await import("./firecrawl.server");
     return firecrawlMapSite(data);
   });

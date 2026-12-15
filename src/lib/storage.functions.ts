@@ -466,8 +466,9 @@ export const listStorageUploads = createServerFn({ method: "POST" })
       .limit(data.limit ?? 100);
     if (!data.includeDeleted) q = q.is("deleted_at", null);
     if (data.search?.trim()) {
-      const s = data.search.trim().replace(/[%,]/g, "");
-      q = q.or(`name.ilike.%${s}%,key.ilike.%${s}%`);
+      const { safeOrTerm } = await import("./postgrest");
+      const s = safeOrTerm(data.search);
+      if (s) q = q.or(`name.ilike.%${s}%,key.ilike.%${s}%`);
     }
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);

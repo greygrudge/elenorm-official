@@ -263,20 +263,11 @@ export type DbSnapshot = {
 };
 
 export async function fetchDbSnapshot(): Promise<SourceStatus<{ snapshot: DbSnapshot }>> {
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // pg_stat_activity totals — always available
-    const { data: act, error } = await supabaseAdmin.rpc("run_data_retention" as any); // presence probe
-    void act;
-    void error;
-    // We deliberately avoid exposing SQL text — only aggregate stats.
-    // If pg_stat_statements is not exposed via an RPC, degrade gracefully.
-    return {
-      configured: false,
-      reason:
-        "Database aggregate stats require a server-side RPC that exposes pg_stat_statements totals. Enable pg_stat_statements and add a `db_stat_snapshot` SECURITY DEFINER RPC to surface averages and P95 without leaking SQL text.",
-    };
-  } catch (e) {
-    return { configured: false, reason: `DB snapshot failed: ${(e as Error).message}` };
-  }
+  // Never invoke mutating RPCs from read-only observability checks.
+  // Exposing aggregate query timings requires a dedicated read-only `db_stat_snapshot` RPC.
+  return {
+    configured: false,
+    reason:
+      "Database aggregate stats require a dedicated read-only `db_stat_snapshot` SECURITY DEFINER RPC. Read-only snapshot is currently not configured.",
+  };
 }

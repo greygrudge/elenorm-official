@@ -460,38 +460,8 @@ export const getOrder = createServerFn({ method: "GET" })
     const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
     await enforcePublicRateLimit("order-lookup", 30, 600);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const req = getRequest();
-
-    // Authenticate caller if token or cookie is present
-    let callerId: string | null = null;
-    let isStaff = false;
-    try {
-      const authHeader = req.headers.get("authorization") || "";
-      const cookieHeader = req.headers.get("cookie") || "";
-      let token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
-      if (!token && cookieHeader) {
-        const match = cookieHeader.match(/sb-[a-z0-9]+-auth-token=([^;]+)/);
-        if (match) {
-          try {
-            const parsed = JSON.parse(decodeURIComponent(match[1]));
-            token = parsed?.[0] || parsed?.access_token || "";
-          } catch {
-            /* best-effort */
-          }
-        }
-      }
-      if (token) {
-        const { data: u } = await supabaseAdmin.auth.getUser(token);
-        if (u?.user) {
-          callerId = u.user.id;
-          const { data: staffOk } = await supabaseAdmin.rpc("is_staff", { _user_id: u.user.id });
-          isStaff = !!staffOk;
-        }
-      }
-    } catch {
-      /* ignore */
-    }
+    const { resolveCallerIdentityFromRequest } = await import("./authz.server");
+    const { callerId, isStaff } = await resolveCallerIdentityFromRequest();
 
     const { data: order, error } = await supabaseAdmin
       .from("orders")

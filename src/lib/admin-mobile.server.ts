@@ -23,9 +23,7 @@ async function assertArea(
   if (!data) throw new Error("Forbidden");
 }
 
-function escapeLike(v: string) {
-  return v.replace(/[%_,()]/g, " ").trim();
-}
+import { safeOrTerm } from "./postgrest";
 
 export type MobileOrdersInput = {
   cursor: number;
@@ -73,10 +71,13 @@ export async function listMobileOrders(
   if (input.min_amount != null) q = q.gte("total_bdt", input.min_amount);
   if (input.max_amount != null) q = q.lte("total_bdt", input.max_amount);
   if (input.q) {
-    const like = `%${escapeLike(input.q)}%`;
-    q = q.or(
-      `order_number.ilike.${like},customer_name.ilike.${like},phone.ilike.${like},email.ilike.${like}`,
-    );
+    const term = safeOrTerm(input.q);
+    if (term) {
+      const like = `%${term}%`;
+      q = q.or(
+        `order_number.ilike.${like},customer_name.ilike.${like},phone.ilike.${like},email.ilike.${like}`,
+      );
+    }
   }
 
   switch (input.sort) {
@@ -174,8 +175,11 @@ export async function listMobileProducts(
   if (input.min_price != null) q = q.gte("price_bdt", input.min_price);
   if (input.max_price != null) q = q.lte("price_bdt", input.max_price);
   if (input.q) {
-    const like = `%${escapeLike(input.q)}%`;
-    q = q.or(`name.ilike.${like},slug.ilike.${like},category.ilike.${like}`);
+    const term = safeOrTerm(input.q);
+    if (term) {
+      const like = `%${term}%`;
+      q = q.or(`name.ilike.${like},slug.ilike.${like},category.ilike.${like}`);
+    }
   }
 
   switch (input.sort) {

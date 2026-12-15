@@ -3,6 +3,17 @@
  * business logic invoked by thin RPC wrappers in `src/lib/backup.functions.ts`.
  */
 import { logAdminActivity } from "./admin-log.server";
+import {
+  NON_RESTORABLE_TABLES,
+  SENSITIVE_SITE_SETTING_KEYS,
+  sanitizeSiteSettingsRowsForExport,
+} from "./backup-policy";
+
+export {
+  NON_RESTORABLE_TABLES,
+  SENSITIVE_SITE_SETTING_KEYS,
+  sanitizeSiteSettingsRowsForExport,
+};
 
 export const BACKUP_TABLES = [
   "site_settings",
@@ -103,11 +114,22 @@ export async function requireBackupRead(userId: string) {
   if (!roles.includes("admin") && !roles.includes("owner")) {
     throw new Error("Forbidden — admin or owner only");
   }
+  return { isOwner: roles.includes("owner") };
 }
 
 export async function requireBackupAdmin(userId: string) {
   const roles = await rolesOf(userId);
-  if (!roles.includes("admin")) throw new Error("Forbidden — admin only");
+  if (!roles.includes("admin") && !roles.includes("owner")) {
+    throw new Error("Forbidden — admin or owner only");
+  }
+  return { isOwner: roles.includes("owner") };
+}
+
+export async function requireBackupOwner(userId: string) {
+  const roles = await rolesOf(userId);
+  if (!roles.includes("owner")) {
+    throw new Error("Forbidden — owner only");
+  }
 }
 
 async function calculateSha256(content: string): Promise<string> {
@@ -120,7 +142,7 @@ function utf8ByteLength(text: string): number {
 }
 
 export async function exportAllDataJsonServer(userId: string) {
-  await requireBackupRead(userId);
+  const { isOwner } = await requireBackupRead(userId);
   const admin = await loadAdmin();
   const dump: Record<string, Record<string, unknown>[]> = {};
   const stats: { table: string; rows: number }[] = [];
@@ -133,8 +155,12 @@ export async function exportAllDataJsonServer(userId: string) {
       stats.push({ table, rows: -1 });
       continue;
     }
-    dump[table] = data ?? [];
-    const count = data?.length ?? 0;
+    const rowsOut =
+      table === "site_settings"
+        ? sanitizeSiteSettingsRowsForExport(data ?? [], isOwner)
+        : (data ?? []);
+    dump[table] = rowsOut;
+    const count = rowsOut.length;
     stats.push({ table, rows: count });
     totalRows += count;
   }
@@ -178,7 +204,7 @@ function sqlLiteral(v: unknown): string {
 }
 
 export async function exportAllDataSqlServer(userId: string) {
-  await requireBackupRead(userId);
+  const { isOwner } = await requireBackupRead(userId);
   const admin = await loadAdmin();
   const exportedAt = new Date().toISOString();
   const lines: string[] = [
@@ -194,16 +220,20 @@ export async function exportAllDataSqlServer(userId: string) {
   const stats: { table: string; rows: number }[] = [];
   for (const table of BACKUP_TABLES) {
     const { data, error } = await admin.from(table).select("*");
-    if (error || !data || data.length === 0) {
+    const rowsOut =
+      !error && data && table === "site_settings"
+        ? sanitizeSiteSettingsRowsForExport(data, isOwner)
+        : (data ?? []);
+    if (error || rowsOut.length === 0) {
       stats.push({ table, rows: 0 });
       lines.push(`-- ${table}: 0 rows${error ? ` (error: ${error.message})` : ""}`);
       continue;
     }
-    stats.push({ table, rows: data.length });
-    const cols = Object.keys(data[0]);
-    lines.push(`-- Table: public.${table} (${data.length} rows)`);
+    stats.push({ table, rows: rowsOut.length });
+    const cols = Object.keys(rowsOut[0]);
+    lines.push(`-- Table: public.${table} (${rowsOut.length} rows)`);
     lines.push(`TRUNCATE public.${table} CASCADE;`);
-    for (const row of data) {
+    for (const row of rowsOut) {
       const vals = cols.map((c) => sqlLiteral(row[c])).join(", ");
       lines.push(
         `INSERT INTO public.${table} (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${vals});`,
@@ -273,7 +303,7 @@ export async function exportStorageManifestServer(userId: string) {
 }
 
 export async function createDatabaseSnapshotServer(userId: string, email?: string) {
-  await requireBackupAdmin(userId);
+  await requireBackupOwner(userId);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const admin = await loadAdmin();
   const dump: Record<string, Record<string, unknown>[]> = {};
@@ -350,7 +380,7 @@ export async function listDatabaseSnapshotsServer(userId: string) {
 }
 
 export async function deleteDatabaseSnapshotServer(userId: string, id: string) {
-  await requireBackupAdmin(userId);
+  await requireBackupOwner(userId);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.from("database_backups").delete().eq("id", id);
   if (error) throw new Error(error.message);
@@ -434,7 +464,12 @@ export async function restoreApplyServer(
   userId: string,
   input: { payload_json: string; tables?: string[] },
 ) {
-  await requireBackupAdmin(userId);
+  await requireBackupOwner(userId);
+  if (input.tables?.some((t) => NON_RESTORABLE_TABLES.has(t))) {
+    throw new Error(
+      "Forbidden — security-sensitive tables (user_roles, admin_activity_log, payment_methods) cannot be overwritten via restore",
+    );
+  }
   const admin = await loadAdmin();
   let parsed: { data?: Record<string, unknown[]> };
   try {
@@ -444,10 +479,13 @@ export async function restoreApplyServer(
   }
 
   const rows = parsed.data ?? {};
+  const restorable = (BACKUP_TABLES as readonly string[]).filter(
+    (t) => !NON_RESTORABLE_TABLES.has(t),
+  );
   const targetTables =
     input.tables && input.tables.length > 0
-      ? input.tables.filter((t) => (BACKUP_TABLES as readonly string[]).includes(t))
-      : [...BACKUP_TABLES];
+      ? input.tables.filter((t) => restorable.includes(t))
+      : restorable;
 
   const results: { table: string; status: "ok" | "error"; rows: number; error?: string }[] = [];
 

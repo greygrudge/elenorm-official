@@ -135,9 +135,15 @@ const submitSchema = z.object({
   evidence: z.array(evidenceUrlSchema).max(5).default([]),
 });
 
+const orderIdSchema = z.object({
+  order_id: z.string().uuid(),
+});
+
 export const submitReturnRequest = createServerFn({ method: "POST" })
   .validator((data: unknown) => submitSchema.parse(data))
   .handler(async ({ data }) => {
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("return-submit", 10, 600);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order, error: oErr } = await supabaseAdmin
       .from("orders")
@@ -145,11 +151,11 @@ export const submitReturnRequest = createServerFn({ method: "POST" })
       .eq("id", data.order_id)
       .maybeSingle();
     if (oErr) throw new Error(oErr.message);
-    if (!order) throw new Error("Order not found");
+    if (!order) throw new Error("Order not found or contact details do not match.");
     // Ownership check: caller must supply the email or phone on the order.
     const { orderContactMatches } = await import("./order-contact.server");
     if (!orderContactMatches(data.customer_contact, order.email, order.phone)) {
-      throw new Error("Order details don't match. Use the same email or phone as on your order.");
+      throw new Error("Order not found or contact details do not match.");
     }
     if (order.status !== "delivered") {
       throw new Error("Only delivered orders can request a return/exchange/refund.");
@@ -202,17 +208,22 @@ export const submitReturnRequest = createServerFn({ method: "POST" })
   });
 
 export const getReturnEligibility = createServerFn({ method: "GET" })
-  .validator((data: { order_id: string }) => data)
+  .validator((data: unknown) => orderIdSchema.parse(data))
   .handler(async ({ data }): Promise<{ eligible: boolean; reason: string | null }> => {
     const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
     await enforcePublicRateLimit("return-eligibility", 30, 600);
+    const { resolveCallerIdentityFromRequest } = await import("./authz.server");
+    const { callerId, isStaff } = await resolveCallerIdentityFromRequest();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("status, created_at")
+      .select("user_id, status, created_at")
       .eq("id", data.order_id)
       .maybeSingle();
     if (!order) return { eligible: false, reason: "Order not found." };
+    if (order.user_id && !isStaff && callerId !== order.user_id) {
+      return { eligible: false, reason: "Order not found." };
+    }
     if (order.status !== "delivered") {
       return { eligible: false, reason: "Returns open once the order is delivered." };
     }
@@ -260,22 +271,42 @@ export const getReturnsWindowHours = createServerFn({ method: "GET" }).handler(
   },
 );
 
-// Public listing scoped to a single order UUID.
-// admin_note is intentionally excluded — it may contain internal staff remarks
-// that should never be surfaced by a leaked order link.
+// Listing scoped to a single order UUID.
+// Registered orders require owner session or staff; guest views omit free-text
+// reason and evidence URLs so leaked links never surface customer media/remarks.
 export const listOrderReturnRequests = createServerFn({ method: "GET" })
-  .validator((data: { order_id: string }) => data)
+  .validator((data: unknown) => orderIdSchema.parse(data))
   .handler(async ({ data }) => {
     const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
     await enforcePublicRateLimit("return-list", 30, 600);
+    const { resolveCallerIdentityFromRequest } = await import("./authz.server");
+    const { callerId, isStaff } = await resolveCallerIdentityFromRequest();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order } = await supabaseAdmin
+      .from("orders")
+      .select("user_id")
+      .eq("id", data.order_id)
+      .maybeSingle();
+    if (!order) return [];
+    if (order.user_id && !isStaff && callerId !== order.user_id) {
+      return [];
+    }
+    const isVerified = isStaff || (Boolean(order.user_id) && callerId === order.user_id);
     const { data: rows, error } = await supabaseAdmin
       .from("return_requests")
       .select("id, type, reason, status, evidence, created_at")
       .eq("order_id", data.order_id)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return rows ?? [];
+    if (isVerified) return rows ?? [];
+    return (rows ?? []).map((r) => ({
+      id: r.id,
+      type: r.type,
+      reason: "",
+      status: r.status,
+      evidence: [],
+      created_at: r.created_at,
+    }));
   });
 
 export const adminListReturns = createServerFn({ method: "GET" })

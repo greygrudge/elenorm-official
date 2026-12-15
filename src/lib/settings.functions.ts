@@ -89,10 +89,22 @@ export const getAdminSettings = createServerFn({ method: "GET" })
       _mode: "read",
     });
     if (!ok) throw new Error("Forbidden");
+    const { getUserRolesAdmin } = await import("./authz.server");
+    const roles = await getUserRolesAdmin(context.userId);
+    const isAdminOrOwner = roles.includes("admin") || roles.includes("owner");
+
     const { data, error } = await context.supabase.from("site_settings").select("key, value");
     if (error) throw new Error(error.message);
     const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
+    const ADMIN_ONLY_SETTING_KEYS = new Set(["pathao", "pathao_token", "alerting"]);
     for (const row of data ?? []) {
+      if (!isAdminOrOwner && ADMIN_ONLY_SETTING_KEYS.has(row.key)) continue;
+      if (row.key === "analytics" && isPlainObject(row.value)) {
+        const sanitizedAnalytics = { ...row.value };
+        delete sanitizedAnalytics.meta_capi_token;
+        out[row.key] = mergeSettingValue(out[row.key], sanitizedAnalytics);
+        continue;
+      }
       out[row.key] = mergeSettingValue(out[row.key], row.value);
     }
     out.policies = normalizePolicies(out.policies);
@@ -187,6 +199,8 @@ export const adminUpdateSetting = createServerFn({ method: "POST" })
 
     if (data.key === "analytics" && isPlainObject(value)) {
       const nextAnalytics = { ...value };
+      // Never persist secret tokens inside public `site_settings.analytics`.
+      delete nextAnalytics.meta_capi_token;
       const rawClarity =
         typeof nextAnalytics.clarity_id === "string" ? nextAnalytics.clarity_id.trim() : "";
       if (rawClarity && !isValidClarityId(rawClarity)) {

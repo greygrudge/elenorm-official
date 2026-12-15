@@ -125,6 +125,8 @@ export async function submitReviewServer(data: {
       }
     }
   } else {
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("review-submit", 8, 900);
     if (!data.orderRef || !data.customerContact) {
       throw new Error("Please provide the order number and email or phone used at checkout.");
     }
@@ -136,21 +138,14 @@ export async function submitReviewServer(data: {
     orderRow = o as ReviewOrderRow | null;
 
     if (orderRow) {
-      const contact = data.customerContact.trim().toLowerCase();
-      const email = (orderRow.email ?? "").trim().toLowerCase();
-      const phone = (orderRow.phone ?? "").replace(/\s+/g, "");
-      const contactPhone = contact.replace(/\s+/g, "");
-      const matches =
-        (email && email === contact) ||
-        (phone &&
-          (phone === contactPhone || phone.endsWith(contactPhone) || contactPhone.endsWith(phone)));
-      if (!matches) {
-        throw new Error("Order details don't match. Use the same email or phone as on your order.");
+      const { orderContactMatches } = await import("./order-contact.server");
+      if (!orderContactMatches(data.customerContact, orderRow.email, orderRow.phone)) {
+        throw new Error("Order not found or contact details do not match.");
       }
     }
   }
 
-  if (!orderRow) throw new Error("Order not found. Please check your order number.");
+  if (!orderRow) throw new Error("Order not found or contact details do not match.");
   if (orderRow.status !== "delivered") {
     throw new Error("You can only review items after your order has been delivered.");
   }

@@ -127,8 +127,8 @@ export const assignIncidentStaff = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
-    const { data: isStaff } = await supabase.rpc("is_staff", { _user_id: userId });
-    if (!isStaff) throw new Error("Forbidden");
+    const { assertCan } = await import("./authz.server");
+    await assertCan(supabase, userId, "settings", "write");
 
     const { error } = await supabase
       .from("error_events")

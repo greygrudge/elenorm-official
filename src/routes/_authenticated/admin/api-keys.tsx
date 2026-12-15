@@ -135,6 +135,8 @@ const DESCRIPTIONS: Record<string, string> = {
     "Previous admin-subdomain signing secret — kept during rotation so live sessions stay valid.",
   CLARITY_API_TOKEN:
     "Microsoft Clarity Data Export API JWT (Settings → Data Export → Generate new API token). Write-only sealed secret; ELENORM enforces the 10 calls/day cap with a 4-hour cache.",
+  META_CAPI_ACCESS_TOKEN:
+    "Meta Conversions API System User access token (Events Manager → Settings → Generate access token). Write-only sealed secret used for server-side purchase/event mirroring.",
 };
 
 function ApiKeysPage() {

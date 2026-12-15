@@ -6,6 +6,8 @@ import { createFileRoute } from "@tanstack/react-router";
 // Public Customer Support AI chat endpoint. Anonymous callers must supply a
 // session_id (stored client-side in localStorage). Authenticated callers use
 // their user_id. All requests rate-limited by IP.
+const SESSION_ID_RE = /^[a-zA-Z0-9_-]{16,120}$/;
+
 export const Route = createFileRoute("/api/public/support-chat")({
   server: {
     handlers: {
@@ -26,7 +28,8 @@ export const Route = createFileRoute("/api/public/support-chat")({
         try {
           const url = new URL(request.url);
           const conversationIdIn = url.searchParams.get("conversationId");
-          const sessionId = url.searchParams.get("sessionId");
+          const rawSessionId = url.searchParams.get("sessionId");
+          const sessionId = rawSessionId && SESSION_ID_RE.test(rawSessionId) ? rawSessionId : null;
 
           const { clientIpFromRequest, checkRateLimit } = await import("@/lib/rate-limit.server");
           const ok = await checkRateLimit(
@@ -106,8 +109,9 @@ export const Route = createFileRoute("/api/public/support-chat")({
 
           const conversationIdIn: string | null =
             typeof body?.conversationId === "string" ? body.conversationId : null;
+          const rawSessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
           const sessionId: string | null =
-            typeof body?.sessionId === "string" ? body.sessionId.slice(0, 120) : null;
+            rawSessionId && SESSION_ID_RE.test(rawSessionId) ? rawSessionId : null;
           if (!conversationIdIn && !sessionId) {
             return Response.json({ error: "missing_session" }, { status: 400 });
           }
