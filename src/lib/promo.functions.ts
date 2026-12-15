@@ -145,9 +145,9 @@ export const validatePromoCode = createServerFn({ method: "POST" })
     z
       .object({
         code: z.string().trim().min(1).max(60),
-        subtotal: z.number().int().min(0),
-        email: z.string().email().optional().nullable(),
-        productIds: z.array(z.string().uuid()).optional(),
+        subtotal: z.number().int().min(0).max(10_000_000),
+        email: z.string().email().max(200).optional().nullable(),
+        productIds: z.array(z.string().uuid()).max(100).optional(),
       })
       .parse(data),
   )

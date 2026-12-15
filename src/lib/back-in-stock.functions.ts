@@ -44,6 +44,9 @@ export const subscribeBackInStock = createServerFn({ method: "POST" })
       throw new Error("Restock alerts are currently unavailable.");
     }
 
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("bis-ip", 20, 3600);
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Abuse guard: cap sign-ups per email address per hour.
@@ -116,7 +119,10 @@ export const adminListBackInStock = createServerFn({ method: "GET" })
   .handler(
     async ({ context }): Promise<{ rows: BackInStockRow[]; stats: Record<string, number> }> => {
       await assertAdmin(context, "read");
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("bis-ip", 20, 3600);
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
       const { data, error } = await supabaseAdmin
         .from("back_in_stock_subscriptions")
@@ -180,6 +186,9 @@ export const adminDeleteBackInStock = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context, "write");
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("bis-ip", 20, 3600);
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("back_in_stock_subscriptions")

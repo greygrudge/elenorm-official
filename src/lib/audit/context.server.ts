@@ -80,11 +80,11 @@ export function parseRequestContext(req?: Request | null): AuditRequestContext {
   const ua = get("user-agent");
   const { browser, browser_version, os, device_type } = parseUA(ua);
 
-  const country = get("cf-ipcountry") || get("x-vercel-ip-country") || null;
+  const country = get("x-vercel-ip-country") || get("cf-ipcountry") || null;
   const region =
-    get("cf-region") || get("cf-region-code") || get("x-vercel-ip-country-region") || null;
-  const city = get("cf-ipcity") || get("x-vercel-ip-city") || null;
-  const timezone = get("cf-timezone") || get("x-vercel-ip-timezone") || null;
+    get("x-vercel-ip-country-region") || get("cf-region") || get("cf-region-code") || null;
+  const city = get("x-vercel-ip-city") || get("cf-ipcity") || null;
+  const timezone = get("x-vercel-ip-timezone") || get("cf-timezone") || null;
 
   const language = (get("accept-language") || "").split(",")[0]?.split(";")[0] || null || null;
   const referrer = get("referer");

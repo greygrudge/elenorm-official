@@ -25,23 +25,17 @@ export const Route = createFileRoute("/api/public/vitals")({
         const { isFlagOn } = await import("@/lib/feature-flags.server");
         if (!(await isFlagOn("rum_web_vitals"))) return new Response(null, { status: 204 });
 
-        let body: unknown;
-        try {
-          body = await request.json();
-        } catch {
-          return new Response("Bad JSON", { status: 400 });
-        }
-        const parsed = schema.safeParse(body);
+        const { readBoundedJson } = await import("@/lib/request-guards");
+        const bounded = await readBoundedJson(request, { maxBytes: 8_192, maxDepth: 4 });
+        if (!bounded.ok) return new Response(bounded.error, { status: bounded.status });
+        const parsed = schema.safeParse(bounded.data);
         if (!parsed.success) return new Response("Invalid payload", { status: 400 });
 
         // Rate-limit — one bucket per IP so a flooded page can't drown Postgres.
         try {
-          const { checkRateLimit } = await import("@/lib/rate-limit.server");
-          const ip =
-            request.headers.get("cf-connecting-ip") ||
-            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-            "unknown";
-          const ok = await checkRateLimit(`vitals:${ip}`, 120, 60_000);
+          const { checkRateLimit, clientIpFromRequest } = await import("@/lib/rate-limit.server");
+          const ip = clientIpFromRequest(request);
+          const ok = await checkRateLimit(`vitals:${ip}`, 120, 60);
           // Beacons are fire-and-forget: drop silently (204) so real users never
           // see a failed request in the console when a burst hits the cap.
           if (!ok) return new Response(null, { status: 204 });

@@ -5,6 +5,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { getAvailableSizes } from "./inventory";
 import { resolveProductPricing } from "./pricing";
@@ -373,7 +374,15 @@ export const getProductBySlug = createServerFn({ method: "GET" })
  * already in the cart and anything with zero sellable stock are excluded.
  */
 export const listCartUpsells = createServerFn({ method: "POST" })
-  .validator((data: { productIds?: string[]; categories?: string[]; limit?: number }) => data)
+  .validator((data: unknown) =>
+    z
+      .object({
+        productIds: z.array(z.string().uuid()).max(50).optional(),
+        categories: z.array(z.string().trim().max(80)).max(20).optional(),
+        limit: z.number().int().min(1).max(8).optional(),
+      })
+      .parse(data ?? {}),
+  )
   .handler(async ({ data }): Promise<ProductListItem[]> => {
     const inCart = new Set((data.productIds ?? []).filter(Boolean));
     const cats = new Set((data.categories ?? []).filter(Boolean));

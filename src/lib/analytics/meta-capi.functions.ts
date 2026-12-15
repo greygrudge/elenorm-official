@@ -8,6 +8,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { boundedMetaRecord } from "@/lib/request-guards";
 
 const userSchema = z
   .object({
@@ -35,28 +36,28 @@ const payloadSchema = z.object({
   fbp: z.string().max(200).optional(),
   fbc: z.string().max(400).optional(),
   user: userSchema.optional(),
-  custom_data: z.record(z.string(), z.unknown()).optional(),
+  custom_data: boundedMetaRecord(8_192, 5).optional(),
 });
 
 export const sendMetaConversion = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => payloadSchema.parse(input))
   .handler(async ({ data }) => {
+    const { checkRateLimit, clientIpFromRequest } = await import("../rate-limit.server");
     const { sendCapiEvent } = await import("./meta-capi.server");
     // Meta scores match quality on IP + user agent, which only the server sees.
     let clientIp: string | undefined;
     let userAgent: string | undefined;
     try {
-      clientIp =
-        getRequestHeader("cf-connecting-ip") ||
-        getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ||
-        undefined;
+      const req = getRequest();
+      const detected = clientIpFromRequest(req);
+      clientIp = detected !== "unknown" ? detected : undefined;
       userAgent = getRequestHeader("user-agent") || undefined;
-      if (!clientIp) {
-        const req = getRequest();
-        clientIp = req?.headers.get("x-real-ip") || undefined;
-      }
     } catch {
       /* header access is best effort */
+    }
+    const ok = await checkRateLimit(`meta-capi:ip:${clientIp ?? "unknown"}`, 120, 60);
+    if (!ok) {
+      return { ok: false, skipped: "rate_limited" as const };
     }
     const result = await sendCapiEvent({
       ...data,

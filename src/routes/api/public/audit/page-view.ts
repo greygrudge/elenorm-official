@@ -29,15 +29,15 @@ export const Route = createFileRoute("/api/public/audit/page-view")({
     handlers: {
       POST: async ({ request }) => {
         try {
-          const raw = await request.text();
-          if (!raw) return new Response("ok");
-          let json: unknown;
-          try {
-            json = JSON.parse(raw);
-          } catch {
-            return new Response("bad json", { status: 400 });
-          }
-          const parsed = bodySchema.safeParse(json);
+          const { readBoundedJson } = await import("@/lib/request-guards");
+          const bounded = await readBoundedJson(request, {
+            maxBytes: 8_192,
+            maxDepth: 4,
+            allowEmpty: true,
+          });
+          if (!bounded.ok) return new Response(bounded.error, { status: bounded.status });
+          if ("empty" in bounded && bounded.empty) return new Response("ok");
+          const parsed = bodySchema.safeParse(bounded.data);
           if (!parsed.success) return new Response("bad payload", { status: 400 });
 
           const { checkRateLimit, clientIpFromRequest } = await import("@/lib/rate-limit.server");

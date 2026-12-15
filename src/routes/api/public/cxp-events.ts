@@ -6,6 +6,7 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { boundedMetaRecord } from "@/lib/request-guards";
 
 const EventSchema = z.object({
   event_type: z.enum([
@@ -27,7 +28,7 @@ const EventSchema = z.object({
   variant_id: z.string().uuid().optional().nullable(),
   session_id: z.string().max(64).optional().nullable(),
   device: z.enum(["mobile", "tablet", "desktop"]).optional().nullable(),
-  meta: z.record(z.string(), z.unknown()).optional(),
+  meta: boundedMetaRecord(2_048, 4).optional(),
 });
 
 const BodySchema = z.object({
@@ -38,12 +39,25 @@ export const Route = createFileRoute("/api/public/cxp-events")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const { readBoundedJson } = await import("@/lib/request-guards");
+        const bounded = await readBoundedJson(request, { maxBytes: 32_768, maxDepth: 6 });
+        if (!bounded.ok) {
+          return new Response(bounded.error, { status: bounded.status });
+        }
         let parsed: z.infer<typeof BodySchema>;
         try {
-          const json = await request.json();
-          parsed = BodySchema.parse(json);
+          parsed = BodySchema.parse(bounded.data);
         } catch {
           return new Response("Bad request", { status: 400 });
+        }
+
+        try {
+          const { checkRateLimit, clientIpFromRequest } = await import("@/lib/rate-limit.server");
+          const ip = clientIpFromRequest(request);
+          const ok = await checkRateLimit(`cxp:ip:${ip}`, 60, 60);
+          if (!ok) return new Response(null, { status: 204 });
+        } catch {
+          /* rate-limit unavailability falls through cleanly */
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -29,14 +29,10 @@ export const Route = createFileRoute("/api/public/errors")({
           // failed requests in the visitor's console.
           if (!ok) return new Response(null, { status: 204 });
 
-          const raw = await request.text();
-          if (!raw || raw.length > 20000) return new Response("bad payload", { status: 400 });
-          let body: any;
-          try {
-            body = JSON.parse(raw);
-          } catch {
-            return new Response("bad json", { status: 400 });
-          }
+          const { readBoundedJson } = await import("@/lib/request-guards");
+          const bounded = await readBoundedJson(request, { maxBytes: 20_000, maxDepth: 6 });
+          if (!bounded.ok) return new Response(bounded.error, { status: bounded.status });
+          const body = bounded.data as any;
 
           const severity = ["info", "warning", "error", "critical"].includes(body?.severity)
             ? body.severity

@@ -559,6 +559,15 @@ export const importFeatureFlags = createServerFn({ method: "POST" })
 export const trackFeatureFlagImpression = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ key: z.string().min(1).max(80) }).parse(d))
   .handler(async ({ data }) => {
+    try {
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const { checkRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
+      const ip = clientIpFromRequest(getRequest());
+      const ok = await checkRateLimit(`flag-imp:ip:${ip}`, 120, 60);
+      if (!ok) return { ok: true };
+    } catch {
+      /* fail open */
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.rpc("increment_flag_impression", { _key: data.key });
     return { ok: true };

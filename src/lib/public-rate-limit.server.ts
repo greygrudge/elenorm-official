@@ -6,17 +6,10 @@
  * window; exceeding it returns 429 before any database read.
  */
 import { getRequestHeaders } from "@tanstack/react-start/server";
+import { extractTrustedClientIp } from "./request-guards.ts";
 
 function clientIp(): string {
-  const h = getRequestHeaders();
-  // Strictly rely on Vercel's edge-overwritten headers to prevent header spoofing.
-  const vercelIp = h.get("x-vercel-forwarded-for");
-  if (vercelIp) return vercelIp.split(",")[0].trim();
-  const real = h.get("x-real-ip");
-  if (real) return real.trim();
-  const xff = h.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return "unknown";
+  return extractTrustedClientIp(getRequestHeaders());
 }
 
 /**
@@ -38,7 +31,19 @@ export async function enforcePublicRateLimit(
     });
     if (error) return; // fail open
     if (data === false) {
-      throw new Response("Too many requests — please try again shortly.", { status: 429 });
+      throw new Response(
+        JSON.stringify({
+          error: "Too many requests — please try again shortly.",
+          code: "RATE_LIMIT_EXCEEDED",
+        }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": String(windowSeconds),
+          },
+        },
+      );
     }
   } catch (e) {
     if (e instanceof Response) throw e;

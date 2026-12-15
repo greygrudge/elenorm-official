@@ -37,6 +37,13 @@ export const adminFirecrawlScrape = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCan } = await import("./authz.server");
     await assertCan(context.supabase, context.userId, "products", "write");
+    const { assertRateLimit } = await import("./rate-limit.server");
+    await assertRateLimit(
+      `firecrawl:${context.userId}`,
+      20,
+      600,
+      "Firecrawl rate limit reached. Please wait a few minutes.",
+    );
     const { firecrawlScrapeUrl } = await import("./firecrawl.server");
     return firecrawlScrapeUrl(data);
   });
@@ -47,6 +54,13 @@ export const adminFirecrawlMap = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCan } = await import("./authz.server");
     await assertCan(context.supabase, context.userId, "products", "write");
+    const { assertRateLimit } = await import("./rate-limit.server");
+    await assertRateLimit(
+      `firecrawl:${context.userId}`,
+      20,
+      600,
+      "Firecrawl rate limit reached. Please wait a few minutes.",
+    );
     const { firecrawlMapSite } = await import("./firecrawl.server");
     return firecrawlMapSite(data);
   });
@@ -57,6 +71,13 @@ export const adminFirecrawlExtractProduct = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCan } = await import("./authz.server");
     await assertCan(context.supabase, context.userId, "products", "write");
+    const { assertRateLimit } = await import("./rate-limit.server");
+    await assertRateLimit(
+      `firecrawl:${context.userId}`,
+      20,
+      600,
+      "Firecrawl rate limit reached. Please wait a few minutes.",
+    );
     const { firecrawlExtractProduct } = await import("./firecrawl.server");
     return firecrawlExtractProduct({ url: data.url, userId: context.userId });
   });

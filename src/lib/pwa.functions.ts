@@ -6,6 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { boundedMetaRecord } from "./request-guards";
 
 const hex = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Must be a hex color");
 const optionalUrl = z.string().url().or(z.literal("")).nullable().optional();
@@ -254,11 +255,20 @@ export const recordPwaInstallEvent = createServerFn({ method: "POST" })
       .object({
         event: z.enum(["shown", "dismissed", "accepted", "installed", "uninstalled"]),
         ua: z.string().max(500).optional(),
-        meta: z.record(z.string(), z.any()).optional(),
+        meta: boundedMetaRecord(2_048, 4).optional(),
       })
       .parse(d),
   )
   .handler(async ({ data }) => {
+    try {
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const { checkRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
+      const ip = clientIpFromRequest(getRequest());
+      const ok = await checkRateLimit(`pwa-evt:ip:${ip}`, 60, 60);
+      if (!ok) return { ok: true };
+    } catch {
+      /* fail open on telemetry rate limiter */
+    }
     const { recordPwaInstallEventServer } = await import("./pwa.server");
     return recordPwaInstallEventServer(data);
   });
@@ -277,11 +287,20 @@ export const recordPwaPushEvent = createServerFn({ method: "POST" })
           "opened",
           "dismissed",
         ]),
-        meta: z.record(z.string(), z.any()).optional(),
+        meta: boundedMetaRecord(2_048, 4).optional(),
       })
       .parse(d),
   )
   .handler(async ({ data }) => {
+    try {
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const { checkRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
+      const ip = clientIpFromRequest(getRequest());
+      const ok = await checkRateLimit(`pwa-evt:ip:${ip}`, 60, 60);
+      if (!ok) return { ok: true };
+    } catch {
+      /* fail open on telemetry rate limiter */
+    }
     const { recordPwaPushEventServer } = await import("./pwa.server");
     return recordPwaPushEventServer(data);
   });

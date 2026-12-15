@@ -35,7 +35,12 @@ export const Route = createFileRoute("/api/public/support-chat")({
             30,
             60,
           );
-          if (!ok) return Response.json({ error: "rate_limited" }, { status: 429 });
+          if (!ok) {
+            return Response.json(
+              { error: "rate_limited" },
+              { status: 429, headers: { "Retry-After": "60" } },
+            );
+          }
 
           const { resolveSupportIdentity, findCustomerConversation, linkGuestThreadsToAccount } =
             await import("@/lib/support-identity.server");
@@ -92,18 +97,19 @@ export const Route = createFileRoute("/api/public/support-chat")({
           const { clientIpFromRequest, checkRateLimit } = await import("@/lib/rate-limit.server");
           const ip = clientIpFromRequest(request);
           const ok = await checkRateLimit(`support:${ip}`, 12, 60);
-          if (!ok) return Response.json({ error: "rate_limited" }, { status: 429 });
+          if (!ok) {
+            return Response.json(
+              { error: "rate_limited" },
+              { status: 429, headers: { "Retry-After": "60" } },
+            );
+          }
 
-          const raw = await request.text();
-          if (!raw || raw.length > 8000) {
-            return Response.json({ error: "bad_payload" }, { status: 400 });
+          const { readBoundedJson } = await import("@/lib/request-guards");
+          const bounded = await readBoundedJson(request, { maxBytes: 8_192, maxDepth: 5 });
+          if (!bounded.ok) {
+            return Response.json({ error: bounded.error }, { status: bounded.status });
           }
-          let body: any;
-          try {
-            body = JSON.parse(raw);
-          } catch {
-            return Response.json({ error: "bad_json" }, { status: 400 });
-          }
+          const body = bounded.data as any;
 
           const conversationIdIn: string | null =
             typeof body?.conversationId === "string" ? body.conversationId : null;
@@ -521,7 +527,7 @@ export const Route = createFileRoute("/api/public/support-chat")({
           try {
             const r = await orchestrate({
               feature: "support.chat",
-              userId: "public",
+              userId: identity.userId ?? `public:${ip}`,
               messages,
               temperature: 0.2,
               maxTokens: 320,

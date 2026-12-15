@@ -72,14 +72,26 @@ export const captureAbandonedCart = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Abuse guard: cap snapshot writes per email per hour.
+    // Abuse guard: cap snapshot writes per IP and per email per hour.
     try {
-      const { data: allowed } = await supabaseAdmin.rpc("check_rate_limit", {
-        _key: `acart:${data.email}`,
-        _max: 30,
-        _window_seconds: 3600,
-      });
-      if (allowed === false) return { ok: false, reason: "rate_limited" };
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const { clientIpFromRequest } = await import("./rate-limit.server");
+      const ip = clientIpFromRequest(getRequest());
+      const [ipAllowed, emailAllowed] = await Promise.all([
+        supabaseAdmin.rpc("check_rate_limit", {
+          _key: `acart:ip:${ip}`,
+          _max: 40,
+          _window_seconds: 3600,
+        }),
+        supabaseAdmin.rpc("check_rate_limit", {
+          _key: `acart:${data.email}`,
+          _max: 30,
+          _window_seconds: 3600,
+        }),
+      ]);
+      if (ipAllowed.data === false || emailAllowed.data === false) {
+        return { ok: false, reason: "rate_limited" };
+      }
     } catch {
       /* helper unavailable → fail open; the unique index still dedupes */
     }
@@ -136,6 +148,8 @@ export const captureAbandonedCart = createServerFn({ method: "POST" })
 export const resumeAbandonedCart = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ token: z.string().trim().min(8).max(128) }).parse(d))
   .handler(async ({ data }) => {
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("acart-resume", 20, 600);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("abandoned_carts")

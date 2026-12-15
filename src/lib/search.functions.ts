@@ -182,6 +182,16 @@ export const logSearchQuery = createServerFn({ method: "POST" })
     const norm = normalize(q);
     if (norm.length < 1 || norm.length > 120) return { ok: false as const };
 
+    try {
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const { checkRateLimit, clientIpFromRequest } = await import("./rate-limit.server");
+      const ip = clientIpFromRequest(getRequest());
+      const ok = await checkRateLimit(`search-log:ip:${ip}`, 60, 60);
+      if (!ok) return { ok: true as const };
+    } catch {
+      /* fail open */
+    }
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("search_query_log").insert({
       query: q,

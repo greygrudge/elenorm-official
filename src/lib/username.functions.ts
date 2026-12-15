@@ -66,13 +66,22 @@ export const signInWithUsername = createServerFn({ method: "POST" })
     const { clientIpFromRequest } = await import("./rate-limit.server");
     const ip = clientIpFromRequest(getRequest());
 
-    // Aggressive rate limit to blunt username enumeration / password guessing.
-    const { data: ok } = await supabaseAdmin.rpc("check_rate_limit", {
-      _key: `uresolve:${ip}`,
-      _max: 20,
-      _window_seconds: 60,
-    });
-    if (ok === false) return { ...generic, error: "rate_limited" as const };
+    // Aggressive rate limit per IP and per username to blunt enumeration / credential stuffing.
+    const [ipRes, userRes] = await Promise.all([
+      supabaseAdmin.rpc("check_rate_limit", {
+        _key: `uresolve:${ip}`,
+        _max: 20,
+        _window_seconds: 60,
+      }),
+      supabaseAdmin.rpc("check_rate_limit", {
+        _key: `uresolve:u:${u}`,
+        _max: 10,
+        _window_seconds: 900,
+      }),
+    ]);
+    if (ipRes.data === false || userRes.data === false) {
+      return { ...generic, error: "rate_limited" as const };
+    }
 
     const { data: email } = await supabaseAdmin.rpc("resolve_username_to_email", { _username: u });
     const resolved = (email as string | null) ?? null;
@@ -114,6 +123,8 @@ export const signInWithUsername = createServerFn({ method: "POST" })
 export const suggestUsername = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ seed: z.string().max(120).optional() }).parse(d))
   .handler(async ({ data }) => {
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("usuggest", 30, 60);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: uname, error } = await supabaseAdmin.rpc("generate_unique_username", {
       _seed: data.seed ?? "",

@@ -3,6 +3,7 @@
  *
  * Server-only module (never imported by the browser).
  */
+import { extractTrustedClientIp } from "./request-guards.ts";
 
 // In-memory sliding-window cache fallback if database RPC is slow or temporarily unreachable
 type WindowBucket = { count: number; resetAt: number };
@@ -184,14 +185,5 @@ export async function assertAuthRateLimit(identifier: string): Promise<void> {
 }
 
 export function clientIpFromRequest(request: Request | null | undefined): string {
-  if (!request) return "unknown";
-  const h = request.headers;
-  // Strictly rely on Vercel's edge-overwritten headers to prevent rate-limit bypass via client header spoofing.
-  const vercelIp = h.get("x-vercel-forwarded-for");
-  if (vercelIp) return vercelIp.split(",")[0].trim();
-  const real = h.get("x-real-ip");
-  if (real) return real.trim();
-  const xff = h.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return "unknown";
+  return extractTrustedClientIp(request?.headers);
 }

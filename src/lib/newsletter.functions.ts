@@ -23,6 +23,9 @@ export const subscribeNewsletter = createServerFn({ method: "POST" })
       throw new Error("Newsletter signups are currently closed.");
     }
 
+    const { enforcePublicRateLimit } = await import("./public-rate-limit.server");
+    await enforcePublicRateLimit("newsletter-sub", 10, 3600);
+
     const sb = createClient<Database>(
       process.env.SUPABASE_URL!,
       process.env.SUPABASE_PUBLISHABLE_KEY!,
