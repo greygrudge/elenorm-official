@@ -96,13 +96,8 @@ export const listFeatureFlags = createServerFn({ method: "GET" }).handler(
     if (cachedFeatureFlags && cachedFeatureFlags.expiresAt > now) {
       return cachedFeatureFlags.data;
     }
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-    );
-    const { data, error } = await supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("feature_flags_public")
       .select(SELECT_COLS)
       .order("category")
@@ -136,15 +131,12 @@ export const evaluateFeatureFlag = createServerFn({ method: "GET" })
     z.object({ key: z.string().min(1).max(80), userId: z.string().uuid().nullish() }).parse(d),
   )
   .handler(async ({ data }) => {
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-    );
-    const { data: on, error } = await supabase.rpc("evaluate_feature_flag", {
+    const { resolveCallerIdentityFromRequest } = await import("./authz.server");
+    const { callerId } = await resolveCallerIdentityFromRequest();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: on, error } = await supabaseAdmin.rpc("evaluate_feature_flag", {
       _key: data.key,
-      _user_id: data.userId ?? null,
+      _user_id: callerId ?? undefined,
     });
     if (error) throw new Error(error.message);
     return { enabled: !!on };
@@ -162,16 +154,18 @@ export const evaluateFeatureFlagV2 = createServerFn({ method: "GET" })
       .parse(d),
   )
   .handler(async ({ data }): Promise<EvalResult> => {
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-    );
-    const { data: res, error } = await supabase.rpc("evaluate_feature_flag_v2", {
+    const { resolveCallerIdentityFromRequest } = await import("./authz.server");
+    const { callerId } = await resolveCallerIdentityFromRequest();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let callerEmail: string | undefined;
+    if (callerId) {
+      const { data: userRes } = await supabaseAdmin.auth.admin.getUserById(callerId);
+      callerEmail = userRes?.user?.email ?? undefined;
+    }
+    const { data: res, error } = await supabaseAdmin.rpc("evaluate_feature_flag_v2", {
       _key: data.key,
-      _user_id: data.userId ?? null,
-      _email: data.email ?? null,
+      _user_id: callerId ?? undefined,
+      _email: callerEmail,
     });
     if (error) throw new Error(error.message);
     return (res as EvalResult) ?? { enabled: false, variant: null, reason: "not_found" };
@@ -463,10 +457,11 @@ export const simulateFeatureFlag = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<EvalResult> => {
     const { supabase, userId } = context as any;
     await assertAdmin(supabase, userId);
-    const { data: res, error } = await supabase.rpc("evaluate_feature_flag_v2", {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: res, error } = await supabaseAdmin.rpc("evaluate_feature_flag_v2", {
       _key: data.key,
-      _user_id: data.user_id ?? null,
-      _email: data.email ?? null,
+      _user_id: data.user_id ?? undefined,
+      _email: data.email ?? undefined,
     });
     if (error) throw new Error(error.message);
     return (res as EvalResult) ?? { enabled: false, variant: null, reason: "not_found" };
@@ -564,12 +559,7 @@ export const importFeatureFlags = createServerFn({ method: "POST" })
 export const trackFeatureFlagImpression = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ key: z.string().min(1).max(80) }).parse(d))
   .handler(async ({ data }) => {
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-    );
-    await supabase.rpc("increment_flag_impression", { _key: data.key });
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.rpc("increment_flag_impression", { _key: data.key });
     return { ok: true };
   });

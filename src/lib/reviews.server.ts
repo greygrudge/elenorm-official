@@ -52,8 +52,8 @@ async function assertModerationEnabled() {
 }
 
 export async function listProductReviewsServer(productId: string): Promise<ProductReviewsPayload> {
-  const sb = publicClient();
-  const { data: rows, error } = await sb
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: rows, error } = await supabaseAdmin
     .from("reviews_public")
     .select(
       "id, product_id, customer_name, rating, body, images, admin_reply, pinned, created_at, verified, helpful_count",

@@ -108,7 +108,8 @@ async function resolveProducts(
 
   if (type === "bestsellers" || src.kind === "bestsellers") {
     try {
-      const { data: bestRows, error } = await sb.rpc("get_bestselling_product_ids", {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: bestRows, error } = await supabaseAdmin.rpc("get_bestselling_product_ids", {
         p_days: curation.windowDays,
         p_min_units: curation.minUnits,
         p_limit: fetchLimit,

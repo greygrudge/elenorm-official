@@ -41,13 +41,8 @@ export const getWelcomeOffer = createServerFn({ method: "GET" }).handler(
     if (!(await isFlagOn("welcome_discount"))) return DISABLED;
     if (!(await isFlagOn("promo_codes"))) return DISABLED;
 
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-    );
-    const { data: flag } = await supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: flag } = await supabaseAdmin
       .from("feature_flags_public")
       .select("config")
       .eq("key", "welcome_discount")
@@ -58,8 +53,6 @@ export const getWelcomeOffer = createServerFn({ method: "GET" }).handler(
       .trim()
       .toUpperCase();
     if (!code) return DISABLED;
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: promo } = await supabaseAdmin
       .from("promo_codes")
       .select(

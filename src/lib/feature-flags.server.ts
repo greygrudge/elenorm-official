@@ -20,17 +20,15 @@ let batchExpiresAt = 0;
 const FAIL_CLOSED = new Set<string>(["ai_master_switch", "maintenance_mode"]);
 
 async function refreshAllFlags(): Promise<void> {
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await supabase
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
     .from("feature_flags_public")
     .select("key, enabled, archived, kill_switch, enable_at, disable_at");
 
   if (!error && data) {
     const now = Date.now();
     for (const row of data) {
+      if (!row.key) continue;
       let isEnabled = !row.archived && !row.kill_switch && !!row.enabled;
       if (isEnabled && row.enable_at && now < new Date(row.enable_at).getTime()) isEnabled = false;
       if (isEnabled && row.disable_at && now >= new Date(row.disable_at).getTime())
@@ -42,11 +40,8 @@ async function refreshAllFlags(): Promise<void> {
 }
 
 async function readFlag(key: string): Promise<boolean> {
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await supabase
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
     .from("feature_flags_public")
     .select("enabled, archived, kill_switch, enable_at, disable_at")
     .eq("key", key)
@@ -112,13 +107,8 @@ export async function getFlagConfig(key: string): Promise<Record<string, unknown
   const hit = configCache.get(key);
   if (hit && hit.expiresAt > now) return hit.value;
   try {
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-    );
-    const { data } = await supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
       .from("feature_flags_public")
       .select("config")
       .eq("key", key)

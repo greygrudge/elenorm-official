@@ -50,8 +50,8 @@ export async function getMaintenanceState(): Promise<MaintenanceState> {
   const now = Date.now();
   if (cache && cache.expiresAt > now) return cache.value;
   try {
-    const sb = await publicClient();
-    const { data } = await sb
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
       .from("site_settings")
       .select("value")
       .eq("key", "maintenance")
@@ -66,7 +66,7 @@ export async function getMaintenanceState(): Promise<MaintenanceState> {
 
     // The `maintenance_mode` flag is an independent kill switch: ON means the
     // site is in maintenance even if the settings row says otherwise.
-    const { data: flag } = await sb
+    const { data: flag } = await supabaseAdmin
       .from("feature_flags_public")
       .select("enabled, archived, kill_switch")
       .eq("key", "maintenance_mode")

@@ -84,10 +84,10 @@ export const searchSuggest = createServerFn({ method: "GET" })
     if (!(await isFlagOn("unified_global_search"))) {
       return { products: [], categories: [], total: 0, query: q, normalized: norm, latency_ms: 0 };
     }
-    const sb = getSupabasePublicServer();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const overs = Math.min(30, data.limit * 3);
     // `search_synonyms` decides whether admin-authored synonym sets expand the query.
-    const { data: rows, error } = await sb.rpc("unified_search", {
+    const { data: rows, error } = await supabaseAdmin.rpc("unified_search", {
       _q: norm,
       _lim: overs,
       _synonyms: await isFlagOn("search_synonyms"),
@@ -138,8 +138,8 @@ export const searchAll = createServerFn({ method: "GET" })
     if (!(await isFlagOn("unified_global_search"))) {
       return { products: [], categories: [], total: 0, query: q, normalized: norm, latency_ms: 0 };
     }
-    const sb = getSupabasePublicServer();
-    const { data: rows, error } = await sb.rpc("unified_search", {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin.rpc("unified_search", {
       _q: norm,
       _lim: data.limit,
       _synonyms: await isFlagOn("search_synonyms"),
@@ -207,10 +207,10 @@ export const getTrendingSearches = createServerFn({ method: "GET" })
           ? 30 * 24 * 3600e3
           : 7 * 24 * 3600e3;
     const since = new Date(Date.now() - ms).toISOString();
-    const sb = getSupabasePublicServer();
     const { isFlagOn } = await import("./feature-flags.server");
     if (!(await isFlagOn("search_trending"))) return [] as { query: string; hits: number }[];
-    const { data: rows, error } = await sb.rpc("trending_searches", {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin.rpc("trending_searches", {
       _since: since,
       _limit: data.limit,
     });

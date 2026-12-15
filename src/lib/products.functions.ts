@@ -100,10 +100,11 @@ export function hydrateProductRow(
   };
 }
 
-export async function fetchRatingsMap(sb: any, productIds: string[]) {
+export async function fetchRatingsMap(_sb: any, productIds: string[]) {
   const map = new Map<string, { avg: number; count: number }>();
   if (productIds.length === 0) return map;
-  const { data, error } = await sb
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
     .from("reviews_public")
     .select("product_id, rating")
     .in("product_id", productIds);
