@@ -205,7 +205,8 @@ export function captureAttribution(): void {
   if (fbc && !readCookie("_fbc")) {
     try {
       const days = 90;
-      document.cookie = `_fbc=${encodeURIComponent(fbc)}; path=/; max-age=${days * 86400}; SameSite=Lax`;
+      const secureAttr = window.location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `_fbc=${encodeURIComponent(fbc)}; path=/; max-age=${days * 86400}; SameSite=Lax${secureAttr}`;
     } catch {
       /* cookie write blocked — value still travels via getAttribution() */
     }

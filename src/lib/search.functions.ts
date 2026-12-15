@@ -92,7 +92,10 @@ export const searchSuggest = createServerFn({ method: "GET" })
       _lim: overs,
       _synonyms: await isFlagOn("search_synonyms"),
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "search.quickSearch", "Search is temporarily unavailable.");
+    }
 
     const hits = (rows ?? []) as SearchHit[];
     const products = hits.filter((h) => h.entity_type === "product").slice(0, data.limit);
@@ -144,7 +147,10 @@ export const searchAll = createServerFn({ method: "GET" })
       _lim: data.limit,
       _synonyms: await isFlagOn("search_synonyms"),
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "search.searchAll", "Search is temporarily unavailable.");
+    }
 
     const hits = (rows ?? []) as SearchHit[];
     return {
@@ -214,7 +220,10 @@ export const getTrendingSearches = createServerFn({ method: "GET" })
       _since: since,
       _limit: data.limit,
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "search.getTrendingSearches", "Unable to load trending searches.");
+    }
     return (rows ?? []) as { query: string; hits: number }[];
   });
 

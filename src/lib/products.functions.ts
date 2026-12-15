@@ -130,7 +130,10 @@ export const listProducts = createServerFn({ method: "GET" }).handler(
       .select(PRODUCT_LIST_SELECT)
       .eq("active", true)
       .order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "products.listProducts", "Unable to load products.");
+    }
     const rows = data ?? [];
     const ratings = await fetchRatingsMap(
       sb,
@@ -224,7 +227,10 @@ export const queryCatalogPage = createServerFn({ method: "GET" })
     const from = (data.page - 1) * data.pageSize;
     const to = from + data.pageSize - 1;
     const { data: rowsData, error, count } = await q.range(from, to);
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "products.queryCatalogPage", "Unable to load catalog.");
+    }
 
     const rows = rowsData ?? [];
     const ratings = await fetchRatingsMap(
@@ -251,7 +257,10 @@ export const listFeaturedProducts = createServerFn({ method: "GET" }).handler(
       .eq("featured", true)
       .order("created_at", { ascending: false })
       .limit(4);
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "products.listFeaturedProducts", "Unable to load featured products.");
+    }
     let rows = featuredRows ?? [];
     if (rows.length === 0) {
       const { data: fallbackRows, error: fallbackErr } = await sb
@@ -260,7 +269,10 @@ export const listFeaturedProducts = createServerFn({ method: "GET" }).handler(
         .eq("active", true)
         .order("created_at", { ascending: false })
         .limit(4);
-      if (fallbackErr) throw new Error(fallbackErr.message);
+      if (fallbackErr) {
+        const { toSafePublicError } = await import("./safe-error.server");
+        throw toSafePublicError(fallbackErr, "products.listFeaturedProducts.fallback", "Unable to load featured products.");
+      }
       rows = fallbackRows ?? [];
     }
     const ratings = await fetchRatingsMap(
@@ -284,7 +296,10 @@ export const getProductBySlug = createServerFn({ method: "GET" })
       .eq("slug", data.slug)
       .eq("active", true)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "products.getProductBySlug", "Unable to load product.");
+    }
     if (!row) return null;
     const sortedImgs = (row.product_images ?? [])
       .slice()
@@ -370,7 +385,10 @@ export const listCartUpsells = createServerFn({ method: "POST" })
       .eq("active", true)
       .order("created_at", { ascending: false })
       .limit(60);
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "products.listCartUpsells", "Unable to load recommendations.");
+    }
     const ratings = await fetchRatingsMap(
       sb,
       (rows ?? []).map((p: any) => p.id),

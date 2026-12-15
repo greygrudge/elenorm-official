@@ -71,15 +71,13 @@ export const Route = createFileRoute("/api/public/cxp-events")({
 
         return new Response(null, { status: 204 });
       },
-      OPTIONS: async () =>
-        new Response(null, {
+      OPTIONS: async ({ request }) => {
+        const { corsHeadersForRequest } = await import("@/lib/http-security");
+        return new Response(null, {
           status: 204,
-          headers: {
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "POST, OPTIONS",
-            "Access-Control-Allow-Headers": "content-type",
-          },
-        }),
+          headers: corsHeadersForRequest(request, "POST, OPTIONS"),
+        });
+      },
     },
   },
 });

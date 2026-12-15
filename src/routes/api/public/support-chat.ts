@@ -11,15 +11,13 @@ const SESSION_ID_RE = /^[a-zA-Z0-9_-]{16,120}$/;
 export const Route = createFileRoute("/api/public/support-chat")({
   server: {
     handlers: {
-      OPTIONS: async () =>
-        new Response(null, {
+      OPTIONS: async ({ request }) => {
+        const { corsHeadersForRequest } = await import("@/lib/http-security");
+        return new Response(null, {
           status: 204,
-          headers: {
-            "access-control-allow-origin": "*",
-            "access-control-allow-methods": "GET, POST, OPTIONS",
-            "access-control-allow-headers": "content-type",
-          },
-        }),
+          headers: corsHeadersForRequest(request, "GET, POST, OPTIONS"),
+        });
+      },
 
       // Transcript rehydration. A returning shopper keeps their conversationId
       // in localStorage; we replay the turns only when the supplied sessionId

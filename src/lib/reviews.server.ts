@@ -61,7 +61,10 @@ export async function listProductReviewsServer(productId: string): Promise<Produ
     .eq("product_id", productId)
     .order("pinned", { ascending: false })
     .order("created_at", { ascending: false });
-  if (error) throw new Error(error.message);
+  if (error) {
+    const { toSafePublicError } = await import("./safe-error.server");
+    throw toSafePublicError(error, "reviews.listProductReviews", "Unable to load reviews.");
+  }
   const reviews = (rows ?? []) as PublicReview[];
   const count = reviews.length;
   const average = count
@@ -110,7 +113,10 @@ export async function submitReviewServer(data: {
       .select("id, user_id, email, phone, order_number, status")
       .eq("id", data.orderId)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "reviews.submitReview.orderLookup", "Unable to verify order.");
+    }
     orderRow = o as ReviewOrderRow | null;
 
     if (orderRow) {
@@ -134,7 +140,10 @@ export async function submitReviewServer(data: {
     let q = supabaseAdmin.from("orders").select("id, user_id, email, phone, order_number, status");
     q = UUID_RE.test(ref) ? q.or(`order_number.eq.${ref},id.eq.${ref}`) : q.eq("order_number", ref);
     const { data: o, error } = await q.maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "reviews.submitReview.guestOrderLookup", "Unable to verify order.");
+    }
     orderRow = o as ReviewOrderRow | null;
 
     if (orderRow) {
@@ -154,7 +163,10 @@ export async function submitReviewServer(data: {
     .from("order_items")
     .select("product_id")
     .eq("order_id", orderRow.id);
-  if (itemErr) throw new Error(itemErr.message);
+  if (itemErr) {
+    const { toSafePublicError } = await import("./safe-error.server");
+    throw toSafePublicError(itemErr, "reviews.submitReview.items", "Unable to verify order items.");
+  }
   if (!(items ?? []).some((it) => it.product_id === data.productId)) {
     throw new Error("This order doesn't contain the product you're reviewing.");
   }
@@ -197,7 +209,8 @@ export async function submitReviewServer(data: {
     if ((insErr as { code?: string }).code === "23505") {
       throw new Error("You've already reviewed this item.");
     }
-    throw new Error(insErr.message);
+    const { toSafePublicError } = await import("./safe-error.server");
+    throw toSafePublicError(insErr, "reviews.submitReview.insert", "Unable to submit review.");
   }
 
   try {
@@ -234,7 +247,10 @@ export async function markReviewHelpfulServer(reviewId: string) {
   const { data: n, error } = await supabaseAdmin.rpc("increment_review_helpful", {
     _review_id: reviewId,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    const { toSafePublicError } = await import("./safe-error.server");
+    throw toSafePublicError(error, "reviews.markReviewHelpful", "Unable to record helpful vote.");
+  }
   return { count: (n as number) ?? 0, alreadyVoted: false };
 }
 

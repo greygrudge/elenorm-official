@@ -150,7 +150,10 @@ export const submitReturnRequest = createServerFn({ method: "POST" })
       .select("id, status, created_at, email, phone")
       .eq("id", data.order_id)
       .maybeSingle();
-    if (oErr) throw new Error(oErr.message);
+    if (oErr) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(oErr, "returns.submitReturn.order", "Unable to verify order.");
+    }
     if (!order) throw new Error("Order not found or contact details do not match.");
     // Ownership check: caller must supply the email or phone on the order.
     const { orderContactMatches } = await import("./order-contact.server");
@@ -172,7 +175,10 @@ export const submitReturnRequest = createServerFn({ method: "POST" })
       .from("order_items")
       .select("custom_design_url, custom_design_file_path, product_id, products(returnable)")
       .eq("order_id", data.order_id);
-    if (iErr) throw new Error(iErr.message);
+    if (iErr) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(iErr, "returns.submitReturn.items", "Unable to verify order items.");
+    }
     const hasCustom = (items ?? []).some(
       (r: any) => r.custom_design_url || r.custom_design_file_path,
     );
@@ -203,7 +209,10 @@ export const submitReturnRequest = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "returns.submitReturn.insert", "Unable to submit return request.");
+    }
     return { id: created.id };
   });
 
@@ -297,7 +306,10 @@ export const listOrderReturnRequests = createServerFn({ method: "GET" })
       .select("id, type, reason, status, evidence, created_at")
       .eq("order_id", data.order_id)
       .order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "returns.listOrderReturnRequests", "Unable to load return requests.");
+    }
     if (isVerified) return rows ?? [];
     return (rows ?? []).map((r) => ({
       id: r.id,

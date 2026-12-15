@@ -23,6 +23,7 @@ import { checkMyCapabilities } from "@/lib/authz.functions";
 import { isEmailLike, normalizeUsername, usernameFormatError } from "@/lib/username";
 import { useIsAdminHost } from "@/lib/admin-host";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { safeRelativePath } from "@/lib/http-security";
 import { z } from "zod";
 
 const searchSchema = z
@@ -40,11 +41,10 @@ export const Route = createFileRoute("/auth")({
 });
 
 function safeNext(next: string | undefined, adminHost: boolean): string {
-  const fallback = adminHost ? "/admin" : "/account";
-  if (!next || typeof next !== "string") return fallback;
-  if (!next.startsWith("/") || next.startsWith("//")) return fallback;
-  if (adminHost && !next.startsWith("/admin")) return fallback;
-  return next;
+  return safeRelativePath(next, {
+    fallback: adminHost ? "/admin" : "/account",
+    requiredPrefix: adminHost ? "/admin" : undefined,
+  });
 }
 
 function AuthPage() {

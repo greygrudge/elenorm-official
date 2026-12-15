@@ -25,6 +25,7 @@ import {
 } from "@/lib/admin-session";
 import { AdminPwaHead } from "@/components/admin/admin-pwa-head";
 import { useIsAdminHost } from "@/lib/admin-host";
+import { safeRelativePath } from "@/lib/http-security";
 
 const searchSchema = z.object({ next: z.string().optional() }).partial();
 
@@ -43,9 +44,7 @@ export const Route = createFileRoute("/admin/login")({
 });
 
 function safeNext(next: string | undefined): string {
-  if (!next || typeof next !== "string") return "/admin";
-  if (!next.startsWith("/admin") || next.startsWith("//")) return "/admin";
-  return next;
+  return safeRelativePath(next, { fallback: "/admin", requiredPrefix: "/admin" });
 }
 
 function AdminLoginPage() {

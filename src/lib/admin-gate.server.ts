@@ -229,7 +229,12 @@ export async function writeGateCookie(
 
 export async function clearGateCookie(): Promise<void> {
   const { deleteCookie } = await import("@tanstack/react-start/server");
-  deleteCookie(COOKIE_NAME, { path: "/" });
+  deleteCookie(COOKIE_NAME, {
+    path: "/",
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+  });
 }
 
 // ---------- Audit log (nullable user_id — bypasses logAdminActivity typing) ----------

@@ -21,45 +21,8 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// Global HTTP security headers for storefront responses.
-// Applied to every request; admin subdomain adds its own stricter set below.
-// Skips /api/public/* webhook responses to avoid touching signature-sensitive
-// callers, and skips non-HTML asset responses (they don't need CSP-class
-// headers and inherit Cloudflare defaults).
-// ---------------------------------------------------------------------------
-function shouldSkipSecurityHeaders(pathname: string): boolean {
-  if (pathname.startsWith("/api/public/")) return true;
-  return false;
-}
-
-function applyBaselineSecurityHeaders(res: Response, isProd: boolean): Response {
-  const h = new Headers(res.headers);
-  if (!h.has("X-Content-Type-Options")) h.set("X-Content-Type-Options", "nosniff");
-  if (!h.has("X-Frame-Options")) h.set("X-Frame-Options", "SAMEORIGIN");
-  if (!h.has("Referrer-Policy")) h.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  if (!h.has("Permissions-Policy")) {
-    h.set(
-      "Permissions-Policy",
-      "camera=(), microphone=(), geolocation=(), interest-cohort=(), browsing-topics=()",
-    );
-  }
-  if (!h.has("Cross-Origin-Opener-Policy")) h.set("Cross-Origin-Opener-Policy", "same-origin");
-  if (isProd && !h.has("Strict-Transport-Security")) {
-    h.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
-  }
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
-}
-
-const securityHeadersMiddleware = createMiddleware().server(async ({ next, request }) => {
-  const url = new URL(request.url);
-  if (shouldSkipSecurityHeaders(url.pathname)) return next();
-  const result = await next();
-  const host = request.headers.get("host") ?? "";
-  const isProd = !host.includes("localhost") && !host.includes("127.0.0.1");
-  const wrapped = applyBaselineSecurityHeaders(result.response, isProd);
-  return { ...result, response: wrapped };
-});
+  // Baseline security headers are applied uniformly in `src/server.ts` via
+  // `applyUnifiedSecurityHeaders` so headers never get clobbered across middleware.
 
 // ---------------------------------------------------------------------------
 // Admin subdomain gate + hostname routing.
@@ -192,5 +155,5 @@ const adminSubdomainMiddleware = createMiddleware().server(async ({ next, reques
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, securityHeadersMiddleware, adminSubdomainMiddleware],
+  requestMiddleware: [errorMiddleware, adminSubdomainMiddleware],
 }));

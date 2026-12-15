@@ -8,15 +8,13 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/public/errors")({
   server: {
     handlers: {
-      OPTIONS: async () =>
-        new Response(null, {
+      OPTIONS: async ({ request }) => {
+        const { corsHeadersForRequest } = await import("@/lib/http-security");
+        return new Response(null, {
           status: 204,
-          headers: {
-            "access-control-allow-origin": "*",
-            "access-control-allow-methods": "POST, OPTIONS",
-            "access-control-allow-headers": "content-type",
-          },
-        }),
+          headers: corsHeadersForRequest(request, "POST, OPTIONS"),
+        });
+      },
       POST: async ({ request }) => {
         try {
           // Admin kill-switch for client error telemetry ingest.

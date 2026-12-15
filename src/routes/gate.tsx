@@ -11,6 +11,7 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { submitAdminGate } from "@/lib/admin-gate.functions";
+import { safeRelativePath } from "@/lib/http-security";
 
 const gateSearchSchema = z.object({
   next: z.string().optional(),
@@ -25,11 +26,7 @@ export const Route = createFileRoute("/gate")({
 });
 
 function safeNextPath(next: string | undefined): string {
-  if (!next) return "/";
-  if (!next.startsWith("/")) return "/";
-  if (next.startsWith("//")) return "/";
-  if (next.startsWith("/gate")) return "/";
-  return next;
+  return safeRelativePath(next, { fallback: "/", blockedPrefixes: ["/gate"] });
 }
 
 function GatePage() {

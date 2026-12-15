@@ -118,7 +118,10 @@ export const suggestUsername = createServerFn({ method: "POST" })
     const { data: uname, error } = await supabaseAdmin.rpc("generate_unique_username", {
       _seed: data.seed ?? "",
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "username.suggestUsername", "Unable to generate username suggestion.");
+    }
     return { username: (uname as string) ?? "" };
   });
 
@@ -138,7 +141,8 @@ export const updateMyUsername = createServerFn({ method: "POST" })
         throw new Error("Username is already taken.");
       if (msg.includes("reserved")) throw new Error("This username is reserved.");
       if (msg.includes("format")) throw new Error("Invalid username format.");
-      throw new Error(error.message);
+      const { toSafePublicError } = await import("./safe-error.server");
+      throw toSafePublicError(error, "username.updateMyUsername", "Unable to update username.");
     }
     return { ok: true, username: u };
   });

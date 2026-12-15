@@ -337,21 +337,29 @@ it("confirms client.server is never imported into client routes or components", 
 // ---------------------------------------------------------------------------
 console.log("\n6. Production Security Headers & Framing Defenses (Phase 7)");
 
-it("verifies clickjacking, sniffing, and referrer security headers in server.ts", () => {
+it("verifies clickjacking, sniffing, split CSP, and referrer security headers in server.ts and http-security.ts", () => {
   const serverFile = fs.readFileSync(path.resolve("src/server.ts"), "utf-8");
+  const httpSecFile = fs.readFileSync(path.resolve("src/lib/http-security.ts"), "utf-8");
   assert.ok(
-    serverFile.includes('"X-Frame-Options", "DENY"'),
+    serverFile.includes("validateMutatingOrigin") && serverFile.includes("applyUnifiedSecurityHeaders"),
+    "server.ts must wire validateMutatingOrigin and applyUnifiedSecurityHeaders",
+  );
+  assert.ok(
+    httpSecFile.includes('"X-Frame-Options", "DENY"'),
     "X-Frame-Options: DENY must be enforced",
   );
   assert.ok(
-    serverFile.includes('"X-Content-Type-Options", "nosniff"'),
+    httpSecFile.includes('"X-Content-Type-Options", "nosniff"'),
     "X-Content-Type-Options: nosniff must be enforced",
   );
   assert.ok(
-    serverFile.includes('"Referrer-Policy", "strict-origin-when-cross-origin"'),
-    "Strict Referrer-Policy must be enforced",
+    httpSecFile.includes('"no-referrer"') &&
+      httpSecFile.includes('"strict-origin-when-cross-origin"'),
+    "Split Referrer-Policy (no-referrer admin, strict-origin storefront) must be enforced",
   );
-  assert.ok(serverFile.includes("Strict-Transport-Security"), "HSTS header must be configured");
+  assert.ok(httpSecFile.includes("Strict-Transport-Security"), "HSTS header must be configured");
+  assert.ok(httpSecFile.includes("frame-ancestors 'none'"), "frame-ancestors 'none' must be set");
+  assert.ok(!httpSecFile.includes("'unsafe-eval'"), "CSP must not contain 'unsafe-eval'");
 });
 
 console.log("\n=======================================================");
