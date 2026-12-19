@@ -168,7 +168,7 @@ export const metaEventLogSummary = createServerFn({ method: "POST" })
     const { data: rawRows, error } = await context.supabase
       .from("analytics_event_log" as any)
       .select(
-        "created_at, meta_event, pixel_status, capi_status, value, content_ids, transaction_id, error",
+        "created_at, event_id, meta_event, pixel_status, capi_status, value, currency, content_ids, transaction_id, error",
       )
       .gte("created_at", since)
       .order("created_at", { ascending: false })

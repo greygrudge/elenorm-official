@@ -57,6 +57,9 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/features")({
+  validateSearch: (search: Record<string, unknown>): { q?: string } => ({
+    q: typeof search.q === "string" ? search.q.slice(0, 120) : undefined,
+  }),
   head: () => ({
     meta: [{ title: "Feature Flags — Admin — ELENORM" }, { name: "robots", content: "noindex" }],
   }),
@@ -75,7 +78,8 @@ function FeaturesPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["feature-flags"], queryFn: () => list(), retry: 1 });
 
-  const [search, setSearch] = useState("");
+  const initialQ = Route.useSearch().q ?? "";
+  const [search, setSearch] = useState(initialQ);
   const [category, setCategory] = useState<string>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [tagFilter, setTagFilter] = useState<string>("all");
@@ -518,7 +522,7 @@ function FlagRow({
           type="button"
           onClick={toggle}
           disabled={busy || flag.archived || flag.coming_soon}
-          aria-pressed={flag.enabled}
+          aria-pressed={flag.enabled && !flag.archived && !flag.coming_soon}
           aria-label={flag.enabled ? "Disable" : "Enable"}
           title={flag.coming_soon ? "Not yet implemented — cannot toggle" : undefined}
           className={`relative inline-flex h-6 w-11 items-center border transition ${

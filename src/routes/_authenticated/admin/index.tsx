@@ -345,7 +345,7 @@ function DashboardPage() {
                   <div className="shrink-0 text-right">
                     <p className="tabular-nums">{formatBDT(o.total_bdt)}</p>
                     <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
-                      {o.status} · {o.payment_status}
+                      Order: {o.status} · Pay: {o.payment_status}
                     </p>
                   </div>
                 </li>
@@ -469,8 +469,14 @@ function DashboardPage() {
                     />
                     <YAxis
                       tick={{ fontSize: 10, fill: "#737373" }}
-                      tickFormatter={(v) => `৳${Math.round(Number(v) / 1000)}k`}
-                      width={50}
+                      tickFormatter={(v) => {
+                        const n = Number(v);
+                        if (n === 0) return "৳0";
+                        if (n < 1000) return `৳${Math.round(n)}`;
+                        const k = n / 1000;
+                        return `৳${Number.isInteger(k) ? k : k.toFixed(1)}k`;
+                      }}
+                      width={56}
                     />
                     <Tooltip
                       contentStyle={{
@@ -565,9 +571,17 @@ function DashboardPage() {
             </div>
 
             <div className="border border-border bg-white p-6">
-              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Order funnel · {days}d
-              </p>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                  Order funnel · {days}d
+                </p>
+                <Link
+                  to="/admin/pixel-events"
+                  className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                >
+                  Pixel &amp; CAPI funnel →
+                </Link>
+              </div>
               <p className="mt-1 text-[11px] text-muted-foreground">{stats?.funnelNote ?? ""}</p>
               <div className="mt-4 h-56">
                 {stats ? (

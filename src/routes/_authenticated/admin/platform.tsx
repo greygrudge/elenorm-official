@@ -298,7 +298,7 @@ function PlatformOverview() {
           </span>
         )}
         <span className="ml-auto text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          {releaseQ.data?.version ? `v${releaseQ.data.version}` : ""}
+          {releaseQ.data?.version ? `v${releaseQ.data.version.replace(/^v/i, "")}` : ""}
           {releaseQ.data?.build_sha ? ` · ${String(releaseQ.data.build_sha).slice(0, 7)}` : ""}
         </span>
       </div>

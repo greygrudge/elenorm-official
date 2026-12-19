@@ -960,29 +960,29 @@ function HomepageBlocksAdmin() {
         title="Homepage Sections"
         description="Compose the storefront homepage. Reorder, schedule, and configure every section."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setShowKeyboardHelp(true)}
-              className="inline-flex items-center gap-1 border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+              className="inline-flex h-10 min-h-[40px] items-center gap-1.5 whitespace-nowrap border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
               title="Keyboard Shortcuts Cheatsheet (?)"
             >
-              <Command size={12} /> Shortcuts
+              <Command size={12} aria-hidden="true" /> Shortcuts
             </button>
             <a
               href="/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
+              className="inline-flex h-10 min-h-[40px] items-center gap-1.5 whitespace-nowrap border border-border px-3 text-xs uppercase tracking-[0.15em] hover:bg-neutral-100"
               title="Open storefront in a new tab"
             >
-              <ExternalLink size={12} /> View live
+              <ExternalLink size={12} aria-hidden="true" /> View live
             </a>
             <button
               onClick={() => setCreating(true)}
-              className="btn-elenorm inline-flex items-center gap-1"
+              className="btn-elenorm inline-flex h-10 min-h-[40px] items-center gap-1.5 whitespace-nowrap py-0"
               title="Add a new section — shortcut: N"
             >
-              <Plus size={14} /> New section
+              <Plus size={14} aria-hidden="true" /> New section
             </button>
           </div>
         }

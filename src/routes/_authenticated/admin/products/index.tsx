@@ -6,6 +6,8 @@
  */
 import { createFileRoute, Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { settingsQueryOptions } from "@/lib/settings";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { AdminShell } from "@/components/admin-shell";
@@ -90,6 +92,8 @@ function ProductsPage() {
   const quickStock = useServerFn(adminQuickUpdateProductStock);
   const quickPrice = useServerFn(adminQuickUpdateProductPrice);
   const exportFn = useServerFn(exportProductsCsv);
+  const settingsQ = useQuery(settingsQueryOptions);
+  const lowStockThreshold = Number(settingsQ.data?.store?.low_stock_threshold ?? 5);
 
   const [items, setItems] = useState<any[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -316,12 +320,12 @@ function ProductsPage() {
       active: rows.filter((p) => p.active).length,
       hidden: rows.filter((p) => !p.active).length,
       out: rows.filter((p) => p.totalStock === 0).length,
-      low: rows.filter((p) => p.totalStock > 0 && p.totalStock <= 10).length,
+      low: rows.filter((p) => p.totalStock > 0 && p.totalStock <= lowStockThreshold).length,
       onSale: rows.filter((p) => p.saleStatus === "active").length,
       units: rows.reduce((s, p) => s + p.totalStock, 0),
       value: rows.reduce((s, p) => s + p.totalStock * p.price_bdt, 0),
     };
-  }, [items]);
+  }, [items, lowStockThreshold]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -331,7 +335,7 @@ function ProductsPage() {
       if (status === "active" && !p.active) return false;
       if (status === "hidden" && p.active) return false;
       if (status === "out" && p.totalStock !== 0) return false;
-      if (status === "low" && (p.totalStock === 0 || p.totalStock > 10)) return false;
+      if (status === "low" && (p.totalStock === 0 || p.totalStock > lowStockThreshold)) return false;
       if (status === "featured" && !p.featured) return false;
       if (status === "sale" && p.saleStatus !== "active") return false;
       if (status === "ip_review" && !p.ip_review_needed) return false;
@@ -818,7 +822,7 @@ function ProductsPage() {
                             out
                           </span>
                         )}
-                        {p.totalStock > 0 && p.totalStock <= 10 && (
+                        {p.totalStock > 0 && p.totalStock <= lowStockThreshold && (
                           <span className="border border-foreground bg-foreground px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-background">
                             low
                           </span>

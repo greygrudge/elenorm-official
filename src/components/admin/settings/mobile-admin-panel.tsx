@@ -119,6 +119,7 @@ export function MobileAdminPanel({
         </p>
         <Link
           to="/admin/features"
+          search={{ q: "admin_mobile_experience_v2" }}
           className="mt-3 inline-block border border-foreground bg-foreground px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-background"
         >
           Manage flag

@@ -240,7 +240,7 @@ function ProductPage() {
   const product = Route.useLoaderData();
   const search = Route.useSearch();
   const { data } = useSuspenseQuery(productOpts(product.slug));
-  const p = data!;
+  const p = data ?? product;
   const navigate = useNavigate();
   // Measurement: one view_item per product viewed (SPA-safe).
   const viewedRef = useRef<string | null>(null);

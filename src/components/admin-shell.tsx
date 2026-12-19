@@ -34,6 +34,7 @@ import {
   DatabaseBackup,
   Flag,
   AlertTriangle,
+  Search,
   SearchCode,
   MessagesSquare,
   Zap,
@@ -147,7 +148,6 @@ const groups: NavGroup[] = [
         label: "Steadfast",
         icon: Truck,
         area: "pathao",
-        flag: "steadfast_courier",
       },
     ],
   },
@@ -180,7 +180,6 @@ const groups: NavGroup[] = [
         label: "Newsletter",
         icon: Mail,
         area: "newsletter",
-        flag: "newsletter",
       },
       {
         to: "/admin/waitlist",
@@ -217,14 +216,12 @@ const groups: NavGroup[] = [
         label: "Semantic Search",
         icon: SearchCode,
         area: "settings",
-        flag: "semantic_search",
       },
       {
         to: "/admin/support",
         label: "Support Chat",
         icon: MessagesSquare,
         area: "customers",
-        flag: "support_chat",
       },
       { to: "/admin/ai/settings", label: "AI Settings", icon: Sparkles, area: "settings" },
     ],
@@ -736,7 +733,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       },
       {
         to: "/admin/products?status=low",
-        label: "Products: Low Stock (≤10)",
+        label: "Products: Low Stock",
         group: "Quick Jump",
         area: "products",
       },
@@ -805,7 +802,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   // Admin portal session policy (Remember me / idle + absolute expiry).
   useAdminSessionPolicy();
 
-  const sidebarWidth = desktopCollapsed ? "md:w-16" : "md:w-60";
+  const sidebarWidth = desktopCollapsed ? "md:w-16" : "md:w-64";
 
   return (
     <div className="admin-panel flex min-h-screen bg-background text-foreground">
@@ -873,12 +870,13 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       {/* Mobile drawer */}
       {drawerOpen && (
         <>
-          <div
-            className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            className="fixed inset-0 z-[70] bg-black/40 cursor-default focus-visible:outline-none md:hidden"
             onClick={() => setDrawerOpen(false)}
-            aria-hidden
           />
-          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-white shadow-2xl md:hidden animate-in slide-in-from-left duration-200">
+          <aside className="fixed inset-y-0 left-0 z-[75] flex w-72 max-w-[85vw] flex-col border-r border-border bg-white shadow-2xl md:hidden animate-in slide-in-from-left duration-200">
             <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
               <Link
                 to="/"
@@ -934,6 +932,14 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             {title}
           </p>
           <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              aria-label="Quick jump"
+              onClick={() => setPaletteOpen(true)}
+              className="grid h-9 w-9 shrink-0 place-items-center text-muted-foreground hover:bg-neutral-100 hover:text-foreground"
+            >
+              <Search size={17} aria-hidden="true" />
+            </button>
             {caps.isStaff && <AdminNotificationBell />}
             <RoleBadge />
           </div>

@@ -285,7 +285,10 @@ function LogTab() {
                     </p>
                   )}
                 </div>
-                <div className="text-xs uppercase tracking-[0.1em] text-muted-foreground">
+                <div
+                  className="min-w-0 truncate text-xs uppercase tracking-[0.1em] text-muted-foreground"
+                  title={r.event}
+                >
                   {r.event}
                 </div>
                 <div className="text-xs">

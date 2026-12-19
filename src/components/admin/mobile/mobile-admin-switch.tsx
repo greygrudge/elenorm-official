@@ -26,7 +26,7 @@ export function MobileAdminSwitch({ label = "Mobile admin v2" }: { label?: strin
           : "Per-device override active — click to switch"
       }
       onClick={() => writeMobileOverride(active ? "desktop" : "mobile")}
-      className={`inline-flex min-h-11 items-center gap-2 border px-3 text-[11px] uppercase tracking-[0.18em] ${
+      className={`inline-flex md:hidden min-h-11 items-center gap-2 border px-3 text-[11px] uppercase tracking-[0.18em] ${
         active
           ? "border-foreground bg-foreground text-background"
           : "border-border bg-background text-muted-foreground hover:text-foreground"

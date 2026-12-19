@@ -397,7 +397,19 @@ function OrderDetailsPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="grid min-w-0 gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-3">
-                        <p className="min-w-0 flex-1 text-sm font-medium">{it.name_snapshot}</p>
+                        <p className="min-w-0 flex-1 text-sm font-medium">
+                          {it.product_id ? (
+                            <Link
+                              to="/admin/products/$id"
+                              params={{ id: it.product_id }}
+                              className="hover:underline"
+                            >
+                              {it.name_snapshot}
+                            </Link>
+                          ) : (
+                            it.name_snapshot
+                          )}
+                        </p>
                         <p className="text-left text-sm font-medium tabular-nums sm:shrink-0 sm:whitespace-nowrap sm:text-right">
                           {formatBDT(it.price_snapshot * it.qty)}
                         </p>
@@ -569,7 +581,15 @@ function OrderDetailsPage() {
               <CardHeader title="Customer" />
               <div className="min-w-0 space-y-3 p-4 text-sm sm:p-5">
                 <div>
-                  <p className="font-medium">{order.customer_name}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-medium truncate">{order.customer_name}</p>
+                    <Link
+                      to="/admin/customers"
+                      className="shrink-0 text-[10px] uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground hover:underline"
+                    >
+                      CRM →
+                    </Link>
+                  </div>
                   <div className="mt-2 space-y-1.5">
                     {order.email && (
                       <div className="flex min-w-0 items-center gap-2">
@@ -942,7 +962,7 @@ function SegmentedStatus<T extends string>({
         </span>
       </div>
 
-      {/* Icon-only segmented switcher */}
+      {/* Segmented status switcher with concise readable labels */}
       <AdminSegmentedGroup role="radiogroup" ariaLabel="Status" columns={options.length}>
         {options.map((opt) => {
           const active = opt === value;
@@ -958,9 +978,12 @@ function SegmentedStatus<T extends string>({
               title={label}
               onClick={() => !active && onChange(opt)}
               disabled={disabled}
-              className={`${adminSegmentClass(active, disabled)} w-full px-0`}
+              className={`${adminSegmentClass(active, disabled)} w-full flex-col gap-0.5 px-1 py-1.5`}
             >
-              {Icon ? <Icon size={14} className="shrink-0" /> : null}
+              {Icon ? <Icon size={13} className="shrink-0" aria-hidden="true" /> : null}
+              <span className="max-w-full truncate text-[8.5px] font-medium uppercase leading-none tracking-[0.06em]">
+                {label}
+              </span>
             </button>
           );
         })}

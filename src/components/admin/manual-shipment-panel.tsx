@@ -31,7 +31,7 @@ export function ManualShipmentPanel({
   const [url, setUrl] = useState<string>(order.pathao_tracking_url ?? "");
   const [consignment, setConsignment] = useState<string>(order.pathao_consignment_id ?? "");
   const [markShipped, setMarkShipped] = useState(true);
-  const [notify, setNotify] = useState(true);
+  const [notify, setNotify] = useState(Boolean(order.user_id));
   const [busy, setBusy] = useState(false);
 
   const valid = /^https?:\/\/\S+$/i.test(url.trim());
@@ -128,12 +128,14 @@ export function ManualShipmentPanel({
           />
           <span>Mark this order as shipped</span>
         </label>
-        <label className="flex items-center gap-2 text-xs">
+        <label
+          className={`flex items-center gap-2 text-xs ${!order.user_id ? "text-muted-foreground" : ""}`}
+        >
           <input
             type="checkbox"
-            checked={notify}
+            checked={order.user_id ? notify : false}
             onChange={(event) => setNotify(event.target.checked)}
-            disabled={disabled}
+            disabled={disabled || !order.user_id}
             className="h-4 w-4"
           />
           <span>
