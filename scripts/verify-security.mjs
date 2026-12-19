@@ -443,7 +443,7 @@ console.log("\n8. Phase 2 — Database RLS & SECURITY DEFINER Hardening");
 
 it("verifies security migration enforces security_invoker views, forced webhook RLS, and RPC revocations", () => {
   const mig = fs.readFileSync(
-    path.resolve("supabase/migrations/20261215000000_security_rls_rpc_fortress.sql"),
+    path.resolve("supabase/migrations/20261215174034_security_rls_rpc_fortress.sql"),
     "utf-8",
   );
   assert.ok(mig.includes("ALTER VIEW public.reviews_public SET (security_invoker = on)"));

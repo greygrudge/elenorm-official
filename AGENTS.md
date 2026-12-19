@@ -20,6 +20,10 @@ breakdown (`added` / `improved` / `fixed`) plus the affected routes.
 - Append either through `adminCreateVersionLog` or a literal `INSERT` in the
   same migration that ships the change.
 
+## Supabase Migration Discipline
+
+This repo uses **Supabase GitHub Branching (`Supabase Preview`)** on `main` (`exqlfjhfziivfdsurapc`). Always create new migrations with `npm run migration:new -- <slug>` (strict UTC `YYYYMMDDHHmmss`), validate with `npm run audit:migrations`, and let `Supabase Preview` apply them automatically on push to `origin/main` — never pair MCP `apply_migration` with a differently timestamped local file (see `.agents/rules/supabase-migrations.md`).
+
 ## AUTOMATIC DEPLOYMENT RULE — GitHub Push & Vercel Deploy
 
-After completing any task that modifies repository files (and after `npm run audit:types`, `node scripts/verify-security.mjs`, and `npm run build` pass), ALWAYS commit and push to `origin/main` (`git push origin main`) and verify/trigger the Vercel `production` deployment (`elenorm` / `prj_WsOM9aYuU81wcVwmWqOyXDAU5GUK`) reaches `READY` (see `.agents/rules/deploy-after-task.md`).
+After completing any task that modifies repository files (and after `npm run audit:types`, `npm run audit:migrations`, `node scripts/verify-security.mjs`, and `npm run build` pass), ALWAYS commit and push to `origin/main` (`git push origin main`) and verify that `CI / Typecheck, Security & Build`, `Supabase Preview`, and the Vercel `production` deployment (`elenorm` / `prj_WsOM9aYuU81wcVwmWqOyXDAU5GUK`) all reach `success` / `READY` (see `.agents/rules/deploy-after-task.md`).

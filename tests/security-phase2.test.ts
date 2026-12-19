@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const MIGRATION_PATH = path.resolve(
-  "supabase/migrations/20261215000000_security_rls_rpc_fortress.sql",
+  "supabase/migrations/20261215174034_security_rls_rpc_fortress.sql",
 );
 const sql = fs.readFileSync(MIGRATION_PATH, "utf8");
 
