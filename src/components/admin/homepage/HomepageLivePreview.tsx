@@ -150,7 +150,7 @@ export function HomepageLivePreview({
       {/* Frame Canvas */}
       <div className="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start bg-neutral-950">
         <div
-          className={`${viewportWidthClass} transition-all duration-300 border border-neutral-700 shadow-2xl bg-white overflow-hidden`}
+          className={`${viewportWidthClass} transition-[width] duration-300 border border-neutral-700 shadow-2xl bg-white overflow-hidden`}
         >
           {/* Bezel header inside preview */}
           <div className="flex h-7 items-center justify-between border-b border-neutral-200 bg-neutral-100 px-3 text-[10px] text-neutral-500 font-mono">

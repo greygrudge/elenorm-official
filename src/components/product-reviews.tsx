@@ -204,7 +204,7 @@ export function ProductReviews({
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="ml-2 border border-border bg-card px-2 py-1 text-xs focus:border-foreground focus:outline-none"
+              className="ml-2 border border-border bg-card px-2 py-1 text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             >
               <option value="newest">Newest</option>
               <option value="highest">Highest rated</option>
@@ -522,7 +522,7 @@ function ReviewForm({
               value={orderRef}
               onChange={(e) => setOrderRef(e.target.value)}
               placeholder="e.g. ORD-1234"
-              className="mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+              className="mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             />
           </label>
           <label className="block">
@@ -531,7 +531,7 @@ function ReviewForm({
               required
               value={contact}
               onChange={(e) => setContact(e.target.value)}
-              className="mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+              className="mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             />
           </label>
         </>
@@ -543,7 +543,7 @@ function ReviewForm({
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         />
       </label>
       <div>
@@ -606,7 +606,7 @@ function ReviewForm({
           rows={5}
           minLength={4}
           maxLength={2000}
-          className="mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="mt-2 w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         />
       </label>
       <div className="md:col-span-2">

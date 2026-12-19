@@ -214,7 +214,7 @@ export function AppearancePreview({
             fontFamily: "var(--ap-font-body)",
           }}
           data-appearance-preview={appearance.id}
-          className={`border border-border transition-all duration-200 ${darkPreview ? "dark" : ""}`}
+          className={`border border-border transition-[width,background-color,color,border-color] duration-200 ${darkPreview ? "dark" : ""}`}
         >
           {/* Mini Header */}
           <div

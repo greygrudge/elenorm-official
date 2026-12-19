@@ -243,7 +243,7 @@ function SearchPage() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Search products and categories… (Press / to focus)"
             aria-label="Search"
-            className="w-full bg-transparent text-sm outline-none py-1.5"
+            className="w-full bg-transparent text-sm outline-none focus-visible:ring-1 focus-visible:ring-foreground py-1.5"
           />
           {resultsQ.isFetching && term.length > 0 && (
             <BrandLoader size="sm" className="shrink-0 text-muted-foreground" />

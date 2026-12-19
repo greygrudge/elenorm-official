@@ -84,7 +84,7 @@ export function BackInStockForm({ productId, variantId, variantLabel }: Props) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="uiverse-input min-h-[44px] flex-1 border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="uiverse-input min-h-[44px] flex-1 border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         />
         <button
           type="submit"

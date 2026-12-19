@@ -266,7 +266,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Search products and categories…"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            className="w-full bg-transparent text-sm outline-none focus-visible:ring-1 focus-visible:ring-foreground placeholder:text-muted-foreground"
             aria-label="Search"
             aria-autocomplete="list"
             aria-controls={listId}

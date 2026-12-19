@@ -635,7 +635,12 @@ export function AdminMobileNavDrawer({ open, onClose }: { open: boolean; onClose
   if (!open) return null;
   return (
     <>
-      <div className="fixed inset-0 z-[60] bg-black/40" onClick={onClose} aria-hidden />
+      <button
+        type="button"
+        aria-label="Close navigation menu"
+        className="fixed inset-0 z-[60] bg-black/40 cursor-default focus-visible:outline-none"
+        onClick={onClose}
+      />
       <aside className="animate-in slide-in-from-left fixed inset-y-0 left-0 z-[61] flex w-72 max-w-[85vw] flex-col border-r border-border bg-white shadow-2xl duration-200">
         <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4">
           <Link to="/" className="text-sm font-semibold tracking-[0.25em]" onClick={onClose}>

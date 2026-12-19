@@ -23,7 +23,7 @@ export function BDDistrictPicker({ value, onChange, className, id, required }: P
       onChange={(e) => onChange(e.target.value)}
       className={
         className ??
-        "w-full border border-border bg-background px-3 py-3 text-sm outline-none focus:border-foreground"
+        "w-full border border-border bg-background px-3 py-3 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
       }
     >
       <option value="">— Select district —</option>

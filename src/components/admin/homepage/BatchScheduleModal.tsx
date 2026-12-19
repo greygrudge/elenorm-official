@@ -187,7 +187,7 @@ export function BatchScheduleModal({
             className="btn-elenorm disabled:opacity-50"
           >
             {isSubmitting
-              ? "Updating..."
+              ? "Updating…"
               : `Apply to ${selectedCount} Section${selectedCount === 1 ? "" : "s"}`}
           </button>
         </div>

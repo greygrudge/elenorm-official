@@ -87,7 +87,7 @@ function ResetPasswordPage() {
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
             </label>
             <label className="block">
@@ -98,7 +98,7 @@ function ResetPasswordPage() {
                 minLength={8}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                className="mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
             </label>
             <button

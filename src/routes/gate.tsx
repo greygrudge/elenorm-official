@@ -88,7 +88,7 @@ function GatePage() {
             required
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
-            className="w-full border border-foreground/20 bg-background px-4 py-3 text-sm outline-none focus:border-foreground"
+            className="w-full border border-foreground/20 bg-background px-4 py-3 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             placeholder="Passphrase"
             disabled={submitting}
           />

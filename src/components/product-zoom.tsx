@@ -178,7 +178,7 @@ export function ProductZoom({ src, alt, images, index, onIndexChange, children }
                     setScale(1);
                     onIndexChange(i);
                   }}
-                  className={`h-12 w-12 border transition-all shrink-0 p-0.5 ${
+                  className={`h-12 w-12 border transition-[border-color,opacity,background-color,box-shadow] shrink-0 p-0.5 ${
                     i === index
                       ? "border-foreground bg-background shadow-sm"
                       : "border-border opacity-50 hover:opacity-100 hover:border-foreground/50"

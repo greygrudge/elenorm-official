@@ -24,7 +24,7 @@ export function PriceDisplay({ price, compareAt, size = "md", className }: Price
           <span className="text-muted-foreground line-through tabular-nums">
             {formatBDT(compareAt!)}
           </span>
-          <span className="text-xs uppercase tracking-[0.15em] text-muted-foreground">
+          <span className="text-xs uppercase tabular-nums tracking-[0.15em] text-muted-foreground">
             {pct}% off
           </span>
         </>

@@ -94,7 +94,7 @@ export function SteadfastOrderPanel({ order, onChanged }: { order: any; onChange
             rows={2}
             maxLength={500}
             placeholder="Optional note for courier…"
-            className="w-full min-w-0 border border-border bg-white p-2 text-sm focus:border-foreground focus:outline-none"
+            className="w-full min-w-0 border border-border bg-white p-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           />
           <button
             onClick={onShip}

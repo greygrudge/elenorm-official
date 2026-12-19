@@ -321,7 +321,8 @@ function AuthPage() {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     autoComplete={usernameLoginEnabled ? "username" : "email"}
-                    className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                    spellCheck={false}
+                    className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                   />
                 </label>
               ) : (
@@ -336,7 +337,8 @@ function AuthPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       autoComplete="email"
-                      className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                      spellCheck={false}
+                      className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                     />
                   </label>
                   {usernameLoginEnabled && (
@@ -361,9 +363,10 @@ function AuthPage() {
                         value={username}
                         onChange={(e) => setUsername(e.target.value.toLowerCase())}
                         autoComplete="username"
+                        spellCheck={false}
                         maxLength={30}
                         placeholder="e.g. john.doe"
-                        className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                        className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       />
                       {username && (
                         <p
@@ -393,7 +396,7 @@ function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                  className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none"
+                  className="uiverse-input mt-2 w-full border border-border bg-card px-3 py-3 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                 />
               </label>
               <button

@@ -393,7 +393,7 @@ export function IntelligencePanel() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search IP, email, username, order #, device hash…"
-              className="flex-1 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+              className="flex-1 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
             <GhostButton disabled={searchMut.isPending}>
               {searchMut.isPending ? "Searching…" : "Search"}
@@ -496,7 +496,7 @@ export function IntelligencePanel() {
               value={ip}
               onChange={(e) => setIp(e.target.value)}
               placeholder="IPv4 or IPv6"
-              className="flex-1 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+              className="flex-1 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
             <GhostButton disabled={ipMut.isPending}>
               {ipMut.isPending ? "…" : "Inspect"}
@@ -696,14 +696,14 @@ export function IntelligencePanel() {
               onChange={(e) => setBlockIpInput(e.target.value)}
               placeholder="IP address (e.g. 192.168.1.1)"
               required
-              className="flex-1 border border-border bg-background px-3 py-2 text-xs outline-none focus:border-foreground font-mono"
+              className="flex-1 border border-border bg-background px-3 py-2 text-xs outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground font-mono"
             />
             <input
               value={blockReasonInput}
               onChange={(e) => setBlockReasonInput(e.target.value)}
               placeholder="Reason (e.g. Brute-force login attempts)"
               required
-              className="flex-1 border border-border bg-background px-3 py-2 text-xs outline-none focus:border-foreground"
+              className="flex-1 border border-border bg-background px-3 py-2 text-xs outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
             <button
               type="submit"
@@ -791,7 +791,7 @@ export function IntelligencePanel() {
               value={uid}
               onChange={(e) => setUid(e.target.value)}
               placeholder="user_id (uuid)"
-              className="flex-1 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+              className="flex-1 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
             <GhostButton disabled={scoreMut.isPending}>
               {scoreMut.isPending ? "…" : "Load"}
@@ -899,7 +899,7 @@ export function IntelligencePanel() {
               value={oid}
               onChange={(e) => setOid(e.target.value)}
               placeholder="order id (uuid)"
-              className="flex-1 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+              className="flex-1 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
             <GhostButton disabled={orderMut.isPending}>
               {orderMut.isPending ? "…" : "Verify"}

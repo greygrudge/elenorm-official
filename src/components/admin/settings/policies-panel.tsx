@@ -123,7 +123,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
               value={policies.delivery.dhaka.etaText}
               onChange={(e) => updateDelivery({ dhaka: { etaText: e.target.value } })}
               placeholder="e.g. 4–5 business days"
-              className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+              className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
             />
             <span className="mt-1.5 block text-xs text-neutral-600">
               Appears on product pages, /shipping, /cart, /track-order, order confirmation, and
@@ -140,7 +140,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
               value={policies.delivery.outside.etaText}
               onChange={(e) => updateDelivery({ outside: { etaText: e.target.value } })}
               placeholder="e.g. 5–7 business days"
-              className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+              className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
             />
             <span className="mt-1.5 block text-xs text-neutral-600">
               Appears on product pages, /shipping, /cart, /track-order, order confirmation, and
@@ -158,7 +158,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
             value={policies.delivery.processingText}
             onChange={(e) => updateDelivery({ processingText: e.target.value })}
             placeholder="Orders are processed within 1 business day of confirmation."
-            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
           />
           <span className="mt-1.5 block text-xs text-neutral-600">
             Appears in product delivery card, /shipping zone details, /checkout summary, and order
@@ -201,7 +201,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
               value={policies.delivery.dispatchCutoff.localTime}
               onChange={(e) => updateCutoff({ localTime: e.target.value })}
               placeholder="16:00"
-              className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+              className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
             />
             <span className="mt-1.5 block text-xs text-neutral-600">
               After this local time, product pages show &ldquo;Orders placed now ship next working
@@ -218,7 +218,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
               value={policies.delivery.dispatchCutoff.timezone}
               onChange={(e) => updateCutoff({ timezone: e.target.value })}
               placeholder="Asia/Dhaka"
-              className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+              className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
             />
             <span className="mt-1.5 block text-xs text-neutral-600">
               IANA timezone used for countdown math (default: Asia/Dhaka).
@@ -275,7 +275,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
               const parsed = parseInt(e.target.value, 10);
               updateReturns({ windowHours: Number.isFinite(parsed) && parsed >= 0 ? parsed : 0 });
             }}
-            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
           />
           <span className="mt-1.5 block text-xs text-neutral-600">
             Controls return eligibility checks and window labels on product pages, /shipping,
@@ -291,7 +291,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
             type="text"
             value={policies.returns.summaryShort}
             onChange={(e) => updateReturns({ summaryShort: e.target.value })}
-            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
           />
           <span className="mt-1.5 block text-xs text-neutral-600">
             Appears in product spec table (&ldquo;Returns&rdquo; row), /contact trust strip, /cart,
@@ -307,7 +307,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
             rows={3}
             value={policies.returns.exchangePolicyText}
             onChange={(e) => updateReturns({ exchangePolicyText: e.target.value })}
-            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
           />
           <span className="mt-1.5 block text-xs text-neutral-600">
             Appears in the product feature block, /shipping return box, /shipping FAQ schema, and
@@ -323,7 +323,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
             rows={2}
             value={policies.returns.finalSaleText}
             onChange={(e) => updateReturns({ finalSaleText: e.target.value })}
-            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none"
+            className="mt-2 w-full border border-neutral-300 bg-white px-3 py-2 text-sm text-black rounded-none focus:border-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
           />
           <span className="mt-1.5 block text-xs text-neutral-600">
             Appears on custom-designed products, /shipping, /contact, and return eligibility
@@ -348,7 +348,7 @@ export function PoliciesPanel({ value, onChange, onSave, busy }: PoliciesPanelPr
           disabled={busy}
           className="inline-flex min-h-[44px] items-center justify-center border border-black bg-black px-6 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-white rounded-none transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {busy ? "Saving..." : "Save Policies"}
+          {busy ? "Saving…" : "Save Policies"}
         </button>
       </div>
     </div>

@@ -357,7 +357,7 @@ function SettingsPage() {
               id="mobile-settings-tab"
               value={tab}
               onChange={(e) => setTab(e.target.value as TabId)}
-              className="w-full border border-border bg-white px-3.5 py-2.5 text-xs uppercase tracking-[0.12em] font-medium appearance-none focus:border-foreground focus:outline-none"
+              className="w-full border border-border bg-white px-3.5 py-2.5 text-xs uppercase tracking-[0.12em] font-medium appearance-none focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             >
               {GROUPS.map((g) => (
                 <optgroup key={g.group} label={g.group}>
@@ -382,7 +382,7 @@ function SettingsPage() {
             onChange={(e) => setNavQuery(e.target.value)}
             placeholder="Search settings…"
             aria-label="Search settings"
-            className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+            className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           />
           <nav className="mt-4 max-h-[70vh] space-y-4 overflow-y-auto pr-1">
             {groups.map((g) => (
@@ -504,7 +504,7 @@ function SettingsPage() {
                             style: e.target.value as AnnouncementStyle,
                           })
                         }
-                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       >
                         <option value="marquee">Continuous marquee</option>
                         <option value="static">Static centred</option>
@@ -561,7 +561,7 @@ function SettingsPage() {
                             background_color: e.target.value,
                           })
                         }
-                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       />
                     </label>
                     <label className="block">
@@ -573,7 +573,7 @@ function SettingsPage() {
                         onChange={(e) =>
                           set("announcement", { ...draft.announcement, text_color: e.target.value })
                         }
-                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       />
                     </label>
                     <label className="block">
@@ -587,7 +587,7 @@ function SettingsPage() {
                         onChange={(e) =>
                           set("announcement", { ...draft.announcement, icon: e.target.value })
                         }
-                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       />
                     </label>
                   </div>
@@ -605,7 +605,7 @@ function SettingsPage() {
                             starts_at: fromLocal(e.target.value),
                           })
                         }
-                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       />
                     </label>
                     <label className="block">
@@ -621,7 +621,7 @@ function SettingsPage() {
                             ends_at: fromLocal(e.target.value),
                           })
                         }
-                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       />
                     </label>
                   </div>
@@ -672,7 +672,7 @@ function SettingsPage() {
                             value={m.text}
                             onChange={(e) => updateMsg(draft, set, i, { text: e.target.value })}
                             placeholder="Free shipping over ৳2500"
-                            className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                            className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                           />
                           <div className="mt-2 grid gap-2 md:grid-cols-2">
                             <input
@@ -681,7 +681,7 @@ function SettingsPage() {
                                 updateMsg(draft, set, i, { link_url: e.target.value })
                               }
                               placeholder="Link URL (optional)"
-                              className="w-full border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+                              className="w-full border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                             />
                             <input
                               value={m.link_label ?? ""}
@@ -689,7 +689,7 @@ function SettingsPage() {
                                 updateMsg(draft, set, i, { link_label: e.target.value })
                               }
                               placeholder="Link label (default: Learn more)"
-                              className="w-full border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+                              className="w-full border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                             />
                           </div>
                         </div>
@@ -1225,7 +1225,7 @@ function SettingsPage() {
                         onChange={(e) =>
                           set("catalog", { ...draft.catalog, default_sort: e.target.value as any })
                         }
-                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       >
                         <option value="featured">Featured</option>
                         <option value="newest">Newest</option>
@@ -1557,9 +1557,9 @@ function SocialUrlField({
       <input
         type="url"
         value={value ?? ""}
-        placeholder="https://..."
+        placeholder="https://…"
         onChange={(e) => onChange(e.target.value)}
-        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
       />
     </label>
   );
@@ -1585,7 +1585,7 @@ function Text({
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
       />
     </label>
   );
@@ -1608,7 +1608,7 @@ function TextArea({
         value={value ?? ""}
         rows={rows}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
       />
     </label>
   );
@@ -1630,7 +1630,7 @@ function Num({
         min={0}
         value={value ?? 0}
         onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+        className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
       />
     </label>
   );
@@ -1738,7 +1738,7 @@ function CookieConsentEditor({
             onChange={(e) =>
               onChange({ ...value, position: e.target.value as CookieConsentSettings["position"] })
             }
-            className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+            className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           >
             <option value="bottom-left">Bottom left</option>
             <option value="bottom-center">Bottom centre</option>
@@ -1775,7 +1775,7 @@ function CookieConsentEditor({
               tracking_policy: e.target.value as CookieConsentSettings["tracking_policy"],
             })
           }
-          className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="mt-2 w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         >
           <option value="opt_in">Opt-in — measure nothing until accepted (strictest)</option>
           <option value="implied">Implied — measure until the visitor declines</option>

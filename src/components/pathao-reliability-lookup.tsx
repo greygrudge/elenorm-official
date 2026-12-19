@@ -90,7 +90,7 @@ export function PathaoReliabilityLookup({
           maxLength={20}
           aria-label="Customer phone number"
           aria-invalid={phone.length > 0 && !hasCorrectLen}
-          className="min-w-0 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="min-w-0 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         />
         <button
           type="submit"

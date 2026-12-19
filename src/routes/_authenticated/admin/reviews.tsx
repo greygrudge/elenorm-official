@@ -340,7 +340,7 @@ function ReviewsAdminPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search product, customer, or text… (Press '/' to focus)"
-            className="w-full border border-border bg-white pl-9 pr-3 py-2 text-sm focus:border-foreground focus:outline-none"
+            className="w-full border border-border bg-white pl-9 pr-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </div>
         <label className="flex min-h-[38px] cursor-pointer items-center gap-2 border border-border px-3.5 py-2 text-xs uppercase tracking-[0.15em] hover:bg-neutral-50 touch-manipulation">
@@ -549,7 +549,7 @@ function ReviewsAdminPage() {
                                 onChange={(e) => setReplyText(e.target.value)}
                                 rows={3}
                                 placeholder="Public reply from ELENORM…"
-                                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                               />
                               <div className="mt-2 flex gap-2">
                                 <button
@@ -766,7 +766,7 @@ function SocialReviewDialog({ onClose, onSaved }: { onClose: () => void; onSaved
             <select
               value={productId}
               onChange={(e) => setProductId(e.target.value)}
-              className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+              className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             >
               <option value="">Select product…</option>
               {products.map((p) => (
@@ -784,7 +784,7 @@ function SocialReviewDialog({ onClose, onSaved }: { onClose: () => void; onSaved
               <input
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
             </div>
             <div>
@@ -794,7 +794,7 @@ function SocialReviewDialog({ onClose, onSaved }: { onClose: () => void; onSaved
               <select
                 value={source}
                 onChange={(e) => setSource(e.target.value as any)}
-                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               >
                 <option value="instagram">Instagram</option>
                 <option value="facebook">Facebook</option>
@@ -833,7 +833,7 @@ function SocialReviewDialog({ onClose, onSaved }: { onClose: () => void; onSaved
               rows={4}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+              className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             />
           </div>
           <div>

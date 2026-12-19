@@ -610,8 +610,10 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    /* Prevents rubber-band from pulling the whole page when a modal/sheet scrolls */
-    overscroll-behavior-y: none;
+    /* Suppress desktop rubber-band without disabling mobile pull-to-refresh */
+    @media (pointer: fine) {
+      overscroll-behavior-y: none;
+    }
   }
   body {
     background-color: var(--color-background);
@@ -629,9 +631,15 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
   [role="button"],
   summary,
   label,
-  input[type="checkbox"],
-  input[type="radio"] {
+  input,
+  select,
+  textarea {
     touch-action: manipulation;
+  }
+  [data-slot="sheet-content"],
+  [data-slot="dialog-content"],
+  [role="dialog"] {
+    overscroll-behavior: contain;
   }
   /* iOS zooms native inputs when font-size < 16px. Enforce ≥16px on touch. */
   @media (pointer: coarse) {
@@ -640,6 +648,10 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
     textarea {
       font-size: max(16px, 1em);
     }
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
   }
   h1,
   h2,

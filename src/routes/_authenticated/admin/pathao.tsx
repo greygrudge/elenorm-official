@@ -152,7 +152,7 @@ function PathaoSettingsPage() {
                 </span>
                 <input
                   type={k.includes("secret") || k === "password" ? "password" : "text"}
-                  className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+                  className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                   value={form[k] ?? ""}
                   onChange={(e) => update(k, e.target.value)}
                   autoComplete="off"
@@ -174,7 +174,7 @@ function PathaoSettingsPage() {
                   className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_120px_auto_auto]"
                 >
                   <input
-                    className="w-full min-w-0 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+                    className="w-full min-w-0 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                     value={s.name ?? ""}
                     placeholder="Store name"
                     onChange={(e) => {
@@ -184,7 +184,7 @@ function PathaoSettingsPage() {
                     }}
                   />
                   <input
-                    className="w-full min-w-0 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground sm:w-auto"
+                    className="w-full min-w-0 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground sm:w-auto"
                     value={s.id ?? ""}
                     placeholder="Store ID"
                     onChange={(e) => {
@@ -246,7 +246,7 @@ function PathaoSettingsPage() {
                 Sender name
               </span>
               <input
-                className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+                className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 value={form.sender_name ?? ""}
                 onChange={(e) => update("sender_name", e.target.value)}
               />
@@ -256,7 +256,7 @@ function PathaoSettingsPage() {
                 Sender phone
               </span>
               <input
-                className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+                className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 value={form.sender_phone ?? ""}
                 onChange={(e) => update("sender_phone", e.target.value)}
               />
@@ -266,7 +266,7 @@ function PathaoSettingsPage() {
                 Sender address
               </span>
               <input
-                className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+                className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 value={form.sender_address ?? ""}
                 onChange={(e) => update("sender_address", e.target.value)}
               />
@@ -281,7 +281,7 @@ function PathaoSettingsPage() {
               </span>
               <input
                 type="password"
-                className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
+                className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 value={form.webhook_secret ?? ""}
                 onChange={(e) => update("webhook_secret", e.target.value)}
               />
@@ -345,7 +345,7 @@ function PathaoSettingsPage() {
             <input
               name="consignmentId"
               placeholder="Enter Pathao consignment ID…"
-              className="flex-1 min-h-[40px] min-w-[180px] border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none"
+              className="flex-1 min-h-[40px] min-w-[180px] border border-border bg-white px-3 py-2 text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             />
             <button
               type="submit"

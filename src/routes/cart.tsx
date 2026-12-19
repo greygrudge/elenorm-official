@@ -117,7 +117,7 @@ function CartPage() {
         <h1 className="mt-3 text-3xl font-medium">
           Cart
           {hydrated && itemCount > 0 && (
-            <span className="ml-3 align-middle text-sm font-normal text-muted-foreground">
+            <span className="ml-3 align-middle text-sm font-normal tabular-nums text-muted-foreground">
               {itemCount} {itemCount === 1 ? "item" : "items"}
             </span>
           )}
@@ -149,7 +149,7 @@ function CartPage() {
         ) : items.length === 0 ? (
           <div className="mt-16 flex min-h-[324px] flex-col items-center text-center">
             <div className="grid h-16 w-16 place-items-center border border-border bg-muted">
-              <ShoppingBag size={24} className="text-muted-foreground" strokeWidth={1.4} />
+              <ShoppingBag size={24} className="text-muted-foreground" strokeWidth={1.4} aria-hidden="true" />
             </div>
             <p className="mt-6 text-sm text-muted-foreground">Your cart is empty.</p>
             <p className="mt-1 max-w-xs text-xs text-muted-foreground">

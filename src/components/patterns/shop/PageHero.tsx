@@ -96,7 +96,9 @@ export function PageHero({
           className="absolute inset-0 -z-10 h-full w-full object-cover"
         />
         <div className="absolute inset-0 -z-10 bg-black/40" aria-hidden="true" />
-        <div className="mx-auto flex w-full max-w-4xl flex-col items-center px-4 py-24 text-center text-white sm:px-6 md:py-36">
+        <div
+          className={`mx-auto flex w-full max-w-7xl flex-col px-4 py-24 text-white sm:px-6 md:py-36 ${alignClass}`}
+        >
           {eyebrow && (
             <p
               {...anim(0)}
@@ -130,12 +132,12 @@ export function PageHero({
           {(primary || secondary) && (
             <div
               {...anim(240)}
-              className={`mt-10 flex flex-wrap justify-center gap-4 ${anim(240).className}`}
+              className={`mt-10 flex flex-wrap gap-4 ${ctaAlignClass} ${anim(240).className}`}
             >
               {primary && (
                 <HeroCta
                   href={primary.href}
-                  className="inline-flex min-h-[44px] items-center bg-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-black transition-opacity hover:opacity-85"
+                  className="motion-press inline-flex min-h-[44px] items-center bg-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-black transition-opacity hover:opacity-85"
                 >
                   {primary.label}
                 </HeroCta>
@@ -143,7 +145,7 @@ export function PageHero({
               {secondary && (
                 <HeroCta
                   href={secondary.href}
-                  className="inline-flex min-h-[44px] items-center border border-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-70"
+                  className="motion-press inline-flex min-h-[44px] items-center border border-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] text-white transition-opacity hover:opacity-70"
                 >
                   {secondary.label}
                 </HeroCta>
@@ -157,7 +159,7 @@ export function PageHero({
 
   return (
     <div
-      className={`relative z-10 mx-auto flex w-full max-w-4xl flex-col px-4 sm:px-6 ${padClass} ${alignClass} ${className ?? ""}`}
+      className={`relative z-10 mx-auto flex w-full flex-col px-4 sm:px-6 ${align === "left" ? "max-w-7xl" : "max-w-4xl"} ${padClass} ${alignClass} ${className ?? ""}`}
     >
       {eyebrow && (
         <p

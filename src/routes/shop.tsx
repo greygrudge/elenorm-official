@@ -365,7 +365,7 @@ function ShopPage() {
                 page: undefined,
               })
             }
-            className="uiverse-input tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
+            className="uiverse-input tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           />
           <span className="text-xs text-muted-foreground">—</span>
           <input
@@ -380,7 +380,7 @@ function ShopPage() {
                 page: undefined,
               })
             }
-            className="uiverse-input tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none"
+            className="uiverse-input tap-target-h w-full border border-border bg-card px-2 py-1.5 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </div>
       </div>
@@ -434,7 +434,7 @@ function ShopPage() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <Grid2X2 size={16} />
+                <Grid2X2 size={16} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -448,7 +448,7 @@ function ShopPage() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <LayoutGrid size={16} />
+                <LayoutGrid size={16} aria-hidden="true" />
               </button>
             </div>
 
@@ -459,7 +459,7 @@ function ShopPage() {
               <select
                 value={search.sort ?? catalog.default_sort}
                 onChange={(e) => update({ sort: e.target.value as SortKey })}
-                className="tap-target-h rounded-[var(--ap-input-radius)] border border-border bg-card px-3 py-1.5 text-sm focus:border-foreground focus:outline-none"
+                className="tap-target-h rounded-[var(--ap-input-radius)] border border-border bg-card px-3 py-1.5 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               >
                 <option value="featured">Featured</option>
                 <option value="price-asc">Price: Low to High</option>

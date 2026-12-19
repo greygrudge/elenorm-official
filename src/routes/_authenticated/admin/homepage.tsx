@@ -2249,7 +2249,7 @@ function BlockEditor({
                               <input
                                 value={it.image_url ?? ""}
                                 onChange={(e) => patchItem(idx, { image_url: e.target.value })}
-                                placeholder="https://assets.elenormbd.shop/..."
+                                placeholder="https://assets.elenormbd.shop/…"
                                 className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm"
                               />
                             </label>

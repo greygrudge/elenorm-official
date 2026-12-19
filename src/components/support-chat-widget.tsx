@@ -381,7 +381,7 @@ export function SupportChatWidget() {
           setOpen((v) => !v);
           setHasNew(false);
         }}
-        className={`fixed bottom-4 right-4 z-40 grid h-11 w-11 place-items-center rounded-full bg-foreground text-background shadow-[0_10px_30px_-8px_rgba(0,0,0,0.35),0_2px_6px_-2px_rgba(0,0,0,0.15)] ring-1 ring-black/5 transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.4)] ${
+        className={`fixed bottom-4 right-4 z-40 grid h-11 w-11 place-items-center rounded-full bg-foreground text-background shadow-[0_10px_30px_-8px_rgba(0,0,0,0.35),0_2px_6px_-2px_rgba(0,0,0,0.15)] ring-1 ring-black/5 transition-[transform,opacity,box-shadow] duration-300 ease-out hover:scale-105 hover:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.4)] ${
           visible || open
             ? "translate-y-0 opacity-100"
             : "pointer-events-none translate-y-4 opacity-0"
@@ -476,7 +476,7 @@ export function SupportChatWidget() {
                         type="button"
                         onClick={() => void doSend(t.prompt)}
                         disabled={busy}
-                        className="group flex w-full items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-left text-[12px] transition-all hover:border-foreground hover:bg-muted/60 disabled:opacity-50"
+                        className="group flex w-full items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-left text-[12px] transition-[border-color,background-color,color] hover:border-foreground hover:bg-muted/60 disabled:opacity-50"
                       >
                         <span className="text-foreground">{t.label}</span>
                         <span
@@ -573,7 +573,7 @@ export function SupportChatWidget() {
                   onClick={() => void escalate()}
                   disabled={busy || escalating}
                   aria-label="Talk to a human support agent"
-                  className="group flex w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-left transition-all hover:border-foreground hover:bg-foreground hover:text-background disabled:opacity-50"
+                  className="group flex w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-left transition-[border-color,background-color,color] hover:border-foreground hover:bg-foreground hover:text-background disabled:opacity-50"
                 >
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border transition-colors group-hover:border-background/40">
                     {escalating ? (
@@ -633,13 +633,13 @@ export function SupportChatWidget() {
               maxLength={1000}
 
               size={1}
-              className="min-w-0 flex-1 rounded-full border border-border bg-background px-3.5 py-2 text-[12px] text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-foreground"
+              className="min-w-0 flex-1 rounded-full border border-border bg-background px-3.5 py-2 text-[12px] text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
             <button
               type="submit"
               disabled={busy || !input.trim()}
               aria-label="Send"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-foreground text-background shadow-sm transition-all hover:opacity-90 hover:shadow-md active:scale-95 disabled:opacity-30"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-foreground text-background shadow-sm transition-[transform,opacity,box-shadow] hover:opacity-90 hover:shadow-md active:scale-95 disabled:opacity-30"
             >
               <Send size={14} strokeWidth={2} />
             </button>

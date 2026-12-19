@@ -268,7 +268,7 @@ function AdminLoginPage() {
                     if (error) setError(null);
                   }}
                   placeholder="admin@elenormbd.shop"
-                  className="w-full rounded-none border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/40 focus:border-foreground"
+                  className="w-full rounded-none border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/40 focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 />
               </div>
 
@@ -303,7 +303,7 @@ function AdminLoginPage() {
                     onKeyUp={handlePasswordKey}
                     onBlur={() => setCapsLockOn(false)}
                     placeholder="••••••••••••"
-                    className="w-full rounded-none border border-border bg-background px-3.5 py-2.5 pr-10 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/40 focus:border-foreground"
+                    className="w-full rounded-none border border-border bg-background px-3.5 py-2.5 pr-10 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/40 focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                   />
                   <button
                     type="button"

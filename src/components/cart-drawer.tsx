@@ -175,7 +175,7 @@ export function CartDrawer() {
       <SheetContent
         side="right"
         hideCloseButton
-        className="flex w-full flex-col justify-between border-l border-border bg-background p-0 sm:max-w-md rounded-none focus:outline-none"
+        className="flex w-full flex-col justify-between border-l border-border bg-background p-0 sm:max-w-md rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground"
       >
         {/* Drawer Header */}
         <div className="border-b border-border p-4 sm:p-5">
@@ -186,7 +186,7 @@ export function CartDrawer() {
             <button
               type="button"
               onClick={closeCart}
-              className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center text-muted-foreground transition-colors hover:text-foreground focus:outline-none"
+              className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
               aria-label="Close cart drawer"
             >
               <X size={18} />
@@ -195,7 +195,7 @@ export function CartDrawer() {
 
           {/* Free Shipping Progress Tracker */}
           {showFreeShipping && (
-            <div className="mt-4 border border-border bg-muted/40 p-3">
+            <div className="mt-3.5 border-t border-border/60 pt-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="flex items-center gap-1.5 font-medium">
                   <Truck size={14} className="text-foreground" />
@@ -446,7 +446,9 @@ export function CartDrawer() {
                         onChange={(e) => setPromoInput(e.target.value)}
                         placeholder="Enter promo code"
                         aria-label="Promo code"
-                        className="uiverse-input min-h-[44px] sm:min-h-0 sm:h-9 min-w-0 flex-1 border border-border bg-background px-2.5 text-xs uppercase tracking-wider focus:border-foreground focus:outline-none"
+                        spellCheck={false}
+                        autoComplete="off"
+                        className="uiverse-input min-h-[44px] sm:min-h-0 sm:h-9 min-w-0 flex-1 border border-border bg-background px-2.5 text-xs uppercase tracking-wider focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       />
                       {promoResult?.ok ? (
                         <button
@@ -486,7 +488,7 @@ export function CartDrawer() {
             {/* Reassurance strip */}
             <div className="mb-3 flex items-center justify-center gap-3 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1">
-                <ShieldCheck size={13} className="text-foreground" />
+                <ShieldCheck size={13} className="text-foreground" aria-hidden="true" />
                 Cash on Delivery
               </span>
               <span>•</span>
@@ -536,7 +538,7 @@ export function CartDrawer() {
               className="uiverse-btn-primary motion-press flex w-full items-center justify-center gap-2 border border-foreground bg-foreground py-3.5 min-h-[48px] text-xs font-medium uppercase tracking-[0.2em] text-background transition-opacity hover:opacity-90 active:scale-[0.97]"
             >
               <span>Proceed to Checkout</span>
-              <ArrowRight size={14} />
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
 
             {/* View Full Cart Link */}

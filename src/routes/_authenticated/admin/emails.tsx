@@ -214,7 +214,7 @@ function LogTab() {
           onChange={(e) => setLogQuery(e.target.value)}
           placeholder="Search recipient, subject, error…"
           aria-label="Search email log"
-          className="min-w-[220px] flex-1 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+          className="min-w-[220px] flex-1 border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         />
         <select
           value={status}
@@ -550,7 +550,7 @@ function TemplatesTab() {
               onChange={(e) => setSubject(e.target.value)}
               placeholder={`Default: (auto)`}
               maxLength={200}
-              className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+              className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             />
           </label>
 
@@ -564,7 +564,7 @@ function TemplatesTab() {
               rows={14}
               spellCheck={false}
               placeholder="Write HTML. Use {{variable}} to insert data."
-              className="w-full border border-border bg-white px-3 py-2 font-mono text-xs focus:border-foreground focus:outline-none"
+              className="w-full border border-border bg-white px-3 py-2 font-mono text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
             />
           </label>
 
@@ -649,7 +649,7 @@ function TemplatesTab() {
               title="Template preview"
               sandbox=""
               srcDoc={previewHtml}
-              className={`h-[520px] border-0 bg-white transition-all ${
+              className={`h-[520px] border-0 bg-white transition-[width] ${
                 previewWidth === "mobile" ? "w-[390px] border-x border-border shadow-sm" : "w-full"
               }`}
             />
@@ -725,7 +725,7 @@ function BroadcastTab() {
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             maxLength={150}
-            className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+            className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </label>
         <label className="block">
@@ -738,7 +738,7 @@ function BroadcastTab() {
             rows={14}
             spellCheck={false}
             placeholder="<p>Hello,</p><p>New drop is live — <a href='https://elenorm.vercel.app/shop'>shop now</a>.</p>"
-            className="w-full border border-border bg-white px-3 py-2 font-mono text-xs focus:border-foreground focus:outline-none"
+            className="w-full border border-border bg-white px-3 py-2 font-mono text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </label>
         <div className="flex flex-wrap items-center gap-2">
@@ -844,7 +844,7 @@ function TestTab() {
             value={to}
             onChange={(e) => setTo(e.target.value)}
             placeholder="you@example.com"
-            className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+            className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </label>
         <label className="block">
@@ -854,7 +854,7 @@ function TestTab() {
           <select
             value={template}
             onChange={(e) => setTemplate(e.target.value as any)}
-            className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+            className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           >
             {TEMPLATES.map((t) => (
               <option key={t.value} value={t.value}>
@@ -1233,7 +1233,7 @@ function SettingsTab() {
                 value={fromName}
                 onChange={(e) => setFromName(e.target.value)}
                 maxLength={80}
-                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
             </label>
 
@@ -1354,7 +1354,7 @@ function SettingsTab() {
                 onChange={(e) => setAdminNotifyAddresses(e.target.value)}
                 placeholder="ops@yourdomain.com, owner@yourdomain.com"
                 maxLength={1000}
-                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                className="w-full border border-border bg-white px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
               <span className="mt-1 block text-[11px] text-muted-foreground">
                 {adminNotifyAddresses.trim() === ""

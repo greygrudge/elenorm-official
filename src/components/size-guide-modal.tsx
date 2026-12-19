@@ -79,7 +79,7 @@ export function SizeGuideModal({
         aria-modal="true"
         aria-label={title || "Size Guide"}
         tabIndex={-1}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-border bg-card p-6 shadow-2xl outline-none"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-border bg-card p-6 shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-foreground"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-6 flex items-center justify-between border-b border-border pb-4">
@@ -199,7 +199,7 @@ export function SizeGuideModal({
                     max={210}
                     value={heightCm}
                     onChange={(e) => setHeightCm(Number(e.target.value) || 170)}
-                    className="mt-1 h-9 w-full border border-border bg-background px-2.5 text-sm tabular-nums focus:border-foreground focus:outline-none"
+                    className="mt-1 h-9 w-full border border-border bg-background px-2.5 text-sm tabular-nums focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                   />
                 </label>
                 <label className="block">
@@ -212,7 +212,7 @@ export function SizeGuideModal({
                     max={130}
                     value={weightKg}
                     onChange={(e) => setWeightKg(Number(e.target.value) || 68)}
-                    className="mt-1 h-9 w-full border border-border bg-background px-2.5 text-sm tabular-nums focus:border-foreground focus:outline-none"
+                    className="mt-1 h-9 w-full border border-border bg-background px-2.5 text-sm tabular-nums focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                   />
                 </label>
               </div>

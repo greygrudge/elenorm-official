@@ -903,7 +903,7 @@ function ProductPage() {
                   value={designUrl}
                   onChange={(e) => setDesignUrl(e.target.value)}
                   placeholder="https://…"
-                  className="uiverse-input mt-1 min-h-[44px] w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                  className="uiverse-input mt-1 min-h-[44px] w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                 />
                 <div className="mt-3 flex items-center gap-3">
                   <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border border-border bg-card px-3 py-2 text-xs uppercase tracking-[0.15em] hover:bg-muted sm:min-h-0">
@@ -936,7 +936,7 @@ function ProductPage() {
                   rows={2}
                   maxLength={500}
                   placeholder="Anything we should know about this item?"
-                  className="uiverse-input mt-2 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                  className="uiverse-input mt-2 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                 />
                 <p className="mt-1 text-[11px] text-muted-foreground">{note.length}/500</p>
               </div>
@@ -1242,7 +1242,7 @@ function ProductPage() {
       {stickyCtaEnabled && (
         <div
           aria-hidden={!showStickyBar}
-          className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-4 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_-8px_rgba(0,0,0,0.15)] md:hidden transition-all duration-200 ${
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-4 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_-8px_rgba(0,0,0,0.15)] md:hidden transition-[transform,opacity] duration-200 ${
             showStickyBar
               ? "translate-y-0 opacity-100 pointer-events-auto"
               : "translate-y-full opacity-0 pointer-events-none"

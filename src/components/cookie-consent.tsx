@@ -211,7 +211,7 @@ export function CookieConsent() {
           role="dialog"
           aria-label="Cookies and privacy"
           aria-live="polite"
-          className={`fixed bottom-3 left-3 right-3 z-[70] animate-fade-in sm:bottom-8 sm:w-[400px] ${positionClass} pb-[env(safe-area-inset-bottom)]`}
+          className={`fixed bottom-3 left-3 right-3 z-[45] animate-fade-in sm:bottom-8 sm:w-[400px] ${positionClass} pb-[env(safe-area-inset-bottom)]`}
         >
           <div className="relative border border-border bg-background text-foreground shadow-[0_24px_60px_-32px_rgba(0,0,0,0.45)]">
             <div className="px-6 pt-6 pb-5">

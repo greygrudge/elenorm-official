@@ -445,7 +445,7 @@ function AccountPage() {
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       placeholder="e.g. Tanvir"
-                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                     />
                   </label>
                   <label className="block">
@@ -457,7 +457,7 @@ function AccountPage() {
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       placeholder="e.g. Hossain"
-                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                     />
                   </label>
                 </div>
@@ -472,7 +472,7 @@ function AccountPage() {
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="e.g. Tanvir H."
-                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                     />
                   </label>
                   <label className="block">
@@ -483,8 +483,8 @@ function AccountPage() {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+880 1..."
-                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      placeholder="+880 1…"
+                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                     />
                   </label>
                 </div>
@@ -606,7 +606,7 @@ function AccountPage() {
                             value={mfaVerifyCode}
                             onChange={(e) => setMfaVerifyCode(e.target.value.replace(/\D/g, ""))}
                             placeholder="000000"
-                            className="mt-1 w-44 font-mono text-center tracking-[0.3em] border border-border bg-background px-3 py-2 text-base focus:border-foreground focus:outline-none"
+                            className="mt-1 w-44 font-mono text-center tracking-[0.3em] border border-border bg-background px-3 py-2 text-base focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                           />
                         </div>
                         <div className="flex items-center gap-3 pt-2">
@@ -658,7 +658,7 @@ function AccountPage() {
                       minLength={8}
                       required
                       placeholder="Minimum 8 characters"
-                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                     />
                   </label>
                   <label className="block">
@@ -672,7 +672,7 @@ function AccountPage() {
                       minLength={8}
                       required
                       placeholder="Repeat new password"
-                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                      className="mt-1 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                     />
                   </label>
                 </div>

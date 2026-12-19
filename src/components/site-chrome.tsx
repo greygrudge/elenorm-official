@@ -429,7 +429,7 @@ export function Header() {
             aria-modal="true"
             aria-label="Site menu"
             tabIndex={-1}
-            className={`uiverse-drawer-panel fixed left-0 top-0 z-[61] flex h-full w-[74%] max-w-[280px] flex-col bg-background shadow-2xl outline-none ${closing ? "animate-out slide-out-to-left duration-150" : "animate-in slide-in-from-left duration-200"}`}
+            className={`uiverse-drawer-panel fixed left-0 top-0 z-[61] flex h-full w-[74%] max-w-[280px] flex-col bg-background shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground ${closing ? "animate-out slide-out-to-left duration-150" : "animate-in slide-in-from-left duration-200"}`}
           >
             <div className="flex h-14 items-center justify-between border-b border-border px-4">
               <span className="text-[13px] font-semibold tracking-[0.22em]">
@@ -809,7 +809,7 @@ function RequestStaffAccessModal({ onClose }: { onClose: () => void }) {
                   rows={4}
                   maxLength={1000}
                   placeholder="E.g. I help manage orders / I'm on the fulfillment team."
-                  className="w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none"
+                  className="w-full border border-border bg-card px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                 />
               </label>
               <div className="flex justify-end gap-2 pt-1">

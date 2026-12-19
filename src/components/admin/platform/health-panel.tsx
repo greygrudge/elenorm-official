@@ -402,7 +402,7 @@ function AlertChannelsPanel() {
               placeholder={
                 cfg?.slack_configured
                   ? `Configured (${cfg.slack_masked}) — paste new URL to replace`
-                  : "https://hooks.slack.com/services/..."
+                  : "https://hooks.slack.com/services/…"
               }
               className="mt-1 w-full border border-neutral-300 px-2.5 py-1.5 font-mono text-xs"
             />
@@ -418,7 +418,7 @@ function AlertChannelsPanel() {
               placeholder={
                 cfg?.discord_configured
                   ? `Configured (${cfg.discord_masked}) — paste new URL to replace`
-                  : "https://discord.com/api/webhooks/..."
+                  : "https://discord.com/api/webhooks/…"
               }
               className="mt-1 w-full border border-neutral-300 px-2.5 py-1.5 font-mono text-xs"
             />

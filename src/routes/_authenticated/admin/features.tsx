@@ -276,13 +276,13 @@ function FeaturesPage() {
               placeholder="Search key, label, description…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full border border-border bg-white pl-9 pr-3 py-2 text-sm outline-none focus:border-foreground"
+              className="w-full border border-border bg-white pl-9 pr-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
           </div>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="border border-border bg-white px-3 py-2 text-sm outline-none focus:border-foreground"
+            className="border border-border bg-white px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           >
             <option value="all">All categories</option>
             {categories.map((c) => (
@@ -294,7 +294,7 @@ function FeaturesPage() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as StatusFilter)}
-            className="border border-border bg-white px-3 py-2 text-sm outline-none focus:border-foreground"
+            className="border border-border bg-white px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           >
             <option value="all">Any status</option>
             <option value="on">Enabled</option>
@@ -309,7 +309,7 @@ function FeaturesPage() {
             <select
               value={tagFilter}
               onChange={(e) => setTagFilter(e.target.value)}
-              className="border border-border bg-white px-3 py-2 text-sm outline-none focus:border-foreground"
+              className="border border-border bg-white px-3 py-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             >
               <option value="all">All tags</option>
               {allTags.map((t) => (
@@ -642,7 +642,7 @@ function FlagDrawer({
                     description !== (flag.description ?? "") && persist({ description })
                   }
                   rows={2}
-                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 />
               </section>
 
@@ -684,7 +684,7 @@ function FlagDrawer({
                     setAudience(v);
                     persist({ audience: v });
                   }}
-                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 >
                   <option value="all">Everyone</option>
                   <option value="anon">Signed-out visitors only</option>
@@ -704,7 +704,7 @@ function FlagDrawer({
                     value={enableAt ? new Date(enableAt).toISOString().slice(0, 16) : ""}
                     onChange={(e) => setEnableAt(e.target.value)}
                     onBlur={() => persist({ enable_at: toIsoOrNull(enableAt) })}
-                    className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                    className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                   />
                 </div>
                 <div>
@@ -716,7 +716,7 @@ function FlagDrawer({
                     value={disableAt ? new Date(disableAt).toISOString().slice(0, 16) : ""}
                     onChange={(e) => setDisableAt(e.target.value)}
                     onBlur={() => persist({ disable_at: toIsoOrNull(disableAt) })}
-                    className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                    className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                   />
                 </div>
               </section>
@@ -731,7 +731,7 @@ function FlagDrawer({
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
                   onBlur={() => owner !== (flag.owner ?? "") && persist({ owner: owner || null })}
-                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+                  className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 />
               </section>
 
@@ -895,7 +895,7 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
             onChange={(e) => setKey(e.target.value)}
             pattern="[a-z0-9_]+"
             placeholder="my_new_feature"
-            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           />
           <p className="mt-1 text-[10px] text-muted-foreground">
             lowercase letters, numbers, underscore
@@ -907,7 +907,7 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
             required
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </div>
         <div>
@@ -917,7 +917,7 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
           <input
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </div>
         <div>
@@ -928,7 +928,7 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
-            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </div>
         <div>
@@ -938,7 +938,7 @@ function CreateFlagDialog({ onClose }: { onClose: () => void }) {
           <select
             value={audience}
             onChange={(e) => setAudience(e.target.value as FeatureAudience)}
-            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+            className="mt-1 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           >
             <option value="all">Everyone</option>
             <option value="anon">Signed-out visitors only</option>
@@ -998,7 +998,7 @@ function ListEditor({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
-          className="flex-1 border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+          className="flex-1 border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           placeholder="Type and press Enter"
         />
         <button
@@ -1154,14 +1154,14 @@ function VariantsPanel({
               value={v.name}
               onChange={(e) => update(i, { name: e.target.value })}
               placeholder="variant name"
-              className="border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+              className="border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
             <input
               type="number"
               min={0}
               value={v.weight}
               onChange={(e) => update(i, { weight: Number(e.target.value) })}
-              className="border border-border bg-white p-2 text-sm outline-none focus:border-foreground text-right"
+              className="border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground text-right"
             />
             <button onClick={() => remove(i)} aria-label="Remove" className="p-2">
               <X size={14} />
@@ -1178,7 +1178,7 @@ function VariantsPanel({
           <select
             value={defaultVariant}
             onChange={(e) => setDefaultVariant(e.target.value)}
-            className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground"
+            className="mt-2 w-full border border-border bg-white p-2 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           >
             <option value="">— none —</option>
             {variants.map((v) => (
@@ -1499,7 +1499,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
             onChange={(e) => setText(e.target.value)}
             rows={10}
             placeholder='{ "flags": [ ... ] }'
-            className="mt-1 w-full border border-border bg-white p-2 text-xs font-mono outline-none focus:border-foreground"
+            className="mt-1 w-full border border-border bg-white p-2 text-xs font-mono outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
           />
         </div>
 

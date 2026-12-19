@@ -277,7 +277,7 @@ function ContactPage() {
                       required
                       maxLength={100}
                       aria-describedby={submitError ? "contact-form-error" : undefined}
-                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                       placeholder="Full name"
                     />
                   </Field>
@@ -290,7 +290,7 @@ function ContactPage() {
                       autoComplete="email"
                       required
                       aria-describedby={submitError ? "contact-form-error" : undefined}
-                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                       placeholder="you@example.com"
                     />
                   </Field>
@@ -304,7 +304,7 @@ function ContactPage() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       autoComplete="tel"
-                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                       placeholder="+88017XXXXXXXX"
                     />
                   </Field>
@@ -313,7 +313,7 @@ function ContactPage() {
                       id="contact-topic"
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
-                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                     >
                       {CONTACT_TOPICS.map((t) => (
                         <option key={t} value={t}>
@@ -329,7 +329,7 @@ function ContactPage() {
                       value={orderId}
                       onChange={(e) => setOrderId(e.target.value)}
                       maxLength={40}
-                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                      className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                       placeholder="e.g. ELN-000123"
                     />
                   </Field>
@@ -345,7 +345,7 @@ function ContactPage() {
                     maxLength={2000}
                     rows={6}
                     aria-describedby={submitError ? "contact-form-error" : undefined}
-                    className="w-full resize-y border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground"
+                    className="w-full resize-y border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                     placeholder="Share as much detail as you can (minimum 10 characters)."
                   />
                 </Field>

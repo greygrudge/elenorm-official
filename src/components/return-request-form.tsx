@@ -265,7 +265,7 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
           onChange={(e) => setContact(e.target.value)}
           maxLength={120}
           placeholder="Email or phone used on this order"
-          className="w-full border border-border bg-card px-3 py-2.5 min-h-[44px] text-sm focus:border-foreground focus:outline-none"
+          className="w-full border border-border bg-card px-3 py-2.5 min-h-[44px] text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         />
         <textarea
           value={reason}
@@ -273,7 +273,7 @@ export function ReturnRequestForm({ orderId, eligible }: { orderId: string; elig
           rows={4}
           maxLength={2000}
           placeholder="Tell us what went wrong — item, size, and reason."
-          className="w-full border border-border bg-card px-3 py-2.5 text-sm focus:border-foreground focus:outline-none"
+          className="w-full border border-border bg-card px-3 py-2.5 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         />
 
         {/* Photo evidence upload section */}

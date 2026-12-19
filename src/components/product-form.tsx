@@ -783,7 +783,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                 }}
                 placeholder="Add size (e.g. M, 32, One Size)"
                 maxLength={40}
-                className="min-h-[38px] border border-border bg-white px-3 py-1.5 text-xs focus:border-foreground focus:outline-none"
+                className="min-h-[38px] border border-border bg-white px-3 py-1.5 text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
               <button
                 type="button"
@@ -830,7 +830,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                 }}
                 placeholder="Add color (e.g. Black, White)"
                 maxLength={40}
-                className="min-h-[38px] border border-border bg-white px-3 py-1.5 text-xs focus:border-foreground focus:outline-none"
+                className="min-h-[38px] border border-border bg-white px-3 py-1.5 text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
               <button
                 type="button"
@@ -869,7 +869,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                 onChange={(e) => setBulkStock(e.target.value)}
                 placeholder="Stock"
                 aria-label="Set stock for every variant"
-                className="min-h-[38px] w-24 border border-border bg-white px-2.5 py-1 text-xs focus:border-foreground focus:outline-none"
+                className="min-h-[38px] w-24 border border-border bg-white px-2.5 py-1 text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
               <button
                 type="button"
@@ -936,7 +936,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                             onChange={(e) =>
                               setCellStock(s, c, Math.max(0, Number(e.target.value) || 0))
                             }
-                            className="min-h-[38px] w-24 border border-border bg-white px-2.5 py-1 text-center text-sm font-medium focus:border-foreground focus:outline-none"
+                            className="min-h-[38px] w-24 border border-border bg-white px-2.5 py-1 text-center text-sm font-medium focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                           />
                         </td>
                       ))}
@@ -1098,7 +1098,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
                   }
                 }}
                 placeholder="https://…"
-                className="flex-1 min-w-0 border border-border bg-white px-2 py-1.5 text-xs focus:border-foreground focus:outline-none"
+                className="flex-1 min-w-0 border border-border bg-white px-2 py-1.5 text-xs focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
               />
               <button
                 type="button"

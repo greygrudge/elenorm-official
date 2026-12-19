@@ -258,7 +258,7 @@ function TrackOrderPage() {
                     onChange={(e) => setQ(e.target.value)}
                     placeholder="Filter by order #"
                     aria-label="Filter orders by number"
-                    className="w-full border border-border bg-background py-2 pl-8 pr-3 text-sm outline-none focus:border-foreground"
+                    className="w-full border border-border bg-background py-2 pl-8 pr-3 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                   />
                 </label>
                 {myOrdersQ.isFetching && !myOrdersQ.isLoading && (
@@ -519,11 +519,12 @@ function TrackOrderPage() {
             <label className="block">
               <span className="sr-only">Order number</span>
               <input
-                className="min-h-11 w-full border border-border bg-background px-3 py-3 text-sm outline-none focus:border-foreground"
+                className="min-h-11 w-full border border-border bg-background px-3 py-3 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 placeholder="Order number (e.g. ORD-1234)"
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
                 autoComplete="off"
+                spellCheck={false}
                 inputMode="text"
                 required
               />
@@ -531,11 +532,12 @@ function TrackOrderPage() {
             <label className="block">
               <span className="sr-only">Email or phone</span>
               <input
-                className="min-h-11 w-full border border-border bg-background px-3 py-3 text-sm outline-none focus:border-foreground"
+                className="min-h-11 w-full border border-border bg-background px-3 py-3 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
                 placeholder="Email or phone"
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
                 autoComplete="email"
+                spellCheck={false}
                 required
               />
             </label>

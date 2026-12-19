@@ -284,7 +284,7 @@ export function QuickViewModal({
           transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
           transition: dragY > 0 ? "none" : "transform 200ms ease-out",
         }}
-        className="uiverse-modal-card relative flex max-h-[94dvh] w-full flex-col overflow-hidden bg-background shadow-2xl outline-none animate-modal-sheet-in sm:max-h-[90vh] sm:max-w-4xl sm:flex-row sm:animate-modal-card-in"
+        className="uiverse-modal-card relative flex max-h-[94dvh] w-full flex-col overflow-hidden bg-background shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-foreground animate-modal-sheet-in sm:max-h-[90vh] sm:max-w-4xl sm:flex-row sm:animate-modal-card-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile grab handle — drag down to close */}
@@ -551,7 +551,7 @@ export function QuickViewModal({
                       value={designUrl}
                       onChange={(e) => setDesignUrl(e.target.value)}
                       placeholder="https://…"
-                      className="uiverse-input mt-2 h-11 w-full border border-border bg-background px-3 text-base outline-none focus:border-foreground sm:h-10 sm:text-xs"
+                      className="uiverse-input mt-2 h-11 w-full border border-border bg-background px-3 text-base outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground sm:h-10 sm:text-xs"
                     />
                     <label className="uiverse-chip mt-2 flex min-h-[44px] cursor-pointer items-center justify-between gap-2 border border-border px-3 text-xs hover:bg-muted sm:h-10 sm:min-h-0">
                       <span className="flex items-center gap-2 truncate text-muted-foreground">
@@ -586,7 +586,7 @@ export function QuickViewModal({
                     rows={2}
                     maxLength={500}
                     placeholder="Notes for this item (size tweaks, gift wrap, printing…)"
-                    className="uiverse-input mt-2 w-full resize-none border border-border bg-background px-3 py-2 text-base outline-none focus:border-foreground sm:text-xs"
+                    className="uiverse-input mt-2 w-full resize-none border border-border bg-background px-3 py-2 text-base outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground sm:text-xs"
                   />
                   <p className="mt-1 text-right text-[10px] text-muted-foreground">
                     {note.length}/500

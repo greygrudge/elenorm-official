@@ -216,7 +216,7 @@ export function SeoPanel({
             }}
             rows={5}
             className="w-full border border-input bg-background px-3 py-2 font-mono text-xs"
-            placeholder='[{"@context":"https://schema.org","@type":"Product","name":"..."}]'
+            placeholder='[{"@context":"https://schema.org","@type":"Product","name":"…"}]'
           />
           <p className="mt-1 text-[10px] text-muted-foreground">
             Optional array of raw JSON-LD objects. Injected in addition to the auto-generated

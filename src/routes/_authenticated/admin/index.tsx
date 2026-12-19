@@ -713,7 +713,7 @@ function DashboardPage() {
           <>
             <div className="mt-4 h-3 w-full overflow-hidden bg-neutral-100">
               <div
-                className={`h-full transition-all ${storage.usedPercent >= 90 ? "bg-red-600" : storage.usedPercent >= 75 ? "bg-amber-500" : "bg-foreground"}`}
+                className={`h-full transition-[width,background-color] ${storage.usedPercent >= 90 ? "bg-red-600" : storage.usedPercent >= 75 ? "bg-amber-500" : "bg-foreground"}`}
                 style={{
                   width: `${Math.min(100, Math.max(0.5, storage.usedPercent)).toFixed(2)}%`,
                 }}

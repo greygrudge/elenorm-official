@@ -138,7 +138,7 @@ function NotificationsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search notifications"
-              className="w-full border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none focus:border-foreground"
+              className="w-full border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
             />
           </div>
           <select
