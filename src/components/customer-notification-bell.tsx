@@ -224,22 +224,16 @@ export function CustomerNotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
-        className="motion-press relative inline-flex h-full w-full items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
+        className="motion-press relative inline-flex h-full w-full items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 transition-colors hover:bg-muted/60 hover:text-foreground"
       >
-        <Bell size={20} aria-hidden="true" />
+        <Bell size={18} strokeWidth={1.65} aria-hidden="true" />
         {unread > 0 && (
-          <>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute right-1 top-1 h-[18px] min-w-[18px] rounded-full bg-foreground/30 animate-ping"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-medium leading-none text-background animate-scale-in"
-            >
-              {unread > 99 ? "99+" : unread}
-            </span>
-          </>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-[var(--ap-badge-radius)] bg-foreground px-1 text-[9px] font-semibold tabular-nums leading-none text-background"
+          >
+            {unread > 99 ? "99+" : unread}
+          </span>
         )}
       </button>
 

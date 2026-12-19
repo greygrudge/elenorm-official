@@ -665,29 +665,28 @@ export function GlobalSearchTrigger({
       <button
         type="button"
         aria-label="Search"
+        title={`Search (${shortcutMod} K)`}
         onClick={() => setOpen(true)}
         className={
           className ??
           "uiverse-search-trigger flex items-center gap-2 text-foreground/80 hover:text-foreground"
         }
       >
-        <Search size={17} aria-hidden="true" className="shrink-0" />
-        {iconOnly ? (
-          <span className="uiverse-search-label hidden whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.14em]">
-            Search
-          </span>
-        ) : (
-          <span className="hidden whitespace-nowrap text-xs uppercase tracking-[0.15em] md:inline">
-            Search
-          </span>
+        <Search size={18} strokeWidth={1.65} aria-hidden="true" className="shrink-0" />
+        {!iconOnly && (
+          <>
+            <span className="hidden whitespace-nowrap text-xs uppercase tracking-[0.15em] md:inline">
+              Search
+            </span>
+            <kbd
+              aria-hidden="true"
+              className="uiverse-kbd-pill pointer-events-none hidden shrink-0 items-center justify-center gap-1 px-2 py-1 font-mono text-[10px] font-medium leading-none tracking-[0.04em]"
+            >
+              <span>{shortcutMod}</span>
+              <span>K</span>
+            </kbd>
+          </>
         )}
-        <kbd
-          aria-hidden="true"
-          className="uiverse-kbd-pill pointer-events-none hidden shrink-0 items-center justify-center gap-1 px-2 py-1 font-mono text-[10px] font-medium leading-none tracking-[0.04em]"
-        >
-          <span>{shortcutMod}</span>
-          <span>K</span>
-        </kbd>
       </button>
       <GlobalSearch open={open} onClose={() => setOpen(false)} />
     </>

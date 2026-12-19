@@ -84,9 +84,13 @@ function ColorModeToggleButton({ className = "" }: { className?: string }) {
       onClick={handleToggle}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Light mode" : "Dark mode"}
-      className={`motion-press inline-flex h-11 w-11 items-center justify-center text-foreground/80 transition-colors hover:text-foreground md:w-10 ${className}`}
+      className={`motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 transition-colors hover:bg-muted/60 hover:text-foreground ${className}`}
     >
-      {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+      {isDark ? (
+        <Sun size={18} strokeWidth={1.65} aria-hidden="true" />
+      ) : (
+        <Moon size={18} strokeWidth={1.65} aria-hidden="true" />
+      )}
     </button>
   );
 }
@@ -266,7 +270,6 @@ export function Header() {
   const navLinks = [
     { to: "/", label: "Home" },
     { to: "/shop", label: "Shop" },
-    { to: "/track-order", label: "Track Order" },
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact" },
   ] as const;
@@ -302,21 +305,27 @@ export function Header() {
       <header
         data-scrolled={scrolled ? "true" : "false"}
         data-header-surface={headerSurface}
-        className={`${positionClass} ${surfaceClass} isolate transition-[background-color,border-color,transform] duration-200 ${scrolled ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}`}
+        className={`${positionClass} ${surfaceClass} isolate transition-[background-color,border-color,transform] duration-200 ${
+          scrolled
+            ? "border-b border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
+            : headerSurface === "transparent-hero" && isHomeHero
+              ? "border-b border-transparent"
+              : "border-b border-border/60"
+        }`}
       >
         {/*
           Storefront header supports centered-wordmark (3-col grid) and
           left-logo flex layouts, driven by Admin → Settings → Appearance.
         */}
         <div
-          className={`mx-auto h-[68px] w-full max-w-[var(--ap-container-max)] items-center gap-1 sm:gap-2 px-4 sm:px-6 ${
+          className={`mx-auto h-16 sm:h-[72px] w-full max-w-[var(--ap-container-max)] items-center gap-2 px-4 sm:px-6 lg:px-8 ${
             headerLayout === "left-logo"
               ? "flex justify-between"
               : "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
           }`}
         >
-          {/* Left: menu trigger & desktop nav */}
-          <div className="flex items-center justify-start gap-3 sm:gap-4">
+          {/* Left: mobile menu trigger / clean desktop nav */}
+          <div className="flex min-w-0 items-center justify-start">
             <button
               type="button"
               ref={menuButtonRef}
@@ -324,32 +333,34 @@ export function Header() {
               title="Menu"
               aria-expanded={open}
               aria-haspopup="dialog"
-              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground hover:bg-muted/80 transition-colors"
+              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/60 hover:text-foreground transition-colors md:hidden"
               onClick={openMenu}
             >
-              <Menu size={22} aria-hidden="true" />
+              <Menu size={20} strokeWidth={1.65} aria-hidden="true" />
             </button>
 
             {headerLayout === "left-logo" && (
               <Link
                 to="/"
-                className="text-lg font-semibold tracking-[0.25em] whitespace-nowrap mr-2"
+                className="mr-6 lg:mr-8 text-[17px] sm:text-[19px] font-semibold tracking-[0.28em] whitespace-nowrap"
               >
                 {s.brand.logo_text || s.brand.name}
               </Link>
             )}
 
-            <span className="hidden h-4 w-[1px] bg-border/80 md:inline-block" aria-hidden="true" />
-
-            <nav className="uiverse-nav hidden items-center gap-3 md:flex lg:gap-4">
+            <nav
+              aria-label="Primary navigation"
+              className="uiverse-nav hidden items-center gap-6 md:flex lg:gap-8"
+            >
               {navLinks.map((l) => (
                 <Link
                   key={l.to}
                   to={l.to}
                   activeOptions={{ exact: l.to === "/" }}
-                  className={`uiverse-nav-link motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground/80 transition-colors duration-160 hover:text-foreground whitespace-nowrap ${l.to === "/track-order" ? "hidden lg:inline-flex" : ""}`}
+                  className="uiverse-nav-link motion-link-underline relative whitespace-nowrap py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/65 transition-colors duration-160 hover:text-foreground"
                   activeProps={{
-                    className: `uiverse-nav-link motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground font-semibold whitespace-nowrap ${l.to === "/track-order" ? "hidden lg:inline-flex" : ""}`,
+                    className:
+                      "uiverse-nav-link motion-link-underline relative whitespace-nowrap py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground",
                   }}
                 >
                   {l.label}
@@ -362,36 +373,34 @@ export function Header() {
           {headerLayout !== "left-logo" && (
             <Link
               to="/"
-              className="justify-self-center text-base sm:text-lg font-semibold tracking-[0.22em] sm:tracking-[0.25em] mr-[-0.22em] sm:mr-[-0.25em] whitespace-nowrap"
+              className="justify-self-center text-[17px] sm:text-[19px] font-semibold tracking-[0.28em] mr-[-0.28em] whitespace-nowrap"
             >
               {s.brand.logo_text || s.brand.name}
             </Link>
           )}
 
-          {/* Right: action cluster */}
-          <div className="flex items-center justify-end gap-0 sm:gap-0.5 -mr-1.5 sm:-mr-2">
+          {/* Right: uniform utility icon cluster */}
+          <div className="flex items-center justify-end gap-0.5 sm:gap-1 -mr-2">
             <GlobalSearchTrigger
-              className="uiverse-search-trigger hidden md:inline-flex h-11 items-center justify-center text-foreground/80 hover:text-foreground mr-1"
               iconOnly
-            />
-            <GlobalSearchTrigger
-              className="motion-press inline-flex md:hidden h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors"
-              iconOnly
+              className="motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 transition-colors hover:bg-muted/60 hover:text-foreground"
             />
             {showVisitorColorToggle && <ColorModeToggleButton />}
             {wishlistEnabled && (
               <Link
                 to="/wishlist"
-                className="motion-press relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors"
+                className="motion-press relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 hover:bg-muted/60 hover:text-foreground transition-colors"
                 aria-label={
-                  wishCount > 0 ? `Wishlist, ${wishCount} saved item${wishCount === 1 ? "" : "s"}` : "Wishlist"
+                  wishCount > 0
+                    ? `Wishlist, ${wishCount} saved item${wishCount === 1 ? "" : "s"}`
+                    : "Wishlist"
                 }
               >
-                <Heart size={19} aria-hidden="true" />
+                <Heart size={18} strokeWidth={1.65} aria-hidden="true" />
                 {wishCount > 0 && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-[var(--ap-badge-radius)] bg-foreground px-1 text-[10px] font-medium tabular-nums leading-none text-background"
+                    className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-[var(--ap-badge-radius)] bg-foreground px-1 text-[9px] font-semibold tabular-nums leading-none text-background"
                   >
                     {wishCount}
                   </span>
@@ -405,20 +414,20 @@ export function Header() {
             )}
             <Link
               to="/account"
-              className="motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors"
+              className="motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 hover:bg-muted/60 hover:text-foreground transition-colors"
               aria-label="Account"
             >
-              <User size={20} aria-hidden="true" />
+              <User size={18} strokeWidth={1.65} aria-hidden="true" />
             </Link>
             <button
               type="button"
               onClick={() => openCart()}
-              className="motion-press relative inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground hover:bg-muted/80 transition-colors"
+              className="motion-press relative inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/85 hover:bg-muted/60 hover:text-foreground transition-colors"
               aria-label={
                 count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"
               }
             >
-              <ShoppingBag size={20} aria-hidden="true" />
+              <ShoppingBag size={18} strokeWidth={1.65} aria-hidden="true" />
               {count > 0 && (
                 // Keyed on the count so every change remounts the badge and
                 // replays the bump — otherwise the entrance animation only
@@ -426,7 +435,7 @@ export function Header() {
                 <span
                   key={count}
                   aria-hidden="true"
-                  className="motion-bump pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-[var(--ap-badge-radius)] bg-foreground px-1 text-[10px] font-medium leading-none text-background"
+                  className="motion-bump pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-[var(--ap-badge-radius)] bg-foreground px-1 text-[9px] font-semibold tabular-nums leading-none text-background"
                 >
                   {count}
                 </span>
