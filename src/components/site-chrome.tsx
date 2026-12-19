@@ -31,6 +31,7 @@ import {
   Truck,
   RotateCcw,
   FileText,
+  Bell,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -48,7 +49,7 @@ import { TrustBadges } from "@/components/trust-badges";
 import { supabase } from "@/integrations/supabase/client";
 import { checkMyCapabilities } from "@/lib/authz.functions";
 import { submitStaffAccessRequest, getMyStaffAccessRequest } from "@/lib/staff-access.functions";
-import { GlobalSearchTrigger } from "@/components/global-search";
+import { GlobalSearch } from "@/components/global-search";
 import { CustomerNotificationBell } from "@/components/customer-notification-bell";
 
 import { toast } from "sonner";
@@ -173,10 +174,33 @@ export function Header() {
   );
 
   const [staffModalOpen, setStaffModalOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [shortcutMod, setShortcutMod] = useState("Ctrl");
   const [scrolled, setScrolled] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const lastScrollY = useRef(0);
   const pathname = useRouterState({ select: (st) => st.location.pathname });
+
+  useEffect(() => {
+    if (/(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent)) {
+      setShortcutMod("⌘");
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setSearchOpen(true);
+      } else if (
+        e.key === "/" &&
+        (document.activeElement?.tagName ?? "").toLowerCase() !== "input" &&
+        (document.activeElement?.tagName ?? "").toLowerCase() !== "textarea"
+      ) {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -318,14 +342,14 @@ export function Header() {
           left-logo flex layouts, driven by Admin → Settings → Appearance.
         */}
         <div
-          className={`mx-auto h-16 sm:h-[72px] w-full max-w-[var(--ap-container-max)] items-center gap-2 px-4 sm:px-6 lg:px-8 ${
+          className={`mx-auto h-16 sm:h-[72px] w-full max-w-[var(--ap-container-max)] items-center gap-1.5 sm:gap-2 px-3 sm:px-6 lg:px-8 ${
             headerLayout === "left-logo"
               ? "flex justify-between"
               : "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
           }`}
         >
-          {/* Left: mobile menu trigger / clean desktop nav */}
-          <div className="flex min-w-0 items-center justify-start">
+          {/* Left: symmetrical mobile menu + search / clean desktop nav */}
+          <div className="flex min-w-0 items-center justify-start gap-0.5">
             <button
               type="button"
               ref={menuButtonRef}
@@ -333,16 +357,28 @@ export function Header() {
               title="Menu"
               aria-expanded={open}
               aria-haspopup="dialog"
-              className="motion-press -ml-2 inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/60 hover:text-foreground transition-colors md:hidden"
+              className="motion-press -ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/60 hover:text-foreground transition-colors md:hidden"
               onClick={openMenu}
             >
-              <Menu size={20} strokeWidth={1.65} aria-hidden="true" />
+              <Menu size={19} strokeWidth={1.65} aria-hidden="true" />
             </button>
+
+            {headerLayout !== "left-logo" && (
+              <button
+                type="button"
+                aria-label="Search"
+                title={`Search (${shortcutMod} K)`}
+                onClick={() => setSearchOpen(true)}
+                className="motion-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 transition-colors hover:bg-muted/60 hover:text-foreground md:hidden"
+              >
+                <Search size={18} strokeWidth={1.65} aria-hidden="true" />
+              </button>
+            )}
 
             {headerLayout === "left-logo" && (
               <Link
                 to="/"
-                className="mr-6 lg:mr-8 text-[17px] sm:text-[19px] font-semibold tracking-[0.28em] whitespace-nowrap"
+                className="mr-4 sm:mr-6 lg:mr-8 text-[15px] sm:text-[18px] md:text-[19px] font-semibold tracking-[0.22em] sm:tracking-[0.28em] whitespace-nowrap"
               >
                 {s.brand.logo_text || s.brand.name}
               </Link>
@@ -350,7 +386,7 @@ export function Header() {
 
             <nav
               aria-label="Primary navigation"
-              className="uiverse-nav hidden items-center gap-6 md:flex lg:gap-8"
+              className="uiverse-nav hidden items-center gap-5 md:flex lg:gap-8"
             >
               {navLinks.map((l) => (
                 <Link
@@ -373,23 +409,32 @@ export function Header() {
           {headerLayout !== "left-logo" && (
             <Link
               to="/"
-              className="justify-self-center text-[17px] sm:text-[19px] font-semibold tracking-[0.28em] mr-[-0.28em] whitespace-nowrap"
+              className="justify-self-center text-[15px] sm:text-[18px] md:text-[19px] font-semibold tracking-[0.22em] mr-[-0.22em] sm:tracking-[0.26em] sm:mr-[-0.26em] md:tracking-[0.28em] md:mr-[-0.28em] whitespace-nowrap"
             >
               {s.brand.logo_text || s.brand.name}
             </Link>
           )}
 
-          {/* Right: uniform utility icon cluster */}
-          <div className="flex items-center justify-end gap-0.5 sm:gap-1 -mr-2">
-            <GlobalSearchTrigger
-              iconOnly
-              className="motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 transition-colors hover:bg-muted/60 hover:text-foreground"
-            />
-            {showVisitorColorToggle && <ColorModeToggleButton />}
+          {/* Right: uniform utility icon cluster (symmetrical 2+2 on mobile) */}
+          <div className="flex items-center justify-end gap-0.5 lg:gap-1 -mr-2">
+            <button
+              type="button"
+              aria-label="Search"
+              title={`Search (${shortcutMod} K)`}
+              onClick={() => setSearchOpen(true)}
+              className={`motion-press h-11 w-11 shrink-0 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 transition-colors hover:bg-muted/60 hover:text-foreground ${
+                headerLayout !== "left-logo" ? "hidden md:inline-flex" : "inline-flex"
+              }`}
+            >
+              <Search size={18} strokeWidth={1.65} aria-hidden="true" />
+            </button>
+            {showVisitorColorToggle && (
+              <ColorModeToggleButton className="hidden sm:inline-flex shrink-0" />
+            )}
             {wishlistEnabled && (
               <Link
                 to="/wishlist"
-                className="motion-press relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 hover:bg-muted/60 hover:text-foreground transition-colors"
+                className="motion-press relative hidden sm:inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 hover:bg-muted/60 hover:text-foreground transition-colors"
                 aria-label={
                   wishCount > 0
                     ? `Wishlist, ${wishCount} saved item${wishCount === 1 ? "" : "s"}`
@@ -408,13 +453,13 @@ export function Header() {
               </Link>
             )}
             {notificationCenterEnabled && signedIn && (
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center">
+              <span className="hidden sm:inline-flex h-11 w-11 shrink-0 items-center justify-center">
                 <CustomerNotificationBell />
               </span>
             )}
             <Link
               to="/account"
-              className="motion-press inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 hover:bg-muted/60 hover:text-foreground transition-colors"
+              className="motion-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/75 hover:bg-muted/60 hover:text-foreground transition-colors"
               aria-label="Account"
             >
               <User size={18} strokeWidth={1.65} aria-hidden="true" />
@@ -422,7 +467,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => openCart()}
-              className="motion-press relative inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/85 hover:bg-muted/60 hover:text-foreground transition-colors"
+              className="motion-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/85 hover:bg-muted/60 hover:text-foreground transition-colors"
               aria-label={
                 count > 0 ? `Shopping Bag, ${count} item${count === 1 ? "" : "s"}` : "Shopping Bag"
               }
@@ -531,10 +576,20 @@ export function Header() {
                       to="/account"
                       onClose={() => closeMenu()}
                       icon={<UserCog size={14} />}
-                      active={pathname.startsWith("/account")}
+                      active={pathname === "/account"}
                     >
                       My account
                     </DrawerLink>
+                    {notificationCenterEnabled && (
+                      <DrawerLink
+                        to="/account/notifications"
+                        onClose={() => closeMenu()}
+                        icon={<Bell size={14} />}
+                        active={pathname.startsWith("/account/notifications")}
+                      >
+                        Notifications
+                      </DrawerLink>
+                    )}
                     <DrawerLink
                       to="/track-order"
                       onClose={() => closeMenu()}
@@ -669,6 +724,7 @@ export function Header() {
         </>
       )}
 
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       {staffModalOpen && <RequestStaffAccessModal onClose={() => setStaffModalOpen(false)} />}
     </>
   );
