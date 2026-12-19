@@ -681,7 +681,7 @@ function RootComponent() {
             {isStorefront && !isDocumentSurface && <ExitIntentOffer />}
             <UploadProgressOverlay />
             <Toaster
-              position="top-center"
+              position="bottom-left"
               theme="light"
               duration={4000}
               closeButton

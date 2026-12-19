@@ -43,10 +43,14 @@ export function SizeGuideModal({
   onClose,
   title,
   body,
+  availableSizes,
+  onSelectSize,
 }: {
   onClose: () => void;
   title: string;
   body: string;
+  availableSizes?: string[];
+  onSelectSize?: (size: string) => void;
 }) {
   const [unit, setUnit] = useState<Unit>("in");
   const [heightCm, setHeightCm] = useState<number>(173);
@@ -244,13 +248,28 @@ export function SizeGuideModal({
               </div>
               <div
                 aria-live="polite"
-                className="flex items-center justify-between border-t border-border pt-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-xs"
               >
-                <span className="text-muted-foreground">Recommended size:</span>
-                <span className="font-semibold text-foreground">
-                  Size {recommended} ({toUnit(recRow.chestIn)} chest · {toUnit(recRow.lengthIn)}{" "}
-                  length)
-                </span>
+                <div>
+                  <span className="text-muted-foreground">Recommended size: </span>
+                  <span className="font-semibold text-foreground">
+                    Size {recommended} ({toUnit(recRow.chestIn)} chest · {toUnit(recRow.lengthIn)}{" "}
+                    length)
+                  </span>
+                </div>
+                {onSelectSize &&
+                  (!availableSizes || availableSizes.includes(recommended)) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectSize(recommended);
+                        onClose();
+                      }}
+                      className="min-h-[34px] border border-foreground bg-foreground px-3 text-[10px] font-medium uppercase tracking-[0.16em] text-background transition-opacity hover:opacity-85"
+                    >
+                      Apply Size {recommended}
+                    </button>
+                  )}
               </div>
             </div>
           )}
@@ -267,13 +286,15 @@ export function SizeGuideModal({
           </p>
         </div>
 
-        {body && (
-          <div className="mt-4 border-t border-border pt-3">
-            <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-muted-foreground">
-              {body}
-            </pre>
-          </div>
-        )}
+        {body &&
+          !/chest/i.test(body) &&
+          !(body.includes("38") && body.includes("40") && body.includes("42")) && (
+            <div className="mt-4 border-t border-border pt-3">
+              <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-muted-foreground">
+                {body}
+              </pre>
+            </div>
+          )}
       </div>
     </div>
   );

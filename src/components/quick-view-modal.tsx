@@ -593,16 +593,7 @@ export function QuickViewModal({
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    navigate({ to: "/product/$slug", params: { slug: product.slug } });
-                  }}
-                  className="inline-flex min-h-[44px] items-center text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:underline sm:min-h-0"
-                >
-                  View full details →
-                </button>
+                {/* View full details link mirrored in sticky footer for immediate access */}
               </div>
             ) : (
               <p className="mt-6 text-sm text-muted-foreground">Not available.</p>
@@ -655,6 +646,16 @@ export function QuickViewModal({
                 {busy === "buy" ? "…" : "Buy Now"}
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate({ to: "/product/$slug", params: { slug: product.slug } });
+              }}
+              className="mt-2 inline-flex min-h-[36px] w-full items-center justify-center text-[11px] uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              View full details →
+            </button>
           </div>
         </div>
       </div>

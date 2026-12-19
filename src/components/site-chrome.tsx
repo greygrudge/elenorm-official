@@ -266,6 +266,7 @@ export function Header() {
   const navLinks = [
     { to: "/", label: "Home" },
     { to: "/shop", label: "Shop" },
+    { to: "/track-order", label: "Track Order" },
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact" },
   ] as const;
@@ -346,10 +347,9 @@ export function Header() {
                   key={l.to}
                   to={l.to}
                   activeOptions={{ exact: l.to === "/" }}
-                  className="uiverse-nav-link motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground/80 transition-colors duration-160 hover:text-foreground"
+                  className={`uiverse-nav-link motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground/80 transition-colors duration-160 hover:text-foreground whitespace-nowrap ${l.to === "/track-order" ? "hidden lg:inline-flex" : ""}`}
                   activeProps={{
-                    className:
-                      "uiverse-nav-link motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground font-semibold",
+                    className: `uiverse-nav-link motion-link-underline text-xs uppercase tracking-[0.15em] text-foreground font-semibold whitespace-nowrap ${l.to === "/track-order" ? "hidden lg:inline-flex" : ""}`,
                   }}
                 >
                   {l.label}
@@ -374,7 +374,30 @@ export function Header() {
               className="uiverse-search-trigger hidden md:inline-flex h-11 items-center justify-center text-foreground/80 hover:text-foreground mr-1"
               iconOnly
             />
+            <GlobalSearchTrigger
+              className="motion-press inline-flex md:hidden h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors"
+              iconOnly
+            />
             {showVisitorColorToggle && <ColorModeToggleButton />}
+            {wishlistEnabled && (
+              <Link
+                to="/wishlist"
+                className="motion-press relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-[var(--ap-button-radius)] text-foreground/80 hover:bg-muted/80 hover:text-foreground transition-colors"
+                aria-label={
+                  wishCount > 0 ? `Wishlist, ${wishCount} saved item${wishCount === 1 ? "" : "s"}` : "Wishlist"
+                }
+              >
+                <Heart size={19} aria-hidden="true" />
+                {wishCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-[var(--ap-badge-radius)] bg-foreground px-1 text-[10px] font-medium tabular-nums leading-none text-background"
+                  >
+                    {wishCount}
+                  </span>
+                )}
+              </Link>
+            )}
             {notificationCenterEnabled && signedIn && (
               <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center">
                 <CustomerNotificationBell />

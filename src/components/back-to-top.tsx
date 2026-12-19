@@ -21,7 +21,10 @@ export function BackToTop() {
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    const behavior: ScrollBehavior = reduced ? "auto" : "smooth";
+    window.scrollTo({ top: 0, behavior });
+    document.documentElement.scrollTo?.({ top: 0, behavior });
+    if (document.body.scrollTop > 0) document.body.scrollTop = 0;
   }
 
   return (

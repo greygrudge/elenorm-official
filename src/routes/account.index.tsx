@@ -25,6 +25,7 @@ import {
 import { formatBDT } from "@/lib/format";
 import {
   AtSign,
+  Award,
   Bell,
   ChevronRight,
   Heart,
@@ -421,6 +422,56 @@ function AccountBody({ navigate: _navigate }: { navigate: ReturnType<typeof useN
             to="/wishlist"
           />
         </section>
+
+        {/* ------- member loyalty tier ------- */}
+        {data && (() => {
+          const placed = stats.count;
+          const tiers = [
+            { id: "new", label: "New Member", min: 0, nextMin: 2, nextLabel: "Returning Member" },
+            { id: "returning", label: "Returning Member", min: 2, nextMin: 4, nextLabel: "Frequent Member" },
+            { id: "frequent", label: "Frequent Member", min: 4, nextMin: 10, nextLabel: "VIP Member" },
+            { id: "vip", label: "VIP Member", min: 10, nextMin: null, nextLabel: null },
+          ] as const;
+          const current =
+            placed >= 10 ? tiers[3] : placed >= 4 ? tiers[2] : placed >= 2 ? tiers[1] : tiers[0];
+          const remaining = current.nextMin ? Math.max(0, current.nextMin - placed) : 0;
+          const pct = current.nextMin
+            ? Math.min(100, Math.round(((placed - current.min) / (current.nextMin - current.min)) * 100))
+            : 100;
+          return (
+            <section
+              aria-label="ELENORM Member Tier"
+              className="mt-3 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] px-4 py-3.5 shadow-[var(--ap-card-shadow)]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <Award size={14} className="shrink-0 text-foreground" aria-hidden="true" />
+                  <span className="font-medium uppercase tracking-[0.16em] text-foreground">
+                    {current.label}
+                  </span>
+                </div>
+                <span className="tabular-nums text-muted-foreground">
+                  {current.nextLabel
+                    ? `${remaining} more order${remaining === 1 ? "" : "s"} to unlock ${current.nextLabel}`
+                    : `${placed} lifetime orders · Top tier unlocked`}
+                </span>
+              </div>
+              <div
+                className="mt-2.5 h-[2px] w-full bg-border"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pct}
+                aria-label="Progress to next member tier"
+              >
+                <div
+                  className="h-full bg-foreground transition-[width] duration-300"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </section>
+          );
+        })()}
 
         {/* ------- tabs ------- */}
         <nav

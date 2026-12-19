@@ -176,7 +176,7 @@ export function ProductReviews({
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="w-12 shrink-0 text-right tabular-nums text-muted-foreground">
+                  <span className="w-16 shrink-0 whitespace-nowrap text-right tabular-nums text-muted-foreground">
                     {pct}% ({c})
                   </span>
                 </button>

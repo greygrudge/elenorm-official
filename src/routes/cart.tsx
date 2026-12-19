@@ -9,8 +9,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Header, Footer } from "@/components/site-chrome";
 import { useCart } from "@/lib/cart";
 import { formatBDT } from "@/lib/format";
-import { Minus, Plus, ShieldCheck, Truck, RotateCcw, X, ShoppingBag } from "lucide-react";
+import { Minus, Plus, ShieldCheck, Truck, RotateCcw, X, ShoppingBag, Tag, ChevronDown } from "lucide-react";
 import { ProductImage } from "@/components/product-image";
+import { ProductCard } from "@/components/product-card";
 import { CheckoutSteps } from "@/components/checkout-steps";
 import { CartIssuesNotice } from "@/components/cart-issues";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +21,9 @@ import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { useServerFn } from "@tanstack/react-start";
 import { listCartUpsells } from "@/lib/products.functions";
 import { resumeAbandonedCart } from "@/lib/abandoned-cart.functions";
-import { useEffect, useRef } from "react";
+import { validatePromoCode, type PromoValidationResult } from "@/lib/promo.functions";
+import { readPendingPromo, writePendingPromo } from "@/lib/promo-session";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { trackViewCart } from "@/lib/analytics/track";
 import { z } from "zod";
@@ -54,6 +57,89 @@ function CartPage() {
   // Per-line quantity ceiling from Settings → Store & Invoicing (0 = unlimited).
   const maxPerItem = settingsQ.data?.store?.max_qty_per_item ?? 0;
   const freeShippingProgressEnabled = useFeatureFlag("free_shipping_progress").enabled;
+  const promoCodesEnabled = useFeatureFlag("promo_codes").enabled;
+  const validatePromo = useServerFn(validatePromoCode);
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoResult, setPromoResult] = useState<PromoValidationResult | null>(null);
+  const summaryCtaRef = useRef<HTMLAnchorElement | null>(null);
+  const [summaryCtaVisible, setSummaryCtaVisible] = useState(false);
+
+  useEffect(() => {
+    const saved = readPendingPromo();
+    if (saved) {
+      setPromoInput(saved.code);
+      setPromoOpen(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!promoCodesEnabled || !promoResult?.ok || !promoResult.code) return;
+    if (items.length === 0) {
+      setPromoResult(null);
+      writePendingPromo(null);
+      return;
+    }
+    let cancelled = false;
+    void validatePromo({ data: { code: promoResult.code, subtotal } })
+      .then((res) => {
+        if (cancelled) return;
+        setPromoResult(res);
+        if (res.ok)
+          writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
+        else writePendingPromo(null);
+      })
+      .catch(() => {
+        /* ignore background refresh error */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [promoCodesEnabled, promoResult?.ok, promoResult?.code, subtotal, items.length, validatePromo]);
+
+  useEffect(() => {
+    const el = summaryCtaRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => setSummaryCtaVisible(entry.isIntersecting),
+      { threshold: 0.1 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hydrated, items.length]);
+
+  async function handleApplyPromo(e: React.FormEvent) {
+    e.preventDefault();
+    const code = promoInput.trim();
+    if (!code || promoBusy) return;
+    setPromoBusy(true);
+    try {
+      const res = await validatePromo({ data: { code, subtotal } });
+      setPromoResult(res);
+      if (res.ok) {
+        writePendingPromo({ code: res.code, discount: res.discount, message: res.message });
+        toast.success(res.message);
+      } else {
+        writePendingPromo(null);
+        toast.error(res.message);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not validate promo code.");
+    } finally {
+      setPromoBusy(false);
+    }
+  }
+
+  function handleClearPromo() {
+    setPromoResult(null);
+    setPromoInput("");
+    writePendingPromo(null);
+  }
+
+  const appliedDiscount =
+    promoCodesEnabled && promoResult?.ok ? Math.min(promoResult.discount, subtotal) : 0;
+  const estimatedTotal = Math.max(0, subtotal - appliedDiscount);
   const freeThreshold = zoneRates.sameFreeThreshold ?? zoneRates.dhakaFreeThreshold ?? 0;
   const showFreeShipping = freeShippingProgressEnabled && freeThreshold > 0 && itemCount > 0;
   const remainingToFree = Math.max(0, freeThreshold - subtotal);
@@ -306,11 +392,83 @@ function CartPage() {
                   </div>
                 </div>
               )}
+              {promoCodesEnabled && (
+                <div className="mt-5 border-t border-border pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setPromoOpen((v) => !v)}
+                    aria-expanded={promoOpen}
+                    className="flex min-h-[44px] w-full items-center justify-between py-1 text-xs uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:text-foreground sm:min-h-0"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Tag size={13} aria-hidden="true" />
+                      <span>
+                        {promoResult?.ok ? `Promo: ${promoResult.code}` : "Have a promo code?"}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      aria-hidden="true"
+                      className={`transition-transform duration-150 ${promoOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {promoOpen && (
+                    <form onSubmit={handleApplyPromo} className="mt-2.5 space-y-2">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={promoInput}
+                          onChange={(e) => setPromoInput(e.target.value)}
+                          placeholder="Enter promo code"
+                          aria-label="Promo code"
+                          spellCheck={false}
+                          autoComplete="off"
+                          className="uiverse-input min-h-[44px] sm:min-h-0 sm:h-9 min-w-0 flex-1 border border-border bg-background px-2.5 text-xs uppercase tracking-wider focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
+                        />
+                        {promoResult?.ok ? (
+                          <button
+                            type="button"
+                            onClick={handleClearPromo}
+                            className="uiverse-btn-outline min-h-[44px] sm:min-h-0 shrink-0 border border-border px-3 text-[11px] uppercase tracking-[0.15em] transition-colors hover:bg-muted"
+                          >
+                            Remove
+                          </button>
+                        ) : (
+                          <button
+                            type="submit"
+                            disabled={promoBusy || !promoInput.trim()}
+                            className="uiverse-btn-primary inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center justify-center border border-foreground bg-foreground px-3.5 text-[11px] uppercase tracking-[0.15em] text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+                          >
+                            {promoBusy ? "Checking…" : "Apply"}
+                          </button>
+                        )}
+                      </div>
+                      {promoResult && (
+                        <p
+                          role="status"
+                          aria-live="polite"
+                          className={`text-[11px] ${
+                            promoResult.ok ? "font-medium text-foreground" : "text-destructive"
+                          }`}
+                        >
+                          {promoResult.message}
+                        </p>
+                      )}
+                    </form>
+                  )}
+                </div>
+              )}
+              {appliedDiscount > 0 && (
+                <div className="mt-4 flex justify-between text-xs text-foreground">
+                  <span>Promo ({promoResult?.code})</span>
+                  <span className="font-medium tabular-nums">−{formatBDT(appliedDiscount)}</span>
+                </div>
+              )}
               <div className="mt-6 flex justify-between border-t border-border pt-4 text-base font-medium">
                 <span>Total</span>
-                <span className="tabular-nums">{formatBDT(subtotal)}+</span>
+                <span className="tabular-nums">{formatBDT(estimatedTotal)}+</span>
               </div>
-              <Link to="/checkout" className="btn-elenorm mt-6 w-full">
+              <Link ref={summaryCtaRef} to="/checkout" className="btn-elenorm mt-6 w-full">
                 Checkout
               </Link>
               <Link
@@ -357,25 +515,9 @@ function CartPage() {
                 Shop all
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
               {upsells.map((u) => (
-                <Link
-                  key={u.id}
-                  to="/product/$slug"
-                  params={{ slug: u.slug }}
-                  className="group block"
-                >
-                  <ProductImage src={u.image} alt={u.name} ratio="4/5" fit="contain" />
-                  <p className="mt-3 truncate text-sm group-hover:underline">{u.name}</p>
-                  <p className="mt-1 text-sm tabular-nums text-muted-foreground">
-                    {formatBDT(u.price_bdt)}
-                    {u.sale_active && u.compare_at_price_bdt ? (
-                      <span className="ml-2 line-through opacity-60">
-                        {formatBDT(u.compare_at_price_bdt)}
-                      </span>
-                    ) : null}
-                  </p>
-                </Link>
+                <ProductCard key={u.id} product={u} listName="Cart upsells" />
               ))}
             </div>
           </section>
@@ -384,7 +526,12 @@ function CartPage() {
 
       {hydrated && items.length > 0 && (
         <div
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm md:hidden"
+          aria-hidden={summaryCtaVisible}
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm transition-[transform,opacity] duration-200 md:hidden ${
+            summaryCtaVisible
+              ? "translate-y-full opacity-0 pointer-events-none"
+              : "translate-y-0 opacity-100"
+          }`}
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
@@ -392,10 +539,13 @@ function CartPage() {
               <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
                 Total ({itemCount})
               </p>
-              <p className="truncate text-sm font-semibold tabular-nums">{formatBDT(subtotal)}+</p>
+              <p className="truncate text-sm font-semibold tabular-nums">
+                {formatBDT(estimatedTotal)}+
+              </p>
             </div>
             <Link
               to="/checkout"
+              tabIndex={summaryCtaVisible ? -1 : 0}
               className="btn-elenorm shrink-0 px-6"
               aria-label="Proceed to checkout"
             >

@@ -269,6 +269,21 @@ function ProductPage() {
     requestedSize ?? availableSizes[0] ?? null,
   );
   const [selectedColor, setSelectedColor] = useState<string | null>(availableColors[0] ?? null);
+
+  // Keep the displayed gallery image in sync with the chosen color variant.
+  useEffect(() => {
+    if (!selectedColor || availableColors.length < 2 || p.images.length < 2) return;
+    const token = selectedColor.toLowerCase().trim();
+    const matchIdx = p.images.findIndex((url) => url.toLowerCase().includes(token));
+    if (matchIdx >= 0) {
+      setActiveImg(matchIdx);
+      return;
+    }
+    const colorIdx = availableColors.indexOf(selectedColor);
+    if (colorIdx >= 0 && colorIdx < p.images.length) {
+      setActiveImg(colorIdx);
+    }
+  }, [selectedColor, availableColors.length, p.images]);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [designUrl, setDesignUrl] = useState("");
   const [designPath, setDesignPath] = useState<string | null>(null);
@@ -449,7 +464,7 @@ function ProductPage() {
       color: variant.color || undefined,
       price: p.price_bdt,
       qty: Math.min(Math.max(1, qty), Math.max(1, variant.stock)),
-      image: p.image ?? undefined,
+      image: p.images[activeImg] ?? p.image ?? undefined,
       maxStock: variant.stock,
       customDesignUrl: designUrl.trim() || null,
       customDesignFilePath: designPath,
@@ -689,13 +704,13 @@ function ProductPage() {
             )}
 
             <div data-clarity-unmask="true" className="mt-4 flex items-baseline gap-3">
-              <p className="text-xl">{formatBDT(pricing.priceBdt)}</p>
+              <p className="text-xl tabular-nums">{formatBDT(pricing.priceBdt)}</p>
               {pricing.isOnSale && pricing.compareAtPriceBdt && (
                 <>
-                  <p className="text-base text-muted-foreground line-through">
+                  <p className="text-base tabular-nums text-muted-foreground line-through">
                     {formatBDT(pricing.compareAtPriceBdt)}
                   </p>
-                  <span className="text-xs font-medium uppercase tracking-[0.15em] text-foreground">
+                  <span className="text-xs font-medium uppercase tabular-nums tracking-[0.15em] text-foreground">
                     Save ৳{pricing.savingsBdt.toLocaleString("en-BD")}
                   </span>
                 </>
@@ -724,7 +739,7 @@ function ProductPage() {
                     onClick={() => setSizeGuideOpen(true)}
                     className="tap-target text-xs uppercase tracking-[0.15em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
                   >
-                    Size guide
+                    Size guide &amp; Fit Finder
                   </button>
                 )}
               </div>
@@ -826,51 +841,6 @@ function ProductPage() {
                 );
               })()}
 
-              {/* Delivery Estimation & Dispatch Cutoff */}
-              <div className="mt-5 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3.5 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-1.5 font-medium uppercase tracking-[0.1em]">
-                    <Truck size={14} className="text-foreground" aria-hidden="true" />
-                    <span>Nationwide Delivery</span>
-                  </span>
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                    Cash on Delivery
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-[var(--ap-radius-sm)] border border-border/60 bg-background p-2">
-                    <p className="font-medium text-foreground">Dhaka Metro</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {policies.delivery.dhaka.etaText} · ৳{zoneRates.dhakaFee}
-                    </p>
-                  </div>
-                  <div className="rounded-[var(--ap-radius-sm)] border border-border/60 bg-background p-2">
-                    <p className="font-medium text-foreground">Outside Dhaka</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {policies.delivery.outside.etaText} · ৳{zoneRates.outsideFee}
-                    </p>
-                  </div>
-                </div>
-                <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
-                  {policies.delivery.processingText}
-                </p>
-                {cutoffStatus && (
-                  <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-1 border-t border-border/40">
-                    <Clock size={12} className="text-foreground" aria-hidden="true" />
-                    {cutoffStatus.kind === "same_day" ? (
-                      <span>
-                        Same-day courier cutoff in{" "}
-                        <strong className="text-foreground font-medium">
-                          {cutoffStatus.remainingText}
-                        </strong>
-                      </span>
-                    ) : (
-                      <span>{cutoffStatus.text}</span>
-                    )}
-                  </p>
-                )}
-              </div>
-
               {/* Restock waitlist — shown when the chosen option (or the whole
                   product) is sold out. Server re-checks the flag + stock. */}
               {(!variant || variant.stock < 1) && (
@@ -924,25 +894,7 @@ function ProductPage() {
               </div>
             )}
 
-            {specialNotesEnabled && (
-              <div data-clarity-mask="true" className="mt-8">
-                <label htmlFor="product-note" className="text-xs uppercase tracking-[0.15em]">
-                  Special requests <span className="text-muted-foreground">(optional)</span>
-                </label>
-                <textarea
-                  id="product-note"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value.slice(0, 500))}
-                  rows={2}
-                  maxLength={500}
-                  placeholder="Anything we should know about this item?"
-                  className="uiverse-input mt-2 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
-                />
-                <p className="mt-1 text-[11px] text-muted-foreground">{note.length}/500</p>
-              </div>
-            )}
-
-            <div ref={primaryCtaRef} className="mt-6 space-y-3 sm:mt-8">
+            <div ref={primaryCtaRef} className="mt-6 space-y-3 sm:mt-7">
               {/* Quantity + Quick Actions Row */}
               <div className="flex items-center gap-2.5">
                 <div
@@ -1093,6 +1045,69 @@ function ProductPage() {
                   {soldOut ? "Sold Out" : "Buy Now"}
                 </button>
               </div>
+            </div>
+
+            {specialNotesEnabled && (
+              <div data-clarity-mask="true" className="mt-6">
+                <label htmlFor="product-note" className="text-xs uppercase tracking-[0.15em]">
+                  Special requests <span className="text-muted-foreground">(optional)</span>
+                </label>
+                <textarea
+                  id="product-note"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value.slice(0, 500))}
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Anything we should know about this item?"
+                  className="uiverse-input mt-2 w-full border border-border bg-background px-3 py-2 text-sm focus:border-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">{note.length}/500</p>
+              </div>
+            )}
+
+            {/* Delivery Estimation & Dispatch Cutoff (positioned below CTAs to keep Add to Cart / Buy Now above the fold) */}
+            <div className="mt-6 rounded-[var(--ap-card-radius)] border border-[var(--ap-card-border)] bg-[var(--ap-card-bg)] p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="flex items-center gap-1.5 font-medium uppercase tracking-[0.1em]">
+                  <Truck size={14} className="text-foreground" aria-hidden="true" />
+                  <span>Nationwide Delivery</span>
+                </span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Cash on Delivery
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-[var(--ap-radius-sm)] border border-border/60 bg-background p-2">
+                  <p className="font-medium text-foreground">Dhaka Metro</p>
+                  <p className="text-[11px] tabular-nums text-muted-foreground">
+                    {policies.delivery.dhaka.etaText} · ৳{zoneRates.dhakaFee}
+                  </p>
+                </div>
+                <div className="rounded-[var(--ap-radius-sm)] border border-border/60 bg-background p-2">
+                  <p className="font-medium text-foreground">Outside Dhaka</p>
+                  <p className="text-[11px] tabular-nums text-muted-foreground">
+                    {policies.delivery.outside.etaText} · ৳{zoneRates.outsideFee}
+                  </p>
+                </div>
+              </div>
+              <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                {policies.delivery.processingText}
+              </p>
+              {cutoffStatus && (
+                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-1 border-t border-border/40">
+                  <Clock size={12} className="text-foreground" aria-hidden="true" />
+                  {cutoffStatus.kind === "same_day" ? (
+                    <span>
+                      Same-day courier cutoff in{" "}
+                      <strong className="text-foreground font-medium">
+                        {cutoffStatus.remainingText}
+                      </strong>
+                    </span>
+                  ) : (
+                    <span>{cutoffStatus.text}</span>
+                  )}
+                </p>
+              )}
             </div>
 
             {p.description && (
@@ -1298,6 +1313,11 @@ function ProductPage() {
             onClose={() => setSizeGuideOpen(false)}
             title={settingsQ.data?.page_size_guide?.title ?? "Size Guide"}
             body={settingsQ.data?.page_size_guide?.body ?? ""}
+            availableSizes={availableSizes}
+            onSelectSize={(sz) => {
+              setSelectedSize(sz);
+              toast.success(`Selected size ${sz}`);
+            }}
           />
         </Suspense>
       )}

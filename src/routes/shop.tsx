@@ -670,9 +670,7 @@ function ShopPage() {
                     ? "sm:grid-cols-3 lg:grid-cols-4 md:gap-5"
                     : storefrontCfg.grid_cols_desktop === 2
                       ? "md:grid-cols-2 md:gap-8 lg:grid-cols-2"
-                      : storefrontCfg.grid_cols_desktop === 4
-                        ? "sm:grid-cols-3 lg:grid-cols-4 md:gap-6"
-                        : "md:grid-cols-2 md:gap-8 lg:grid-cols-3";
+                      : "md:grid-cols-2 md:gap-7 lg:grid-cols-3";
                 return (
                   <>
                     <div

@@ -2,7 +2,7 @@
  * Customer Notification Center — /account/notifications
  */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Header, Footer } from "@/components/site-chrome";
@@ -43,45 +43,63 @@ function NotificationsPage() {
   const [category, setCategory] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const list = useServerFn(listMyNotifications);
+  const listRef = useRef(list);
+  listRef.current = list;
   const setRead = useServerFn(setNotificationRead);
   const readAll = useServerFn(markAllRead);
   const delOne = useServerFn(deleteNotification);
   const delRead = useServerFn(deleteAllRead);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
-  }, []);
-
-  const load = useMemo(
-    () => async () => {
-      if (!signedIn) return;
-      setLoading(true);
-      try {
-        const res = await list({
-          data: {
-            category: (category || undefined) as any,
-            unread_only: unreadOnly,
-            search: search.trim() || undefined,
-            limit: 100,
-          },
-        });
-        setItems(res.items);
-        setUnread(res.unread);
-      } catch (e) {
-        toast.error((e as Error).message);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [signedIn, category, unreadOnly, search, list],
-  );
+    const t = window.setTimeout(() => setDebouncedSearch(search), 250);
+    return () => window.clearTimeout(t);
+  }, [search]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) setSignedIn(!!data.session);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const load = () => setReloadKey((k) => k + 1);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let cancelled = false;
+    setLoading(true);
+    listRef
+      .current({
+        data: {
+          category: (category || undefined) as any,
+          unread_only: unreadOnly,
+          search: debouncedSearch.trim() || undefined,
+          limit: 100,
+        },
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setItems(res.items);
+        setUnread(res.unread);
+      })
+      .catch((e) => {
+        if (!cancelled) toast.error((e as Error).message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, category, unreadOnly, debouncedSearch, reloadKey]);
 
   if (signedIn === false) {
     return (

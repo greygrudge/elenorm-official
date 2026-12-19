@@ -222,7 +222,7 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
       style={inlineStyle}
     >
       <div
-        className={`mx-auto flex h-9 w-full max-w-7xl items-center px-4 text-[11px] uppercase tracking-[0.2em] ${dismissible ? "pr-14" : ""}`}
+        className={`mx-auto flex h-9 w-full max-w-7xl items-center px-4 text-[11px] uppercase tracking-[0.2em] ${dismissible ? "pr-12 sm:pr-14" : ""}`}
       >
         <div className="min-w-0 flex-1 overflow-hidden">
           {effective === "marquee" ? (

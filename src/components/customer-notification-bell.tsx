@@ -316,7 +316,9 @@ export function CustomerNotificationBell() {
                     </div>
                   ) : (
                     <p className="text-[11px] text-muted-foreground">
-                      {unread > 0 ? (
+                      {listQ.isLoading ? (
+                        "Loading notifications…"
+                      ) : unread > 0 ? (
                         <>
                           <span className="font-medium text-foreground">{unread}</span> unread
                           {unread === 1 ? " message" : " messages"}
