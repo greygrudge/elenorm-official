@@ -588,7 +588,7 @@ function RoleBadge() {
   const { role, loading } = useAdminCaps();
   if (loading || !role) return null;
   return (
-    <div className="flex items-center gap-1.5 border border-border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]">
+    <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap border border-border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]">
       <ShieldCheck size={11} />
       {roleLabel(role)}
     </div>
@@ -920,28 +920,31 @@ function AdminShellInner({ children }: { children: ReactNode }) {
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col overflow-x-hidden">
         {/* Mobile header with iOS safe area inset support */}
-        <header className="sticky top-0 z-30 relative flex h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] items-center justify-between border-b border-border bg-white px-3 md:hidden">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-border bg-white/95 px-2.5 pt-[env(safe-area-inset-top,0px)] backdrop-blur md:hidden">
           <button
+            type="button"
             aria-label="Open menu"
             onClick={() => setDrawerOpen(true)}
-            className="grid h-10 w-10 shrink-0 place-items-center hover:bg-neutral-100"
+            className="grid h-10 w-10 shrink-0 place-items-center text-foreground/85 transition-colors hover:bg-neutral-100 hover:text-foreground"
           >
-            <Menu size={20} />
+            <Menu size={19} strokeWidth={1.75} aria-hidden="true" />
           </button>
-          <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-w-[55%] truncate text-center text-xs font-semibold uppercase tracking-[0.2em]">
+          <p className="min-w-0 flex-1 truncate text-left text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground">
             {title}
           </p>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               aria-label="Quick jump"
               onClick={() => setPaletteOpen(true)}
-              className="grid h-9 w-9 shrink-0 place-items-center text-muted-foreground hover:bg-neutral-100 hover:text-foreground"
+              className="grid h-10 w-10 shrink-0 place-items-center text-foreground/80 transition-colors hover:bg-neutral-100 hover:text-foreground"
             >
-              <Search size={17} aria-hidden="true" />
+              <Search size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
             {caps.isStaff && <AdminNotificationBell />}
-            <RoleBadge />
+            <div className="hidden pl-1 sm:flex">
+              <RoleBadge />
+            </div>
           </div>
         </header>
 

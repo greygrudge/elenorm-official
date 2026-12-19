@@ -141,11 +141,11 @@ export function AdminNotificationBell() {
         type="button"
         aria-label="Notifications"
         onClick={() => setOpen((v) => !v)}
-        className="relative grid h-10 w-10 place-items-center hover:bg-neutral-100"
+        className="relative grid h-10 w-10 shrink-0 place-items-center text-foreground/80 transition-colors hover:bg-neutral-100 hover:text-foreground"
       >
-        <Bell size={18} />
+        <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
         {total > 0 && (
-          <span className="absolute right-1 top-1 grid min-w-4 h-4 place-items-center bg-foreground px-1 text-[10px] font-medium text-background">
+          <span className="pointer-events-none absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center bg-foreground px-1 text-[9px] font-semibold tabular-nums leading-none text-background">
             {total > 99 ? "99+" : total}
           </span>
         )}
