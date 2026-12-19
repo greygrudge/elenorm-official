@@ -110,7 +110,9 @@ export const Route = createFileRoute("/")({
       meta: seo.meta,
       links: [
         ...seo.links,
-        ...(lcp ? [{ rel: "preload", as: "image", href: lcp }] : []),
+        ...(lcp
+          ? [{ rel: "preload", as: "image", href: lcp, fetchPriority: "high" as const }]
+          : []),
       ],
       scripts:
         ld.jsonLd === false
@@ -136,7 +138,7 @@ export const Route = createFileRoute("/")({
     const heroImage = s?.hero?.image_url || null;
     const ogImage = s?.seo?.og_image_url || heroImage || firstProduct?.image || null;
     return {
-      lcpImage: heroImage || null,
+      lcpImage: heroImage || firstProduct?.image || null,
       ogImage,
       jsonLd: seo.structuredData !== false,
       siteTitle: s?.seo?.site_title || null,

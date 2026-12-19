@@ -910,70 +910,17 @@ function SocialIcon({
 }
 
 /**
- * `deferred_footer` ON: the footer mounts only once the browser is idle or the
- * reader scrolls near the bottom, keeping it out of the critical render path
- * (better LCP, no layout thrash from badge/newsletter queries on first paint).
- * A same-height placeholder reserves space so nothing shifts (no CLS).
- * OFF: the footer renders inline exactly as before.
+ * `deferred_footer` ON: use native CSS `content-visibility: auto` so the real
+ * SSR footer HTML is present from byte 0 (zero placeholder-height swap or
+ * `-109px` collapse) while the browser skips off-screen paint work until near
+ * the viewport.
  */
 export function Footer() {
   const deferred = useFeatureFlag("deferred_footer").enabled;
-  const [ready, setReady] = useState(!deferred);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!deferred || ready) return;
-    let cancelled = false;
-    const reveal = () => {
-      if (!cancelled) setReady(true);
-    };
-
-    // Whichever happens first: the browser goes idle, or the sentinel scrolls
-    // into view. The timeout guarantees the footer always arrives.
-    const idle =
-      typeof (window as any).requestIdleCallback === "function"
-        ? (window as any).requestIdleCallback(reveal, { timeout: 2500 })
-        : window.setTimeout(reveal, 1500);
-
-    let observer: IntersectionObserver | null = null;
-    if (sentinelRef.current && typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) reveal();
-        },
-        { rootMargin: "400px" },
-      );
-      observer.observe(sentinelRef.current);
-    }
-
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-      if (typeof (window as any).cancelIdleCallback === "function") {
-        (window as any).cancelIdleCallback(idle);
-      } else {
-        clearTimeout(idle as number);
-      }
-    };
-  }, [deferred, ready]);
-
-  if (!ready) {
-    return (
-      <div
-        ref={sentinelRef}
-        aria-hidden
-        // Height is matched to the rendered footer (measured: ~617px mobile,
-        // ~415px from md up) so hydrating the real footer causes no layout
-        // shift. Keeping these in sync is what holds CLS at 0 on short pages.
-        className="mt-24 h-[617px] border-t border-border bg-background md:h-[415px]"
-      />
-    );
-  }
-
-  return <FooterContent />;
+  return <FooterContent deferred={deferred} />;
 }
 
-function FooterContent() {
+function FooterContent({ deferred = false }: { deferred?: boolean }) {
   const s = useSettings();
   const newsletterEnabled = useFeatureFlag("newsletter").enabled;
   const storefrontCfg = {
@@ -985,7 +932,11 @@ function FooterContent() {
   const wa = whatsappHref(s.socials.whatsapp);
   const year = new Date().getFullYear();
   return (
-    <footer className="mt-24 border-t border-border bg-background">
+    <footer
+      className={`mt-24 border-t border-border bg-background ${
+        deferred ? "[content-visibility:auto] [contain-intrinsic-size:auto_340px]" : ""
+      }`}
+    >
       <TrustBadges location="footer" className="border-t-0 border-b border-border" />
       {isMinimal ? (
         <div className="mx-auto flex w-full max-w-[var(--ap-container-max)] flex-col items-center justify-between gap-4 px-4 py-10 text-center sm:flex-row sm:px-6 sm:text-left">

@@ -6,10 +6,23 @@
  */
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 import { getLiveCampaignBanner } from "@/lib/campaigns.functions";
 
 const KEY = "elenorm_campaign_banner_dismissed";
+
+export const campaignBannerQueryOptions = queryOptions({
+  queryKey: ["campaign-banner"],
+  queryFn: async () => {
+    try {
+      return await getLiveCampaignBanner();
+    } catch {
+      return null;
+    }
+  },
+  staleTime: 60_000,
+  gcTime: 10 * 60_000,
+});
 
 export function CampaignBanner() {
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -23,9 +36,7 @@ export function CampaignBanner() {
   }, []);
 
   const { data } = useQuery({
-    queryKey: ["campaign-banner"],
-    queryFn: () => getLiveCampaignBanner(),
-    staleTime: 60_000,
+    ...campaignBannerQueryOptions,
     refetchInterval: 120_000,
   });
 
@@ -41,6 +52,7 @@ export function CampaignBanner() {
 
   return (
     <div
+      data-campaign-banner=""
       role="region"
       aria-label="Promotion"
       className={

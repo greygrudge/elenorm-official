@@ -18,12 +18,14 @@ import {
 import { useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-// Preload the two most-used Poppins weights so the browser starts fetching
+// Preload the active typeface weights so the browser starts fetching
 // them alongside the initial HTML instead of waiting on CSS parse. Cuts
-// LCP/FCP on cold visits by ~1 RTT.
+// LCP/FCP and prevents late weight-500/600 font swaps on cold visits.
 import poppins400Url from "@fontsource/poppins/files/poppins-latin-400-normal.woff2?url";
 import poppins500Url from "@fontsource/poppins/files/poppins-latin-500-normal.woff2?url";
+import poppins600Url from "@fontsource/poppins/files/poppins-latin-600-normal.woff2?url";
 import inter400Url from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
+import inter500Url from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
 import inter600Url from "@fontsource/inter/files/inter-latin-600-normal.woff2?url";
 import {
   buildAppearanceOverrideCss,
@@ -31,13 +33,15 @@ import {
   APPEARANCE_OVERRIDE_STYLE_ELEMENT_ID,
   APPEARANCE_STYLE_ELEMENT_ID,
 } from "../lib/appearance/engine";
-import type { ColorMode, SiteSettings } from "../lib/settings";
+import { settingsQueryOptions, type ColorMode, type SiteSettings } from "../lib/settings";
 import { sanitizeColorMode } from "../lib/appearance/validate";
 import type { FeatureFlag } from "../lib/feature-flags.functions";
 import { getAppearance } from "../lib/appearance/registry";
 import { buildOrganizationJsonLd, safeJsonLdScript } from "../lib/seo/build-seo";
 import { reportClientError } from "../lib/client-error-reporting";
-import { CartProvider } from "../lib/cart";
+import { CartProvider, useCart } from "../lib/cart";
+import { campaignBannerQueryOptions } from "../components/campaign-banner";
+import { trustBadgesQueryOptions } from "../components/trust-badges";
 import { currentIsAdminHost, isAdminHostAllowedPath } from "../lib/admin-host";
 import { DeferredMount } from "../components/deferred-mount";
 import { MaintenanceBanner } from "../components/maintenance-banner";
@@ -143,6 +147,7 @@ interface RootLoaderData {
   meta_tracking_implied?: boolean;
   same_as: string[];
   theme: string;
+  preloadFontFamily?: "poppins" | "inter";
   surface: "site" | "admin";
   colorMode: ColorMode;
   appearanceOverrideCss: string;
@@ -203,11 +208,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       let adminOverrideCss = "";
       let siteSettings: SiteSettings | undefined;
       try {
-        const { getSiteSettings } = await import("../lib/settings.functions");
-        const s = await context.queryClient.ensureQueryData({
-          queryKey: ["site-settings"],
-          queryFn: () => getSiteSettings(),
-        });
+        const s = await context.queryClient.ensureQueryData(settingsQueryOptions);
         siteSettings = s as SiteSettings;
         const sLayout = siteSettings?.layout;
         adminTheme = getAppearance(sLayout?.admin_theme).id;
@@ -218,12 +219,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       } catch {
         /* fallback to classic */
       }
+      const adminOverrideFont =
+        siteSettings?.layout?.admin_appearance_overrides?.body_font ||
+        siteSettings?.layout?.admin_appearance_overrides?.display_font;
+      const adminPreloadFont: "poppins" | "inter" =
+        adminOverrideFont === "poppins"
+          ? "poppins"
+          : adminOverrideFont === "inter"
+            ? "inter"
+            : adminTheme === "classic" || adminTheme === "bold"
+              ? "poppins"
+              : "inter";
       return {
         google_verification: "",
         bing_verification: "",
         fb_domain_verification: "",
         same_as: [] as string[],
         theme: adminTheme,
+        preloadFontFamily: adminPreloadFont,
         surface: "admin",
         colorMode: adminColorMode,
         appearanceOverrideCss: adminOverrideCss,
@@ -233,24 +246,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     }
 
     try {
-      const { getSiteSettings } = await import("../lib/settings.functions");
       const { getPwaSettings } = await import("../lib/pwa.functions");
       const { listFeatureFlags } = await import("../lib/feature-flags.functions");
       const [s, pwa, featureFlags] = await Promise.all([
+        context.queryClient.ensureQueryData(settingsQueryOptions),
         context.queryClient.ensureQueryData({
-          queryKey: ["site-settings"],
-          queryFn: () => getSiteSettings(),
-        }),
-        context.queryClient.ensureQueryData({
-          queryKey: ["pwa-settings-public"],
+          queryKey: ["pwa-settings"],
           queryFn: () => getPwaSettings(),
+          staleTime: 5 * 60_000,
+          gcTime: 30 * 60_000,
         }),
         context.queryClient
           .ensureQueryData({
             queryKey: ["feature-flags"],
             queryFn: () => listFeatureFlags(),
+            staleTime: 5 * 60_000,
+            gcTime: 30 * 60_000,
           })
           .catch(() => undefined),
+        context.queryClient.ensureQueryData(campaignBannerQueryOptions).catch(() => null),
+        context.queryClient.ensureQueryData(trustBadgesQueryOptions("footer")).catch(() => []),
       ]);
       const socials = (s as any)?.socials ?? {};
       const same_as = [socials.facebook, socials.instagram, socials.tiktok, socials.youtube].filter(
@@ -262,6 +277,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       const withV = (u: string) => (u ? (u.includes("?") ? `${u}&v=${v}` : `${u}?v=${v}`) : "");
       const sLayout = (s as any)?.layout;
       const theme = getAppearance(sLayout?.theme as string | undefined).id;
+      const overrideFont =
+        sLayout?.appearance_overrides?.body_font || sLayout?.appearance_overrides?.display_font;
+      const preloadFontFamily: "poppins" | "inter" =
+        overrideFont === "poppins"
+          ? "poppins"
+          : overrideFont === "inter"
+            ? "inter"
+            : theme === "classic" || theme === "bold"
+              ? "poppins"
+              : "inter";
       const colorMode = sanitizeColorMode(sLayout?.color_mode);
       const appearanceOverrideCss = buildAppearanceOverrideCss(sLayout?.appearance_overrides, {
         surface: "site",
@@ -276,6 +301,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           (s as any)?.cookie_consent?.enabled !== true,
         same_as,
         theme,
+        preloadFontFamily,
         surface: "site",
         colorMode,
         appearanceOverrideCss,
@@ -371,24 +397,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      ...(loaderData?.theme === "astryx" || loaderData?.theme === "uiverse"
+      ...(loaderData?.preloadFontFamily === "poppins" ||
+      (!loaderData?.preloadFontFamily &&
+        (loaderData?.theme === "classic" || loaderData?.theme === "bold"))
         ? [
-            {
-              rel: "preload",
-              as: "font",
-              type: "font/woff2",
-              href: inter400Url,
-              crossOrigin: "anonymous" as const,
-            },
-            {
-              rel: "preload",
-              as: "font",
-              type: "font/woff2",
-              href: inter600Url,
-              crossOrigin: "anonymous" as const,
-            },
-          ]
-        : [
             {
               rel: "preload",
               as: "font",
@@ -401,6 +413,36 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
               as: "font",
               type: "font/woff2",
               href: poppins500Url,
+              crossOrigin: "anonymous" as const,
+            },
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: poppins600Url,
+              crossOrigin: "anonymous" as const,
+            },
+          ]
+        : [
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: inter400Url,
+              crossOrigin: "anonymous" as const,
+            },
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: inter500Url,
+              crossOrigin: "anonymous" as const,
+            },
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: inter600Url,
               crossOrigin: "anonymous" as const,
             },
           ]),
@@ -491,7 +533,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <script
           id="elenorm-theme-init"
           dangerouslySetInnerHTML={{
-            __html: `try{var isAdmin=location.pathname.indexOf('/admin')===0||location.hostname.indexOf('admin.')===0;var surf=isAdmin?'admin':'site';var d=document.documentElement;d.setAttribute('data-surface',surf);var serverTheme=${JSON.stringify(theme)};var serverMode=${JSON.stringify(colorMode)};var t=isAdmin?(localStorage.getItem('elenorm_admin_theme')||serverTheme):serverTheme;d.setAttribute('data-theme',t||'classic');if(!isAdmin){localStorage.setItem('elenorm_theme',t||'classic');}var ck=isAdmin?'elenorm_admin_color_mode':'elenorm_color_mode';var dark=serverMode==='dark';if(serverMode==='system'){dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}else if(serverMode==='visitor-toggle'){var sv=localStorage.getItem(ck);dark=sv?sv==='dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);}d.classList.toggle('dark',!!dark);}catch(e){}`,
+            __html: `try{var isAdmin=location.pathname.indexOf('/admin')===0||location.hostname.indexOf('admin.')===0;var surf=isAdmin?'admin':'site';var d=document.documentElement;d.setAttribute('data-surface',surf);var serverTheme=${JSON.stringify(theme)};var serverMode=${JSON.stringify(colorMode)};var t=isAdmin?(localStorage.getItem('elenorm_admin_theme')||serverTheme):serverTheme;d.setAttribute('data-theme',t||'classic');if(!isAdmin){localStorage.setItem('elenorm_theme',t||'classic');if(sessionStorage.getItem('elenorm_ann_dismissed_v1')==='1'){d.setAttribute('data-ann-dismissed','1');}}var ck=isAdmin?'elenorm_admin_color_mode':'elenorm_color_mode';var dark=serverMode==='dark';if(serverMode==='system'){dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}else if(serverMode==='visitor-toggle'){var sv=localStorage.getItem(ck);dark=sv?sv==='dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);}d.classList.toggle('dark',!!dark);}catch(e){}`,
           }}
         />
         <HeadContent />
@@ -523,6 +565,20 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function CartDrawerHost() {
+  const { isOpen } = useCart();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (isOpen) setMounted(true);
+  }, [isOpen]);
+  if (!isOpen && !mounted) return null;
+  return (
+    <Suspense fallback={null}>
+      <CartDrawer />
+    </Suspense>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const rootLoaderData = Route.useLoaderData();
@@ -542,14 +598,44 @@ function RootComponent() {
   });
   useEffect(() => {
     let mounted = true;
+    let settledInitial = false;
+    let lastUserId: string | null = null;
     let unsub: (() => void) | null = null;
     (async () => {
       const { supabase } = await import("@/integrations/supabase/client");
       if (!mounted) return;
-      const { data } = supabase.auth.onAuthStateChange((event) => {
-        if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-        router.invalidate();
-        if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "INITIAL_SESSION") {
+          lastUserId = session?.user?.id ?? null;
+          settledInitial = true;
+          return;
+        }
+        if (event === "SIGNED_IN") {
+          const nextId = session?.user?.id ?? null;
+          if (!settledInitial || nextId === lastUserId) {
+            lastUserId = nextId;
+            settledInitial = true;
+            return;
+          }
+          lastUserId = nextId;
+          router.invalidate();
+          queryClient.invalidateQueries();
+          return;
+        }
+        if (event === "SIGNED_OUT") {
+          if (!settledInitial && lastUserId === null) {
+            settledInitial = true;
+            return;
+          }
+          lastUserId = null;
+          settledInitial = true;
+          router.invalidate();
+          return;
+        }
+        if (event === "USER_UPDATED") {
+          router.invalidate();
+          queryClient.invalidateQueries();
+        }
       });
       unsub = () => data.subscription.unsubscribe();
     })();
@@ -648,11 +734,7 @@ function RootComponent() {
 
       <CartProvider>
         {isStorefront && <AnalyticsScripts />}
-        {isStorefront && !isDocumentSurface && (
-          <Suspense fallback={null}>
-            <CartDrawer />
-          </Suspense>
-        )}
+        {isStorefront && !isDocumentSurface && <CartDrawerHost />}
         <a href="#main-content" className="skip-to-content">
           Skip to content
         </a>

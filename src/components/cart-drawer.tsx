@@ -43,7 +43,7 @@ export function CartDrawer() {
   const navigate = useNavigate();
   const validatePromo = useServerFn(validatePromoCode);
   const settingsQ = useQuery(settingsQueryOptions);
-  const zonesQ = useQuery(shippingZonesQueryOptions);
+  const zonesQ = useQuery({ ...shippingZonesQueryOptions, enabled: isOpen });
   const policies = normalizePolicies(settingsQ.data?.policies);
   const zoneRates = resolveZoneRates(zonesQ.data ?? [], settingsQ.data?.delivery);
   const freeShippingThreshold =

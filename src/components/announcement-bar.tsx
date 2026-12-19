@@ -65,7 +65,13 @@ function MarqueeTrack({
   pauseOnHover: boolean;
 }) {
   const halfRef = useRef<HTMLDivElement>(null);
-  const [duration, setDuration] = useState(30);
+  const estimatedPx = messages.reduce(
+    (acc, m) => acc + (m.text.length + (m.link_label?.length ?? 0)) * 7.5 + gap + (icon ? 24 : 0),
+    0,
+  );
+  const [duration, setDuration] = useState(() =>
+    Math.max(8, Math.round(estimatedPx / Math.max(20, speed))),
+  );
   const [paused, setPaused] = useState(false);
 
   useLayoutEffect(() => {
@@ -73,7 +79,10 @@ function MarqueeTrack({
     if (!el) return;
     const measure = () => {
       const w = el.getBoundingClientRect().width;
-      if (w > 0) setDuration(Math.max(8, w / Math.max(20, speed)));
+      if (w > 0) {
+        const next = Math.max(8, w / Math.max(20, speed));
+        setDuration((prev) => (Math.abs(next - prev) > 1.5 ? next : prev));
+      }
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -209,6 +218,7 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
     setDismissed(true);
     try {
       sessionStorage.setItem(DISMISS_KEY, "1");
+      document.documentElement.setAttribute("data-ann-dismissed", "1");
     } catch {
       /* best-effort */
     }
@@ -216,6 +226,7 @@ export function AnnouncementBar({ announcement }: { announcement: Announcement }
 
   return (
     <div
+      data-announcement-bar=""
       className={`relative overflow-hidden ${announcement.background_color ? "" : "bg-foreground"} ${announcement.text_color ? "" : "text-background"}`}
       role="region"
       aria-label="Site announcement"

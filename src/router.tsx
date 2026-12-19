@@ -1,7 +1,7 @@
 /**
  * Creates the TanStack Router instance with default options (preload, error boundaries, query client).
  */
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, dehydrate, hydrate, type DehydratedState } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { routeTree } from "./routeTree.gen";
@@ -67,6 +67,41 @@ export const getRouter = () => {
     defaultNotFoundComponent: DefaultRouteNotFound,
     defaultPendingMs: 400,
     defaultPendingMinMs: 300,
+    dehydrate: () => {
+      try {
+        const state = dehydrate(queryClient, {
+          shouldDehydrateQuery: (q) => q.state.status === "success" && q.state.data !== undefined,
+          shouldDehydrateMutation: () => false,
+        });
+        return {
+          dehydratedAt: Date.now(),
+          queryClientState: JSON.stringify(state),
+        };
+      } catch {
+        return {
+          dehydratedAt: Date.now(),
+          queryClientState: "",
+        };
+      }
+    },
+    hydrate: (dehydrated: { dehydratedAt?: number; queryClientState?: string } | undefined) => {
+      if (!dehydrated?.queryClientState) return;
+      try {
+        const parsed = JSON.parse(dehydrated.queryClientState) as DehydratedState;
+        const clockDelta =
+          typeof dehydrated.dehydratedAt === "number" ? Date.now() - dehydrated.dehydratedAt : 0;
+        if (clockDelta !== 0 && Array.isArray(parsed.queries)) {
+          for (const q of parsed.queries) {
+            if (q.state && typeof q.state.dataUpdatedAt === "number" && q.state.dataUpdatedAt > 0) {
+              q.state.dataUpdatedAt += clockDelta;
+            }
+          }
+        }
+        hydrate(queryClient, parsed);
+      } catch {
+        /* fallback to client fetching */
+      }
+    },
   });
 
   return router;

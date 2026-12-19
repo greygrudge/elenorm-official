@@ -605,6 +605,7 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
     /* Bound to the appearance token layer; the token defaults to var(--font-sans),
        so the classic baseline is byte-identical while presets/overrides can retheme. */
     font-family: var(--ap-font-ui);
+    font-size-adjust: from-font;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
@@ -898,6 +899,11 @@ html.dark:not([data-theme="uiverse"]) header[class*="sticky"],
 .admin-panel button.rounded-full,
 .admin-panel .rounded-full {
   border-radius: 0 !important;
+}
+
+/* Pre-paint hide when visitor dismissed the announcement bar in this session */
+html[data-ann-dismissed="1"] [data-announcement-bar] {
+  display: none !important;
 }
 
 /* Announcement bar — GPU-accelerated marquee */
