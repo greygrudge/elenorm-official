@@ -22,7 +22,7 @@ export const Route = createFileRoute("/about")({
     const seo = buildSeo({
       title: "About",
       description:
-        "ELENORM crafts premium minimalist men's apparel in Bangladesh — the story, philosophy, and craft behind the brand.",
+        "ELENORM is a Dhaka-based menswear label crafting minimalist t-shirts and everyday essentials with dependable quality and nationwide delivery across Bangladesh.",
       path: "/about",
       brandName,
       image: loaderData?.seo?.og_image_url || null,
@@ -46,6 +46,10 @@ export const Route = createFileRoute("/about")({
 
 function AboutPage() {
   const { data: s } = useSuspenseQuery(settingsQueryOptions);
+  const paragraphs = (s.page_about.body || "")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
@@ -53,59 +57,69 @@ function AboutPage() {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between border-b border-border pb-8">
           <div>
             <p className="text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
-              Philosophy &amp; Origin
+              The Brand
             </p>
             <h1 className="mt-3 text-3xl font-medium md:text-5xl">{s.page_about.title}</h1>
           </div>
           <HairlineCraftLoom className="h-20 w-20 shrink-0 hidden sm:inline-flex" />
         </div>
 
-        {/* Brand Pillars Strip — 21st.dev Architectural Grid */}
+        {/* Brand Pillars Strip */}
         <div className="mt-10 grid gap-px border border-border bg-border sm:grid-cols-3">
           <div className="bg-card p-6 transition-colors duration-200 hover:bg-muted/40">
             <div className="flex items-center justify-between">
-              <Layers className="h-5 w-5 text-foreground" aria-hidden />
+              <Layers className="h-5 w-5 text-foreground" aria-hidden="true" />
               <span className="text-[10px] font-mono tabular-nums text-muted-foreground">01</span>
             </div>
             <h3 className="mt-4 text-xs font-semibold uppercase tracking-[0.15em]">
-              Compact Combed Cotton
+              Combed Cotton
             </h3>
             <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-              High-density, fine-gauge weave with a silky hand-feel engineered to hold shape wash
-              after wash.
+              Breathable, substantial cotton selected for everyday comfort and lasting structure.
             </p>
           </div>
           <div className="bg-card p-6 transition-colors duration-200 hover:bg-muted/40">
             <div className="flex items-center justify-between">
-              <Sparkles className="h-5 w-5 text-foreground" aria-hidden />
+              <Sparkles className="h-5 w-5 text-foreground" aria-hidden="true" />
               <span className="text-[10px] font-mono tabular-nums text-muted-foreground">02</span>
             </div>
             <h3 className="mt-4 text-xs font-semibold uppercase tracking-[0.15em]">
-              Zero-Compromise Cut
+              Refined Fit
             </h3>
             <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-              Minimalist silhouettes with calibrated drape, clean necklines, and distraction-free
-              proportions.
+              Balanced drop-shoulder and standard silhouettes tailored for clean drape and easy
+              movement.
             </p>
           </div>
           <div className="bg-card p-6 transition-colors duration-200 hover:bg-muted/40">
             <div className="flex items-center justify-between">
-              <ShieldCheck className="h-5 w-5 text-foreground" aria-hidden />
+              <ShieldCheck className="h-5 w-5 text-foreground" aria-hidden="true" />
               <span className="text-[10px] font-mono tabular-nums text-muted-foreground">03</span>
             </div>
             <h3 className="mt-4 text-xs font-semibold uppercase tracking-[0.15em]">
-              Ethical Craft in Dhaka
+              Made in Bangladesh
             </h3>
             <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-              Locally knitted, dyed, and constructed in small batches by skilled garment workers in
-              Bangladesh.
+              Produced locally with careful attention to stitching, collar retention, and consistent
+              quality.
             </p>
           </div>
         </div>
 
         {/* Editorial Body */}
-        <div className="prose mt-12 max-w-none space-y-6 whitespace-pre-line text-base leading-relaxed text-muted-foreground">
-          {s.page_about.body}
+        <div className="mt-12 max-w-2xl space-y-6">
+          {paragraphs.map((paragraph, idx) => (
+            <p
+              key={idx}
+              className={
+                idx === 0
+                  ? "text-base sm:text-lg leading-relaxed text-foreground whitespace-pre-line"
+                  : "text-[15px] leading-8 text-muted-foreground whitespace-pre-line"
+              }
+            >
+              {paragraph}
+            </p>
+          ))}
         </div>
 
         {(s.contact?.legalName ||
@@ -157,14 +171,14 @@ function AboutPage() {
               Explore the Collection
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Discover our seasonal releases and calibrated essentials.
+              Browse our current lineup of everyday tees and drop-shoulder essentials.
             </p>
           </div>
           <Link
             to="/shop"
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-foreground bg-foreground px-6 text-xs font-medium uppercase tracking-[0.15em] text-background hover:opacity-90 transition-opacity shrink-0"
           >
-            Browse Store <ArrowRight size={14} />
+            Shop Collection <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
       </main>

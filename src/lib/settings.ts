@@ -630,7 +630,10 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     },
   },
 
-  page_about: { title: "About", body: "" },
+  page_about: {
+    title: "Considered Essentials.",
+    body: "ELENORM is a contemporary menswear label based in Dhaka, Bangladesh, dedicated to making dependable everyday t-shirts and drop-shoulder essentials with disciplined design and lasting quality.\n\nWe focus on the fundamentals that define a great garment: breathable combed cotton, clean necklines, reinforced seams, and balanced proportions that hold their structure wear after wear. Rather than chasing fleeting seasonal trends, every piece is developed to integrate effortlessly into a modern wardrobe.\n\nFrom production in Bangladesh to doorstep delivery nationwide with Cash on Delivery, ELENORM is built around straightforward craftsmanship, transparent pricing, and a reliable customer experience.",
+  },
   page_privacy: { title: "Privacy Policy", body: "" },
   page_terms: { title: "Terms & Conditions", body: "" },
   page_shipping: { title: "Shipping & Returns", body: "" },
