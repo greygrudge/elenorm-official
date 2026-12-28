@@ -16,7 +16,7 @@
   --ap-glass-bg-elevated: rgb(255 255 255 / 0.9);
   --ap-glass-border: color-mix(in oklab, var(--border, #e2e8f0) 80%, transparent);
   --ap-glass-blur: 14px;
-  --ap-shadow-ambient: 0 8px 24px -6px rgb(15 23 42 / 0.1), 0 2px 6px -2px rgb(15 23 42 / 0.05);
+  --ap-shadow-ambient: 0 8px 24px -6px rgb(0 0 0 / 0.1), 0 2px 6px -2px rgb(0 0 0 / 0.05);
   --ap-duration-fast: 120ms;
   --ap-duration-base: 180ms;
   --ap-duration-slow: 360ms;
@@ -27,15 +27,15 @@
   --uiverse-glass-blur: var(--ap-glass-blur);
   --uiverse-surface-pattern: color-mix(in oklab, var(--foreground, #09090b) 7%, transparent);
   --uiverse-beam-color: color-mix(in oklab, var(--foreground, #09090b) 22%, transparent);
-  --uiverse-beam-strong: var(--ring, #0f172a);
+  --uiverse-beam-strong: var(--ring, #000000);
   --uiverse-glow-soft:
     0 0 0 1px color-mix(in oklab, var(--foreground, #09090b) 10%, transparent),
-    0 10px 26px -6px rgb(15 23 42 / 0.12);
+    0 10px 26px -6px rgb(0 0 0 / 0.12);
   --uiverse-shimmer-via: color-mix(in oklab, var(--foreground, #09090b) 9%, transparent);
   --uiverse-pulse-dot: var(--foreground, #09090b);
-  --uiverse-focus-aura: color-mix(in oklab, var(--ring, #0f172a) 22%, transparent);
+  --uiverse-focus-aura: color-mix(in oklab, var(--ring, #000000) 22%, transparent);
   --uiverse-track-bg: color-mix(in oklab, var(--foreground, #09090b) 10%, transparent);
-  --uiverse-track-fill: var(--primary, #0f172a);
+  --uiverse-track-fill: var(--primary, #000000);
   --uiverse-card-hover-border: color-mix(in oklab, var(--foreground, #09090b) 28%, transparent);
 }
 
