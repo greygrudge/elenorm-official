@@ -5,14 +5,14 @@
 /* Fonts: Poppins (classic default), Inter + Fraunces (available for soft theme).
    Weight variants trimmed to the ones actually used at render time to cut
    critical-path font bytes (~40% fewer font requests -> faster LCP/FCP). */
-@import "@fontsource/poppins/400.css";
-@import "@fontsource/poppins/500.css";
-@import "@fontsource/poppins/600.css";
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
-@import "@fontsource/fraunces/400.css";
-@import "@fontsource/fraunces/500.css";
+@import "@fontsource/poppins/latin-400.css";
+@import "@fontsource/poppins/latin-500.css";
+@import "@fontsource/poppins/latin-600.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/fraunces/latin-400.css";
+@import "@fontsource/fraunces/latin-500.css";
 @import "./styles/uiverse-primitives.css";
 
 /* Metric-compatible fallback faces. The browser paints text in these

@@ -334,7 +334,7 @@ function ContactPage() {
                       onChange={(e) => setOrderId(e.target.value)}
                       maxLength={40}
                       className="min-h-[44px] w-full border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
-                      placeholder="e.g. ELN-000123"
+                      placeholder="e.g. EL-1006"
                     />
                   </Field>
                 </div>

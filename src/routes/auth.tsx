@@ -408,13 +408,14 @@ function AuthPage() {
               </button>
             </form>
 
-            <div className="mt-6 flex items-center justify-between text-xs">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px]">
               {!adminHost ? (
                 <button
+                  type="button"
                   onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-                  className="uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                  className="inline-flex min-h-9 items-center whitespace-nowrap uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  {mode === "signin" ? "Need an account? Sign up" : "Have an account? Sign in"}
+                  {mode === "signin" ? "Create account" : "Sign in instead"}
                 </button>
               ) : (
                 <span />
@@ -422,7 +423,7 @@ function AuthPage() {
               {mode === "signin" && (
                 <Link
                   to="/forgot-password"
-                  className="uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                  className="inline-flex min-h-9 items-center whitespace-nowrap uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Forgot password?
                 </Link>

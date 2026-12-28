@@ -520,7 +520,7 @@ function TrackOrderPage() {
               <span className="sr-only">Order number</span>
               <input
                 className="min-h-11 w-full border border-border bg-background px-3 py-3 text-sm outline-none focus:border-foreground focus-visible:ring-1 focus-visible:ring-foreground"
-                placeholder="Order number (e.g. ORD-1234)"
+                placeholder="Order number (e.g. EL-1006)"
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
                 autoComplete="off"
@@ -565,9 +565,9 @@ function TrackOrderPage() {
               </p>
               <Link
                 to="/contact"
-                className="mt-4 inline-flex items-center gap-2 text-xs uppercase tracking-[0.15em] underline underline-offset-4"
+                className="mt-4 inline-flex min-h-9 items-center gap-2 text-xs uppercase tracking-[0.15em] underline underline-offset-4"
               >
-                <HelpCircle size={12} /> Contact support →
+                <HelpCircle size={12} aria-hidden="true" /> Contact support →
               </Link>
             </div>
           )}
@@ -771,13 +771,13 @@ function TrackOrderPage() {
           <div className="mt-3 flex flex-wrap gap-4">
             <Link
               to="/contact"
-              className="text-xs uppercase tracking-[0.15em] underline underline-offset-4 hover:no-underline"
+              className="inline-flex min-h-9 items-center text-xs uppercase tracking-[0.15em] underline underline-offset-4 hover:no-underline"
             >
               Contact support →
             </Link>
             <Link
               to="/shipping"
-              className="text-xs uppercase tracking-[0.15em] underline underline-offset-4 hover:no-underline"
+              className="inline-flex min-h-9 items-center text-xs uppercase tracking-[0.15em] underline underline-offset-4 hover:no-underline"
             >
               Shipping policy →
             </Link>
