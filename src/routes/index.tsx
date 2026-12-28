@@ -5,7 +5,7 @@
  * because it lives in src/routes/. The Route export below defines
  * the URL, the page's <head> tags, and the component to render.
  */
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions, useQuery } from "@tanstack/react-query";
 import { Header, Footer } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
@@ -494,15 +494,27 @@ function HomepageBlockSection({
             title={cfg.title ?? ""}
             action={
               cta ? (
-                <a
-                  href={cta.href}
-                  className="group inline-flex items-center gap-1 text-xs uppercase tracking-[0.15em] underline-offset-4 hover:underline"
-                >
-                  {cta.label}
-                  <span aria-hidden className="transition-transform group-hover:translate-x-0.5">
-                    →
-                  </span>
-                </a>
+                cta.href.startsWith("/") ? (
+                  <Link
+                    to={cta.href as never}
+                    className="group inline-flex min-h-9 items-center gap-1 py-1.5 text-xs uppercase tracking-[0.15em] underline-offset-4 hover:underline"
+                  >
+                    {cta.label}
+                    <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
+                      →
+                    </span>
+                  </Link>
+                ) : (
+                  <a
+                    href={cta.href}
+                    className="group inline-flex min-h-9 items-center gap-1 py-1.5 text-xs uppercase tracking-[0.15em] underline-offset-4 hover:underline"
+                  >
+                    {cta.label}
+                    <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
+                      →
+                    </span>
+                  </a>
+                )
               ) : null
             }
           />
@@ -511,7 +523,7 @@ function HomepageBlockSection({
         {isProductBlock ? (
           <div className={`mt-6 md:mt-7 ${gridCols}`}>
             {products.map((p, i) => (
-              <ProductCard key={p.id} product={p} priority={isAboveFold && i === 0} />
+              <ProductCard key={p.id} product={p} priority={isAboveFold && i < 4} />
             ))}
           </div>
         ) : (

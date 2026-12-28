@@ -693,7 +693,7 @@ function ProductPage() {
                     block: "start",
                   })
                 }
-                className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+                className="mt-2 inline-flex min-h-9 cursor-pointer items-center gap-2 py-1.5 text-xs text-muted-foreground hover:text-foreground"
               >
                 <StarRow rating={Math.round(reviewsQ.data.average)} />
                 <span>
@@ -1211,34 +1211,49 @@ function ProductPage() {
               <h2 className="text-lg uppercase tracking-[0.2em]">You may also like</h2>
               <Link
                 to="/shop"
-                className="text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                className="inline-flex min-h-9 items-center text-xs uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
               >
                 Shop all
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-4">
-              {relatedQ.data.map((rp) => (
-                <Link
-                  key={rp.id}
-                  to="/product/$slug"
-                  params={{ slug: rp.slug }}
-                  className="group block"
-                >
-                  <ProductImage
-                    src={rp.image}
-                    alt={rp.name}
-                    appearance
-                    imgClassName="!p-0.5 sm:!p-2 transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
+              {relatedQ.data.map((rp) => {
+                const rpPricing = resolveProductPricing({
+                  price_bdt: rp.price_bdt,
+                  compare_at_price_bdt: rp.compare_at_price_bdt,
+                  sale_starts_at: rp.sale_starts_at,
+                  sale_ends_at: rp.sale_ends_at,
+                });
+                return (
+                  <Link
+                    key={rp.id}
+                    to="/product/$slug"
+                    params={{ slug: rp.slug }}
+                    className="group block"
+                  >
+                    <ProductImage
+                      src={rp.image}
+                      alt={rp.name}
+                      appearance
+                      imgClassName="!p-0.5 sm:!p-2 transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
 
-                  <p className="mt-2.5 line-clamp-2 text-[13px] font-medium sm:mt-3 sm:text-sm">
-                    {rp.name}
-                  </p>
-                  <p className="text-[13px] tabular-nums text-muted-foreground sm:text-sm">
-                    {formatBDT(rp.price_bdt)}
-                  </p>
-                </Link>
-              ))}
+                    <p className="mt-2.5 min-h-[2.25rem] line-clamp-2 text-[13px] font-medium sm:mt-3 sm:text-sm">
+                      {rp.name}
+                    </p>
+                    <div className="mt-0.5 flex items-baseline gap-1.5">
+                      <p className="text-[13px] tabular-nums text-muted-foreground sm:text-sm">
+                        {formatBDT(rpPricing.priceBdt)}
+                      </p>
+                      {rpPricing.isOnSale && rpPricing.compareAtPriceBdt ? (
+                        <p className="text-[11px] tabular-nums text-muted-foreground/80 line-through sm:text-xs">
+                          {formatBDT(rpPricing.compareAtPriceBdt)}
+                        </p>
+                      ) : null}
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </section>
         )}

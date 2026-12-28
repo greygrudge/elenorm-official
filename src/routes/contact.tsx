@@ -7,7 +7,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Header, Footer } from "@/components/site-chrome";
-import { settingsQueryOptions, shippingZonesQueryOptions } from "@/lib/settings";
+import {
+  settingsQueryOptions,
+  shippingZonesQueryOptions,
+  type SiteSettings,
+} from "@/lib/settings";
 import {
   formatPolicyReturnText,
   formatReturnWindowLabel,
@@ -32,16 +36,16 @@ import { buildSeo, safeJsonLdScript } from "@/lib/seo/build-seo";
 
 export const Route = createFileRoute("/contact")({
   head: ({ loaderData }) => {
-    const s: any = loaderData ?? {};
-    const c = s.contact ?? {};
+    const s: Partial<SiteSettings> = loaderData ?? {};
+    const c = s.contact ?? ({} as Partial<SiteSettings["contact"]>);
     const brandName = s.brand?.name || "ELENORM";
     const seo = buildSeo({
-      title: `Contact ${brandName}`,
+      title: "Contact",
       description: `Get in touch with ${brandName}. Email, phone, and WhatsApp support for orders, returns, and product questions. Typical reply within one business day.`,
       path: "/contact",
       brandName,
       image: s.seo?.og_image_url || null,
-      imageAlt: `Contact ${brandName}`,
+      imageAlt: `Contact — ${brandName}`,
     });
     const localBusiness: Record<string, unknown> = {
       "@context": "https://schema.org",

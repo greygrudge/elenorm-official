@@ -428,7 +428,7 @@ function ShopPage() {
                 title="Comfortable layout (3 columns)"
                 aria-label="Comfortable layout"
                 aria-pressed={density === "comfortable"}
-                className={`!rounded-[var(--ap-radius-sm)] p-1.5 transition-colors ${
+                className={`grid h-9 w-9 place-items-center !rounded-[var(--ap-radius-sm)] transition-colors ${
                   density === "comfortable"
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground"
@@ -442,7 +442,7 @@ function ShopPage() {
                 title="Compact layout (4 columns)"
                 aria-label="Compact layout"
                 aria-pressed={density === "compact"}
-                className={`!rounded-[var(--ap-radius-sm)] p-1.5 transition-colors ${
+                className={`grid h-9 w-9 place-items-center !rounded-[var(--ap-radius-sm)] transition-colors ${
                   density === "compact"
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground"

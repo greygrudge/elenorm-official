@@ -250,14 +250,15 @@ function SearchPage() {
           )}
           {input && (
             <button
+              type="button"
               aria-label="Clear"
               onClick={() => {
                 setInput("");
                 inputRef.current?.focus();
               }}
-              className="tap-target p-1.5 text-muted-foreground hover:text-foreground"
+              className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
             >
-              <X size={15} />
+              <X size={15} aria-hidden="true" />
             </button>
           )}
         </div>

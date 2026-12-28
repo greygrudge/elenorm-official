@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { Header, Footer } from "@/components/site-chrome";
 import { CheckoutSteps } from "@/components/checkout-steps";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ShieldCheck, Truck, RotateCcw, AlertCircle, Check } from "lucide-react";
+import { ShieldCheck, Truck, RotateCcw, AlertCircle, Check, ShoppingBag } from "lucide-react";
 import { BrandLoader } from "@/components/ui/brand-loader";
 import {
   PathaoAddressPicker,
@@ -660,9 +660,24 @@ function CheckoutPage() {
       <div className="flex min-h-screen flex-col bg-background">
         <Header />
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-20 text-center">
-          <p className="text-sm text-muted-foreground">Your cart is empty.</p>
+          <div className="mb-6 grid h-14 w-14 place-items-center border border-border bg-muted/40">
+            <ShoppingBag size={22} strokeWidth={1.6} aria-hidden="true" />
+          </div>
+          <p className="text-[11px] uppercase tracking-[0.25em] text-muted-foreground">Checkout</p>
+          <h1 className="mt-2 text-2xl font-medium tracking-tight sm:text-3xl">
+            Your bag is empty
+          </h1>
+          <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+            Add items to your bag before proceeding to checkout.
+          </p>
           <Link to="/shop" className="btn-elenorm mt-8">
             Browse shop
+          </Link>
+          <Link
+            to="/track-order"
+            className="mt-4 inline-flex min-h-[44px] items-center text-xs uppercase tracking-[0.15em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Track an existing order
           </Link>
         </main>
         <Footer />

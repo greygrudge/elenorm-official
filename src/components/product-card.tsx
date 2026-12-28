@@ -232,7 +232,7 @@ export function ProductCard({
                     type="button"
                     onClick={(e) => handleQuickSize(e, sz)}
                     aria-label={`Select size ${sz} for ${product.name}`}
-                    className="uiverse-chip-compact mx-0 inline-flex min-h-[44px] min-w-0 items-center justify-center px-0.5 text-[10px] font-medium tracking-[0.02em] text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none sm:mx-0.5 sm:min-h-[26px] sm:min-w-[24px] sm:px-1.5 sm:tracking-[0.15em]"
+                    className="uiverse-chip-compact mx-0 inline-flex min-h-[44px] min-w-0 items-center justify-center px-0.5 text-[10px] font-medium tracking-[0.02em] text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none sm:mx-0.5 sm:min-h-[32px] sm:min-w-[32px] sm:px-2 sm:tracking-[0.15em]"
                   >
                     {sz}
                   </button>

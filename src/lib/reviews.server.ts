@@ -472,7 +472,9 @@ export async function listRelatedProductsServer(excludeId: string, limit = 4) {
   const sb = publicClient();
   const { data: rows, error } = await sb
     .from("products")
-    .select("id, slug, name, price_bdt, compare_at_price_bdt, product_images(url, sort_order)")
+    .select(
+      "id, slug, name, price_bdt, compare_at_price_bdt, sale_starts_at, sale_ends_at, product_images(url, sort_order)",
+    )
     .eq("active", true)
     .neq("id", excludeId)
     .order("created_at", { ascending: false })
@@ -486,6 +488,8 @@ export async function listRelatedProductsServer(excludeId: string, limit = 4) {
       name: p.name,
       price_bdt: p.price_bdt,
       compare_at_price_bdt: p.compare_at_price_bdt,
+      sale_starts_at: p.sale_starts_at ?? null,
+      sale_ends_at: p.sale_ends_at ?? null,
       image: imgs[0]?.url ?? null,
     };
   });
